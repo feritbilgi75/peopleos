@@ -1,0 +1,35 @@
+// Component & Connector view — implemented prototype only.
+digraph cc_proto {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.3, ranksep=0.7,
+         label=<<B>PeopleOS prototype — Component &amp; Connector view (as implemented)</B><BR ALIGN="LEFT"/>Purpose: what actually runs today. Client-Server + Shared Data + Communicating Processes (API and outbox worker share the database).<BR ALIGN="LEFT"/>No message broker: the outbox table is the queue. The optional LLM adapter is called synchronously by the API (off by default).<BR ALIGN="LEFT"/>>];
+  node [fontname="Helvetica", fontsize=10, style="rounded,filled", shape=box, fillcolor="#FFFFFF", color="#5A6576"];
+  edge [fontname="Helvetica", fontsize=9, color="#4D5869"];
+
+  b [label="Browser: React SPA\n(TanStack Query cache,\npolls notifications every 30 s)", fillcolor="#E8EEFD", color="#2F5BEA"];
+  p [label="Vite dev proxy (dev) /\nnginx (Compose)\nserves SPA, proxies /api", fillcolor="#FFFFFF"];
+  subgraph cluster_proc { label="API process: Uvicorn + FastAPI (2 workers in Compose)"; style="rounded"; color="#111A2B"; fontsize=10;
+    mw [label="RequestContextMiddleware\n(request id, metrics,\nsecurity headers, access log)", fillcolor="#E5F3EC", color="#1F7A4D"];
+    r1 [label="platform routers\n/auth, /me, /modules, /audit,\n/system, /notifications", fillcolor="#E5F3EC", color="#1F7A4D"];
+    r2 [label="directory router\n/directory/*", fillcolor="#E5F3EC", color="#1F7A4D"];
+    r5 [label="Module 4 routers\n/workflows, /copilot, /policies,\n/decision, /engagement", fillcolor="#E5F3EC", color="#1F7A4D"];
+    s1 [label="Auth / Audit services", fillcolor="#FFFFFF"];
+    s2 [label="DirectoryService\n+ access policy", fillcolor="#FFFFFF"];
+    s5 [label="WorkflowService (state machine)\nCopilotService · DecisionService\nEngagementService", fillcolor="#FFFFFF"];
+    pub [label="EventPublisher\n(writes outbox row in the\nsame transaction)", fillcolor="#FFFFFF"];
+    ad [label="Port adapters\nSqlCoreHRDirectory, SqlLeaveLedger,\nSqlSkillsDirectory", fillcolor="#E8EEFD", color="#2F5BEA"];
+    llm [label="LLMProvider\nDeterministicProvider (default)\nOpenAICompatibleProvider (optional)", fillcolor="#E8EEFD", color="#2F5BEA"];
+    mw -> {r1 r2 r5} [label="call"];
+    r1 -> s1; r2 -> s2; r5 -> s5; s2 -> ad [label="ports"]; s5 -> ad [label="ports"];
+    s5 -> llm [label="compose()"]; s5 -> pub [label="publish()"]; s5 -> s1 [label="record()"];
+  }
+  subgraph cluster_worker { label="Worker process: python -m app.worker"; style="rounded"; color="#111A2B"; fontsize=10;
+    relay [label="OutboxRelay\npoll 1 s, FOR UPDATE SKIP LOCKED,\nbackoff, max 5 attempts", fillcolor="#E5F3EC", color="#1F7A4D"];
+  }
+  db [label="PostgreSQL 16\nidentity_*, audit_*, ntf_*, xp_*,\nhr_* and ta_* (synthetic)", shape=cylinder, fillcolor="#F5F6F3"];
+  ext [label="OpenAI-compatible endpoint\n(optional, not used in tests)", style="rounded,dashed", fillcolor="#FFFFFF"];
+  b -> p [label="HTTP + JSON\ncookie session, CSRF header", dir=both, arrowtail=dot];
+  p -> mw [label="HTTP proxy"];
+  {s1 ad pub s5} -> db [label="SQLAlchemy / psycopg\n1 transaction per request"];
+  relay -> db [label="claim event, insert\nntf_notification (unique per\nevent+recipient), mark published"];
+  llm -> ext [label="HTTPS, timeout 8 s,\nfallback on error", style=dashed];
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 32" role="img" aria-label="PeopleOS">
+  <title>PeopleOS wordmark (light background)</title>
+  <circle cx="16" cy="16" r="10" fill="none" stroke="#172033" stroke-width="2.4"/>
+  <circle cx="16" cy="6" r="4.2" fill="#2F5BEA" stroke="#F5F6F3" stroke-width="2"/>
+  <circle cx="24.66" cy="21" r="4.2" fill="#172033" stroke="#F5F6F3" stroke-width="2"/>
+  <circle cx="7.34" cy="21" r="4.2" fill="#172033" stroke="#F5F6F3" stroke-width="2"/>
+  <text x="38" y="22.5" fill="#172033" font-family="'Instrument Sans', ui-sans-serif, system-ui, sans-serif" font-size="19" font-weight="620" letter-spacing="-0.3">PeopleOS</text>
+</svg>

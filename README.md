@@ -1,0 +1,152 @@
+# PeopleOS
+
+An HR operating system for medium-to-large organisations — CS411 Software Architecture Design, Project #2 (Bilkent University, Fall 2026–2027).
+
+PeopleOS is designed as a **modular monolith** with four HRM modules (Core HR, Talent, People Analytics, AI-Powered HR Experience & Automation) on a shared platform (identity, audit, events, notification, integration). This repository contains the full architecture, the shared platform and a working implementation of **Module 4 — AI-Powered HR Experience & Process Automation**.
+
+> **Scope notice.** The assignment asks to "implement only Marketing Automation Module", but none of its four modules is called that. On 24 November 2026 the team confirmed that Module 4 is meant (RC-001, [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md)). Modules 1–3 are designed, not built; Module 4 reads fictional data from small Core HR and skills fixtures.
+
+## What is implemented
+
+| Area | Status |
+|---|---|
+| Sign-in (adapted from Project #1: scrypt, lockout, timing equalisation), server-side sessions, CSRF protection, sign-out | Implemented |
+| Role-based + relationship-based access control (self / reporting line / HR) with audited denials | Implemented |
+| Hash-chained, verifiable security audit log with auditor UI | Implemented |
+| People directory over a **synthetic** Core HR adapter (fictional company "Corvane Industries") | Implemented |
+| Module catalogue, health/readiness, request metrics, structured logging | Implemented |
+| Web client: design system, app shell, login, overview, directory, audit, system, module pages | Implemented |
+| **4.2.1 HR Copilot ("Ask HR")**: answers about leave, pay, benefits and policies from the asker's own record and a versioned policy handbook, with cited sources; refuses questions about other people; deterministic by default, optional OpenAI-compatible adapter | Implemented |
+| **4.2.2 Workflow automation**: leave, document, onboarding and general requests; multi-step approvals with a state machine, history, approval inbox, idempotent submission, outbox-delivered notifications, request-type builder for HR administrators | Implemented |
+| **4.2.3 Decision support**: skill-gap analysis, training suggestions and role matching with a visible score breakdown; every recommendation needs a human review | Implemented (skills are synthetic) |
+| **4.2.4 Engagement**: anonymous surveys with a minimum group size of 5, feedback inbox, recognition, lexicon-based sentiment estimates | Implemented |
+| Modules 1–3 | Architecture only (read-only fictional fixtures for Core HR and skills) |
+
+## Repository map
+
+| Path | Contents |
+|---|---|
+| `backend/app/core` | Kernel: config, DB, errors, logging, middleware, metrics, rate limiting |
+| `backend/app/platform` | Identity & access, audit, catalogue, notifications (outbox, relay, inbox), system endpoints |
+| `backend/app/modules/core_hr` | Core HR ports (directory, leave ledger), access policy, synthetic SQL adapter, directory API |
+| `backend/app/modules/experience` | **Module 4**: `workflows/`, `copilot/`, `providers/`, `decision/`, `engagement/` |
+| `backend/app/modules/talent` | Synthetic skills and course fixture behind the `SkillsDirectory` port |
+| `backend/app/worker.py` | Outbox relay process (`python -m app.worker`) |
+| `backend/migrations` | Alembic migrations |
+| `backend/tests` | **Backend tests**: `unit/`, `integration/`, `module4/`, `security/`, `reliability/`, `architecture/` |
+| `frontend/src` | React + TypeScript client (`features/`, `layouts/`, `components/ui/`, `services/`, `styles/`) |
+| `frontend/src/**/*.test.tsx` | **Frontend unit tests** (Vitest) |
+| `frontend/e2e` | **End-to-end tests** (Playwright) — also produce `docs/screenshots/` |
+| `benchmarks/` | Locust workload and reproducible benchmark runner |
+| `docs/` | Requirements, architecture views, ADRs, diagrams, design system, security, testing, benchmarking |
+| `docker-compose.yml` | Prototype deployment |
+
+## Run it
+
+### Option A — Docker (one command)
+
+```bash
+docker compose up --build
+```
+
+Open http://localhost:8080. Migrations, the fictional seed data and the notification worker start automatically. (This path has not been run yet in the development session; see PROJECT_STATUS.)
+
+### Option B — local development
+
+Requirements: Python 3.12 + [uv](https://docs.astral.sh/uv/), Node 24, PostgreSQL 16.
+
+```bash
+createdb peopleos
+```
+
+```bash
+cd backend && uv sync && export PEOPLEOS_DATABASE_URL=postgresql+psycopg://$USER@localhost:5432/peopleos
+```
+
+```bash
+uv run alembic upgrade head && uv run python -m app.seed
+```
+
+```bash
+uv run uvicorn app.main:app_factory --factory --port 8000
+```
+
+In a second terminal, the outbox worker (delivers notifications):
+
+```bash
+cd backend && uv run python -m app.worker
+```
+
+In a third terminal:
+
+```bash
+cd frontend && npm ci && npm run dev
+```
+
+Open http://localhost:5173. API docs: http://localhost:8000/api/docs.
+
+### Demo accounts (fictional)
+
+Password for all: `PeopleOS-demo-2026` (set `PEOPLEOS_DEMO_PASSWORD` before seeding to change it).
+
+| E-mail | Role | Try |
+|---|---|---|
+| ayla.demir@corvane.example | Employee | Ask HR about leave or pay; request leave; answer the pulse survey; ask about a colleague's salary → refused |
+| mert.kaya@corvane.example | Manager | Approve Ayla's leave in Approvals; talent decisions for the team; team leave but not pay |
+| selin.aydin@corvane.example | HR specialist | People-team approvals, policy versions, survey results and feedback inbox, all compensation (audited) |
+| deniz.arslan@corvane.example | HR administrator | As HR specialist, plus the request-type builder and role profiles |
+| ops.admin@corvane.example | System administrator | System health; no HR data |
+| audit@corvane.example | Auditor | Audit log, integrity verification; no HR data |
+
+Five wrong passwords lock an account for 15 minutes (by design).
+
+## Test
+
+```bash
+cd backend && uv run pytest
+```
+
+```bash
+cd backend && PEOPLEOS_TEST_DATABASE_URL=postgresql+psycopg://$USER@localhost:5432/peopleos_test uv run pytest
+```
+
+```bash
+cd backend && uv run ruff check app tests && uv run mypy
+```
+
+```bash
+cd frontend && npm run lint && npm run typecheck && npm test
+```
+
+End-to-end (backend, worker and frontend must be running; raise the login rate limit for repeated runs with `PEOPLEOS_LOGIN_RATE_LIMIT_PER_MINUTE=300`):
+
+```bash
+cd frontend && npx playwright install chromium && npx playwright test
+```
+
+Latest results and traceability: [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md).
+
+## Benchmark
+
+```bash
+createdb peopleos_bench && BENCH_DB_URL=postgresql+psycopg://$USER@localhost:5432/peopleos_bench benchmarks/run_benchmarks.sh 60
+```
+
+Results: [docs/benchmarking/PERFORMANCE_RESULTS.md](docs/benchmarking/PERFORMANCE_RESULTS.md). Market comparison: [docs/benchmarking/MARKET_COMPARISON.md](docs/benchmarking/MARKET_COMPARISON.md).
+
+## Architecture
+
+Start at [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md): drivers, alternatives, rationale, patterns, and links to the Module, Component & Connector and Allocation views. Decisions are in [docs/adr/](docs/adr/).
+
+## Troubleshooting
+
+- **`postmaster became multithreaded during startup` (macOS Homebrew PostgreSQL):** start it with `LC_ALL=en_US.UTF-8`.
+- **Docker: "Cannot connect to the Docker daemon":** start Docker Desktop, or use Option B.
+- **429 on sign-in:** the per-IP limit is 20/min; wait a minute or raise `PEOPLEOS_LOGIN_RATE_LIMIT_PER_MINUTE` locally.
+- **Sign-in keeps failing with the right password:** the account is locked for 15 minutes after five failures (the message is deliberately generic); re-seed with `uv run python -m app.seed --reset` to reset demo data.
+- **No notifications arrive:** the worker (`python -m app.worker`) is not running; requests still work, notifications wait in the outbox.
+- **API types out of date:** run `scripts/export_openapi.sh` after changing backend schemas.
+
+## Known limitations
+
+See [PROJECT_STATUS.md](PROJECT_STATUS.md#known-limitations).

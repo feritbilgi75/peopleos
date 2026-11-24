@@ -1,0 +1,33 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd backend && PEOPLEOS_DATABASE_URL=postgresql+psycopg://peopleos@localhost:54329/peopleos PEOPLEOS_LOG_JSON=false PEOPLEOS_LOGIN_RATE_LIMIT_PER_MINUTE=300 uv run uvicorn app.main:app_factory --factory --host 127.0.0.1 --port 8000"
+      ],
+      "port": 8000
+    },
+    {
+      "name": "worker",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "cd backend && PEOPLEOS_DATABASE_URL=postgresql+psycopg://peopleos@localhost:54329/peopleos PEOPLEOS_LOG_JSON=false uv run python -m app.worker"
+      ]
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    }
+  ]
+}

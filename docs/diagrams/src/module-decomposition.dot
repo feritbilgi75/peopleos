@@ -1,0 +1,55 @@
+// Module view — Decomposition style (full PeopleOS architecture)
+// Relation: "is part of" (child is a part of parent). Not a dependency, not a runtime link.
+digraph decomposition {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.12, ranksep=0.5,
+         label=<<B>PeopleOS — Decomposition view (Module style)</B><BR ALIGN="LEFT"/>Purpose: shows how the system is divided into implementation units and which unit is responsible for what.<BR ALIGN="LEFT"/>Edge = "is part of". Fill colour = implementation status in this prototype.<BR ALIGN="LEFT"/>>];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#FFFFFF", color="#5A6576", penwidth=1];
+  edge [arrowhead=none, color="#8A93A1"];
+
+  root [label="PeopleOS\n«system»", fillcolor="#111A2B", fontcolor="white", color="#111A2B"];
+
+  plat [label="Shared platform\n«subsystem»", fillcolor="#E5F3EC", color="#1F7A4D"];
+  m1 [label="1. Core HR & Workforce\nAdministration «module»", fillcolor="#EDEFF2"];
+  m2 [label="2. Talent Acquisition &\nDevelopment «module»", fillcolor="#EDEFF2"];
+  m3 [label="3. People Analytics &\nWorkforce Intelligence «module»", fillcolor="#EDEFF2"];
+  m4 [label="4. AI-Powered HR Experience &\nProcess Automation «module»", fillcolor="#E5F3EC", color="#1F7A4D"];
+  root -> {plat m1 m2 m3 m4};
+
+  p1 [label="Identity & Access\n(auth, sessions, RBAC)", fillcolor="#E5F3EC", color="#1F7A4D"];
+  p2 [label="Audit\n(hash-chained log)", fillcolor="#E5F3EC", color="#1F7A4D"];
+  p3 [label="Module catalogue", fillcolor="#E5F3EC", color="#1F7A4D"];
+  p4 [label="Notification\n(in-app inbox)", fillcolor="#E5F3EC", color="#1F7A4D"];
+  p5 [label="Outbox + relay worker\n(bus: architecture only)", fillcolor="#E5F3EC", color="#1F7A4D"];
+  p6 [label="Integration gateway\n(payroll, SSO, e-mail)", fillcolor="#EDEFF2"];
+  p7 [label="Kernel (config, DB,\nerrors, logging, metrics)", fillcolor="#E5F3EC", color="#1F7A4D"];
+  plat -> {p1 p2 p3 p4 p5 p6 p7};
+
+  a1 [label="HRIS (employee records)", fillcolor="#E8EEFD", color="#2F5BEA", style="rounded,filled,dashed"];
+  a2 [label="Organisation & positions", fillcolor="#E8EEFD", color="#2F5BEA", style="rounded,filled,dashed"];
+  a3 [label="Time, attendance & leave", fillcolor="#E8EEFD", color="#2F5BEA", style="rounded,filled,dashed"];
+  a4 [label="Payroll & benefits", fillcolor="#E8EEFD", color="#2F5BEA", style="rounded,filled,dashed"];
+  a5 [label="Employee self-service", fillcolor="#EDEFF2"];
+  m1 -> {a1 a2 a3 a4 a5};
+
+  b1 [label="Recruitment & ATS", fillcolor="#EDEFF2"]; b2 [label="Onboarding & offboarding", fillcolor="#EDEFF2"];
+  b3 [label="Performance & goals", fillcolor="#EDEFF2"]; b4 [label="Learning & development\n(skills + courses)", fillcolor="#E8EEFD", color="#2F5BEA", style="rounded,filled,dashed"];
+  b5 [label="Career & succession", fillcolor="#EDEFF2"];
+  m2 -> {b1 b2 b3 b4 b5};
+
+  c1 [label="HR analytics dashboard", fillcolor="#EDEFF2"]; c2 [label="Workforce planning", fillcolor="#EDEFF2"];
+  c3 [label="Attrition prediction", fillcolor="#EDEFF2"]; c4 [label="Skills intelligence", fillcolor="#EDEFF2"];
+  c5 [label="Scenario analysis", fillcolor="#EDEFF2"];
+  m3 -> {c1 c2 c3 c4 c5};
+
+  d1 [label="HR Copilot", fillcolor="#E5F3EC", color="#1F7A4D"]; d2 [label="Workflow engine", fillcolor="#E5F3EC", color="#1F7A4D"];
+  d3 [label="Decision support", fillcolor="#E5F3EC", color="#1F7A4D"]; d4 [label="Engagement", fillcolor="#E5F3EC", color="#1F7A4D"];
+  m4 -> {d1 d2 d3 d4};
+
+  subgraph cluster_legend {
+    label="Legend"; fontsize=10; style="rounded"; color="#C4CAD1";
+    l1 [label="Implemented", fillcolor="#E5F3EC", color="#1F7A4D"];
+    l2 [label="Read-only synthetic\nfixture adapter", fillcolor="#E8EEFD", color="#2F5BEA", style="rounded,filled,dashed"];
+    l4 [label="Architecture only", fillcolor="#EDEFF2"];
+    l1 -> l2 -> l4 [style=invis];
+  }
+}

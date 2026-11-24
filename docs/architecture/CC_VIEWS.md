@@ -1,0 +1,70 @@
+# Component & Connector Views
+
+C&C views show elements **with a runtime presence** — processes, data stores, clients — and the connectors through which they interact (course slides "C&C Styles"). Every connector is labelled with its protocol; multiplicities are in brackets.
+
+## 1. Full architecture
+
+![C&C full](../diagrams/rendered/cc-full.svg)
+
+### Components
+
+| Component | Type | Multiplicity | Ports / interfaces | Notes |
+|---|---|---|---|---|
+| Web client (SPA) | Client | N | HTTPS JSON REST (out) | React; holds no secrets; session cookie is HttpOnly |
+| Mobile ESS client | Client | N | HTTPS REST | Future |
+| Reverse proxy / TLS terminator | Connector-hosting component | 1–2 | HTTPS in, HTTP out | WAF, TLS 1.3, static assets |
+| API server | Server process (modular monolith) | 2..n stateless replicas | REST `/api/v1`, SQL client, RESP client, HTTPS client | All modules run in-process |
+| Worker | Process | 1..n | Outbox poller, bus subscriber, SQL, HTTPS | Workflow executor, notification sender, analytics projector |
+| PostgreSQL | Shared-data repository | 1 primary + standby | SQL/TCP (TLS) | Module-owned tables |
+| Event bus (Redis Streams) | Pub-sub connector | 1 | publish / consumer groups | At-least-once delivery |
+| Redis | Data store | 1 | RESP | Rate limits, short-lived cache |
+| Object storage | Data store | 1 | S3 API | Personnel documents |
+| LLM provider | External component (untrusted) | 0..1 | HTTPS | Optional; local or deterministic provider otherwise |
+| External systems | External | n | SMTP, webhook, SAML/OIDC, batch files | Payroll, IdP, e-mail |
+
+### Connectors
+
+| Connector | Style | Sync/async | Semantics | Failure handling |
+|---|---|---|---|---|
+| Browser ↔ API | Client-Server, request-reply | Sync | JSON over HTTPS; cookie session + CSRF header | Structured error body with request id; UI shows retry / sign-in |
+| Module ↔ module | In-process call through ports | Sync | Python call, same transaction | Exceptions roll back the request transaction |
+| API/Worker ↔ PostgreSQL | Shared Data, transactional | Sync | One transaction per request/job; row locks where ordering matters | Pool pre-ping, 5 s pool timeout, 3 s connect timeout; readiness → 503 |
+| Module → outbox → bus | Publish-Subscribe via Transactional Outbox | Async | Event row committed with the state change; relay publishes after commit | Relay retries; consumers idempotent by event id |
+| Bus → subscribers | Publish-Subscribe | Async | Consumer groups; at-least-once | Dead-letter stream after N attempts |
+| Worker → LLM provider | Call-return over HTTPS | Sync (inside async job or streaming response) | Minimised prompt; no credentials or IDs | 15 s timeout, bounded retries with backoff, circuit breaker, labelled fallback |
+
+### Runtime constraints
+
+- API replicas keep **no** in-memory session state (sessions in DB/Redis) so any replica serves any request.
+- Workers never call the API over HTTP; they share the same modules in-process and talk to the database directly (communicating processes via shared data + bus).
+- Only the worker zone has egress to the LLM provider (deployment view).
+
+## 2. Implemented prototype
+
+![C&C prototype](../diagrams/rendered/cc-prototype.svg)
+
+| Component | Implementation |
+|---|---|
+| SPA | `frontend/src` — TanStack Query cache, React Router |
+| Proxy | Vite dev proxy (`frontend/vite.config.ts`) or nginx (`frontend/nginx.conf`) |
+| API process | Uvicorn + FastAPI (`backend/app/main.py`), 2 workers in Compose |
+| Middleware | `RequestContextMiddleware` (`backend/app/core/middleware.py`) |
+| Services | `AuthService`, `DirectoryService`, `AuditService`; Module 4: `WorkflowService`, `CopilotService`, `DecisionService`, `EngagementService` |
+| Outbox | `EventPublisher` writes `ntf_outbox_event` in the caller's transaction |
+| Worker process | `python -m app.worker` → `OutboxRelay` (`backend/app/platform/notifications/relay.py`) |
+| LLM connector | `LLMProvider` port; `DeterministicProvider` by default, `OpenAICompatibleProvider` optional (called synchronously from the API with an 8 s timeout and template fallback) |
+| Adapters | `SqlCoreHRDirectory`, `SqlLeaveLedger`, `SqlSkillsDirectory` (wired in `app/container.py: Ports`) |
+| Database | PostgreSQL 16 (SQLite only for fast unit tests) |
+
+**Not present in the prototype:** event bus / broker (the outbox table is the only queue and the relay its single consumer type), Redis, object storage, and any real LLM endpoint. **Deviation from the full design (§1):** the design routes LLM calls through the worker zone; the prototype calls the optional provider synchronously from the API, because answers are interactive and the default provider makes no network call. In-process rate limiting and metrics are documented single-replica limitations (risk R-2).
+
+### Request lifecycle (implemented)
+
+1. Browser sends `GET /api/v1/directory/employees/42/compensation` with the HttpOnly session cookie.
+2. Middleware assigns/validates `X-Request-ID`, starts the timer.
+3. `current_principal` hashes the token, loads session + user in one query, checks revocation, absolute expiry and idle timeout.
+4. `require(DIRECTORY_READ)` checks the role permission.
+5. `DirectoryService.compensation` asks the port whether the employee exists, then `policy.can_read_compensation(principal, 42)`.
+6. Denied → `access.denied` audit row written and **committed**, 403 with generic body. Allowed for HR on another person → `data.sensitive_read` audit row, 200.
+7. The transaction commits (function-scoped DB dependency) **before** the response starts.
+8. Middleware adds security headers, records latency per route template, logs one JSON line (no body, no identifiers in the path) — also for unhandled 500s, which the middleware converts into a sanitised response.

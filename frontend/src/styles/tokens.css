@@ -1,0 +1,54 @@
+/* PeopleOS design tokens — see docs/design/DESIGN_SYSTEM.md. The only file with raw colours. */
+:root {
+  --color-paper: #f5f6f3;
+  --color-surface: #ffffff;
+  --color-surface-sunken: #eef0ec;
+  --color-ink: #172033;
+  --color-ink-muted: #4d5869;
+  --color-ink-subtle: #6b7584;
+  --color-line: #dce0e4;
+  --color-line-strong: #c4cad1;
+
+  --color-rail: #111a2b;
+  --color-rail-ink: #c9d1de;
+  --color-rail-ink-strong: #f3f5f8;
+  --color-rail-active: #1e2a40;
+  --color-rail-line: #233049;
+
+  --color-accent: #2f5bea;
+  --color-accent-hover: #2349c8;
+  --color-accent-soft: #e8eefd;
+  --color-accent-on-rail: #5b80f5;
+
+  --color-success: #1f7a4d;
+  --color-success-soft: #e5f3ec;
+  --color-warning: #9a5a06;
+  --color-warning-soft: #fbf0df;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-neutral: #5a6576;
+  --color-neutral-soft: #edeff2;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --shadow-pop: 0 8px 24px -8px rgb(17 26 43 / 0.22), 0 0 0 1px rgb(17 26 43 / 0.06);
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur-med: 180ms;
+  --dur-slow: 220ms;
+
+  --rail-width: 248px;
+  --rail-width-collapsed: 64px;
+  --topbar-height: 56px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-med: 0ms;
+    --dur-slow: 0ms;
+  }
+}

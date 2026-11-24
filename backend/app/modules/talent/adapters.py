@@ -1,0 +1,40 @@
+"""SQL adapter implementing the SkillsDirectory port over the synthetic ``ta_`` tables."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from collections.abc import Iterable
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.modules.talent.models import TaCourse, TaEmployeeSkill, TaSkill
+from app.modules.talent.ports import CourseDTO, SkillDTO
+
+
+class SqlSkillsDirectory:
+    def __init__(self, db: Session) -> None:
+        self._db = db
+
+    def skills(self) -> list[SkillDTO]:
+        rows = self._db.execute(select(TaSkill).order_by(TaSkill.category, TaSkill.name)).scalars()
+        return [SkillDTO(s.key, s.name, s.category) for s in rows]
+
+    def profile(self, employee_id: int) -> dict[str, int]:
+        return self.profiles([employee_id]).get(employee_id, {})
+
+    def profiles(self, employee_ids: Iterable[int]) -> dict[int, dict[str, int]]:
+        ids = list(set(employee_ids))
+        out: dict[int, dict[str, int]] = defaultdict(dict)
+        # Chunk to stay well below driver parameter limits for large organisations.
+        for i in range(0, len(ids), 500):
+            rows = self._db.execute(
+                select(TaEmployeeSkill).where(TaEmployeeSkill.employee_id.in_(ids[i : i + 500]))
+            ).scalars()
+            for r in rows:
+                out[r.employee_id][r.skill_key] = r.level
+        return dict(out)
+
+    def courses(self) -> list[CourseDTO]:
+        rows = self._db.execute(select(TaCourse).order_by(TaCourse.title)).scalars()
+        return [CourseDTO(c.key, c.title, c.skill_key, c.target_level, c.hours) for c in rows]

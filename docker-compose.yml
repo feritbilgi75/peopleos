@@ -1,0 +1,70 @@
+# PeopleOS prototype deployment (Allocation view: docs/architecture/ALLOCATION_VIEWS.md).
+#   docker compose up --build      -> http://localhost:8080
+# Demo data is seeded once by the `seed` job. Everything is fictional.
+name: peopleos
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: peopleos
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-peopleos-local-only}
+      POSTGRES_DB: peopleos
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U peopleos -d peopleos"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [data]
+
+  migrate:
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    env_file: [.env.example]
+    environment:
+      PEOPLEOS_DATABASE_URL: postgresql+psycopg://peopleos:${POSTGRES_PASSWORD:-peopleos-local-only}@db:5432/peopleos
+    depends_on: { db: { condition: service_healthy } }
+    networks: [data]
+
+  seed:
+    build: ./backend
+    command: ["python", "-m", "app.seed", "--employees", "240"]
+    env_file: [.env.example]
+    environment:
+      PEOPLEOS_DATABASE_URL: postgresql+psycopg://peopleos:${POSTGRES_PASSWORD:-peopleos-local-only}@db:5432/peopleos
+    depends_on: { migrate: { condition: service_completed_successfully } }
+    networks: [data]
+
+  backend:
+    build: ./backend
+    env_file: [.env.example]
+    environment:
+      PEOPLEOS_DATABASE_URL: postgresql+psycopg://peopleos:${POSTGRES_PASSWORD:-peopleos-local-only}@db:5432/peopleos
+    depends_on: { seed: { condition: service_completed_successfully } }
+    networks: [data, edge]
+
+  # Outbox relay (Module 4 notifications). Same image; safe to scale (SKIP LOCKED).
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.worker"]
+    env_file: [.env.example]
+    environment:
+      PEOPLEOS_DATABASE_URL: postgresql+psycopg://peopleos:${POSTGRES_PASSWORD:-peopleos-local-only}@db:5432/peopleos
+    depends_on: { seed: { condition: service_completed_successfully } }
+    restart: unless-stopped
+    healthcheck: { disable: true }  # the image's HTTP health check is for the API
+    networks: [data]
+
+  web:
+    build: ./frontend
+    ports: ["8080:8080"]
+    depends_on: [backend]
+    networks: [edge]
+
+volumes:
+  pgdata:
+
+networks:
+  edge: {}
+  data: { internal: true }

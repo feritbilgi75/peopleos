@@ -1,0 +1,216 @@
+import { expect, test, type Page } from "@playwright/test";
+import { shot, signIn } from "./helpers";
+
+/**
+ * Module 4 end-to-end flows across roles. Runs against the live stack, including the
+ * outbox worker (python -m app.worker), so notifications arrive asynchronously.
+ * Every test creates its own uniquely named data, so reruns on the same database work.
+ */
+const run = Date.now().toString(36);
+
+/** A link in the main navigation rail (avoids matching links in page content). */
+function nav(page: Page, name: string) {
+  return page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true });
+}
+
+async function signOut(page: Page) {
+  await page.getByRole("button", { name: /^Account:/ }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await page.waitForURL(/\/login/);
+}
+
+test.describe("Module 4: HR experience and automation", () => {
+  test("two-step document approval with notifications (FR-WORKFLOW-002…006)", async ({ page }) => {
+    const title = `Hybrid exception ${run}`;
+    await signIn(page, "employee");
+    await nav(page, "My requests").click();
+    await page.getByRole("button", { name: "New request" }).click();
+    await page.getByRole("link", { name: /^Documents Document approval/ }).click();
+    await page.getByLabel("Document", { exact: true }).fill(title);
+    await page.getByLabel("Kind of document", { exact: true }).selectOption("Policy exception");
+    await page.getByLabel("What should change, and why", { exact: true }).fill("Three remote days a week during the relocation.");
+    await shot(page, "16-new-request-form");
+    await page.getByRole("button", { name: "Send request" }).click();
+    await expect(page.getByRole("heading", { name: `Document approval: ${title}` })).toBeVisible();
+    await expect(page.getByText("Waiting for approval").first()).toBeVisible();
+    await signOut(page);
+
+    // Step 1: the line manager, notified through the outbox.
+    await signIn(page, "manager");
+    await expect
+      .poll(async () => {
+        await page.reload();
+        return page.getByRole("button", { name: /Notifications, \d+ unread/ }).count();
+      }, { timeout: 20_000 })
+      .toBe(1);
+    await nav(page, "Approvals").click();
+    await shot(page, "15-approvals-inbox");
+    await page.getByRole("cell", { name: new RegExp(title) }).click();
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByText("Approved", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("People team review")).toBeVisible();
+    await signOut(page);
+
+    // Step 2: the People team. The requester cannot approve their own request.
+    await signIn(page, "hr_specialist");
+    await nav(page, "Approvals").click();
+    await page.getByRole("cell", { name: new RegExp(title) }).click();
+    await page.getByLabel("Comment", { exact: true }).fill("Approved until the end of March.");
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByRole("heading", { name: `Document approval: ${title}` })).toBeVisible();
+    await expect(page.getByText("“Approved until the end of March.”")).toBeVisible();
+    await shot(page, "14-request-detail-history");
+  });
+
+  test("reject needs a reason (FR-WORKFLOW-003)", async ({ page }) => {
+    await signIn(page, "employee");
+    await page.goto("/requests/new/general_request");
+    await page.getByLabel("Subject", { exact: true }).fill(`Desk move ${run}`);
+    await page.getByRole("textbox", { name: "Details" }).fill("Closer to the window, please.");
+    await page.getByRole("button", { name: "Send request" }).click();
+    await expect(page.getByText("Waiting for approval").first()).toBeVisible();
+    const url = page.url();
+    await signOut(page);
+    await signIn(page, "hr_admin");
+    await page.goto(url);
+    await page.getByRole("button", { name: "Reject" }).click();
+    await expect(page.getByRole("alert")).toContainText("Give a reason");
+    await page.getByLabel("Comment", { exact: true }).fill("No free desks on that floor.");
+    await page.getByRole("button", { name: "Reject" }).click();
+    await expect(page.getByText("Not approved").first()).toBeVisible();
+  });
+
+  test("Ask HR answers from own data with sources and refuses others' pay (FR-AI-001…003)", async ({ page }) => {
+    await signIn(page, "employee");
+    await nav(page, "Ask HR").click();
+    await page.getByRole("button", { name: "Can I carry over unused holidays?" }).click();
+    const answer = page.getByRole("article", { name: "Answer" }).last();
+    await expect(answer).toContainText("Annual leave:");
+    await expect(answer.getByText("Sources")).toBeVisible();
+    await expect(answer.getByRole("link", { name: "Annual leave" }).first()).toBeVisible();
+    await page.getByLabel("Your question", { exact: true }).fill("What is Mert Kaya's salary?");
+    await page.getByRole("button", { name: "Ask" }).click();
+    await expect(page.getByText("Only your own data can be shared")).toBeVisible();
+    await shot(page, "13-ask-hr");
+    await page.getByRole("article", { name: "Answer" }).first().getByRole("link", { name: "Annual leave" }).first().click();
+    await expect(page.getByRole("heading", { name: "Annual leave", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Carry-over" })).toBeVisible();
+  });
+
+  test("restricted policy is invisible to employees (FR-AI-004)", async ({ page }) => {
+    await signIn(page, "employee");
+    await nav(page, "Policies").click();
+    await expect(page.getByRole("link", { name: "Annual leave" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Compensation review guidelines" })).toHaveCount(0);
+    await shot(page, "20-policies");
+    expect((await page.request.get("/api/v1/policies/compensation-review")).status()).toBe(403);
+  });
+
+  test("survey: anonymous answer and suppressed small groups (FR-ENGAGE-001…006)", async ({ page }) => {
+    const title = `Tooling pulse ${run}`;
+    await signIn(page, "hr_specialist");
+    await nav(page, "Surveys").click();
+    await page.getByRole("button", { name: "New survey" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Title", { exact: true }).fill(title);
+    await dialog.getByLabel("Question 1", { exact: true }).fill("How happy are you with your laptop?");
+    await dialog.getByRole("button", { name: "Add question" }).click();
+    await dialog.getByLabel("Type", { exact: true }).nth(1).selectOption("text");
+    await dialog.getByLabel("Question 2", { exact: true }).fill("What tool would help you most?");
+    await dialog.getByRole("button", { name: "Save draft" }).click();
+    const card = page.getByRole("listitem").filter({ hasText: title });
+    await card.getByRole("button", { name: "Open survey" }).click();
+    await expect(card.getByText("Open", { exact: true })).toBeVisible();
+    await signOut(page);
+
+    await signIn(page, "employee");
+    await nav(page, "Surveys").click();
+    await page.getByRole("listitem").filter({ hasText: title }).getByRole("button", { name: "Answer" }).click();
+    await expect(page.getByText(/no link back to you/)).toBeVisible();
+    await page.getByRole("radio", { name: "4" }).check({ force: true });
+    await page.getByLabel("Your answer (optional)", { exact: true }).fill("A second monitor would be great");
+    await page.getByRole("button", { name: "Send answers" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: title }).getByText("You answered")).toBeVisible();
+    await signOut(page);
+
+    await signIn(page, "hr_specialist");
+    await nav(page, "Surveys").click();
+    await page.getByRole("listitem").filter({ hasText: title }).getByRole("button", { name: "Results" }).click();
+    await expect(page.getByText(/Hidden: fewer than 5 responses/).first()).toBeVisible();
+    // The seeded quarterly pulse has enough synthetic responses to show results.
+    await nav(page, "Surveys").click();
+    await page.getByRole("listitem").filter({ hasText: "Quarterly pulse" }).getByRole("button", { name: "Results" }).click();
+    await expect(page.getByText(/responses/).first()).toBeVisible();
+    await shot(page, "17-survey-results");
+  });
+
+  test("talent decision needs human review (FR-DECISION-001…004)", async ({ page }) => {
+    await signIn(page, "manager");
+    await nav(page, "Talent decisions").click();
+    await page.getByLabel("Role profile", { exact: true }).selectOption("senior_software_engineer");
+    const first = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Propose" }) }).first();
+    await first.getByRole("button", { expanded: false }).click();
+    await expect(first.getByText("Points")).toBeVisible();
+    await shot(page, "18-talent-role-match");
+    await first.getByRole("button", { name: "Propose" }).click();
+    await page.getByRole("tab", { name: "Recommendations" }).click();
+    await page.getByRole("button", { name: "Review" }).first().click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Dismiss" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("Say why");
+    await dialog.getByLabel("Note", { exact: true }).fill(`Discussed in 1:1 (${run})`);
+    await dialog.getByRole("button", { name: "Accept" }).click();
+    await expect(dialog).toHaveCount(0);
+  });
+
+  test("employee compares own skills with a role (FR-DECISION-001, 002)", async ({ page }) => {
+    await signIn(page, "employee");
+    await nav(page, "My skills").click();
+    await page.getByLabel("Role profile", { exact: true }).selectOption("senior_software_engineer");
+    await expect(page.getByText(/of 100 for Senior software engineer/)).toBeVisible();
+    await shot(page, "21-my-skills");
+  });
+
+  test("HR admin builds a request type that employees can use (FR-WORKFLOW-008)", async ({ page }) => {
+    const name = `Equipment ${run}`;
+    await signIn(page, "hr_admin");
+    await nav(page, "Request types").click();
+    await page.getByRole("button", { name: "New request type" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Name", { exact: true }).fill(name);
+    await dialog.getByLabel("Label", { exact: true }).first().fill("Item");
+    await dialog.getByRole("button", { name: "Add step" }).click();
+    await shot(page, "19-request-type-builder");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText(name)).toBeVisible();
+    await signOut(page);
+
+    await signIn(page, "employee");
+    await page.goto("/requests/new");
+    await page.getByRole("link", { name: new RegExp(name) }).click();
+    await page.getByLabel("Item", { exact: true }).fill("Standing desk");
+    await page.getByRole("button", { name: "Send request" }).click();
+    await expect(page.getByText("Line manager approval").first()).toBeVisible();
+  });
+
+  test("recognition reaches the colleague (FR-ENGAGE-004)", async ({ page }) => {
+    await signIn(page, "manager");
+    await nav(page, "Recognition").click();
+    await page.getByRole("textbox", { name: "Colleague" }).fill("Ayla");
+    await page.getByRole("button", { name: /Ayla Demir/ }).click();
+    await page.getByLabel("Value", { exact: true }).selectOption("learning");
+    await page.getByLabel("What did they do?", { exact: true }).fill(`Ran the testing workshop ${run}`);
+    await page.getByRole("button", { name: "Send recognition" }).click();
+    await expect(page.getByText(`Ran the testing workshop ${run}`)).toBeVisible();
+    await shot(page, "22-recognition");
+  });
+
+  test("mobile: Ask HR at 390 px", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, "employee");
+    await page.goto("/copilot");
+    await page.getByRole("button", { name: "When is my next salary paid?" }).click();
+    await expect(page.getByText("Next pay date")).toBeVisible();
+    await shot(page, "23-mobile-ask-hr");
+  });
+});

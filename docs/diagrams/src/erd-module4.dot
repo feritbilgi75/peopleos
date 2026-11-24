@@ -1,0 +1,41 @@
+// Module view — Data model style: Module 4 and notification tables (as migrated).
+digraph erd_m4 {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.25, ranksep=0.5,
+         label=<<B>PeopleOS — Module 4 data model (Module style)</B><BR ALIGN="LEFT"/>Purpose: tables owned by Module 4 (xp_), notifications (ntf_) and the synthetic skills fixture (ta_). Solid edges are foreign keys inside one module;<BR ALIGN="LEFT"/>references to other modules (users, employees) are logical ids without FKs (ADR-004). Survey participation and responses are deliberately unlinked.<BR ALIGN="LEFT"/>>];
+  node [shape=plaintext, fontname="Helvetica", fontsize=9];
+  edge [color="#4D5869", arrowhead=crow, arrowtail=tee, dir=both];
+  wd [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_workflow_definition</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">key + version (unique)</TD></TR><TR><TD ALIGN="LEFT">name, category, fields (JSON)</TD></TR><TR><TD ALIGN="LEFT">fulfilment_group, is_active</TD></TR></TABLE>>];
+  ws [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_workflow_step</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">definition_id → definition</TD></TR><TR><TD ALIGN="LEFT">position, name, assignee</TD></TR></TABLE>>];
+  wi [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_workflow_instance</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">definition_id → definition</TD></TR><TR><TD ALIGN="LEFT">requester_user_id (logical)</TD></TR><TR><TD ALIGN="LEFT">state, current_step, payload (JSON)</TD></TR><TR><TD ALIGN="LEFT">(requester, idempotency_key) unique</TD></TR></TABLE>>];
+  wt [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_workflow_task</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">instance_id → instance</TD></TR><TR><TD ALIGN="LEFT">kind, assignee_employee_id | group</TD></TR><TR><TD ALIGN="LEFT">status, decided_by, decided_at, comment</TD></TR></TABLE>>];
+  wh [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_workflow_history</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">instance_id → instance</TD></TR><TR><TD ALIGN="LEFT">from_state, to_state, action</TD></TR><TR><TD ALIGN="LEFT">actor_user_id, actor_label, at</TD></TR></TABLE>>];
+  pd [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_policy_document</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">key + version (unique)</TD></TR><TR><TD ALIGN="LEFT">title, category, visibility</TD></TR><TR><TD ALIGN="LEFT">body, is_current</TD></TR></TABLE>>];
+  pc [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_policy_chunk</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">document_id → document</TD></TR><TR><TD ALIGN="LEFT">heading, text</TD></TR><TR><TD ALIGN="LEFT">visibility, is_current (copied)</TD></TR></TABLE>>];
+  cv [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_conversation</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">owner_user_id (logical)</TD></TR><TR><TD ALIGN="LEFT">title, updated_at</TD></TR></TABLE>>];
+  cm [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_message</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">conversation_id → conversation</TD></TR><TR><TD ALIGN="LEFT">role, content (R), intent, provider</TD></TR><TR><TD ALIGN="LEFT">citations, facts_used (labels only)</TD></TR></TABLE>>];
+  rr [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_role_requirement</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">key (unique), title</TD></TR><TR><TD ALIGN="LEFT">skills (JSON: key, level, weight)</TD></TR></TABLE>>];
+  rc [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_recommendation</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">subject_employee_id (logical)</TD></TR><TR><TD ALIGN="LEFT">score, breakdown, courses</TD></TR><TR><TD ALIGN="LEFT">status, reviewed_by, review_note</TD></TR></TABLE>>];
+  sv [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_survey</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">title, anonymous, status</TD></TR><TR><TD ALIGN="LEFT">audience_department_id</TD></TR></TABLE>>];
+  sq [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_survey_question</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">survey_id → survey</TD></TR><TR><TD ALIGN="LEFT">kind, prompt</TD></TR></TABLE>>];
+  sp [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_survey_participation</B></TD></TR><TR><TD ALIGN="LEFT"><B>survey_id + user_id</B> (PK)</TD></TR><TR><TD ALIGN="LEFT">no timestamp, no response key</TD></TR></TABLE>>];
+  sr [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_survey_response</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B> (UUID)</TD></TR><TR><TD ALIGN="LEFT">survey_id → survey, department_id</TD></TR><TR><TD ALIGN="LEFT">respondent_user_id (NULL if anonymous)</TD></TR><TR><TD ALIGN="LEFT">submitted_on (date only)</TD></TR></TABLE>>];
+  sa [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_survey_answer</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B> (UUID)</TD></TR><TR><TD ALIGN="LEFT">response_id → response</TD></TR><TR><TD ALIGN="LEFT">score | text, sentiment</TD></TR></TABLE>>];
+  rg [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>xp_recognition</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">from_user_id, to_employee_id</TD></TR><TR><TD ALIGN="LEFT">value, message</TD></TR></TABLE>>];
+  oe [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EDEFF2"><TR><TD><B>ntf_outbox_event</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">event_type, payload (JSON)</TD></TR><TR><TD ALIGN="LEFT">available_at, attempts</TD></TR><TR><TD ALIGN="LEFT">published_at, last_error</TD></TR></TABLE>>];
+  nn [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EDEFF2"><TR><TD><B>ntf_notification</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">event_id → outbox</TD></TR><TR><TD ALIGN="LEFT">(event_id, recipient) unique</TD></TR><TR><TD ALIGN="LEFT">title, body, link, read_at</TD></TR></TABLE>>];
+  ts [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>ta_skill / ta_course /<BR/>ta_employee_skill</B></TD></TR><TR><TD ALIGN="LEFT">synthetic Module 2 fixture</TD></TR><TR><TD ALIGN="LEFT">skill levels 1–5, courses</TD></TR></TABLE>>];
+  wd -> ws;
+  wd -> wi;
+  wi -> wt;
+  wi -> wh;
+  pd -> pc;
+  cv -> cm;
+  sv -> sq;
+  sv -> sr;
+  sr -> sa;
+  sq -> sa;
+  oe -> nn;
+  sv -> sp;
+  rr -> rc [style=dashed, label="role_key", fontsize=8, arrowtail=none];
+  ts -> rc [style=dashed, label="via SkillsDirectory port", fontsize=8, arrowtail=none];
+}

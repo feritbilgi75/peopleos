@@ -1,0 +1,17 @@
+// Module view — Layered style. Edge = "is allowed to use". Not a runtime call graph.
+digraph layered {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.3, ranksep=0.35,
+         label=<<B>PeopleOS backend — Layered view (Module style)</B><BR ALIGN="LEFT"/>Purpose: the allowed-to-use relation between layers inside every module. A layer may use only the layers below it (strict, except the kernel which all may use).<BR ALIGN="LEFT"/>Rules are executable: backend/tests/architecture/test_module_boundaries.py.<BR ALIGN="LEFT"/>>];
+  node [shape=box, style="filled", fontname="Helvetica", fontsize=10, width=7.2, fixedsize=false, color="#C4CAD1"];
+  edge [arrowhead=vee, color="#4D5869", fontname="Helvetica", fontsize=9];
+
+  L1 [label=<<B>Presentation</B> — FastAPI routers (api.py), request/response schemas, dependencies (deps.py)<BR/><FONT POINT-SIZE="9">identity/api.py, audit_api.py, core_hr/api.py, catalogue/api.py, system_api.py</FONT>>, fillcolor="#E8EEFD"];
+  L2 [label=<<B>Application</B> — use-case services; transaction boundaries; no HTTP imports<BR/><FONT POINT-SIZE="9">identity/service.py (AuthService), audit/service.py, core_hr/service.py (DirectoryService)</FONT>>, fillcolor="#F5F6F3"];
+  L3 [label=<<B>Domain</B> — pure rules and value types; no framework, ORM or I/O<BR/><FONT POINT-SIZE="9">identity/permissions.py, audit/domain.py, core_hr/policy.py, core_hr/ports.py</FONT>>, fillcolor="#E5F3EC"];
+  L4 [label=<<B>Infrastructure</B> — ORM models, repositories, adapters implementing ports<BR/><FONT POINT-SIZE="9">*/models.py, identity/repository.py, core_hr/adapters.py (SqlCoreHRDirectory)</FONT>>, fillcolor="#FBF0DF"];
+  L5 [label=<<B>Kernel</B> — config, DB session, clock, exceptions, logging, metrics, rate limiting<BR/><FONT POINT-SIZE="9">app/core/*</FONT>>, fillcolor="#EDEFF2"];
+
+  L1 -> L2 [label=" allowed to use"]; L2 -> L3; L2 -> L4 [label=" via repositories / ports"]; L4 -> L3 [label=" implements ports, maps to DTOs"];
+  L1 -> L5 [style=dashed]; L2 -> L5 [style=dashed]; L4 -> L5 [style=dashed];
+  note [shape=note, width=3, fillcolor="#FFFFFF", label="Forbidden (test-enforced):\n• Domain → FastAPI/SQLAlchemy/Pydantic\n• Application → FastAPI/Starlette\n• Kernel → platform/modules\n• Platform → business modules\n• Module → another module's internals\n  (only its ports)"];
+}

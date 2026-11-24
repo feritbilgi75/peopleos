@@ -1,0 +1,234 @@
+"""Decision support HTTP API (FR-DECISION-001…005)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Path, Query
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from app.modules.experience.decision.service import (
+    AnalysisView,
+    DecisionService,
+    RecommendationView,
+)
+from app.modules.experience.deps import get_decision
+from app.modules.experience.support import committing_denials
+from app.platform.identity.deps import DB, csrf_protect, require
+from app.platform.identity.permissions import Permission, Principal
+
+router = APIRouter(prefix="/decision", tags=["decision support"])
+
+
+class SkillOut(BaseModel):
+    key: str
+    name: str
+
+
+class RoleSkill(BaseModel):
+    skill_key: str = Field(max_length=40)
+    level: int = Field(ge=1, le=5)
+    weight: int = Field(ge=1, le=5)
+
+
+class RoleOut(BaseModel):
+    key: str
+    title: str
+    description: str
+    skills: list[RoleSkill]
+    updated_at: datetime
+
+
+class RoleIn(BaseModel):
+    """Job requirements only: the schema has no field for personal attributes."""
+
+    key: str = Field(min_length=2, max_length=40)
+    title: str = Field(min_length=2, max_length=120)
+    description: str = Field("", max_length=300)
+    skills: list[RoleSkill] = Field(min_length=1, max_length=12)
+
+
+class ContributionOut(BaseModel):
+    skill_key: str
+    skill_name: str
+    required: int
+    actual: int
+    weight: int
+    max_points: float
+    points: float
+    gap: int
+
+
+class CourseOut(BaseModel):
+    course_key: str
+    title: str
+    hours: int
+    target_level: int
+    skill_key: str
+    skill_name: str
+    gap: int
+
+
+class AnalysisOut(BaseModel):
+    employee_id: int
+    employee_name: str
+    job_title: str
+    role_key: str
+    role_title: str
+    score: float
+    breakdown: list[ContributionOut]
+    courses: list[CourseOut]
+    explanation: str
+
+
+class RecommendationOut(BaseModel):
+    id: int
+    kind: str
+    status: str
+    analysis: AnalysisOut
+    created_by: str
+    created_at: datetime
+    reviewed_by: str | None
+    reviewed_at: datetime | None
+    review_note: str | None
+
+
+class ProposeIn(BaseModel):
+    employee_id: int = Field(ge=1)
+    role_key: str = Field(max_length=40)
+    kind: Literal["role_match", "development"]
+
+
+class ReviewIn(BaseModel):
+    decision: Literal["accept", "dismiss"]
+    note: str | None = Field(None, max_length=500)
+
+
+class MySkillOut(BaseModel):
+    skill_key: str
+    skill_name: str
+    level: int
+
+
+def _analysis(a: AnalysisView) -> AnalysisOut:
+    return AnalysisOut(**a.__dict__)
+
+
+def _rec(r: RecommendationView) -> RecommendationOut:
+    return RecommendationOut(**{**r.__dict__, "analysis": _analysis(r.analysis)})
+
+
+@router.get("/skills", response_model=list[SkillOut])
+def skills(
+    _: Principal = Depends(require(Permission.EXPERIENCE_USE)),
+    svc: DecisionService = Depends(get_decision),
+) -> list[SkillOut]:
+    return [
+        SkillOut(key=k, name=v) for k, v in sorted(svc.skill_names().items(), key=lambda x: x[1])
+    ]
+
+
+@router.get("/roles", response_model=list[RoleOut])
+def roles(
+    _: Principal = Depends(require(Permission.EXPERIENCE_USE)),
+    svc: DecisionService = Depends(get_decision),
+) -> list[RoleOut]:
+    return [RoleOut(**r.__dict__) for r in svc.roles()]
+
+
+@router.put("/roles", response_model=RoleOut, dependencies=[Depends(csrf_protect)])
+def save_role(
+    body: RoleIn,
+    p: Principal = Depends(require(Permission.TALENT_CONFIGURE)),
+    svc: DecisionService = Depends(get_decision),
+) -> RoleOut:
+    v = svc.save_role(
+        p,
+        key=body.key,
+        title=body.title,
+        description=body.description,
+        skills=[s.model_dump() for s in body.skills],
+    )
+    return RoleOut(**v.__dict__)
+
+
+@router.get("/me/skills", response_model=list[MySkillOut])
+def my_skills(
+    p: Principal = Depends(require(Permission.EXPERIENCE_USE)),
+    svc: DecisionService = Depends(get_decision),
+) -> list[MySkillOut]:
+    return [MySkillOut(**s) for s in svc.my_profile(p)]
+
+
+@router.get("/me/analysis", response_model=AnalysisOut)
+def my_analysis(
+    role_key: str = Query(max_length=40),
+    p: Principal = Depends(require(Permission.EXPERIENCE_USE)),
+    svc: DecisionService = Depends(get_decision),
+) -> AnalysisOut:
+    return _analysis(svc.self_analysis(p, role_key))
+
+
+@router.get("/employees/{employee_id}/analysis", response_model=AnalysisOut)
+def analysis(
+    employee_id: int = Path(ge=1),
+    role_key: str = Query(max_length=40),
+    p: Principal = Depends(require(Permission.TALENT_RECOMMEND)),
+    svc: DecisionService = Depends(get_decision),
+    db: Session = DB,
+) -> AnalysisOut:
+    return _analysis(committing_denials(db, lambda: svc.analyse(p, employee_id, role_key)))
+
+
+@router.get("/roles/{role_key}/matches", response_model=list[AnalysisOut])
+def matches(
+    role_key: str = Path(max_length=40),
+    department_id: int | None = None,
+    limit: int = Query(10, ge=1, le=50),
+    p: Principal = Depends(require(Permission.TALENT_RECOMMEND)),
+    svc: DecisionService = Depends(get_decision),
+) -> list[AnalysisOut]:
+    return [_analysis(a) for a in svc.match(p, role_key, department_id=department_id, limit=limit)]
+
+
+@router.get("/recommendations", response_model=list[RecommendationOut])
+def recommendations(
+    status: Literal["proposed", "accepted", "dismissed"] | None = None,
+    p: Principal = Depends(require(Permission.TALENT_RECOMMEND)),
+    svc: DecisionService = Depends(get_decision),
+) -> list[RecommendationOut]:
+    return [_rec(r) for r in svc.recommendations(p, status)]
+
+
+@router.post(
+    "/recommendations",
+    response_model=RecommendationOut,
+    status_code=201,
+    dependencies=[Depends(csrf_protect)],
+)
+def propose(
+    body: ProposeIn,
+    p: Principal = Depends(require(Permission.TALENT_RECOMMEND)),
+    svc: DecisionService = Depends(get_decision),
+    db: Session = DB,
+) -> RecommendationOut:
+    return _rec(
+        committing_denials(db, lambda: svc.propose(p, body.employee_id, body.role_key, body.kind))
+    )
+
+
+@router.post(
+    "/recommendations/{rec_id}/review",
+    response_model=RecommendationOut,
+    dependencies=[Depends(csrf_protect)],
+)
+def review(
+    body: ReviewIn,
+    rec_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.TALENT_RECOMMEND)),
+    svc: DecisionService = Depends(get_decision),
+    db: Session = DB,
+) -> RecommendationOut:
+    return _rec(committing_denials(db, lambda: svc.review(p, rec_id, body.decision, body.note)))

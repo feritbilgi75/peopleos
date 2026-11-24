@@ -1,0 +1,30 @@
+// Allocation view — Deployment style (proposed production).
+digraph deploy_prod {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.3, ranksep=0.6, compound=true,
+         label=<<B>PeopleOS — Deployment view, proposed production (Allocation style)</B><BR ALIGN="LEFT"/>Purpose: maps runtime components to execution environments and shows trust boundaries (red dashed) and network zones.<BR ALIGN="LEFT"/>Edge = network connection (protocol). Box = execution environment; rounded = deployed software.<BR ALIGN="LEFT"/>>];
+  node [fontname="Helvetica", fontsize=10, shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#5A6576"];
+  edge [fontname="Helvetica", fontsize=9, color="#4D5869"];
+  subgraph cluster_user { label="Untrusted: employee devices"; style="dashed"; color="#B42318"; fontsize=10;
+    br [label="Browser\nPeopleOS SPA"]; }
+  subgraph cluster_cloud { label="Customer cloud account / data centre (EU region)"; style="rounded"; color="#111A2B"; fontsize=10;
+    subgraph cluster_dmz { label="Edge zone"; style="dashed"; color="#B42318";
+      lb [label="Load balancer + WAF\nTLS 1.3"]; cdn [label="Static hosting / CDN\nSPA assets"]; }
+    subgraph cluster_app { label="Application zone (Kubernetes namespace)"; style="rounded"; color="#5A6576";
+      api [label="api Pod ×3\npeopleos-backend image"]; wk [label="worker Pod ×2\nsame image, worker cmd"]; }
+    subgraph cluster_data { label="Data zone (no internet egress)"; style="rounded"; color="#5A6576";
+      pg [label="Managed PostgreSQL\nprimary + standby, PITR", shape=cylinder, fillcolor="#F5F6F3"];
+      rd [label="Managed Redis", shape=cylinder, fillcolor="#F5F6F3"];
+      s3 [label="Object storage\n(encrypted)", shape=cylinder, fillcolor="#F5F6F3"];
+      kms [label="Secrets manager / KMS"]; }
+    obs [label="Logs + metrics\n(OpenTelemetry collector)"];
+  }
+  llm [label="LLM provider API\n(optional; DPA required)", fillcolor="#FDECEA", color="#B42318"];
+  idp [label="Corporate IdP\n(SAML/OIDC)"];
+  br -> lb [label="HTTPS 443"]; br -> cdn [label="HTTPS 443"];
+  lb -> api [label="HTTP 8000\n(private network)"];
+  api -> pg [label="TLS 5432"]; wk -> pg [label="TLS 5432"]; api -> rd [label="TLS 6379"]; wk -> rd;
+  api -> s3 [label="HTTPS"]; api -> kms [label="secrets at start"];
+  wk -> llm [label="HTTPS egress via NAT\nallow-listed", color="#B42318", style=dashed];
+  api -> idp [label="OIDC", style=dashed];
+  {api wk} -> obs [label="OTLP"];
+}

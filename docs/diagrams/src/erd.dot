@@ -1,0 +1,22 @@
+// Module view — Data model style (implemented physical schema).
+digraph erd {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.4, ranksep=0.9,
+         label=<<B>PeopleOS prototype — Data model (implemented tables)</B><BR ALIGN="LEFT"/>Prefix = owning module. Solid edge = foreign key (crow's foot = many). Dashed = logical reference by id, no FK across module boundaries (ADR-004).<BR ALIGN="LEFT"/>PK bold; R = restricted personal data; C = confidential.<BR ALIGN="LEFT"/>>];
+  node [shape=plain, fontname="Helvetica", fontsize=9];
+  edge [fontname="Helvetica", fontsize=8, color="#4D5869", arrowhead=crow, arrowtail=tee, dir=both];
+  u [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>identity_user</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">email (unique)</TD></TR><TR><TD ALIGN="LEFT">display_name</TD></TR><TR><TD ALIGN="LEFT">password_hash (C, scrypt)</TD></TR><TR><TD ALIGN="LEFT">role</TD></TR><TR><TD ALIGN="LEFT">employee_id (unique, logical)</TD></TR><TR><TD ALIGN="LEFT">is_active, failed_attempts, locked_until</TD></TR></TABLE>>];
+  s [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E5F3EC"><TR><TD><B>identity_session</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">token_hash (unique, C)</TD></TR><TR><TD ALIGN="LEFT">user_id → identity_user</TD></TR><TR><TD ALIGN="LEFT">created/last_seen/expires/revoked_at</TD></TR><TR><TD ALIGN="LEFT">client_ip</TD></TR></TABLE>>];
+  a [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EDEFF2"><TR><TD><B>audit_event</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">occurred_at, event_type, outcome</TD></TR><TR><TD ALIGN="LEFT">actor_user_id (logical), actor_label</TD></TR><TR><TD ALIGN="LEFT">target, request_id, client_ip, details</TD></TR><TR><TD ALIGN="LEFT">prev_hash, hash (unique)</TD></TR></TABLE>>];
+  h [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#EDEFF2"><TR><TD><B>audit_chain_head</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B> (=1)</TD></TR><TR><TD ALIGN="LEFT">last_event_id, last_hash</TD></TR></TABLE>>];
+  d [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_department</B> (synthetic)</TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">code (unique), name</TD></TR><TR><TD ALIGN="LEFT">head_employee_id</TD></TR></TABLE>>];
+  e [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_employee</B> (synthetic)</TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_number (unique)</TD></TR><TR><TD ALIGN="LEFT">first/last name, work_email, job_title</TD></TR><TR><TD ALIGN="LEFT">department_id → hr_department</TD></TR><TR><TD ALIGN="LEFT">manager_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">location, hire_date, employment_type</TD></TR><TR><TD ALIGN="LEFT">birth_date, phone, home_city (R)</TD></TR></TABLE>>];
+  c [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_compensation</B> (synthetic, C)</TD></TR><TR><TD ALIGN="LEFT"><B>employee_id</B> → hr_employee</TD></TR><TR><TD ALIGN="LEFT">currency, annual_base (&gt; 0)</TD></TR><TR><TD ALIGN="LEFT">bonus_target_pct, pay_grade, effective_from</TD></TR></TABLE>>];
+  l [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_leave_balance</B> (synthetic)</TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">leave_type, year (unique together)</TD></TR><TR><TD ALIGN="LEFT">entitled_days, used_days (0 ≤ used ≤ entitled)</TD></TR></TABLE>>];
+  u -> s [label="1 : N"];
+  d -> e [label="1 : N"];
+  e -> e [label="manages 1 : N"];
+  e -> c [label="1 : 0..1", arrowhead=teeodot];
+  e -> l [label="1 : N"];
+  u -> e [style=dashed, arrowhead=none, arrowtail=none, label="employee_id (logical)"];
+  u -> a [style=dashed, arrowhead=none, arrowtail=none, label="actor_user_id (logical)"];
+}
