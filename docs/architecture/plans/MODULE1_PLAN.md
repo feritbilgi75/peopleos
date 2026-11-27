@@ -651,13 +651,13 @@ One owner per file. Hot files (permissions, router, navigation, seed entry point
 
 | WP | Scope | Backend files (owner) | Frontend files (owner) | Tests (owner) |
 |---|---|---|---|---|
-| **WP-0** foundation | permissions, new columns, wiring, empty shells | `platform/identity/permissions.py`; `core_hr/models.py`; `core_hr/ports.py` (all new DTOs and Protocols of section 8); `core_hr/events.py`; `core_hr/{hris,org,attendance,payroll,ess}/__init__.py`, empty `api.py` routers and empty `seed.py` functions; `app/api.py`; `app/models_registry.py`; `app/seed.py` (`_reset` and the call list only); migration `m1_core_columns`; `tests/architecture/test_module_boundaries.py` (`DOMAIN_FILES`) | `app/router.tsx`; `app/navigation.ts`; one placeholder component per page of section 6 | `tests/core_hr/__init__.py`, `tests/core_hr/conftest.py`; `tests/unit/test_policy.py` (rows for new permissions) |
+| **WP-0** foundation | permissions, new columns, wiring, empty shells | `platform/identity/permissions.py`; `core_hr/models.py`; `core_hr/ports.py` (all new DTOs and Protocols of section 8); `core_hr/events.py`; `core_hr/adapters.py` (`search()` skips `terminated`; no effect until 3.1 terminates someone); `core_hr/{hris,org,attendance,payroll,ess}/__init__.py`, empty `api.py` routers and empty `seed.py` functions; `app/api.py`; `app/models_registry.py`; `app/seed.py` (`_reset` and the call list only); migration `m1_core_columns`; `tests/architecture/test_module_boundaries.py` (`DOMAIN_FILES`) | `app/router.tsx`; `app/navigation.ts`; one placeholder component per page of section 6 | `tests/core_hr/__init__.py`, `tests/core_hr/conftest.py`; `tests/unit/test_policy.py` (rows for new permissions) |
 | **WP-1a** HRIS | 3.1 | `core_hr/hris/*`; migration `m1_hris` | `features/people/*` | `tests/core_hr/test_hris_*.py` |
 | **WP-1b** Org | 3.2 | `core_hr/org/*`; migration `m1_org` | `features/org/*` | `tests/core_hr/test_org_*.py` |
 | **WP-1c** Time | 3.3 | `core_hr/attendance/*`; `core_hr/adapters.py` (`SqlLeaveLedger.book` also writes `hr_leave_entry`); migration `m1_time` | `features/time/*` | `tests/core_hr/test_time_*.py`, `tests/core_hr/test_leave_ledger.py`, `tests/reliability/test_leave_ledger_concurrency.py` |
 | **WP-1d** Payroll | 3.4 and the bank tables of 3.5 | `core_hr/payroll/*` (incl. `calc.py` and bank models); migration `m1_payroll` | `features/payroll/*`, `features/me/MyPayslipsPage.tsx` | `tests/core_hr/test_payroll_*.py`, `tests/security/test_payroll_log_privacy.py` |
 | **WP-1e** ESS | 3.5 | `core_hr/ess/*` | `features/me/*` except `MyPayslipsPage.tsx` | `tests/core_hr/test_ess_api.py`, `frontend/e2e/module1-ess.spec.ts` |
-| **WP-1f** integration | wiring, docs, e2e | `app/container.py` (new `Ports` fields); `core_hr/api.py` (`SYNTHETIC_NOTICE` text); `core_hr/adapters.py` `search()` status filter (after WP-1c merged) | `features/directory/DirectoryPage.tsx` (rows link to `/people/:id`); `features/modules/*` (scope label) | `frontend/e2e/module1.spec.ts`; `tests/core_hr/test_migrations.py`; `tests/core_hr/test_seed_unchanged.py` |
+| **WP-1f** integration | wiring, docs, e2e | `app/container.py` (new `Ports` fields); `core_hr/api.py` (`SYNTHETIC_NOTICE` text) | `features/directory/DirectoryPage.tsx` (rows link to `/people/:id`); `features/modules/*` (scope label) | `frontend/e2e/module1.spec.ts`; `tests/core_hr/test_migrations.py`; `tests/core_hr/test_seed_unchanged.py` |
 
 WP-1f also owns the docs: `docs/requirements/REQUIREMENTS.md`, `docs/testing/TEST_REPORT.md`, `docs/security/PERMISSION_MATRIX.md`, `docs/architecture/DATA_DICTIONARY.md`, `MODULE_CATALOGUE.md`, `MODULE_VIEWS.md` and `PROJECT_STATUS.md`. Each WP sends its doc facts (endpoints, tables, test counts) in its report.
 
@@ -679,3 +679,171 @@ Shared rules:
 | 11 Dec | buffer and submission | — |
 
 Cut line if time runs short, last item first: flexible arrangements UI (keep the API), statutory CSV (keep JSON), qualification delete, entitlement run UI. Each PDF item keeps at least one working, tested write path.
+
+## 8. Ports offered to other modules
+
+All ports live in `core_hr/ports.py` and stay pure (dataclasses and Protocols only). They carry no authorization. The consuming module applies its own permission and policy, as Module 4 does today. Adapters live in the owning sub-package. WP-1f wires them into `Ports` in `app/container.py`.
+
+Existing and unchanged: `CoreHRDirectory` (`search`, `get`, `reports_of`, `compensation`, `leave_balances`, `departments`) and `LeaveLedger.book`.
+
+New DTOs:
+
+```python
+@dataclass(frozen=True)
+class DepartmentNodeDTO:
+    id: int
+    code: str
+    name: str
+    parent_id: int | None
+    head_employee_id: int | None
+
+@dataclass(frozen=True)
+class PositionDTO:
+    id: int
+    code: str
+    title: str
+    department_id: int
+    pay_grade: str
+    budgeted_fte: Decimal
+    status: str  # active | frozen | closed
+
+@dataclass(frozen=True)
+class HeadcountDTO:
+    department_id: int
+    budgeted_fte: Decimal
+    filled_fte: Decimal
+    open_fte: Decimal
+
+@dataclass(frozen=True)
+class EmployeeFactDTO:
+    """Analytics-safe fields only: no names, birth date, phone or city."""
+    employee_id: int
+    department_id: int
+    position_id: int | None
+    pay_grade: str | None
+    employment_type: str
+    hire_date: date
+    termination_date: date | None
+    status: str
+
+@dataclass(frozen=True)
+class JobEventDTO:
+    employee_id: int
+    effective_date: date
+    change_type: str  # hire | promotion | transfer | title_change | manager_change | termination
+    department_id: int
+
+@dataclass(frozen=True)
+class QualificationDTO:
+    employee_id: int
+    kind: str
+    title: str
+    awarded_on: date
+    expires_on: date | None
+
+@dataclass(frozen=True)
+class AbsenceFactDTO:
+    employee_id: int
+    department_id: int
+    kind: str
+    start_date: date
+    end_date: date
+    days: Decimal
+
+@dataclass(frozen=True)
+class OvertimeFactDTO:
+    employee_id: int
+    department_id: int
+    iso_year: int
+    iso_week: int
+    overtime_minutes: int
+
+@dataclass(frozen=True)
+class DepartmentPayTotalsDTO:
+    """Aggregates of one approved run. Never per-employee pay."""
+    period: str
+    department_id: int
+    headcount: int
+    total_gross: Decimal
+    total_net: Decimal
+    total_employer_cost: Decimal
+
+@dataclass(frozen=True)
+class HireCommand:
+    first_name: str
+    last_name: str
+    work_email: str
+    job_title: str
+    department_id: int
+    manager_id: int | None
+    position_id: int | None
+    location: str
+    employment_type: str
+    contract_type: str
+    start_date: date
+    end_date: date | None
+```
+
+New Protocols:
+
+```python
+class OrgDirectory(Protocol):
+    def department_tree(self) -> list[DepartmentNodeDTO]: ...
+    def positions(self, *, department_id: int | None, status: str | None) -> list[PositionDTO]: ...
+    def manager_chain(self, employee_id: int) -> list[int]: ...  # nearest manager first
+    def headcount(self, as_of: date) -> list[HeadcountDTO]: ...
+
+class EmployeeLifecycle(Protocol):
+    """Write port for Module 2 (hire from ATS, offboarding)."""
+    def hire(self, cmd: HireCommand, *, actor_user_id: int) -> EmployeeDTO: ...
+    def terminate(self, employee_id: int, on: date, reason: str, *, actor_user_id: int) -> None: ...
+
+class QualificationDirectory(Protocol):
+    def qualifications(self, employee_id: int) -> list[QualificationDTO]: ...
+
+class WorkforceFacts(Protocol):
+    """Read port for Module 3 analytics."""
+    def employees_as_of(self, as_of: date) -> list[EmployeeFactDTO]: ...
+    def job_events(self, start: date, end: date) -> list[JobEventDTO]: ...
+
+class TimeFacts(Protocol):
+    def absences(self, start: date, end: date) -> list[AbsenceFactDTO]: ...
+    def overtime(self, start: date, end: date) -> list[OvertimeFactDTO]: ...
+    def leave_usage(self, year: int) -> list[LeaveBalanceDTO]: ...
+
+class PayrollTotals(Protocol):
+    def department_totals(self, period: str) -> list[DepartmentPayTotalsDTO]: ...
+    # Returns [] when the period has no approved run.
+```
+
+`EmployeeLifecycle.hire` and `terminate` run the same service code as the HTTP endpoints of 3.1. They write the same audit events, with the calling module's actor.
+
+| Consumer | Port | Need |
+|---|---|---|
+| Module 2 recruitment | `EmployeeLifecycle.hire`, `OrgDirectory.positions` | open positions for requisitions; create the employee on `candidate.hired` |
+| Module 2 onboarding and offboarding | `EmployeeLifecycle`, `CoreHRDirectory.get`, `OrgDirectory.manager_chain` | start and end dates; who to notify |
+| Module 2 performance and learning | `CoreHRDirectory.reports_of`, `QualificationDirectory` | review scope; existing certificates |
+| Module 3 workforce analytics | `WorkforceFacts`, `OrgDirectory.headcount` | headcount, hires, exits, attrition, tenure |
+| Module 3 time analytics | `TimeFacts` | absence rate, overtime trend, leave usage |
+| Module 3 cost analytics | `PayrollTotals` | payroll cost per department and month |
+
+Module 3 must apply its own minimum group size (k ≥ 5, as Module 4 surveys do) before it shows a breakdown from these ports.
+
+## 9. Risks
+
+| ID | Risk | Effect | Mitigation |
+|---|---|---|---|
+| R1 | Scope is large for 14 days | items half built | four WPs in parallel; cut line in section 7; each PDF item keeps one tested write path |
+| R2 | Module 4 regression | demo breaks | rules in 2.1; full suite on both DBs per merge; no WP edits a Module 4 test |
+| R3 | Seed values shift | seed-dependent tests fail | second generator `Random(412)`; `test_seed_existing_values_unchanged` compares a hash of existing rows before and after |
+| R4 | Parallel Alembic heads | `alembic check` fails | chain rule in section 5; chef fixes `down_revision` at merge |
+| R5 | Hot file conflicts | lost edits | hot files owned by WP-0 and WP-1f only; `api.gen.ts` regenerated, never hand-merged |
+| R6 | "Mobile portal" read as a native app | lost marks | responsive web verified at 390 px; the choice is stated in the report and an ADR |
+| R7 | Payroll read as legal advice | credibility | fictional rates as named constants; UI and report label them; hand-worked tests |
+| R8 | Pay data leaks into logs or audit details | privacy rule broken | audit details hold field names only; `test_payroll_logs_contain_no_amounts`; allow-listed formatter |
+| R9 | `search()` hides terminated employees | Module 4 lookups change | `get()` unchanged; default seed has no terminated employees; tested in 3.1 |
+| R10 | SQLite and Postgres differ (partial unique index, `FOR UPDATE`) | green locally, red on Postgres | service-level check plus DB constraint on Postgres; run both DBs |
+| R11 | Documents stored as bytes grow the database | slow backups | 2 MB cap, demo volume only; a storage port can move files out later |
+| R12 | Payroll run time for 240 employees | slow demo | one transaction, bulk insert; target under 2 s, measured in `TEST_REPORT.md` |
+| R13 | Module 3 shows small groups from fact ports | re-identification | ports return raw facts; Module 3 enforces k ≥ 5 (section 8) |
+| R14 | One HR admin in the seed | four-eyes payroll and bank approval cannot be demoed | specialist calculates or requests, admin approves; documented in 3.4 |
