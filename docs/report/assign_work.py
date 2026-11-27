@@ -12,7 +12,7 @@ SEED = 20261127
 
 MEMBERS = [
     "Mert Okhan İbrahimağaoğlu",
-    "Deniz Kurtulan",
+    "Hüseyin Deniz Kurtulan",
     "Burakhan Kaldırım",
     "Ferit Bilgi",
 ]
