@@ -670,3 +670,147 @@ Order over the 14 days (28 Nov to 11 Dec):
 
 The seed history generator is not in these packages. It belongs to the Module 1 seed work.
 WP-3c needs it by day 8. If it is late, WP-3c ships against fakes and says so in the report.
+
+## 8. Ports needed from other modules
+
+These are proposals. The lead merges them with the Module 1 and 2 plans.
+All methods are bulk reads. Module 3 never calls a port once per employee.
+No method returns names, birth dates, home city or raw salary.
+
+### 8.1 Already there and reused
+
+- `CoreHRDirectory.departments()` and `CoreHRDirectory.reports_of(manager_employee_id)` for scope.
+- `SkillsDirectory.skills()`, `.profiles(employee_ids)`, `.courses()` for skills intelligence.
+- `CoreHRDirectory.get(employee_id)` only for the name on the HR admin risk pages.
+
+### 8.2 From Module 1 (Core HR), in `core_hr/ports.py`
+
+```python
+@dataclass(frozen=True)
+class EmploymentSpellDTO:
+    employee_id: int
+    department_id: int
+    manager_id: int | None
+    hire_date: date
+    termination_date: date | None
+    termination_type: str | None  # "voluntary" | "involuntary"
+    fte: Decimal  # 1.0 full time, 0.5 part time, 0 contractor
+    pay_grade: str
+
+
+class EmploymentHistory(Protocol):
+    def spells(self, *, start: date, end: date) -> list[EmploymentSpellDTO]:
+        """Every spell that overlaps [start, end], leavers included."""
+        ...
+
+
+@dataclass(frozen=True)
+class MonthlyAbsenceDTO:
+    employee_id: int
+    month: date  # first day of the month
+    planned_days: Decimal  # annual leave and other booked leave
+    unplanned_days: Decimal  # sickness and other unplanned absence
+
+
+class AbsenceRecords(Protocol):
+    def monthly_absence(self, *, start: date, end: date) -> list[MonthlyAbsenceDTO]: ...
+
+
+@dataclass(frozen=True)
+class CostCellDTO:
+    month: date
+    department_id: int
+    pay_grade: str
+    headcount: int
+    monthly_cost: Decimal  # sum of annual_base / 12 * (1 + bonus_target_pct / 100)
+
+
+@dataclass(frozen=True)
+class PayFeatureDTO:
+    employee_id: int
+    compa_ratio: float  # pay / grade midpoint
+    months_since_pay_change: int
+
+
+class PayrollAggregates(Protocol):
+    def monthly_cost(self, *, start: date, end: date) -> list[CostCellDTO]: ...
+
+    def pay_features(self, *, as_of: date, employee_ids: Iterable[int]) -> dict[int, PayFeatureDTO]: ...
+```
+
+Notes for Module 1:
+
+- A department transfer splits a spell in two. If Module 1 has no transfers, one spell per employment is fine.
+- `PayrollAggregates` keeps raw pay inside Core HR. Core HR decides whether to audit these reads.
+  One audit event per call is enough. Per-employee audit would flood the log.
+- Module 1 owns the seed history generator described in 3.3.
+
+### 8.3 From Module 2 (Talent), in `talent/ports.py`
+
+```python
+@dataclass(frozen=True)
+class RequisitionDTO:
+    id: int
+    department_id: int
+    opened_on: date
+    filled_on: date | None
+    cancelled_on: date | None
+    applicants: int
+    offers_made: int
+    offers_accepted: int
+
+
+class RecruitingPipeline(Protocol):
+    def requisitions(self, *, start: date, end: date) -> list[RequisitionDTO]:
+        """Requisitions open at any point in [start, end]."""
+        ...
+
+
+@dataclass(frozen=True)
+class GoalOutcomeDTO:
+    employee_id: int
+    due_on: date
+    completed: bool
+
+
+@dataclass(frozen=True)
+class RatingDTO:
+    employee_id: int
+    cycle_end: date
+    rating: int  # 1-5, final rating only
+
+
+class PerformanceRecords(Protocol):
+    def goal_outcomes(self, *, start: date, end: date) -> list[GoalOutcomeDTO]: ...
+
+    def ratings(self, *, start: date, end: date) -> list[RatingDTO]: ...
+```
+
+Notes for Module 2: candidate identities never reach Module 3. Only counts and dates.
+
+### 8.4 From Module 4 (Experience), in `experience/ports.py`
+
+```python
+@dataclass(frozen=True)
+class RoleDTO:
+    key: str
+    title: str
+    skills: tuple[tuple[str, int, int], ...]  # (skill_key, required_level, weight)
+
+
+class RoleMatcher(Protocol):
+    def roles(self) -> list[RoleDTO]:
+        """Active role requirements."""
+        ...
+
+    def scores(self, role_key: str, employee_ids: Iterable[int]) -> dict[int, float]:
+        """Match score 0-100, the same number Module 4 shows on /talent."""
+        ...
+```
+
+The adapter wraps `make_scorer` from `experience/decision/scoring.py`. WP-3d writes it, with the lead's approval.
+
+### 8.5 Container wiring
+
+`container.Ports` gets `employment_history`, `absence`, `payroll_aggregates`, `recruiting`,
+`performance` and `role_matcher` factories. Tests replace them with the fakes from `tests/analytics/fakes.py`.
