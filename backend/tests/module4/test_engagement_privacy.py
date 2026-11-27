@@ -121,7 +121,9 @@ def test_managers_see_results_only_after_the_survey_closes(ctx: Ctx) -> None:
     assert first["suppressed"] is True and first["questions"] == []
     assert second["suppressed"] is True and second["questions"] == []
 
-    ctx.post(ctx.as_role("hr_specialist"), f"{API}/surveys/{survey['id']}/status", {"status": "closed"})
+    ctx.post(
+        ctx.as_role("hr_specialist"), f"{API}/surveys/{survey['id']}/status", {"status": "closed"}
+    )
     final = manager.get(url).json()["overall"]
     assert final["suppressed"] is False and final["responses"] == 6
 
