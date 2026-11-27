@@ -128,7 +128,7 @@ Common rules for all slices:
 
 | Table | Columns | Notes |
 |---|---|---|
-| `hr_employee` (new columns) | `status` (`active`/`terminated`, default `active`), `termination_date` null, `termination_reason` null, `position_id` null | `position_id` is added by WP-1b (org) |
+| `hr_employee` (new columns) | `status` (`active`/`terminated`, default `active`), `termination_date` null, `termination_reason` null, `position_id` null | all new columns on existing tables are added by WP-0 (section 5) |
 | `hr_contract` | id, employee_id, contract_type (`permanent`/`fixed_term`/`internship`), start_date, end_date null, weekly_hours, probation_end null, status (`active`/`ended`), created_by_user_id, created_at | one `active` contract per employee (partial unique index; on SQLite a service check) |
 | `hr_job_history` | id, employee_id, effective_date, change_type (`hire`/`promotion`/`transfer`/`title_change`/`manager_change`/`termination`), job_title, department_id, manager_id null, position_id null, note null, recorded_by_user_id, recorded_at | append-only |
 | `hr_qualification` | id, employee_id, kind (`degree`/`certificate`/`language`/`licence`), title, issuer, awarded_on, expires_on null | |
@@ -510,11 +510,11 @@ ESS is the self and team view over 3.1–3.4. It adds a few self-service transac
 - As an employee, I upload a personal document (for example a certificate) to my file and download my own documents.
 - As a manager, I open "My team" and see my reports' leave, timesheets and pending decisions.
 
-**Tables.**
+**Tables.** ESS owns no tables. The bank tables live in `payroll/models.py` because payroll reads them.
 
 | Table | Columns | Notes |
 |---|---|---|
-| `hr_employee` (new columns) | `emergency_contact_name` null, `emergency_contact_phone` null | restricted class |
+| `hr_employee` (new columns, WP-0) | `emergency_contact_name` null, `emergency_contact_phone` null | restricted class |
 | `hr_bank_account` | employee_id (PK), iban, holder_name, updated_at | confidential class; payroll reads it |
 | `hr_bank_change` | id, employee_id, iban, holder_name, status (`pending`/`approved`/`rejected`), requested_by_user_id, requested_at, decided_by_user_id null, decided_at null, note null | |
 
@@ -624,8 +624,7 @@ New feature folders: `features/people`, `features/org`, `features/time`, `featur
 | `/people/new` | `people/HirePage.tsx` | `employee:write` | 3.1 |
 | `/people/:id` | `people/EmployeeFilePage.tsx` (tabs Profile, Job, Contracts, Qualifications, Documents, Pay) | `directory:read` (tabs hidden by role; server decides) | 3.1, 3.4 |
 | `/org` | `org/OrgPage.tsx` | `directory:read` | 3.2 |
-| `/org/positions` | `org/PositionsPage.tsx` | `org:read` | 3.2 |
-| `/org/headcount` | `org/HeadcountPage.tsx` | `headcount:read` | 3.2 |
+| `/org/positions` | `org/PositionsPage.tsx` | `org:read` | 3.2 || `/org/headcount` | `org/HeadcountPage.tsx` | `headcount:read` | 3.2 |
 | `/time` | `time/MyTimePage.tsx` | `time:record` | 3.3 |
 | `/time/team` | `time/TeamTimePage.tsx` | `time:approve` | 3.3 |
 | `/leave` | `time/MyLeavePage.tsx` | `directory:read` | 3.3 |
