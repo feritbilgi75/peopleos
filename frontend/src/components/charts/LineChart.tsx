@@ -105,7 +105,12 @@ export function LineChart({
     }).join("; ");
 
   const step = n > 1 ? (width - right - left) / (n - 1) : width - right - left;
-  const items: OverlayItem[] = categories.map((_, i) => ({ key: `${i}`, left: x(i) - step / 2, top, width: step, height: bottom - top, label: label(i) }));
+  // Columns meet halfway between points; the first and last are cut at the edge of the box.
+  const items: OverlayItem[] = categories.map((_, i) => {
+    const l = Math.max(0, x(i) - step / 2);
+    const r = Math.min(width, x(i) + step / 2);
+    return { key: `${i}`, left: l, top, width: r - l, height: bottom - top, label: label(i) };
+  });
   const ariaProps = inFigure ? { "aria-label": title } : { "aria-label": `${title}. ${summary}` };
   const stagger = (i: number): CSSProperties => ({ "--i": i }) as CSSProperties;
   const shown = Math.min(cursor, n - 1);
