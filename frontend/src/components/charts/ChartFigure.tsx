@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Table2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { ErrorState, Skeleton } from "@/components/ui/States";
@@ -24,13 +24,14 @@ export function ChartFigure({
   loadingHeight?: number;
 }) {
   const [showTable, setShowTable] = useState(false);
+  const uid = useId();
   const failed = error !== undefined && error !== null && error !== false;
   return (
-    <figure className="m-0 flex flex-col gap-3">
+    <figure aria-labelledby={`${uid}-c`} aria-describedby={`${uid}-s`} className="m-0 flex flex-col gap-3">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <figcaption className="min-w-0">
-          <p className="t-heading">{caption}</p>
-          <p className="t-small text-muted measure">{summary}</p>
+          <p id={`${uid}-c`} className="t-heading">{caption}</p>
+          <p id={`${uid}-s`} className="t-small text-muted measure">{summary}</p>
         </figcaption>
         {tableToggle && !loading && !failed && (
           <Button variant="secondary" size="sm" aria-pressed={showTable} onClick={() => setShowTable((v) => !v)}>
