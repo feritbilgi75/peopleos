@@ -313,6 +313,9 @@ class DecisionService:
             raise NotFound("Recommendation not found.")
         if not self._in_scope(p, rec.subject_employee_id):
             raise deny(self._audit, self._meta, p, f"recommendation:{rec.id}", "out_of_scope")
+        if rec.created_by_user_id == p.user_id:
+            # Four-eyes: the human check must be a second person, not the proposer.
+            raise deny(self._audit, self._meta, p, f"recommendation:{rec.id}", "self_review")
         if decision not in ("accept", "dismiss"):
             raise InvalidDecisionInput("Choose accept or dismiss.")
         note = (note or "").strip() or None

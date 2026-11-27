@@ -77,15 +77,16 @@ def test_recommendations_need_human_review(ctx: Ctx) -> None:
     assert rec.status_code == 201 and rec.json()["status"] == "proposed"
     rid = rec.json()["id"]
     # Dismissing needs a reason.
-    no_reason = ctx.post(mert, f"{API}/recommendations/{rid}/review", {"decision": "dismiss"})
+    hr = ctx.as_role("hr_specialist")
+    no_reason = ctx.post(hr, f"{API}/recommendations/{rid}/review", {"decision": "dismiss"})
     assert no_reason.status_code == 422
+    # A different, authorised person reviews: the proposer cannot (see test below).
     ok = ctx.post(
-        mert, f"{API}/recommendations/{rid}/review", {"decision": "accept", "note": "Plan Q1"}
+        hr, f"{API}/recommendations/{rid}/review", {"decision": "accept", "note": "Plan Q1"}
     )
-    assert ok.json()["status"] == "accepted" and ok.json()["reviewed_by"] == "Mert Kaya"
-    twice = ctx.post(
-        mert, f"{API}/recommendations/{rid}/review", {"decision": "dismiss", "note": "x"}
-    )
+    assert ok.json()["status"] == "accepted"
+    assert ok.json()["reviewed_by"] != ok.json()["created_by"] == "Mert Kaya"
+    twice = ctx.post(hr, f"{API}/recommendations/{rid}/review", {"decision": "dismiss", "note": "x"})
     assert twice.status_code == 409
     # Out-of-scope reviewers are denied; employees lack the permission.
     hr_admin_rec = ctx.post(
@@ -136,3 +137,44 @@ def test_no_protected_attribute_in_any_decision_input_schema(ctx: Ctx) -> None:
             for op in ops.values():
                 params = {p["name"] for p in op.get("parameters", [])}
                 assert not params & PROTECTED_ATTRIBUTES, path
+
+
+def _propose(ctx: Ctx, proposer: str, subject: str) -> dict:
+    r = ctx.post(
+        ctx.as_role(proposer),
+        f"{API}/recommendations",
+        {"employee_id": ctx.employee_id(subject), "role_key": ROLE, "kind": "development"},
+    )
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_proposer_cannot_review_their_own_recommendation(ctx: Ctx) -> None:
+    """Human oversight must be a second person (FR-DECISION-004)."""
+    mert = ctx.as_role("manager")
+    rid = _propose(ctx, "manager", "employee")["id"]
+    for decision in ({"decision": "accept"}, {"decision": "dismiss", "note": "no"}):
+        r = ctx.post(mert, f"{API}/recommendations/{rid}/review", decision)
+        assert r.status_code == 403
+    with ctx.db() as db:
+        denied = [
+            e
+            for e in db.execute(
+                select(AuditEventRow).where(AuditEventRow.event_type == "access.denied")
+            ).scalars()
+            if e.details.get("reason") == "self_review"
+        ]
+    assert len(denied) == 2  # committed even though the request raised
+    still = {r["id"]: r for r in mert.get(f"{API}/recommendations").json()}
+    assert still[rid]["status"] == "proposed" and still[rid]["reviewed_by"] is None
+    # Someone else with authority still can.
+    ok = ctx.post(
+        ctx.as_role("hr_admin"), f"{API}/recommendations/{rid}/review", {"decision": "accept"}
+    )
+    assert ok.status_code == 200 and ok.json()["status"] == "accepted"
+
+
+def test_hr_proposer_cannot_review_own_recommendation_either(ctx: Ctx) -> None:
+    hr = ctx.as_role("hr_specialist")
+    rid = _propose(ctx, "hr_specialist", "employee")["id"]
+    assert ctx.post(hr, f"{API}/recommendations/{rid}/review", {"decision": "accept"}).status_code == 403
