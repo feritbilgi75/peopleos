@@ -77,9 +77,10 @@ All tables use the `pa_` prefix from ADR-004. No foreign keys to other modules.
 - `pa_risk_score`: per-employee score of one model run.
 - `pa_risk_review`: a human review note on one score.
 - `pa_scenario`: a saved what-if scenario with parameters and result.
+- `pa_skill_target`: HR's target skill level and share per department.
 
-The catalogue also names `pa_skill_supply`. Skill numbers are cheap to compute live.
-So this plan drops that table. The catalogue gets updated.
+The catalogue also names `pa_skill_supply`. Skill supply is cheap to compute live.
+So this plan drops that table and adds `pa_skill_target`. The catalogue gets updated.
 
 ### 2.4 Privacy rules (all slices)
 
@@ -497,7 +498,8 @@ Payloads hold ids and lever kinds, not money values.
   Checkboxes pick 2–4 rows for comparison.
 - `/analytics/scenarios/new` and `/analytics/scenarios/:id`: lever forms on the left.
   On the right, a line chart of cost (baseline and scenario) and a headcount line chart.
-  A plain sentence sums up: "Cost +€412,000 over 12 months; year-end headcount +18."
+  A plain sentence sums up: "Cost +TRY 4,120,000 over 12 months; year-end headcount +18."
+  Money uses the seeded currency (TRY).
 - `/analytics/scenarios/compare?ids=`: one table, scenarios as columns, measures as rows.
   One line chart with one line per scenario, each with a label at the line end.
 
@@ -522,3 +524,51 @@ Two saved scenarios compare side by side with the same `as_of` shown.
 - `test_only_owner_or_hr_admin_can_edit`
 - `test_compare_needs_two_to_four_ids`
 - `test_scenario_audit_payload_has_no_money_values`
+
+## 4. New permissions
+
+Added to `Permission` in `backend/app/platform/identity/permissions.py`.
+Mirrored in `docs/security/PERMISSION_MATRIX.md` and the frontend permission type.
+
+| Permission | Value | Employee | Manager | HR specialist | HR admin | System admin | Auditor |
+|---|---|---|---|---|---|---|---|
+| `ANALYTICS_READ_TEAM` | `analytics:read:team` | | ✓ | | | | |
+| `ANALYTICS_READ_ALL` | `analytics:read:all` | | | ✓ | ✓ | | |
+| `ANALYTICS_COST_READ` | `analytics:cost:read` | | | ✓ | ✓ | | |
+| `ANALYTICS_PLAN` | `analytics:plan` | | | ✓ | ✓ | | |
+| `ATTRITION_READ` | `attrition:read` | | | | ✓ | | |
+| `ATTRITION_MODEL_MANAGE` | `attrition:model:manage` | | | | ✓ | | |
+
+Reused, not new: `talent:recommend` for employee role matches (3.4), `audit:read` for audit events.
+
+What each one allows:
+
+- `analytics:read:team`: indicators and skill supply for the caller's reporting tree.
+- `analytics:read:all`: the same for any scope, plus forecasts, attrition summary, role coverage.
+- `analytics:cost:read`: any number derived from pay. Labour cost, cost forecasts, scenarios.
+- `analytics:plan`: save forecasts, scenarios, skill targets and snapshots.
+- `attrition:read`: individual risk scores and review notes.
+- `attrition:model:manage`: train, list and activate attrition models.
+
+The permission tests in `backend/tests/security` gain one row per new permission and role.
+
+## 5. Database migration
+
+One new Alembic revision owned by WP-3a: `module_3_people_analytics`.
+Its `down_revision` is the head after the Module 1 and 2 migrations land. WP-3a rebases the
+number only by re-creating the file, never by editing merged revisions.
+`downgrade()` drops all seven tables. `uv run alembic check` must pass on both databases.
+
+| Table | Columns | Keys and indexes |
+|---|---|---|
+| `pa_metric_snapshot` | `id`, `month` date, `department_id` int null (null = company), `metric_key` str(40), `value` numeric(14,4) null, `n` int, `suppressed` bool, `created_at`, `created_by_user_id` | unique (`month`, `department_id`, `metric_key`) |
+| `pa_forecast_run` | `id`, `name` str(120), `target` str(24), `department_id` int null, `method` str(24), `params` JSON, `horizon` int, `mape` JSON, `points` JSON, `data_label` str(16), `created_at`, `created_by_user_id` | index `created_at` |
+| `pa_model_run` | `id`, `status` str(16) (candidate, active, retired), `algorithm` str(32), `seed` int, `features` JSON, `means` JSON, `stds` JSON, `coefficients` JSON, `intercept` float, `threshold` float, `metrics` JSON, `n_train` int, `n_test` int, `data_label` str(16), `trained_at`, `trained_by_user_id`, `activated_at` null | partial unique: one `active` row |
+| `pa_risk_score` | `model_run_id` FK → `pa_model_run`, `employee_id` int, `probability` float, `band` str(8), `contributions` JSON, `scored_at` | PK (`model_run_id`, `employee_id`) |
+| `pa_risk_review` | `id`, `model_run_id` FK → `pa_model_run`, `employee_id` int, `reviewer_user_id` int, `decision` str(16), `note` text, `created_at` | index (`employee_id`, `created_at`) |
+| `pa_scenario` | `id`, `name` str(120), `levers` JSON, `result` JSON, `as_of` date, `owner_user_id` int, `created_at`, `updated_at` | index `owner_user_id` |
+| `pa_skill_target` | `department_id` int, `skill_key` str(40), `target_level` int, `target_share` numeric(5,2), `updated_at`, `updated_by_user_id` | PK (`department_id`, `skill_key`) |
+
+Foreign keys exist only between `pa_` tables. `employee_id`, `department_id`, `skill_key` and
+user ids are plain values (ADR-004). The partial unique index on `pa_model_run` needs a SQLite
+and PostgreSQL check. If SQLite rejects it, the service enforces "one active" in a transaction.
