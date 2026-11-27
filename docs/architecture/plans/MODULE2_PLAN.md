@@ -811,7 +811,7 @@ Rules:
 Navigation lives in `frontend/src/app/navigation.ts`. Routes live in `frontend/src/app/router.tsx`.
 A new nav group, "Talent", sits after "HR services". Items show only with the permission, as today.
 The existing `/talent` ("Talent decisions", Module 4) and `/growth` ("My skills") stay as they are.
-`/modules/talent` keeps the catalogue page. Its scope changes from `architecture_only` to `implemented` in WP-2.0's last step, after all slices merge.
+`/modules/talent` keeps the catalogue page. WP-2f changes its scope from `architecture_only` to `implemented` after all slices merge.
 
 | Route | Feature folder | Guard permission | Nav label | Slice |
 |---|---|---|---|---|
@@ -893,3 +893,132 @@ The Module 1 plan may also touch `app/container.py`, `app/api.py` and `navigatio
 Migration order follows merge order, not the M2 numbers. Each WP generates its revision after merging `main`, so the chain stays linear.
 
 Each WP is done when: backend tests and ruff and mypy pass; frontend lint, typecheck, test and build pass; its E2E spec passes; the 390 existing cases still pass; the slice's acceptance criteria are shown in a browser.
+
+## 8. Ports offered to other modules
+
+All provided ports live in `talent/ports.py`, next to the frozen `SkillsDirectory`. Adapters live in `talent/adapters.py`.
+They are read-only and return DTOs. Module 3 builds its own read models from them and from outbox events.
+Module 3 applies its k = 5 rule. Module 2 never sends 360 answers, feedback text, CV text or potential flags.
+
+```python
+# --- Recruiting (2.2.1) ---
+@dataclass(frozen=True)
+class StageCountDTO:
+    requisition_id: int
+    department_id: int
+    stage: str            # applied | screening | interview | offer | hired | rejected | withdrawn
+    count: int
+
+@dataclass(frozen=True)
+class HireDTO:
+    application_id: int
+    requisition_id: int
+    department_id: int
+    position_id: int | None
+    internal: bool
+    applied_on: date
+    decided_on: date
+    days_to_hire: int
+    source: str           # referral | job_board | agency | internal | other
+
+class RecruitingFacts(Protocol):
+    def pipeline(self, *, as_of: date, department_id: int | None = None) -> list[StageCountDTO]: ...
+    def hires(self, *, since: date, until: date) -> list[HireDTO]: ...
+    def open_requisitions(self, *, as_of: date) -> list[tuple[int, int, int]]:
+        """(requisition_id, department_id, open headcount)."""
+        ...
+
+# --- Performance (2.2.3) ---
+@dataclass(frozen=True)
+class RatingDTO:
+    employee_id: int
+    cycle_id: int
+    overall: int          # 1-5, released reviews only
+    goal_progress_pct: float | None
+
+class PerformanceFacts(Protocol):
+    def released_cycles(self) -> list[tuple[int, str, date, date]]: ...   # id, name, start, end
+    def ratings(self, cycle_id: int) -> list[RatingDTO]: ...
+    def latest_rating(self, employee_id: int) -> RatingDTO | None: ...
+
+# --- Learning (2.2.4) ---
+@dataclass(frozen=True)
+class EnrolmentDTO:
+    employee_id: int
+    course_key: str
+    skill_key: str
+    status: str           # enrolled | completed | withdrawn
+    outcome: str | None   # pass | fail
+    hours: int
+    enrolled_on: date
+    completed_on: date | None
+
+@dataclass(frozen=True)
+class CertificationDTO:
+    employee_id: int
+    type_key: str
+    issued_on: date
+    expires_on: date | None
+
+class LearningFacts(Protocol):
+    def enrolments(self, *, since: date, until: date) -> list[EnrolmentDTO]: ...
+    def certifications(self, *, as_of: date) -> list[CertificationDTO]: ...   # valid on that date
+    def skill_supply(self) -> dict[str, dict[int, int]]:
+        """skill_key -> {level: number of employees}."""
+        ...
+# Per-employee skill levels: the existing SkillsDirectory.profiles().
+
+# --- Career (2.2.5) ---
+@dataclass(frozen=True)
+class MovementDTO:
+    employee_id: int
+    kind: str             # promotion | lateral | exit
+    on: date
+    from_department_id: int | None
+    to_department_id: int | None
+    source_ref: str       # "application:42" or "lifecycle_case:7"
+
+@dataclass(frozen=True)
+class SuccessionCoverageDTO:
+    position_id: int
+    department_id: int
+    risk_of_loss: str
+    successors_ready_now: int
+    successors_total: int
+
+class CareerFacts(Protocol):
+    def movements(self, *, since: date, until: date) -> list[MovementDTO]: ...
+    def succession_coverage(self) -> list[SuccessionCoverageDTO]: ...
+```
+
+Notes:
+
+- `exit` movements come from completed offboarding cases. Module 1 stays the owner of termination records. If Module 1 publishes `employee.terminated`, Module 3 should prefer it.
+- `promotion` versus `lateral` is decided by the target step position in the career path. Without a path it is `lateral`.
+- `HireDTO.source` needs a `source` column on `ta_candidate`. It is already in the 3.1 table.
+- `succession_coverage()` gives counts only. Module 3 never learns who the successors are.
+
+Outbox events published by Module 2, for Module 3 projections:
+`candidate.hired`, `onboarding.completed`, `offboarding.completed`, `review.completed`, `certification.earned`, `skill.level_changed`, `employee.promoted`, `employee.moved`.
+Payloads carry ids, dates and codes only. No names or free text.
+
+Ports Module 2 offers to Module 4 (already consumed or new in WP-2b): `SkillsDirectory` (frozen), `LifecycleActivation` (called by the workflow engine).
+Port Module 2 consumes from Module 4: `ApprovalGateway`, defined in `talent/ports.py` and implemented in `experience/workflows/lifecycle_bridge.py`.
+
+Ports Module 2 consumes from Module 1: `WorkforceDirectory`, `PositionDirectory`, `EmploymentRegistry` (section 2.5).
+
+## 9. Risks
+
+| ID | Risk | Effect | Mitigation |
+|---|---|---|---|
+| R1 | Scope: five slices, about 40 tables and 80 routes in 14 days | Unfinished slices | Each slice is cut to the acceptance criteria above. Merge order puts the Module 4 risk first. If time runs short, drop extras (reminders, program bundles), never tests. |
+| R2 | The `ApprovalGateway` / `LifecycleActivation` coupling adds a call from Module 4 into Module 2 | A workflow bug could break onboarding, or the reverse | Same pattern as `LeaveLedger`, already tested. Callback runs in the same transaction. Fallback: Module 2 runs its own HR approval. **The chief decides before WP-2b starts.** |
+| R3 | Module 1 port names change after Module 2 codes against them | Rework | Ports in `talent/requires.py` only. One adapter file changes, not the services. Confirm names on day 1. |
+| R4 | Migration chain forks when Module 1 and Module 2 merge in parallel | `alembic upgrade head` fails | Each branch merges `main` before generating its revision. CI fails on more than one head (`alembic heads`). |
+| R5 | Course logic exists twice: Module 4 `suggest_courses()` and Module 2 `recommend.py` | Two answers for one question | Keep both for the deadline. Document it as technical debt. Later Module 4 can call a Module 2 port. |
+| R6 | Role profiles exist twice: `xp_role_requirement` (Module 4) and career steps (Module 2) | Inconsistent gap results between pages | Pages name their source ("against role profile" versus "against career step"). Merge is out of scope. |
+| R7 | Candidate and 360 data are sensitive | Privacy complaint, failed review | No candidate login. Provider id absent from 360 responses. CV text never logged or audited. `retain_until` stored; purge job is future work and documented as such. |
+| R8 | Fairness of screening and potential rules | Biased advice | Pure functions with no personal inputs, explanation per item, human decision always required, signature tests. |
+| R9 | Changing `ta_employee_skill` writes breaks Module 4 tests | Regression in an implemented module | Port contract test, additive columns, full suite per merge, 2d merges second. |
+| R10 | Hot files (`container.py`, `api.py`, `navigation.ts`, `router.tsx`) shared with Module 1 work | Merge conflicts | One owner at a time (7.1). Chief merges in a fixed order. |
+| R11 | Fixture wording in docs and the catalogue says "synthetic" | Docs contradict code | WP-2f updates every doc listed in the project's definition of done. |
