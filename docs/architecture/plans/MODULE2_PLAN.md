@@ -150,3 +150,147 @@ The chief must confirm the final port names with the Module 1 plan before WP-2a 
 
 `MODULE_CATALOGUE.md`, `MODULE_VIEWS.md`, `DATA_DICTIONARY.md` and the catalogue API still say "synthetic" for Module 2.
 Each work package updates the rows it makes real. Nothing is called implemented before its tests pass.
+
+## 3. Vertical slices
+
+Shared rules for all five slices:
+
+- Every route uses `require(Permission.X)` and a resource check in the slice's `policy.py`.
+- A failed resource check writes `access.denied` with a reason, commits it, then returns 403. Use the `committing_denials` pattern.
+- Out-of-scope reads of a single record return 404 when existence itself is private (candidates, reviews, feedback).
+- Every write route uses `csrf_protect`. Create routes accept an `Idempotency-Key` header, like Module 4 workflows.
+- Audit events use the `support.record()` shape: event name, target `kind:id`, small details. No CV text, feedback text or ratings go into audit details.
+- Notifications go through `EventPublisher.publish()` in the same transaction (outbox).
+- Text limits are enforced in Pydantic and again in the service. Errors return 422 with a field name.
+- Tests run on SQLite by default and on PostgreSQL when `PEOPLEOS_TEST_DATABASE_URL` is set.
+
+### 3.1 Slice 2.2.1 — Recruitment & applicant tracking (WP-2a)
+
+**User stories**
+
+- As a hiring manager, I raise a requisition for a position, with required skills and keywords.
+- As HR, I approve or reject the requisition. I cannot approve one I raised.
+- As HR, I add a candidate profile and attach a CV as plain text to an application.
+- As HR or the hiring manager, I see a screening score with the exact terms that produced it.
+- As HR, I move applications through pipeline stages and schedule interviews with a panel.
+- As a panel member, I submit structured feedback for my own interview only.
+- As the hiring manager, I record the hire or reject decision with a reason.
+
+**Tables** (prefix `ta_`, no foreign keys to other modules)
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `ta_requisition` | id, title, department_id, position_id, hiring_manager_employee_id, headcount, status, created_by_user_id, approved_by_user_id, opened_at, closed_at | status: draft, pending, open, on_hold, closed, cancelled |
+| `ta_requisition_skill` | requisition_id (FK), skill_key (FK `ta_skill`), min_level, weight, required | 1–12 rows per requisition, as in Module 4 role profiles |
+| `ta_requisition_keyword` | requisition_id (FK), term, weight | extra free terms, 0–20 rows |
+| `ta_candidate` | id, display_name, email, source, created_at, retain_until | separate identity realm; not a user account |
+| `ta_application` | id, candidate_id (FK), requisition_id (FK), stage, cv_text, applied_at, updated_at | unique (candidate_id, requisition_id); cv_text ≤ 20 000 chars |
+| `ta_application_event` | id, application_id (FK), from_stage, to_stage, actor_user_id, reason, at | append-only stage history |
+| `ta_screening_result` | id, application_id (FK), score, explanation JSON, rules_version, computed_at | recomputed on demand; history kept |
+| `ta_interview` | id, application_id (FK), kind, scheduled_at, duration_min, status | kind: screening_call, technical, panel, culture |
+| `ta_interview_panelist` | interview_id (FK), employee_id | logical reference to an employee |
+| `ta_interview_feedback` | id, interview_id (FK), panelist_employee_id, ratings JSON, recommendation, notes, submitted_at | unique (interview_id, panelist_employee_id) |
+| `ta_hire_decision` | id, application_id (FK, unique), outcome, reason, decided_by_user_id, decided_at | outcome: hire, reject |
+
+`ta_skill` gets a new nullable column, `keywords` (JSON list of synonyms). The seed fills it for the 20 seeded skills.
+
+**Pipeline state machine** (`recruiting/pipeline.py`, pure)
+
+`applied → screening → interview → offer → hired`. Any open stage can go to `rejected` or `withdrawn`.
+`hired`, `rejected` and `withdrawn` are terminal. Backward moves are refused with 409 `invalid_transition`.
+`offer → hired` happens only through the hire decision route. A requisition must be `open` to accept moves.
+When hires reach `headcount`, the requisition closes and remaining open applications stay where they are.
+
+**CV screening** (`recruiting/screening.py`, pure)
+
+- Input: CV text, requisition skills with weights, skill keyword lists, extra keywords. Nothing else.
+- The function never sees the candidate's name, email or source. This is enforced by its signature.
+- Matching: case-insensitive whole-word match on the skill name and each synonym.
+- Score: matched weight divided by total weight, times 100, rounded to one decimal.
+- A required skill with no match sets `missing_required`. It lowers nothing automatically and rejects nothing.
+- Explanation: for each term, matched or not, weight and up to two short snippets (±40 chars).
+- `rules_version` is stored so old scores stay explainable after rule changes.
+- The score never moves a stage. A human moves stages. The UI says "screening aid, not a decision".
+
+**API** (prefix `/api/v1/talent/recruiting`)
+
+| Method | Path | Permission | Resource rule |
+|---|---|---|---|
+| GET | `/requisitions` | `recruit:read` | HR: all. Manager: where hiring manager is self or a report. |
+| POST | `/requisitions` | `recruit:requisition:create` | manager: hiring manager must be self or a report |
+| GET | `/requisitions/{id}` | `recruit:read` | same as list; else 404 |
+| PATCH | `/requisitions/{id}` | `recruit:requisition:create` | creator, only in draft |
+| POST | `/requisitions/{id}/submit` | `recruit:requisition:create` | creator |
+| POST | `/requisitions/{id}/approve` · `/reject` | `recruit:manage` | not the creator (`self_approval` denial) |
+| POST | `/requisitions/{id}/status` | `recruit:manage` | open ↔ on_hold, close, cancel |
+| GET | `/candidates` | `recruit:manage` | HR only |
+| POST | `/candidates` | `recruit:manage` | email unique per candidate (409 on duplicate) |
+| GET | `/candidates/{id}` | `recruit:read` | HR; hiring manager of any linked requisition |
+| POST | `/applications` | `recruit:manage` | requisition open |
+| GET | `/applications/{id}` | `recruit:read` | HR; hiring manager; panelist (CV and own interview only) |
+| POST | `/applications/{id}/screen` | `recruit:read` | HR or hiring manager |
+| POST | `/applications/{id}/stage` | `recruit:manage` | valid transition |
+| POST | `/applications/{id}/interviews` | `recruit:manage` | 1–5 panelists, all active employees; stage must be `interview` |
+| GET | `/interviews/mine` | `recruit:interview` | own panels only |
+| POST | `/interviews/{id}/feedback` | `recruit:interview` | caller is on the panel, interview not cancelled, once only |
+| GET | `/applications/{id}/feedback` | `recruit:read` | HR and hiring manager; panelists see only their own |
+| POST | `/applications/{id}/decision` | `recruit:decide` | hiring manager of the requisition, or HR admin; stage must be `offer` |
+| GET | `/requisitions/{id}/pipeline` | `recruit:read` | counts per stage and list |
+
+**Roles and resource policy**
+
+| Role | Can do |
+|---|---|
+| employee | Feedback on interviews where they are a panelist. |
+| manager | Raise requisitions for own team, see own pipelines, screen, decide hires for own requisitions, panel feedback. |
+| hr_specialist | Everything except the final decision. Cannot approve own requisition. |
+| hr_admin | Everything, including the final decision. Cannot approve own requisition. |
+| system_admin, auditor | Nothing. |
+
+Feedback is blind until submitted: a panelist cannot read other panelists' feedback on the same interview before submitting their own.
+
+**Audit events**
+
+`requisition.created`, `requisition.submitted`, `requisition.approved`, `requisition.rejected`, `requisition.status_changed`, `candidate.created`, `application.created`, `application.stage_changed`, `screening.scored`, `interview.scheduled`, `interview.feedback_submitted`, `hire.decided`, `access.denied`.
+
+**Events and notifications**
+
+- `requisition.approval_requested` → HR group. `interview.scheduled` → each panelist.
+- `candidate.hired` (outbox) carries application id, requisition id, start date, position id. The lifecycle slice listens (3.2).
+
+**Screens**
+
+- `/recruiting` — requisition list with status pills and stage counts.
+- `/recruiting/requisitions/new` and `/recruiting/requisitions/:id` — form and detail with pipeline board.
+- `/recruiting/applications/:id` — candidate, CV, screening explanation, interviews, feedback, decision.
+- `/recruiting/interviews` — my interviews and feedback form.
+
+**Validation and failure cases**
+
+- Requisition: headcount 1–50, 1–12 skills, weights 1–5, levels 1–5, unknown skill key → 422.
+- Candidate email must be valid; duplicate → 409 `candidate_exists`.
+- Duplicate application for the same requisition → 409 `already_applied`.
+- Stage move from a terminal stage → 409 `invalid_transition`.
+- Decision outside `offer` → 409. Second decision → 409 `already_decided`.
+- Feedback twice → 409. Feedback by a non-panelist → 403 + `access.denied` (`not_panelist`).
+- Approving own requisition → 403 + `access.denied` (`self_approval`).
+- Empty CV → screening returns score 0 with "no text to screen". It does not fail.
+
+**Acceptance criteria**
+
+1. A manager raises a requisition, HR approves it, and it shows as open.
+2. HR adds a candidate and an application. The screening score and its term list appear.
+3. The same CV and rules always give the same score and explanation.
+4. Changing the candidate's name does not change the score.
+5. Stages follow the state machine. Illegal moves return 409.
+6. Only panelists submit feedback, once each.
+7. A hire decision moves the application to `hired` and emits `candidate.hired` once.
+8. Every denial is in the audit log.
+
+**Tests**
+
+- Unit (`tests/unit/test_talent_screening.py`): `test_score_is_weighted_share_of_matched_terms`, `test_synonym_counts_as_match`, `test_whole_word_match_only`, `test_missing_required_skill_is_flagged_not_rejected`, `test_explanation_lists_every_term_with_snippet`, `test_empty_cv_scores_zero`, `test_screening_signature_has_no_identity_fields`, `test_score_is_deterministic`.
+- Unit (`tests/unit/test_talent_pipeline.py`): `test_forward_transitions_allowed`, `test_backward_transition_refused`, `test_terminal_stages_are_final`, `test_offer_to_hired_only_via_decision`.
+- Integration (`tests/talent/test_recruiting_api.py`): `test_manager_raises_requisition_for_own_team`, `test_manager_cannot_raise_for_other_department`, `test_creator_cannot_approve_own_requisition`, `test_hr_approves_and_requisition_opens`, `test_duplicate_candidate_email_is_409`, `test_duplicate_application_is_409`, `test_screen_returns_explained_score`, `test_name_change_does_not_change_score`, `test_stage_move_writes_history_and_audit`, `test_invalid_stage_move_is_409`, `test_only_panelist_can_submit_feedback`, `test_feedback_once_per_panelist`, `test_panelist_cannot_read_others_feedback_before_submitting`, `test_hire_decision_requires_offer_stage`, `test_hire_decision_emits_candidate_hired_once`, `test_requisition_closes_when_headcount_filled`, `test_employee_cannot_list_requisitions`, `test_out_of_scope_application_is_404_and_audited`.
+- Frontend (`frontend/src/features/recruiting/recruiting.test.tsx`): requisition list renders status text, screening explanation renders matched and missing terms, decision button hidden without `recruit:decide` (server test still covers the rule).
+- E2E (`frontend/e2e/recruiting.spec.ts`): manager raises, HR approves, HR screens and moves a candidate to offer, manager hires.
