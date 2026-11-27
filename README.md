@@ -49,7 +49,7 @@ PeopleOS is a modular monolith: one application split into separate modules. It 
 docker compose up --build
 ```
 
-Open http://localhost:8080. Migrations, the fictional seed data and the notification worker start automatically. This path has not been run yet; see PROJECT_STATUS.
+Open http://localhost:8080. Migrations, the fictional seed data and the notification worker start automatically. We have not run this path yet; see PROJECT_STATUS.
 
 ### Option B — local development
 

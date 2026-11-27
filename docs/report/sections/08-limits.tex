@@ -1,0 +1,121 @@
+\needspace{16\baselineskip}\section{Limits and future work}\label{s8}
+Here is what we did not build or check. All items are still open.
+
+\needspace{6\baselineskip}\subsection{Assignment features we did not build}\label{s8-1}
+\begin{itemize}
+\item \textbf{Document processing} (4.2.2, FR-WORKFLOW-012). We have a “document approval” request type, but it only approves a request that names a document. The system cannot upload, read, classify or extract data from documents.
+\item \textbf{Cross-departmental processes} (4.2.2, FR-WORKFLOW-013). A step can go to the line manager, the People team or HR administrators. Other departments cannot own steps.
+\item \textbf{Onboarding activities} (4.2.2, no requirement ID yet). We have an onboarding request type with a fulfilment step. The system does not plan or track the wider activities of a new hire.
+\item \textbf{Recruitment recommendations} (4.2.3, FR-DECISION-007). The system ranks no candidates for open positions. Module 2 recruiting is architecture only.
+\item \textbf{Workforce allocation} (4.2.3, FR-DECISION-008). Role matching ranks existing employees for one role. It does not plan headcount or move people between teams.
+\item \textbf{Modules 1 to 3.} They are architecture only. Their fictional data fixtures support Module 4 and are not HR features.
+\end{itemize}
+
+\needspace{6\baselineskip}\subsection{What we did not verify}\label{s8-2}
+\begin{itemize}
+\item We did not run the PostgreSQL suite on 27 November, because that machine has no PostgreSQL. The three concurrency tests that need it were skipped. The last PostgreSQL run is from 24 November, with 331 passed tests, before the late fixes. The newest migration ran on SQLite only. The end-to-end tests also ran only on SQLite, never on PostgreSQL.
+\item We never ran \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build}. Docker was not available. The worker service in Compose is unverified too.
+\item Continuous integration has no run after we fixed the end-to-end job.
+\item No real language model was called. The OpenAI-compatible adapter is tested only with a fake transport. We have not chosen a provider or signed a data agreement.
+\item We ran no automated accessibility audit. We reviewed accessibility by hand and with role-based test queries only.
+\item We did not repeat the dependency audits on 27 November.
+\item The benchmark ran on one laptop, with the load generator on the same machine. Production numbers would differ.
+\end{itemize}
+
+\needspace{6\baselineskip}\subsection{Known limits of the design}\label{s8-3}
+\subsubsection*{Platform}
+\begin{itemize}
+\item The login rate limiter, the metrics and the Copilot rate limit work inside one process. A production system needs Redis and OpenTelemetry.
+\item There is no second factor at sign-in. Project \#1 had TOTP, and we recommend it for production.
+\item Someone can lock another person’s account by sending wrong passwords. This is a known cost of account lockout.
+\item The CSRF token is a random value that is not bound to the session. Both cookies use SameSite=Strict, which is the main defense. No test sends a bad token to a Module 4 route.
+\item Expired sessions are not purged. The map of rate-limiter keys has no upper bound.
+\item The audit chain detects tampering but cannot prevent it. There is no external anchor for the chain head.
+\end{itemize}
+
+\subsubsection*{Module 4}
+\begin{itemize}
+\item The Copilot is rule-based by default, and its retrieval is lexical (BM25), not semantic. There is no circuit breaker on the optional model, so each call waits for the timeout while the provider is down.
+\item Notifications are in-app only. The worker process must run. Nothing alerts on the age of the outbox, and events are not retried after 5 failed attempts.
+\item The workflow builder is form-based, not drag and drop. There is no “failed” workflow state.
+\item An approved leave request cannot be cancelled, and the days are not given back, because the state machine has no such move.
+\item In a request with several steps, the next step may have nobody who can approve. The previous approver then gets 409 and the request stays on that step.
+\item Role matching takes about 1.1 to 1.4 seconds at 5,000 employees. The target is 300 ms.
+\item Survey anonymity does not protect against a database insider. HR can read live results while a survey is open and subtract two views. A visible group with written answers can have fewer than 5 people. A manager can read the title and questions of an open survey that is not aimed at their department.
+\end{itemize}
+
+\needspace{6\baselineskip}\subsection{Future work}\label{s8-4}
+We would work in this order. First, run the PostgreSQL suite and Compose on a machine that has them, and read a clean CI run. Second, fix role matching by loading the data in one query. Third, close the survey limits by delaying HR results until a survey closes. Fourth, add the second sign-in factor from Project \#1 and bind the CSRF token to the session. After that, we would replace the in-process rate limiters with Redis. We would add e-mail as a second notification channel and an alert on the age of the outbox. Last, we would build Modules 1 to 3 behind the ports that Module 4 already uses.
+
+\appendix
+\needspace{16\baselineskip}\section{Requirement traceability}\label{appA}
+\autoref{t-trace} links requirements to the architecture element, the code and the tests. A test path is relative to \code{backend/\allowbreak{}tests}, unless it ends in \code{.\allowbreak{}tsx} or \code{.\allowbreak{}spec.\allowbreak{}ts}.
+
+\needspace{9\baselineskip}\begingroup\tablefont
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1592\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2487\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3184\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1194\linewidth-2\tabcolsep\relax}}
+\caption{Requirement, architecture element, implementation, tests and status.}\label{t-trace}\\
+\toprule
+\rowcolor{sunken} \textbf{Requirement} & \textbf{Architecture element} & \textbf{Implementation} & \textbf{Tests} & \textbf{Status} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{sunken} \textbf{Requirement} & \textbf{Architecture element} & \textbf{Implementation} & \textbf{Tests} & \textbf{Status} \\
+\midrule
+\endhead
+\arrayrulecolor{linec}\hline
+\endfoot
+\bottomrule
+\endlastfoot
+FR-PLAT-001 & Identity and access & \code{identity/\allowbreak{}service.\allowbreak{}py}, \code{LoginPage.\allowbreak{}tsx} & \code{test\_\allowbreak{}auth\_\allowbreak{}api.\allowbreak{}py}, \code{LoginPage.\allowbreak{}test.\allowbreak{}tsx}, \code{auth.\allowbreak{}spec.\allowbreak{}ts} & Pass \\
+\arrayrulecolor{linec}\hline
+FR-PLAT-002 & Session store & \code{identity/\allowbreak{}service.\allowbreak{}py} & \code{test\_\allowbreak{}sessions.\allowbreak{}py}, \code{test\_\allowbreak{}logout\_\allowbreak{}revokes\_\allowbreak{}session} & Pass \\
+\arrayrulecolor{linec}\hline
+FR-PLAT-003 & Policy layer, role-aware UI & \code{permissions.\allowbreak{}py}, \code{deps.\allowbreak{}py} & \code{test\_\allowbreak{}authorization\_\allowbreak{}api.\allowbreak{}py}, \code{AppShell.\allowbreak{}test.\allowbreak{}tsx} & Pass \\
+\arrayrulecolor{linec}\hline
+FR-PLAT-004, QA-SEC-009 & Audit & \code{audit/\allowbreak{}service.\allowbreak{}py}, \code{audit\_\allowbreak{}api.\allowbreak{}py} & \code{test\_\allowbreak{}audit\_\allowbreak{}chain.\allowbreak{}py}, \code{test\_\allowbreak{}audit\_\allowbreak{}api.\allowbreak{}py} & Pass \\
+\arrayrulecolor{linec}\hline
+FR-PLAT-005 & Module catalogue & \code{catalogue/\allowbreak{}catalogue.\allowbreak{}py} & \code{test\_\allowbreak{}modules\_\allowbreak{}api.\allowbreak{}py} & Pass \\
+\arrayrulecolor{linec}\hline
+FR-PLAT-006, QA-PRIV-001 & Core HR port and adapter & \code{core\_\allowbreak{}hr/\allowbreak{}*} & \code{test\_\allowbreak{}directory\_\allowbreak{}api.\allowbreak{}py} & Pass \\
+\arrayrulecolor{linec}\hline
+FR-PLAT-007, QA-REL-001 & Health & \code{system\_\allowbreak{}api.\allowbreak{}py} & \code{test\_\allowbreak{}health.\allowbreak{}py} & Pass \\
+\arrayrulecolor{linec}\hline
+QA-SEC-001 to 008 & Identity, middleware & \code{identity/\allowbreak{}*}, \code{core/\allowbreak{}middleware.\allowbreak{}py} & \code{security/\allowbreak{}*}, \code{unit/\allowbreak{}*}, \code{integration/\allowbreak{}*} & Pass \\
+\arrayrulecolor{linec}\hline
+FR-AI-001 to 006, QA-SEC-010, QA-PRIV-004, QA-REL-004 & Copilot, policy base, model provider port & \code{experience/\allowbreak{}copilot/\allowbreak{}*}, \code{providers/\allowbreak{}*}, \code{CopilotPage.\allowbreak{}tsx} & \code{test\_\allowbreak{}copilot\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}copilot\_\allowbreak{}scope.\allowbreak{}py}, \code{test\_\allowbreak{}copilot\_\allowbreak{}domain.\allowbreak{}py} & Pass \\
+\arrayrulecolor{linec}\hline
+FR-WORKFLOW-001 to 011, QA-REL-002, QA-REL-003 & Workflow engine, outbox, worker & \code{experience/\allowbreak{}workflows/\allowbreak{}*}, \code{notifications/\allowbreak{}*}, \code{worker.\allowbreak{}py} & \code{test\_\allowbreak{}workflows\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}workflow\_\allowbreak{}routing\_\allowbreak{}and\_\allowbreak{}validation.\allowbreak{}py}, \code{test\_\allowbreak{}workflow\_\allowbreak{}domain.\allowbreak{}py}, \code{test\_\allowbreak{}outbox\_\allowbreak{}relay.\allowbreak{}py}, \code{test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py} & Pass on SQLite. The concurrency test was not run on 27 Nov. \\
+\arrayrulecolor{linec}\hline
+FR-WORKFLOW-012, 013 & Not built & None & None & Not implemented \\
+\arrayrulecolor{linec}\hline
+FR-DECISION-001 to 006 & Decision support, skills port & \code{experience/\allowbreak{}decision/\allowbreak{}*}, \code{modules/\allowbreak{}talent/\allowbreak{}*} & \code{test\_\allowbreak{}decision\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}decision\_\allowbreak{}match\_\allowbreak{}equivalence.\allowbreak{}py} & Pass \\
+\arrayrulecolor{linec}\hline
+FR-DECISION-007, 008 & Not built & None & None & Not implemented \\
+\arrayrulecolor{linec}\hline
+FR-ENGAGE-001 to 007, QA-PRIV-003 & Engagement & \code{experience/\allowbreak{}engagement/\allowbreak{}*} & \code{test\_\allowbreak{}engagement\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}engagement\_\allowbreak{}privacy.\allowbreak{}py} & Pass, with known limits \\
+\arrayrulecolor{linec}\hline
+QA-PERF-001, 002 & Pagination, indexes & \code{core\_\allowbreak{}hr/\allowbreak{}api.\allowbreak{}py} & \code{test\_\allowbreak{}page\_\allowbreak{}size\_\allowbreak{}capped}, Locust & Pass and measured \\
+\arrayrulecolor{linec}\hline
+QA-PERF-003 & Benchmark scenario & \code{benchmarks/\allowbreak{}locustfile.\allowbreak{}py} & Locust & Measured, deterministic provider only \\
+\arrayrulecolor{linec}\hline
+QA-PERF-004 & Role matching & \code{decision/\allowbreak{}scoring.\allowbreak{}py} & \code{test\_\allowbreak{}decision\_\allowbreak{}match\_\allowbreak{}equivalence.\allowbreak{}py} (correctness only) & Not met \\
+\arrayrulecolor{linec}\hline
+QA-REL-005 & Transaction scope & \code{deps.\allowbreak{}py} & \code{test\_\allowbreak{}commit\_\allowbreak{}before\_\allowbreak{}response.\allowbreak{}py} & Pass \\
+\arrayrulecolor{linec}\hline
+QA-MOD-001, 002 & Module boundaries & \code{tests/\allowbreak{}architecture} & \code{test\_\allowbreak{}module\_\allowbreak{}boundaries.\allowbreak{}py} & Pass \\
+\arrayrulecolor{linec}\hline
+QA-OBS-001, 002 & Middleware & \code{core/\allowbreak{}middleware.\allowbreak{}py}, \code{core/\allowbreak{}metrics.\allowbreak{}py} & \code{test\_\allowbreak{}observability.\allowbreak{}py}, \code{test\_\allowbreak{}headers.\allowbreak{}py} & Pass \\
+\arrayrulecolor{linec}\hline
+QA-USE-001 & Design system & \code{frontend/\allowbreak{}src/\allowbreak{}components/\allowbreak{}ui} & Manual review only & Partial \\
+\end{longtable}
+\endgroup
+\needspace{16\baselineskip}\section{References}\label{appB}
+{\footnotesize
+\begin{itemize}
+\item CS411 Software Architecture Design, 2026-2027 Fall. Project \#2 assignment. The four modules and the instructions for this report.
+\item Bass, L., Clements, P. and Kazman, R. \emph{Software Architecture in Practice}, 4th edition. Addison-Wesley, 2021. Source of the quality attribute scenario format and the tactics.
+\item Clements, P. and others. \emph{Documenting Software Architectures: Views and Beyond}, 2nd edition. Addison-Wesley, 2010. Source of the view styles: module, component and connector, allocation.
+\item Vendor pages for the market comparison are listed at the end of section 7, with their access date.
+\end{itemize}
+}
+

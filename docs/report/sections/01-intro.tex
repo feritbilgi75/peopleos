@@ -1,0 +1,81 @@
+\needspace{16\baselineskip}\section{Introduction and scope}\label{s1}
+\needspace{6\baselineskip}\subsection{The product, its name and its logo}\label{s1-1}
+PeopleOS is an HR platform for companies with 1,000 to 20,000 employees. It keeps employee data in one place and runs HR work on top of that data. The assignment asks for a modular, API-first system, so we designed the architecture for all four modules and implemented one of them.
+
+The name says what the product is: an operating system for people work. The logo carries the same idea. Three people stand on a ring that forms the letter O of OS. The blue one is the employee, who sits at the center of every HR process.
+
+The interface uses the same colors. A dark navy rail holds the navigation, and blue marks only the main action, the focus ring, the current page and links. Section 5 shows the result.
+
+\begin{figure}[!htb]
+\centering
+\peoplelogo\par
+\caption{Wordmark and mark of PeopleOS. This answers the assignment item “find a name and logo”.}\label{f-brand}
+\end{figure}
+
+\needspace{6\baselineskip}\subsection{The four modules}\label{s1-2}
+The assignment splits an HR system into four modules. \autoref{t-modules} shows each module and what we did with it.
+
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{The four modules of the assignment and their state in our work.}\label{t-modules}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.2686\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3681\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3582\linewidth-2\tabcolsep\relax}}
+\toprule
+\rowcolor{sunken} \textbf{Module} & \textbf{Purpose in the assignment} & \textbf{State in our work} \\
+\midrule
+1 Core HR and Workforce Administration & Employee records, organisation, time and leave, payroll, self-service & Architecture only. A read-only adapter with fictional data feeds Module 4. \\
+\arrayrulecolor{linec}\hline
+2 Talent Acquisition and Development & Recruiting, onboarding, performance, learning, careers & Architecture only. A fictional list of skills and courses feeds Module 4. \\
+\arrayrulecolor{linec}\hline
+3 People Analytics and Workforce Intelligence & Dashboards, forecasts, attrition, skills, scenarios & Architecture only. \\
+\arrayrulecolor{linec}\hline
+\textbf{4 AI-Powered HR Experience and Process Automation} & HR assistant, workflow automation, decision support, engagement & Implemented and tested. This is the module of this report. \\
+\bottomrule
+\end{tabular}
+\end{table}
+The fictional data in Modules 1 and 2 only gives Module 4 something to work on, and we never present it as an HR feature.
+
+\needspace{6\baselineskip}\subsection{Why we implemented only Module 4}\label{s1-3}
+The assignment says: “Implement only Marketing Automation Module”. The assignment defines four modules, and none of them is about marketing. No other sentence of the assignment mentions marketing either. We logged this point as clarification RC-001 and wrote down four readings.
+
+\begin{itemize}
+\item Module 4 is meant, and “Marketing” is a leftover from an older template.
+\item The instructor wants a new fifth module for HR marketing.
+\item The recruiting part of Module 2 is meant.
+\item Teams may choose any one module.
+\end{itemize}
+
+Only Module 4 has “Automation” in its name. The second reading contradicts “the following four major modules”, and the third and fourth do not fit the wording. On 24 November 2026 the team received the confirmation that Module 4 is the module to build, and we recorded the decision. The original message is not stored in our repository, so we do not quote it.
+
+Module 4 has four sub-features: the HR assistant (4.2.1), workflow automation (4.2.2), decision support (4.2.3) and employee experience (4.2.4). We implemented the main behavior of each. Section 8 lists what is missing.
+
+\needspace{6\baselineskip}\subsection{Where the assignment items are answered}\label{s1-4}
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{Assignment items and the sections of this report that answer them.}\label{t-checklist}
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.74\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
+\toprule\rowcolor{sunken}\textbf{Assignment item} & \textbf{Section}\\\midrule
+Stakeholders with expectations and contributions & 2\\
+Quality attributes: security, privacy, performance, reliability & 3.1\\
+Main requirements & 3.2, App.\ A\\
+High-level architecture: module, component and connector, allocation views & 4.3 to 4.6\\
+Rationale and architectural patterns & 4.1, 4.2\\
+Name and logo & 1.1\\\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.74\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
+\toprule\rowcolor{sunken}\textbf{Assignment item} & \textbf{Section}\\\midrule
+Implementation of Module 4 & 1.3, 5\\
+Login page adapted from Project \#1 & 5.2\\
+Code in Python & 5.1\\
+Tests based on the requirements & 6\\
+Benchmark against market products & 7\\
+Report rules: screenshots, diagrams, code excerpts, 30 pages at most, self-contained & 5, 4, all\\\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\needspace{6\baselineskip}\subsection{Conventions}\label{s1-5}
+Requirement IDs start with FR for functional requirements and QA for quality requirements. An ADR is an architecture decision record: a short note with the context, the decision and the cost. We have \var{ADRS}{} of them. The demo company is Corvane Industries, and all people in the screenshots are made up. The report uses the numbers of our last runs, taken on 24 and 27 November 2026.
+

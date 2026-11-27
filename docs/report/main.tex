@@ -1,0 +1,190 @@
+% PeopleOS report for CS411 Project #2.
+% Build: see build.ps1 or build.sh. Needs XeLaTeX (MiKTeX or TeX Live) and Perl for latexmk.
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[a4paper,left=16mm,right=16mm,top=19mm,bottom=19mm,headheight=12pt,headsep=6mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{LibertinusSerif}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic,BoldItalicFont=*-BoldItalic]
+\setsansfont{LibertinusSans}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic]
+\setmonofont{lmmono10-regular}[Extension=.otf,Scale=0.92]
+\usepackage[final]{microtype}
+\usepackage{xcolor,colortbl}
+\usepackage{graphicx,booktabs,longtable,array,float,enumitem,tikz,calc}
+\usetikzlibrary{shapes.geometric,arrows.meta}
+\usepackage[font=small,labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false,skip=3pt]{caption}
+\usepackage{fancyhdr,titlesec,needspace,tocloft,url}
+\urlstyle{tt}
+\makeatletter\g@addto@macro\UrlBreaks{\do\-\do\,\do\_\do\=\do\?\do\&}\makeatother
+\renewcommand{\cftsecfont}{\sffamily\bfseries}\renewcommand{\cftsubsecfont}{\sffamily\small}
+\renewcommand{\cftsecpagefont}{\sffamily\bfseries}\renewcommand{\cftsubsecpagefont}{\sffamily\small}
+\setlength{\cftbeforesecskip}{3pt}\setlength{\cftbeforesubsecskip}{0pt}
+\usepackage{listings}
+\usepackage[hidelinks,bookmarksnumbered,pdftitle={PeopleOS, CS411 Project \#2 report}]{hyperref}
+
+% Colors: the values of frontend/src/styles/tokens.css, the product design tokens.
+\definecolor{inkc}{HTML}{172033}
+\definecolor{inkmuted}{HTML}{4D5869}
+\definecolor{inksubtle}{HTML}{6B7584}
+\definecolor{linec}{HTML}{DCE0E4}
+\definecolor{linestrong}{HTML}{C4CAD1}
+\definecolor{sunken}{HTML}{EEF0EC}
+\definecolor{rail}{HTML}{111A2B}
+\definecolor{railink}{HTML}{C9D1DE}
+\definecolor{railactive}{HTML}{1E2A40}
+\definecolor{accentc}{HTML}{2F5BEA}
+\definecolor{accentsoft}{HTML}{E8EEFD}
+\definecolor{accentonrail}{HTML}{5B80F5}
+\definecolor{successc}{HTML}{1F7A4D}
+\definecolor{successsoft}{HTML}{E5F3EC}
+\definecolor{warningc}{HTML}{9A5A06}
+\definecolor{warningsoft}{HTML}{FBF0DF}
+\definecolor{dangerc}{HTML}{B42318}
+\definecolor{neutralc}{HTML}{5A6576}
+\definecolor{neutralsoft}{HTML}{EDEFF2}
+\colorlet{okc}{successc}
+\colorlet{badc}{dangerc}
+\colorlet{warnc}{warningc}
+
+\input{vars.tex}
+
+% Page and text layout
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.6mm}
+\linespread{1.02}
+\setlist{nosep,leftmargin=*,itemsep=1pt,topsep=1pt,parsep=0pt}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.1}
+\setcounter{tocdepth}{2}
+\setcounter{secnumdepth}{2}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\bottomfraction}{0.9}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.7}
+\setcounter{topnumber}{3}\setcounter{totalnumber}{5}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{6pt plus 2pt minus 2pt}
+\setlength{\LTpre}{3pt}\setlength{\LTpost}{3pt}
+\raggedbottom
+\hfuzz=1pt
+\emergencystretch=2em
+\Urlmuskip=0mu plus 1mu\relax
+
+% Headings
+\titleformat{\section}{\sffamily\bfseries\fontsize{15}{18}\selectfont\color{inkc}}{\thesection}{0.6em}{}[{\color{linestrong}\titlerule[0.5pt]}]
+\titleformat{\subsection}{\sffamily\bfseries\fontsize{11.5}{14}\selectfont\color{inkc}}{\thesubsection}{0.5em}{}
+\titleformat{\subsubsection}{\sffamily\bfseries\fontsize{10}{12}\selectfont\color{inkc}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{12pt plus 2pt}{5pt}
+\titlespacing*{\subsection}{0pt}{9pt plus 2pt}{3pt}
+\titlespacing*{\subsubsection}{0pt}{6pt plus 1pt}{2pt}
+
+% Header and footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{inkmuted}PeopleOS, CS411 Project \#2 report}
+\fancyfoot[C]{\sffamily\small\color{inkmuted}\thepage}
+\renewcommand{\headrulewidth}{0pt}
+
+% Names for \autoref
+\def\sectionautorefname{Section}
+\def\subsectionautorefname{Section}
+\def\subsubsectionautorefname{Section}
+\def\appendixautorefname{Appendix}
+\def\lstlistingautorefname{Listing}
+\def\figureautorefname{Figure}
+\def\tableautorefname{Table}
+
+% Macros
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\tablefont}{\fontsize{8.6}{10.3}\selectfont}
+\newcommand{\vendorfont}{\fontsize{7.7}{9.1}\selectfont}
+\newcommand{\ph}[1]{\setlength{\fboxsep}{1pt}\fcolorbox{warningc}{warningsoft}{#1}}
+\newcommand{\shotframe}[1]{{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{linestrong}{white}{#1}}}
+\newcommand{\lnum}[1]{{\color{inksubtle}\tiny\makebox[6mm][r]{#1}\hspace{1.5mm}}}
+\newcommand{\lgap}{{\color{inksubtle}\tiny\makebox[6mm][r]{}\hspace{1.5mm}...}}
+\newcommand{\layer}[2]{\fcolorbox{linestrong}{#1}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\raggedright #2}}}
+\newcommand{\dmbox}[2]{\fcolorbox{linestrong}{successsoft}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\raggedright\fontsize{7.3}{8.7}\selectfont\textbf{\sffamily #1}\par\smallskip #2}}}
+
+% The PeopleOS logo: three people on a ring (frontend/public/brand/peopleos-mark.svg)
+% Arguments: size of one unit in cm, ring color, person color, highlighted person color, outline color.
+\newcommand{\pmark}[5]{%
+  \begin{tikzpicture}[x=#1 cm,y=-#1 cm,baseline=(ring.center)]
+    \draw[#2,line width={2.4*#1 cm}] (16,16) circle (10) coordinate (ring);
+    \draw[#5,fill=#4,line width={2*#1 cm}] (16,6) circle (4.2);
+    \draw[#5,fill=#3,line width={2*#1 cm}] (24.66,21) circle (4.2);
+    \draw[#5,fill=#3,line width={2*#1 cm}] (7.34,21) circle (4.2);
+  \end{tikzpicture}}
+\newcommand{\peoplelogo}{\pmark{0.09}{inkc}{inkc}{accentc}{white}\hspace{2mm}{\sffamily\bfseries\fontsize{24}{26}\selectfont\color{inkc}PeopleOS}\hspace{12mm}\pmark{0.16}{inkc}{inkc}{accentc}{white}}
+
+% Code listings
+\lstdefinestyle{peopleos}{
+  language=Python,
+  basicstyle=\ttfamily\fontsize{6.9}{8.2}\selectfont,
+  keywordstyle={},
+  commentstyle=\color{inkmuted},
+  stringstyle=\color{inkc},
+  numbers=none,
+  escapeinside={(*@}{@*)},
+  backgroundcolor=\color{sunken},
+  frame=l,
+  framerule=1.2pt,
+  rulecolor=\color{accentc},
+  xleftmargin=1mm,
+  framesep=2mm,
+  breaklines=true,
+  breakatwhitespace=false,
+  showstringspaces=false,
+  captionpos=b,
+  aboveskip=4pt,
+  belowskip=2pt,
+  belowcaptionskip=2pt,
+  columns=fullflexible,
+  keepspaces=true,
+  upquote=false}
+\lstset{style=peopleos}
+\renewcommand{\lstlistingname}{Listing}
+\captionsetup[lstlisting]{singlelinecheck=false,justification=raggedright,font=small,labelfont=bf,skip=2pt}
+
+\begin{document}
+
+% ------------------------------------------------------------ cover
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[rail] (current page.south west) rectangle (current page.north east);
+  \node[anchor=north west,inner sep=0] at ([xshift=22mm,yshift=-28mm]current page.north west)
+    {\pmark{0.16}{white}{white}{accentonrail}{rail}};
+  \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-92mm]current page.north west)
+    {\sffamily\bfseries\fontsize{42}{44}\selectfont\color{white}PeopleOS\par};
+  \node[anchor=north west,inner sep=0,text width=140mm,align=left] at ([xshift=22mm,yshift=-116mm]current page.north west)
+    {\sffamily\fontsize{15}{19}\selectfont\color{railink}Software architecture report for an HR platform.\\The module for HR experience and process automation is built and tested.\par};
+  \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-170mm]current page.north west)
+    {\sffamily\fontsize{11}{15}\selectfont\color{railink}CS411 Software Architecture Design, 2026-2027 Fall\par Project \#2 report. Version of \var{REPORTDATE}.\par};
+  \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-198mm]current page.north west)
+    {\sffamily\fontsize{10}{12}\selectfont\color{railink}Team members\par\vspace{3mm}
+     \sffamily\fontsize{11.5}{14}\selectfont
+     \fcolorbox{accentonrail}{railactive}{\color{white}[Name Surname] --- [Student ID]}\par\vspace{1.6mm}
+     \fcolorbox{accentonrail}{railactive}{\color{white}[Name Surname] --- [Student ID]}\par\vspace{1.6mm}
+     \fcolorbox{accentonrail}{railactive}{\color{white}[Name Surname] --- [Student ID]}\par\vspace{1.6mm}
+     \fcolorbox{accentonrail}{railactive}{\color{white}[Name Surname] --- [Student ID]}\par};
+  \node[anchor=south west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=24mm]current page.south west)
+    {\sffamily\fontsize{9}{12}\selectfont\color{railink}The company Corvane Industries, its people and all data in this report are fictional. The screenshots show demo data only.\par};
+\end{tikzpicture}
+\clearpage
+
+% ------------------------------------------------------------ contents
+\renewcommand{\contentsname}{Contents}
+{\sffamily\tableofcontents}
+\clearpage
+
+% ------------------------------------------------------------ body
+\input{sections/01-intro}
+\input{sections/02-stakeholders}
+\input{sections/03-requirements}
+\input{sections/04a-architecture}
+\input{sections/04b-architecture}
+\input{sections/05a-implementation}
+\input{sections/06-testing}
+\input{sections/07-benchmark}
+\input{sections/08-limits}
+
+\end{document}
