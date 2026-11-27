@@ -373,3 +373,72 @@ A manager and an HR specialist get 403 on individual scores, and the denials are
 - `test_review_requires_decision_and_note`
 - `test_department_summary_suppresses_small_groups`
 - `test_training_time_on_5000_employees` (marked slow)
+
+### 3.4 Skills and talent intelligence (PDF §3.2.4, FR-ANALYTICS-304)
+
+**User story.** As an HR specialist, I see which skills the company lacks and where.
+I see how many people are ready for each key role.
+For one employee, I see the roles that fit best and the courses that close the gaps.
+
+**What already exists.** Module 4 ranks people for one role (`/talent`) and shows own gaps (`/growth`).
+Module 3 adds the organisation view and the employee-to-roles direction. It does not copy Module 4 scoring.
+It asks Module 4 for match scores through a port (section 8), so both screens give the same number.
+
+**Definitions.**
+
+- Skill supply, per department and skill: people with level ≥ 3, their share of headcount, mean level.
+- Skill target: HR sets, per department and skill, a target level and a target share.
+  Example: "60% of Engineering at level 3 or more in Python". Stored in `pa_skill_target`.
+- Skill gap: `target_share − actual_share`, in percentage points. Positive means a gap.
+  People short: `ceil(gap × headcount)`.
+- Role coverage (bench strength), per active role: people with match ≥ 80 ("ready"),
+  60–79 ("ready with development"), and the total. Match is the Module 4 score.
+- Employee matches: top 3 roles by match for one person, each with the missing skills
+  and courses from the skills port whose `target_level` closes the gap.
+
+**Tables.** `pa_skill_target` (department_id, skill_key, target_level, target_share, updated_by, updated_at).
+The seed adds a few default targets per department, marked as demo values.
+
+**API.**
+
+| Method and path | Permission | Notes |
+|---|---|---|
+| `GET /api/v1/analytics/skills/supply?department_id=` | `analytics:read:team` or `analytics:read:all` | Supply per skill, k = 5 |
+| `GET /api/v1/analytics/skills/gaps?department_id=` | same | Target vs actual, people short |
+| `PUT /api/v1/analytics/skills/targets` | `analytics:plan` | Replace targets for one department. Level 1–5, share 0–100 |
+| `GET /api/v1/analytics/skills/role-coverage` | `analytics:read:all` | Ready counts per role, k = 5 on each count |
+| `GET /api/v1/analytics/skills/employees/{id}/matches` | `talent:recommend` | Manager: own reports only. HR: all |
+
+**Policy.** Scope rules as in 3.1. Employee matches reuse the Module 4 rule: managers see only `reports_of`.
+Role coverage counts are aggregates; names stay in Module 4's `/talent` page.
+
+**Audit events.** `skills.targets_updated` (department, count), `skills.matches_viewed` (employee id), `access.denied`.
+
+**Screens.** `/analytics/skills`.
+
+- A department × skill grid. Each cell shows the actual share as text, for example "42% (target 60%)".
+  Cell tint shows the gap size with token colours. Colour is never the only signal.
+- A gap list sorted by people short.
+- A role coverage table with a stacked horizontal bar per role (ready, ready with development, rest).
+- An "Edit targets" dialog for `analytics:plan`.
+- `/analytics/skills/employees/:id`: three role matches with missing skills and courses.
+  It links to the Module 4 role ranking.
+
+**Validation and errors.** Unknown skill or department → 422. Share outside 0–100 → 422.
+Level outside 1–5 → 422. Employee outside a manager's scope → 403 plus audit.
+
+**Acceptance.** For a seeded department, the share shown equals a hand count from `ta_employee_skill`.
+Match scores on the employee page equal those on `/talent` for the same role.
+
+**Tests.**
+
+- `test_supply_counts_level_three_or_more`
+- `test_gap_is_target_share_minus_actual_share`
+- `test_people_short_rounds_up`
+- `test_role_coverage_bands_use_80_and_60`
+- `test_role_coverage_suppresses_small_counts`
+- `test_employee_matches_equal_module4_scores`
+- `test_course_suggestions_close_missing_levels`
+- `test_targets_validate_level_and_share`
+- `test_targets_need_plan_permission`
+- `test_manager_cannot_see_matches_outside_team`
