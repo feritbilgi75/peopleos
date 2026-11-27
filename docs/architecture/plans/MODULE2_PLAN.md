@@ -407,3 +407,108 @@ Task assignee resolution, done once on activation:
 - Integration (`tests/talent/test_lifecycle_api.py`): `test_hire_creates_draft_onboarding_case`, `test_submit_creates_workflow_request`, `test_workflow_approval_activates_case_atomically`, `test_workflow_rejection_marks_case_rejected`, `test_activation_rollback_leaves_no_tasks`, `test_only_assignee_or_hr_updates_task`, `test_employee_sees_only_own_case`, `test_manager_sees_team_cases_only`, `test_duplicate_open_case_is_409`, `test_offboarding_cannot_close_with_active_access`, `test_template_change_does_not_alter_open_case`, `test_document_status_changes_are_audited`.
 - Module 4 regression: `tests/module4/test_workflow_lifecycle_callback.py`: `test_leave_and_document_requests_do_not_call_lifecycle`, `test_offboarding_definition_seeded`.
 - E2E (`frontend/e2e/lifecycle.spec.ts`): HR starts offboarding, approves through `/approvals` as another HR user, IT owner revokes access, HR closes the case.
+
+### 3.3 Slice 2.2.3 — Performance & goal management (WP-2c)
+
+**User stories**
+
+- As HR, I open a review cycle with a period and due dates.
+- As HR or a department head, I set company and team objectives.
+- As an employee, I set OKRs under a parent objective and KPIs with a baseline and target.
+- As an employee, I record check-ins on my goals. Progress rolls up the goal tree.
+- As an employee, I write a self review. As a manager, I write the manager review for my reports.
+- As an employee or manager, I request 360° feedback from peers. Peers answer anonymously.
+- As anyone, I give continuous feedback to a colleague at any time.
+- As HR, I release reviews when the cycle closes. Then each employee sees their own result.
+
+**Tables**
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `ta_review_cycle` | id, name, period_start, period_end, status, self_due, manager_due, released_at | status: draft, goal_setting, review, closed, released |
+| `ta_goal` | id, cycle_id (FK), owner_kind, owner_employee_id, owner_department_id, parent_goal_id (FK self), kind, title, unit, baseline, target, current, weight, status | kind: objective, key_result, kpi. owner_kind: company, department, person |
+| `ta_goal_checkin` | id, goal_id (FK), value, note, by_user_id, at | append-only |
+| `ta_review` | id, cycle_id (FK), employee_id, reviewer_employee_id, kind, ratings JSON, overall, comments, status, submitted_at | kind: self, manager. unique (cycle, employee, kind) |
+| `ta_feedback_request` | id, cycle_id (FK), subject_employee_id, provider_employee_id, requested_by_user_id, status, due | tracks who still owes an answer |
+| `ta_feedback_response` | id, cycle_id (FK), subject_employee_id, relationship, ratings JSON, comments, submitted_at | **no provider id**, same split as `xp_survey_participation` / `xp_survey_response` |
+| `ta_feedback_note` | id, from_employee_id, to_employee_id, text, visibility, created_at | continuous feedback. visibility: private (to + their manager), shared |
+
+**Goal rules** (`performance/goals.py`, pure)
+
+- A key result's parent must be an objective. A KPI may stand alone or sit under an objective.
+- Tree depth is at most 4. A parent cannot be its own descendant (409 `goal_cycle`).
+- A parent must be in the same cycle.
+- KPI and key result progress: `(current − baseline) / (target − baseline)`, clamped to 0–100 %. Works for falling targets too.
+- `target == baseline` → 422.
+- Objective progress: weighted mean of children. An objective without children shows "no measures yet", not 0 %.
+- Rating scale: 1–5, with fixed text labels. No forced distribution, no auto rating.
+
+**API** (prefix `/api/v1/talent/performance`)
+
+| Method | Path | Permission | Resource rule |
+|---|---|---|---|
+| GET/POST | `/cycles` | read `performance:use`; create `performance:manage` | |
+| POST | `/cycles/{id}/status` | `performance:manage` | forward only: draft → goal_setting → review → closed → released |
+| GET | `/goals?owner=me|team|employee_id` | `performance:use` | own; manager: reports; HR: all; shared company and department goals visible to all |
+| POST | `/goals` | `performance:use` | person goals: self or a report. Company goals: HR. Department goals: HR or the department head |
+| PATCH | `/goals/{id}` | `performance:use` | owner, owner's manager or HR; cycle not closed |
+| POST | `/goals/{id}/checkins` | `performance:use` | owner or owner's manager |
+| GET | `/goals/tree?cycle_id=` | `performance:use` | visible nodes only; hidden branches show as a count |
+| GET/PUT | `/reviews/{cycle_id}/self` | `performance:use` | self only; during `review` |
+| GET | `/reviews/{cycle_id}/team` | `performance:review:team` | reports of the caller |
+| PUT | `/reviews/{cycle_id}/employees/{eid}` | `performance:review:team` | direct or indirect manager; not self |
+| GET | `/reviews/{cycle_id}/employees/{eid}` | `performance:use` | self after release; manager chain; HR |
+| POST | `/feedback/requests` | `performance:use` | subject is self, or a report of the caller; 3–8 providers; not the subject |
+| GET | `/feedback/requests/mine` | `performance:use` | requests I must answer |
+| POST | `/feedback/requests/{id}/respond` | `performance:use` | caller is the provider; once |
+| GET | `/feedback/360/{cycle_id}/{eid}` | `performance:use` | subject after release, manager chain, HR; only if ≥ 3 responses |
+| POST/GET | `/feedback/notes` | `performance:use` | author sees sent; receiver sees received; receiver's manager sees `private` notes about reports |
+
+**Roles and resource policy**
+
+| Role | Can do |
+|---|---|
+| employee | Own goals, check-ins, self review, 360 requests for self, answers, notes. Sees own review only after release. |
+| manager | Above, plus team goals and manager reviews for reports. Cannot write their own manager review. |
+| hr_specialist, hr_admin | Cycles, company goals, all reviews and goals, release. Cannot edit a review's content. |
+| system_admin, auditor | Nothing. |
+
+**Audit events**
+
+`performance.cycle_status_changed`, `goal.created`, `goal.updated`, `goal.checkin`, `review.submitted`, `review.released`, `feedback.requested`, `feedback.submitted` (no subject link in details for 360), `feedback.note_created`, `access.denied`.
+
+**Events and notifications**
+
+- `review.completed` (outbox) per employee on release: employee id, cycle id, overall rating. Module 3 reads it.
+- Notifications: cycle opened, review due, feedback requested, review released.
+
+**Screens**
+
+- `/performance` — my goals tree, progress bars with numbers, check-in dialog.
+- `/performance/team` — reports, their goal progress and review status (manager).
+- `/performance/reviews/:cycleId` — self review form and released result.
+- `/performance/feedback` — requests to answer, 360 summary, continuous notes.
+- `/admin/review-cycles` — cycle management (HR).
+
+**Validation and failure cases**
+
+- Goal edit after the cycle closes → 409 `cycle_closed`.
+- Self review outside `review` → 409.
+- Manager review of self → 403 + `access.denied` (`self_review`).
+- 360 with fewer than 3 responses → 200 with `suppressed: true` and the count, no content.
+- Fewer than 3 or more than 8 providers → 422. The subject as a provider → 422.
+- Responding twice → 409. Note text over 1 000 chars → 422.
+
+**Acceptance criteria**
+
+1. A goal tree with company → department → person objectives rolls progress up correctly.
+2. A manager writes reviews only for reports. An employee sees theirs only after release.
+3. 360 answers cannot be linked to the provider in the database.
+4. 360 summary stays hidden below three responses.
+5. Every review submit and release is audited.
+
+**Tests**
+
+- Unit (`tests/unit/test_talent_goals.py`): `test_kpi_progress_rising_target`, `test_kpi_progress_falling_target`, `test_progress_is_clamped`, `test_objective_progress_is_weighted_mean`, `test_objective_without_children_has_no_progress`, `test_goal_cycle_detected`, `test_depth_limit`, `test_equal_baseline_and_target_rejected`.
+- Integration (`tests/talent/test_performance_api.py`): `test_employee_creates_own_okr_under_department_objective`, `test_employee_cannot_create_goal_for_peer`, `test_manager_checkin_on_report_goal`, `test_goal_locked_after_cycle_close`, `test_self_review_only_in_review_phase`, `test_manager_reviews_only_reports`, `test_manager_cannot_review_self`, `test_employee_sees_review_only_after_release`, `test_360_response_has_no_provider_column`, `test_360_summary_suppressed_below_three`, `test_provider_responds_once`, `test_private_note_visible_to_receiver_and_manager_only`, `test_release_emits_review_completed`.
+- E2E (`frontend/e2e/performance.spec.ts`): employee sets a key result and checks in, manager submits a review, HR releases, employee reads it.
