@@ -814,3 +814,20 @@ The adapter wraps `make_scorer` from `experience/decision/scoring.py`. WP-3d wri
 
 `container.Ports` gets `employment_history`, `absence`, `payroll_aggregates`, `recruiting`,
 `performance` and `role_matcher` factories. Tests replace them with the fakes from `tests/analytics/fakes.py`.
+
+## 9. Risks
+
+| Risk | Effect | Plan |
+|---|---|---|
+| Windows Application Control blocks compiled packages | numpy or scikit-learn fail to import on the demo laptop | No compiled packages. `ml.py` and `forecast.py` use only the standard library (`math`, `random`, `statistics`). A test imports `analytics` with numpy absent from the lock file |
+| Pure Python training is slow at 5,000 employees | About 5 snapshots × 5,000 rows × 7 features × 300 epochs ≈ 50 million multiply-adds. Likely 10–30 s | Budget: under 20 s on 5,000 rows. Early stop. If over budget, cap training rows at 8,000 with a seeded stratified sample, and say so on the model card. Last resort: move training to the worker. That is a design change for the lead |
+| Dashboard cost at 5,000 employees | 36 months × spells and absence rows per request | One bulk port call per source, then in-memory grouping. Target p95 under 500 ms for `/indicators`. Add a Locust task. If slow, read past months from `pa_metric_snapshot` |
+| Holt grid search on many departments | 81 parameter pairs × 36 points × 9 groups | About 26,000 steps. Negligible. Tested for time anyway |
+| Synthetic labels look like real accuracy | Readers trust an AUC that comes from planted rules | `data_label = "synthetic"` on every run. Notice on every attrition screen and in the report. No real-world claim |
+| Fairness and proxies | Tenure and absence can act as proxies for age, health or caring duties | Protected list test. Model card names the proxies. Human review before any action. Scores never reach managers |
+| Small groups leak individuals | A department of 4 shows one person's absence or pay | k = 5 on every cell, plus complementary suppression. Tests in 3.1, 3.3, 3.4 |
+| Modules 1 and 2 ship late or change port shapes | Slices block or need rework | Ports are agreed on day 1. Fakes let 3b–3d proceed. Shape changes go through the lead |
+| Module 4 file changes for `RoleMatcher` | Risk to a finished, tested module | Add-only change, new adapter file, Module 4 tests must stay green |
+| Migration order with Modules 1 and 2 | Two Alembic heads | One Module 3 revision, made after their heads merge. `alembic heads` must show one head |
+| Fourteen days for five slices | Something slips | Order in section 7 delivers 3.1 first. Each slice is usable alone. Day 14 is buffer |
+| Holdout MAPE on short or flat series | MAPE breaks on zero actuals | Zero actuals are skipped with a stated reason. Fewer than 12 months → 422 |
