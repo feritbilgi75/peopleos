@@ -3,13 +3,24 @@
 - **Status:** Accepted · **Related:** QA-MOD-001
 
 ## Decision
-An AST-based test suite parses every module's imports and fails on: domain → framework, application → HTTP, kernel → upper layers, platform → business modules, cross-module imports other than `ports`, foreign ORM model imports, package cycles.
+An AST-based test suite parses the imports of every module. AST means abstract syntax tree. The tests fail on any of these:
+
+- Domain code imports a framework.
+- Application code imports HTTP code.
+- The kernel imports upper layers.
+- Platform code imports business modules.
+- A module imports another module in any way other than through `ports`.
+- A module imports the ORM models of another module.
+- Packages form a cycle.
 
 ## Alternatives
-`import-linter` (equivalent, extra dependency); code review only (erodes); separate packages/repositories (heavy).
+- `import-linter`: equivalent, but adds a dependency.
+- Code review only: the rules slowly weaken.
+- Separate packages or repositories: too heavy.
 
 ## Consequences
-+ Architecture documentation and code cannot silently diverge. − Rules must be updated deliberately when the architecture changes (that is the point).
+- Good: the architecture documentation and the code cannot drift apart without notice.
+- Cost: the rules must be updated on purpose when the architecture changes. That is the point.
 
 ## Evidence
-`backend/tests/architecture/test_module_boundaries.py`; found and fixed an `identity ↔ audit` cycle (audit router moved to `platform/audit_api.py`).
+`backend/tests/architecture/test_module_boundaries.py`. The tests found an `identity ↔ audit` cycle. It was fixed by moving the audit router to `platform/audit_api.py`.

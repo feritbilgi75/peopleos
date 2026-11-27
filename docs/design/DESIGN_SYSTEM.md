@@ -2,11 +2,11 @@
 
 Implemented as CSS custom properties in [`frontend/src/styles/tokens.css`](../../frontend/src/styles/tokens.css) and exposed to Tailwind v4 through `@theme` in [`frontend/src/styles/index.css`](../../frontend/src/styles/index.css). Pages use the tokens, never raw hex values.
 
-## 1. Design plan (frontend-design skill, pass 1 → review → pass 2)
+## 1. Design plan (first pass, review, second pass)
 
-**Subject.** An HR operating system for a 1–20 k employee company. Its users spend the day in tables, queues and profiles; trust and legibility matter more than spectacle. The characteristic object of this world is the **reporting line**: who reports to whom, who may see what. That shapes both the brand mark (people placed on a ring = the "O" of OS) and the login visual (a reporting tree drawn as a precise line diagram).
+Subject. An HR operating system for a company of 1–20 k employees. Its users spend the day in tables, queues and profiles. Trust and legibility matter more than spectacle. The central idea in this domain is the reporting line: who reports to whom, and who may see what. That shapes the brand mark (people placed on a ring, the "O" of OS). It also shapes the login visual (a reporting tree drawn as a precise line diagram).
 
-**First-pass plan and what the review changed.**
+First-pass plan and what the review changed:
 
 | Axis | First pass | Review verdict | Final |
 |---|---|---|---|
@@ -16,7 +16,7 @@ Implemented as CSS custom properties in [`frontend/src/styles/tokens.css`](../..
 | Labels | Uppercase tracked eyebrows over each section | Template chrome. | Sentence-case section titles; status communicated by small pills with a dot, not by labels. |
 | Accent use | Blue on buttons, links, charts, icons | Dilutes meaning. | Blue only for the primary action, focus ring, current navigation item and links. |
 
-**Where the boldness is spent.** The dark navigation rail and the login reporting-tree panel. Everything else is quiet: hairline borders, white surfaces, restrained radii.
+The strong elements are the dark navigation rail and the login reporting-tree panel. Everything else is quiet: hairline borders, white surfaces and small radii.
 
 ## 2. Colour tokens
 
@@ -41,13 +41,13 @@ Implemented as CSS custom properties in [`frontend/src/styles/tokens.css`](../..
 | `--color-danger` | `#B42318` / soft `#FDECEA` | Errors, denied | 6.3:1 |
 | `--color-neutral-pill` | `#5A6576` / soft `#EDEFF2` | Architecture only | 6.0:1 |
 
-Contrast ratios computed with the WCAG 2.2 relative-luminance formula for the token pairs listed.
+The contrast ratios use the WCAG 2.2 relative-luminance formula for the token pairs listed.
 
 ## 3. Typography
 
-Family: **Instrument Sans Variable** (self-hosted via `@fontsource-variable/instrument-sans`; no third-party font CDN, so no visitor data leaves the deployment). Fallback: `ui-sans-serif, system-ui`.
+Family: Instrument Sans Variable, self-hosted via `@fontsource-variable/instrument-sans`. There is no third-party font CDN, so no visitor data leaves the deployment. Fallback: `ui-sans-serif, system-ui`.
 
-Scale (1.200 minor-third, 16 px base; line-heights from *The Elements of Typographic Style* guidance — tighter for display, ~1.5 for running text):
+Scale: ratio 1.200 (minor third), 16 px base. Line heights follow guidance from *The Elements of Typographic Style*: tighter for display text, about 1.5 for running text.
 
 | Token | Size / line-height | Weight | Width | Use |
 |---|---|---|---|---|
@@ -63,15 +63,32 @@ Numerals in tables use `font-variant-numeric: tabular-nums`. Running text is cap
 ## 4. Spacing, radius, elevation, layout
 
 - Spacing: 4 px base — `1=4, 2=8, 3=12, 4=16, 5=20, 6=24, 8=32, 10=40, 12=48, 16=64`.
-- Radius: `--radius-sm 4px` (pills, inputs), `--radius-md 6px` (buttons, panels), `--radius-lg 10px` (dialogs). Hierarchy, not one radius everywhere.
+- Radius: `--radius-sm 4px` (pills, inputs), `--radius-md 6px` (buttons, panels), `--radius-lg 10px` (dialogs). The radius depends on the element type. It is not one value everywhere.
 - Borders: 1 px `--color-line`; inputs `--color-line-strong`.
-- Shadows: `--shadow-pop 0 8px 24px -8px rgba(17,26,43,.22), 0 0 0 1px rgba(17,26,43,.06)` for floating layers only (menus, dialogs, palette). Panels have **no** shadow.
+- Shadows: `--shadow-pop 0 8px 24px -8px rgba(17,26,43,.22), 0 0 0 1px rgba(17,26,43,.06)` for floating layers only (menus, dialogs, palette). Panels have no shadow.
 - Layout: rail 248 px (collapsed 64 px) + top bar 56 px + content (`max-width 1180px`, padding 32 px desktop / 16 px mobile). Content is left-aligned.
 - Breakpoints: `sm 640`, `md 768` (rail becomes an overlay drawer below), `lg 1024`, `xl 1280`, `2xl 1536`.
 
 ## 5. Components (in `frontend/src/components/ui`)
 
-Button (primary / secondary / ghost / danger; sm, md), TextField, PasswordField (visibility toggle), Select (native, styled), Dialog, ConfirmDialog, DropdownMenu, Tooltip, Tabs, DataTable (sortable header, pagination), StatusPill, Skeleton, EmptyState, ErrorState, Toast, CommandPalette (⌘K / Ctrl+K), Breadcrumbs, Kbd.
+- Button (primary / secondary / ghost / danger; sm, md)
+- TextField
+- PasswordField (visibility toggle)
+- Select (native, styled)
+- Dialog
+- ConfirmDialog
+- DropdownMenu
+- Tooltip
+- Tabs
+- DataTable (sortable header, pagination)
+- StatusPill
+- Skeleton
+- EmptyState
+- ErrorState
+- Toast
+- CommandPalette (⌘K / Ctrl+K)
+- Breadcrumbs
+- Kbd
 
 ## 6. Interaction states
 
@@ -86,16 +103,28 @@ Button (primary / secondary / ghost / danger; sm, md), TextField, PasswordField 
 
 ## 7. Icons
 
-Lucide, 16 px in tables/buttons, 18 px in navigation, `stroke-width 1.75`. Icons accompany labels; icon-only buttons have `aria-label` and a tooltip.
+Icons come from Lucide: 16 px in tables and buttons, 18 px in navigation, `stroke-width 1.75`. Icons accompany labels. Icon-only buttons have an `aria-label` and a tooltip.
 
 ## 8. Motion
 
-Durations 120 ms (hover/press), 180 ms (menus, rail collapse), 220 ms (dialogs). Easing `cubic-bezier(.2,.8,.2,1)`. Motion only answers a user action (open, expand, confirm). One orchestrated moment: the login reporting tree draws its lines once on load. `prefers-reduced-motion: reduce` disables all transitions and the draw-in.
+Durations: 120 ms (hover and press), 180 ms (menus, rail collapse), 220 ms (dialogs). Easing: `cubic-bezier(.2,.8,.2,1)`. Motion only answers a user action (open, expand, confirm). There is one animated moment: the login reporting tree draws its lines once on load. `prefers-reduced-motion: reduce` turns off all transitions and the draw-in.
 
 ## 9. Accessibility requirements
 
-WCAG 2.2 AA target: text contrast ≥ 4.5:1, focus visible, every input labelled, errors announced (`role="alert"`), skip-to-content link, landmarks (`nav`, `main`, `header`), dialogs trap focus (Radix), touch targets ≥ 36 px (44 px on mobile nav), no information by colour alone (pills carry text). Verification so far is manual review plus Testing Library queries by role; no automated axe audit has been run (see PROJECT_STATUS).
+The target is WCAG 2.2 AA. The requirements are:
+
+- Text contrast of at least 4.5:1.
+- Visible focus.
+- Every input has a label.
+- Errors are announced (`role="alert"`).
+- A skip-to-content link.
+- Landmarks (`nav`, `main`, `header`).
+- Dialogs trap focus (Radix).
+- Touch targets of at least 36 px (44 px in the mobile navigation).
+- No information by colour alone. Pills carry text.
+
+Checks so far are a manual review and Testing Library queries by role. No automated axe audit has been run (see PROJECT_STATUS).
 
 ## 10. Brand
 
-Assets in [`frontend/public/brand/`](../../frontend/public/brand/): `peopleos-mark.svg` (compact mark), `peopleos-wordmark-light.svg`, `peopleos-wordmark-dark.svg`, `favicon.svg`. The mark is three people placed on a ring — the "O" of OS — one highlighted in accent blue: the employee at the centre of the system.
+Assets are in [`frontend/public/brand/`](../../frontend/public/brand/): `peopleos-mark.svg` (compact mark), `peopleos-wordmark-light.svg`, `peopleos-wordmark-dark.svg` and `favicon.svg`. The mark shows three people placed on a ring, the "O" of OS. One person is highlighted in accent blue. It stands for the employee.

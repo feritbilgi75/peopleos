@@ -1,10 +1,10 @@
 # PeopleOS
 
-An HR operating system for medium-to-large organisations — CS411 Software Architecture Design, Project #2 (Bilkent University, Fall 2026–2027).
+An HR operating system for medium and large organisations. It is CS411 Software Architecture Design, Project #2 (Bilkent University, Fall 2026–2027).
 
-PeopleOS is designed as a **modular monolith** with four HRM modules (Core HR, Talent, People Analytics, AI-Powered HR Experience & Automation) on a shared platform (identity, audit, events, notification, integration). This repository contains the full architecture, the shared platform and a working implementation of **Module 4 — AI-Powered HR Experience & Process Automation**.
+PeopleOS is a modular monolith: one application split into separate modules. It has four HRM modules (Core HR, Talent, People Analytics, AI-Powered HR Experience & Automation) on a shared platform (identity, audit, events, notification, integration). This repository contains the full architecture, the shared platform and a working implementation of Module 4, AI-Powered HR Experience & Process Automation.
 
-> **Scope notice.** The assignment asks to "implement only Marketing Automation Module", but none of its four modules is called that. On 24 November 2026 the team confirmed that Module 4 is meant (RC-001, [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md)). Modules 1–3 are designed, not built; Module 4 reads fictional data from small Core HR and skills fixtures.
+> Scope notice. The assignment asks to "implement only Marketing Automation Module". None of its four modules has that name. On 24 November 2026 the team confirmed that Module 4 is meant (RC-001, [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md)). Modules 1–3 are designed but not built. Module 4 reads fictional data from small Core HR and skills fixtures.
 
 ## What is implemented
 
@@ -49,11 +49,11 @@ PeopleOS is designed as a **modular monolith** with four HRM modules (Core HR, T
 docker compose up --build
 ```
 
-Open http://localhost:8080. Migrations, the fictional seed data and the notification worker start automatically. (This path has not been run yet in the development session; see PROJECT_STATUS.)
+Open http://localhost:8080. Migrations, the fictional seed data and the notification worker start automatically. This path has not been run yet; see PROJECT_STATUS.
 
 ### Option B — local development
 
-Requirements: Python 3.12 + [uv](https://docs.astral.sh/uv/), Node 24, PostgreSQL 16.
+Requirements: Python 3.12 with [uv](https://docs.astral.sh/uv/), Node 24 and PostgreSQL 16.
 
 ```bash
 createdb peopleos
@@ -71,13 +71,13 @@ uv run alembic upgrade head && uv run python -m app.seed
 uv run uvicorn app.main:app_factory --factory --port 8000
 ```
 
-In a second terminal, the outbox worker (delivers notifications):
+In a second terminal, start the outbox worker. It delivers notifications:
 
 ```bash
 cd backend && uv run python -m app.worker
 ```
 
-In a third terminal:
+In a third terminal, start the frontend:
 
 ```bash
 cd frontend && npm ci && npm run dev
@@ -87,7 +87,7 @@ Open http://localhost:5173. API docs: http://localhost:8000/api/docs.
 
 ### Demo accounts (fictional)
 
-Password for all: `PeopleOS-demo-2026` (set `PEOPLEOS_DEMO_PASSWORD` before seeding to change it).
+All accounts use the password `PeopleOS-demo-2026`. To change it, set `PEOPLEOS_DEMO_PASSWORD` before seeding.
 
 | E-mail | Role | Try |
 |---|---|---|
@@ -98,7 +98,7 @@ Password for all: `PeopleOS-demo-2026` (set `PEOPLEOS_DEMO_PASSWORD` before seed
 | ops.admin@corvane.example | System administrator | System health; no HR data |
 | audit@corvane.example | Auditor | Audit log, integrity verification; no HR data |
 
-Five wrong passwords lock an account for 15 minutes (by design).
+Five wrong passwords lock an account for 15 minutes. This is by design.
 
 ## Test
 
@@ -118,7 +118,7 @@ cd backend && uv run ruff check app tests && uv run mypy
 cd frontend && npm run lint && npm run typecheck && npm test
 ```
 
-End-to-end (backend, worker and frontend must be running; raise the login rate limit for repeated runs with `PEOPLEOS_LOGIN_RATE_LIMIT_PER_MINUTE=300`):
+For end-to-end tests, the backend, worker and frontend must be running. For repeated runs, raise the login rate limit with `PEOPLEOS_LOGIN_RATE_LIMIT_PER_MINUTE=300`:
 
 ```bash
 cd frontend && npx playwright install chromium && npx playwright test
@@ -136,16 +136,16 @@ Results: [docs/benchmarking/PERFORMANCE_RESULTS.md](docs/benchmarking/PERFORMANC
 
 ## Architecture
 
-Start at [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md): drivers, alternatives, rationale, patterns, and links to the Module, Component & Connector and Allocation views. Decisions are in [docs/adr/](docs/adr/).
+Start at [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md). It covers drivers, alternatives, rationale and patterns. It also links to the Module, Component & Connector and Allocation views. Decisions are in [docs/adr/](docs/adr/).
 
 ## Troubleshooting
 
-- **`postmaster became multithreaded during startup` (macOS Homebrew PostgreSQL):** start it with `LC_ALL=en_US.UTF-8`.
-- **Docker: "Cannot connect to the Docker daemon":** start Docker Desktop, or use Option B.
-- **429 on sign-in:** the per-IP limit is 20/min; wait a minute or raise `PEOPLEOS_LOGIN_RATE_LIMIT_PER_MINUTE` locally.
-- **Sign-in keeps failing with the right password:** the account is locked for 15 minutes after five failures (the message is deliberately generic); re-seed with `uv run python -m app.seed --reset` to reset demo data.
-- **No notifications arrive:** the worker (`python -m app.worker`) is not running; requests still work, notifications wait in the outbox.
-- **API types out of date:** run `scripts/export_openapi.sh` after changing backend schemas.
+- `postmaster became multithreaded during startup` (macOS Homebrew PostgreSQL): start PostgreSQL with `LC_ALL=en_US.UTF-8`.
+- Docker says "Cannot connect to the Docker daemon": start Docker Desktop, or use Option B.
+- 429 on sign-in: the limit is 20 per minute per IP. Wait a minute, or raise `PEOPLEOS_LOGIN_RATE_LIMIT_PER_MINUTE` locally.
+- Sign-in keeps failing with the right password: the account is locked for 15 minutes after five failures. The message is deliberately generic. To reset the demo data, re-seed with `uv run python -m app.seed --reset`.
+- No notifications arrive: the worker (`python -m app.worker`) is not running. Requests still work. Notifications wait in the outbox.
+- API types are out of date: run `scripts/export_openapi.sh` after you change backend schemas.
 
 ## Known limitations
 

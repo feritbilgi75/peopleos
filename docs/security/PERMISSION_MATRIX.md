@@ -1,6 +1,6 @@
 # Permission Matrix
 
-Source of truth in code: `backend/app/platform/identity/permissions.py` (`ROLE_PERMISSIONS`). Resource rules: `backend/app/modules/core_hr/policy.py`. Tested by `tests/unit/test_policy.py` (exhaustive role × relationship) and `tests/integration/test_authorization_api.py`.
+The source of truth in code is `backend/app/platform/identity/permissions.py` (`ROLE_PERMISSIONS`). Resource rules are in `backend/app/modules/core_hr/policy.py`. Tests: `tests/unit/test_policy.py` (every combination of role and relationship) and `tests/integration/test_authorization_api.py`.
 
 ## Role → permission (implemented)
 
@@ -13,7 +13,7 @@ Source of truth in code: `backend/app/platform/identity/permissions.py` (`ROLE_P
 | `audit:read` | — | — | — | — | — | ✔ |
 | `system:metrics:read` | — | — | — | — | ✔ | — |
 
-System administrators and auditors deliberately have **no** HR data access (least privilege; separation of duties).
+System administrators and auditors deliberately have no access to HR data. This follows least privilege and separation of duties.
 
 ## Resource-level rules (implemented)
 
@@ -38,7 +38,7 @@ System administrators and auditors deliberately have **no** HR data access (leas
 | `engagement:report` | — | ✔ (own department, k ≥ 5) | ✔ | ✔ | — | — | Survey results |
 | `engagement:manage` | — | — | ✔ | ✔ | — | — | Create/open/close surveys, feedback inbox |
 
-Resource rules on top of the role permission (owning-module policy; denials are audited as `access.denied`):
+Resource rules apply on top of the role permission. They live in the owning module's policy. Denials are audited as `access.denied`:
 
 | Resource | Rule | Code |
 |---|---|---|

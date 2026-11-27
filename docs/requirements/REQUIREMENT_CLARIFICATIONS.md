@@ -4,7 +4,7 @@ Source of truth: [`CS411-Project#2-2026.pdf`](CS411-Project%232-2026.pdf) (4 pag
 
 ## RC-001 — "Marketing Automation Module" does not exist in the system definition
 
-**Status:** RESOLVED (2026-11-24) — **Module 4, AI-Powered HR Experience & Process Automation**, is the module to implement (interpretation I-1). Confirmation relayed by the project team in the development session on 2026-11-24; the instructor's original message is not stored in this repository — attach it (e-mail or forum post) here for the report.
+Status: RESOLVED (2026-11-24). Module 4, AI-Powered HR Experience & Process Automation, is the module to implement (interpretation I-1). The project team relayed the confirmation on 2026-11-24. The instructor's original message is not stored in this repository. Attach it here (e-mail or forum post) for the report.
 
 ### Conflicting statements
 
@@ -13,7 +13,7 @@ Source of truth: [`CS411-Project#2-2026.pdf`](CS411-Project%232-2026.pdf) (4 pag
 | A | Page 1, paragraph 2 | "The system is organized into the following four major modules:" followed by 1. Core HR & Workforce Administration, 2. Talent Acquisition & Development, 3. People Analytics & Workforce Intelligence, 4. AI-Powered HR Experience & Process Automation (pages 1–2). |
 | B | Page 3, *Implementation* section, bullet 2 | "Implement only Marketing Automation Module: No need to implement whole HRM." |
 
-No module, sub-feature (1.2.x, 2.2.x, 3.2.x, 4.2.x) or sentence elsewhere in the PDF mentions marketing. Statement B therefore references a module that the system definition does not contain.
+No module or sub-feature (1.2.x, 2.2.x, 3.2.x, 4.2.x) mentions marketing. No other sentence in the PDF mentions it either. So statement B points to a module that the system definition does not contain.
 
 ### Possible interpretations
 
@@ -26,11 +26,11 @@ No module, sub-feature (1.2.x, 2.2.x, 3.2.x, 4.2.x) or sentence elsewhere in the
 
 ### Resolution
 
-I-1 (Module 4) was the working hypothesis because it is the only "Automation" module, and it has been **confirmed**. The report should say that the PDF's "Marketing Automation Module" was clarified to mean Module 4, and cite the confirmation.
+I-1 (Module 4) was the working hypothesis, because it is the only module with "Automation" in its name. It has now been confirmed. The report should say that the PDF's "Marketing Automation Module" was clarified to mean Module 4. It should also cite the confirmation.
 
 ### Question to send to the instructor / section TA
 
-> In Project #2, the Implementation section says "Implement only Marketing Automation Module", but the system definition lists four modules and none of them is a Marketing Automation module. Should we implement Module 4 (AI-Powered HR Experience & Process Automation), or a different module?
+> In Project #2, the Implementation section says "Implement only Marketing Automation Module". The system definition lists four modules, and none of them is a Marketing Automation module. Should we implement Module 4 (AI-Powered HR Experience & Process Automation), or a different module?
 
 ### Scope categories
 
@@ -44,17 +44,22 @@ I-1 (Module 4) was the working hypothesis because it is the only "Automation" mo
 
 | Date | Decision | By |
 |---|---|---|
-| 2026-11-24 | RC-001 raised. Shared platform built; Module 4 implementation deferred until confirmation. | Development session |
+| 2026-11-24 | RC-001 raised. Shared platform built; Module 4 implementation deferred until confirmation. | The team |
 | 2026-11-24 | Module 4 confirmed as the module to implement; implementation started per MODULE4_IMPLEMENTATION_PLAN.md. | Project team (relaying instructor answer) |
 
 ## RC-002 — Backend language
 
-PDF page 3: "Code should be Python or Go." Resolution: backend in **Python 3.12 / FastAPI**. The browser client is TypeScript (React); this is treated as client-side presentation code, not as the "code" the bullet constrains. If the instructor considers the browser client in scope of that bullet, the server-rendered fallback is not planned; flagged here for transparency.
+PDF page 3: "Code should be Python or Go." Resolution: the backend is Python 3.12 with FastAPI. The browser client is TypeScript (React). We treat it as client-side presentation code, not as the "code" that this bullet limits. The instructor may decide that the browser client falls under the bullet. In that case, no server-rendered fallback is planned. We flag this here for transparency.
 
 ## RC-003 — Login page "adapted from Project #1"
 
-PDF page 3: "You can adapt your Login Page that was implemented in Project #1." Project #1 (Argo CD IAM governance layer, Flask) implemented password + TOTP login with scrypt hashing, lockout, timing-safe unknown-user handling and a hash-chained audit log. PeopleOS adapts the **password hashing, lockout, timing equalisation and audit chain** designs to FastAPI. TOTP MFA is documented as a production recommendation but not ported in the prototype (see ADR-005).
+PDF page 3: "You can adapt your Login Page that was implemented in Project #1." Project #1 was an Argo CD IAM governance layer built with Flask. It had a password and TOTP login, scrypt hashing, lockout, timing-safe handling of unknown users and a hash-chained audit log. PeopleOS adapts four designs to FastAPI: password hashing, lockout, timing equalisation and the audit chain. TOTP MFA is documented as a production recommendation. It is not ported in the prototype (see ADR-005).
 
 ## RC-004 — Benchmark meaning
 
-PDF page 3: "Compare (benchmark) your product with the examples in the market." Interpreted as both (a) a feature/architecture comparison with commercial HRM products using public documentation, and (b) our own measured performance. Competitor performance figures are not public and are not invented.
+PDF page 3: "Compare (benchmark) your product with the examples in the market." We read this in two ways:
+
+- (a) A feature and architecture comparison with commercial HRM products, based on public documentation.
+- (b) Our own measured performance.
+
+Competitor performance figures are not public. We did not invent any.

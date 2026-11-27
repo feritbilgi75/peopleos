@@ -1,6 +1,13 @@
 # Module Catalogue — interfaces, events, data ownership
 
-Every module owns its tables (prefix in parentheses) and exposes (a) a versioned REST API under `/api/v1/<module>/…` for clients and (b) an in-process **port** (Python Protocol + DTOs) for other modules. Cross-module writes happen only through the owning module's port or by reacting to its events. Status: **I** implemented, **S** synthetic read-only adapter, **P** proposed (RC-001), **A** architecture only.
+Every module owns its tables. Table names use the module's prefix. A module exposes two things:
+
+- A versioned REST API under `/api/v1/<module>/…` for clients.
+- An in-process port (Python Protocol plus DTOs, which are data transfer objects) for other modules.
+
+Other modules may write across a boundary only through the owning module's port, or by reacting to its events.
+
+Status codes: I = implemented, S = synthetic read-only adapter, P = proposed (RC-001), A = architecture only.
 
 ## Shared platform
 
@@ -36,7 +43,7 @@ Every module owns its tables (prefix in parentheses) and exposes (a) a versioned
 
 ## Module 3 — People Analytics & Workforce Intelligence (PDF §3)
 
-Read-only with respect to other modules: it builds **read models** by subscribing to events (CQRS-style projection), never by querying other modules' tables. Aggregates below a minimum group size (k = 5) are suppressed.
+Module 3 only reads from other modules. It builds read models by subscribing to events (a CQRS-style projection). It never queries other modules' tables. Aggregates below a minimum group size (k = 5) are suppressed.
 
 | Sub-module | Responsibilities | Inputs | Data | Status |
 |---|---|---|---|---|

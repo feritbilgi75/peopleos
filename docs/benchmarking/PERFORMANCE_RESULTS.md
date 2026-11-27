@@ -1,6 +1,6 @@
 # Performance Results
 
-Generated summary: [`benchmarks/results/SUMMARY.md`](../../benchmarks/results/SUMMARY.md) (run 4, 2026-11-24, with Module 4). The previous platform-only run is kept as `SUMMARY-run3-platform-only.md`. Reproduce with `benchmarks/run_benchmarks.sh 60`.
+Generated summary: [`benchmarks/results/SUMMARY.md`](../../benchmarks/results/SUMMARY.md) (run 4, 2026-11-24, with Module 4). The earlier run without Module 4 is kept as `SUMMARY-run3-platform-only.md`. To reproduce, run `benchmarks/run_benchmarks.sh 60`.
 
 ## Setup
 
@@ -39,13 +39,13 @@ Generated summary: [`benchmarks/results/SUMMARY.md`](../../benchmarks/results/SU
 | 50 Module 4 users | GET /engagement/surveys | 244 | 0 | 6 | 10 | 59 |
 | 50 Module 4 users | GET /policies | 264 | 0 | 5 | 8 | 13 |
 
-Throughput was ~102 requests/s at 100 readers and ~49 at 50 Module 4 users: this is a **closed workload** (each user waits ~1 s between requests), so throughput follows the number of users and the server was **not** driven to saturation. Maximum throughput was not measured.
+Throughput was about 102 requests/s at 100 readers and about 49 at 50 Module 4 users. Each simulated user waits about 1 s between requests, so the number of users sets the throughput. The test did not push the server to its limit. The maximum throughput was not measured.
 
-The "All requests (incl. setup)" rows in the summary have higher p99 (73–230 ms) because they include the one-time sign-in of every user during ramp-up (concurrent scrypt hashes).
+The "All requests (incl. setup)" rows in the summary show a higher p99 (73–230 ms). They include the one-time sign-in of every user while the test ramps up. Many scrypt hashes run at the same time then.
 
-The inbox is the slowest Module 4 read (p95 44 ms) because it grows during the run: every write task adds a pending request for the approver accounts, and the inbox builds each row's view with per-row queries (an N+1 pattern). It is well inside the target, but it would be the first thing to optimise (join definitions and current task in one query).
+The inbox is the slowest Module 4 read (p95 44 ms). It grows during the run, because every write task adds a pending request for the approver accounts. To build each row, the inbox runs a separate database query. This is called the N+1 pattern: one query for the list, plus one more query for every row. The result is well inside the target. The inbox would be the first thing to optimise. The fix is to join the definitions and the current task in one query.
 
-The worker process was **not** running during the benchmark, so outbox delivery throughput was not measured; the outbox simply accumulated events.
+The worker process was not running during the benchmark. So the test did not measure outbox delivery throughput. The outbox only collected events.
 
 ## Against the targets
 
@@ -59,12 +59,14 @@ The worker process was **not** running during the benchmark, so outbox delivery 
 
 ## What the benchmark found
 
-The first run (kept as `SUMMARY-run1-before-commit-fix.md`) had **one failure**: a `GET` right after a successful sign-in returned 401. Investigation showed that FastAPI's default dependency scope committed the database transaction *after* sending the response, so the session row was not yet visible. Fixed with a function-scoped DB dependency and a regression test (`tests/reliability/test_commit_before_response.py`). Runs 2, 3 and 4 had zero failures. Run 3 also includes the independent-audit fixes (row lock on sign-in, middleware 500 handling); its sign-in p95 (71 ms) is higher than run 2 (47 ms), plausibly from the row lock and noise on a shared laptop — not investigated further.
+The first run (kept as `SUMMARY-run1-before-commit-fix.md`) had one failure. A `GET` right after a successful sign-in returned 401. The cause was the default dependency scope in FastAPI. It committed the database transaction after it sent the response, so the session row was not yet visible. The fix is a function-scoped DB dependency. A regression test covers it (`tests/reliability/test_commit_before_response.py`). Runs 2, 3 and 4 had zero failures.
+
+Run 3 also includes the fixes from the independent audit: a row lock on sign-in and handling of 500 errors in the middleware. Its sign-in p95 (71 ms) is higher than in run 2 (47 ms). The row lock and noise on a shared laptop are plausible causes. This was not investigated further.
 
 ## Limitations
 
-- One laptop; load generator, server and database compete for the same CPU. Production numbers would differ.
-- Synthetic data; the Module 4 scenario has one write task in twelve, so it is still read-heavy. Approval decisions and survey responses were not load-tested.
-- CPU and memory were not recorded per process (no profiler attached).
-- The dev e2e suite may have overlapped the seeding phase of the final run; it uses a different database and port.
-- Not comparable to commercial products, which publish no equivalent figures (see MARKET_COMPARISON.md).
+- One laptop. The load generator, server and database compete for the same CPU. Production numbers would differ.
+- The data is synthetic. The Module 4 scenario has one write task in twelve, so it is still mostly reads. Approval decisions and survey responses were not load-tested.
+- CPU and memory were not recorded per process, because no profiler was attached.
+- The dev e2e suite may have overlapped the seeding phase of the final run. It uses a different database and port.
+- These numbers cannot be compared with commercial products. They publish no equivalent figures (see MARKET_COMPARISON.md).

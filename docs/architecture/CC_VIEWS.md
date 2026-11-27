@@ -1,6 +1,6 @@
 # Component & Connector Views
 
-C&C views show elements **with a runtime presence** — processes, data stores, clients — and the connectors through which they interact (course slides "C&C Styles"). Every connector is labelled with its protocol; multiplicities are in brackets.
+C&C views show elements that exist at runtime: processes, data stores and clients. They also show the connectors through which these elements interact (course slides "C&C Styles"). Every connector is labelled with its protocol. Multiplicities are in brackets.
 
 ## 1. Full architecture
 
@@ -35,9 +35,9 @@ C&C views show elements **with a runtime presence** — processes, data stores, 
 
 ### Runtime constraints
 
-- API replicas keep **no** in-memory session state (sessions in DB/Redis) so any replica serves any request.
-- Workers never call the API over HTTP; they share the same modules in-process and talk to the database directly (communicating processes via shared data + bus).
-- Only the worker zone has egress to the LLM provider (deployment view).
+- API replicas keep no in-memory session state. Sessions live in the database or Redis, so any replica can serve any request.
+- Workers never call the API over HTTP. They use the same modules in-process and talk to the database directly. They communicate with other processes through shared data and the bus.
+- Only the worker zone has outbound access to the LLM provider (deployment view).
 
 ## 2. Implemented prototype
 
@@ -56,15 +56,24 @@ C&C views show elements **with a runtime presence** — processes, data stores, 
 | Adapters | `SqlCoreHRDirectory`, `SqlLeaveLedger`, `SqlSkillsDirectory` (wired in `app/container.py: Ports`) |
 | Database | PostgreSQL 16 (SQLite only for fast unit tests) |
 
-**Not present in the prototype:** event bus / broker (the outbox table is the only queue and the relay its single consumer type), Redis, object storage, and any real LLM endpoint. **Deviation from the full design (§1):** the design routes LLM calls through the worker zone; the prototype calls the optional provider synchronously from the API, because answers are interactive and the default provider makes no network call. In-process rate limiting and metrics are documented single-replica limitations (risk R-2).
+Not present in the prototype:
+
+- An event bus or broker. The outbox table is the only queue, and the relay is its only consumer.
+- Redis.
+- Object storage.
+- Any real LLM endpoint.
+
+The prototype differs from the full design (§1) in one place. The design routes LLM calls through the worker zone. The prototype calls the optional provider synchronously from the API. Answers are interactive, and the default provider makes no network call.
+
+In-process rate limiting and metrics are documented single-replica limitations (risk R-2).
 
 ### Request lifecycle (implemented)
 
-1. Browser sends `GET /api/v1/directory/employees/42/compensation` with the HttpOnly session cookie.
-2. Middleware assigns/validates `X-Request-ID`, starts the timer.
-3. `current_principal` hashes the token, loads session + user in one query, checks revocation, absolute expiry and idle timeout.
+1. The browser sends `GET /api/v1/directory/employees/42/compensation` with the HttpOnly session cookie.
+2. Middleware assigns or validates `X-Request-ID` and starts the timer.
+3. `current_principal` hashes the token and loads the session and user in one query. It checks revocation, absolute expiry and idle timeout.
 4. `require(DIRECTORY_READ)` checks the role permission.
-5. `DirectoryService.compensation` asks the port whether the employee exists, then `policy.can_read_compensation(principal, 42)`.
-6. Denied → `access.denied` audit row written and **committed**, 403 with generic body. Allowed for HR on another person → `data.sensitive_read` audit row, 200.
-7. The transaction commits (function-scoped DB dependency) **before** the response starts.
-8. Middleware adds security headers, records latency per route template, logs one JSON line (no body, no identifiers in the path) — also for unhandled 500s, which the middleware converts into a sanitised response.
+5. `DirectoryService.compensation` asks the port whether the employee exists. Then it calls `policy.can_read_compensation(principal, 42)`.
+6. If access is denied, an `access.denied` audit row is written and committed. The response is 403 with a generic body. If HR reads another person's data, a `data.sensitive_read` audit row is written and the response is 200.
+7. The transaction commits before the response starts (function-scoped DB dependency).
+8. Middleware adds security headers and records latency per route template. It logs one JSON line, with no body and no identifiers in the path. It does this also for unhandled 500 errors, which the middleware turns into a sanitised response.

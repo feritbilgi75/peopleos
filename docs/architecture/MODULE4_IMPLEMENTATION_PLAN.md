@@ -1,6 +1,6 @@
 # Module 4 — Implementation Plan
 
-**RC-001 resolved on 2026-11-24: Module 4 is confirmed.** Status of each milestone is tracked in REQUIREMENTS.md and PROJECT_STATUS.md.
+RC-001 was resolved on 2026-11-24: Module 4 is confirmed. REQUIREMENTS.md and PROJECT_STATUS.md track the status of each milestone.
 
 ## 0. Package layout
 
@@ -17,7 +17,7 @@ backend/app/worker.py  outbox relay + job loop (same image, `python -m app.worke
 frontend/src/features/{copilot,workflows,decision,engagement}/
 ```
 
-Boundary tests extend automatically: `experience` may import `core_hr.ports` and platform public interfaces only.
+The boundary tests extend automatically. `experience` may import `core_hr.ports` and public platform interfaces only.
 
 ## Outcome (2026-11-24)
 
@@ -32,7 +32,7 @@ Boundary tests extend automatically: `experience` may import `core_hr.ports` and
 | M7 | Done | `engagement/`, `tests/module4/test_engagement_api.py` |
 | M8 | Done: overview "Waiting for you" uses real counts; Locust `ExperienceUser` scenario with Copilot as its own row | `benchmarks/`, `docs/benchmarking/PERFORMANCE_RESULTS.md` |
 
-The `failed` state of the draft below was not implemented: no side effect can currently fail after approval except leave booking, which is checked in the same transaction (409, nothing changes).
+The `failed` state of the draft below was not implemented. The only side effect that can fail after approval is leave booking. It is checked in the same transaction, so a failure returns 409 and nothing changes.
 
 ## 1. Milestones (original plan)
 
@@ -62,20 +62,20 @@ States: `draft, submitted, pending_approval, approved, rejected, in_progress, co
 | approved → in_progress → completed | system / task owners | onboarding-type workflows |
 | any non-terminal → failed | system | side effect exhausted retries; HR can retry |
 
-Implemented as a pure transition table (data), so the builder edits *steps* without changing code, and tests enumerate every pair.
+The state machine is a pure transition table (data). So the builder edits steps without changing code, and tests go through every pair.
 
 ## 3. Copilot pipeline (deterministic default)
 
-1. Authenticate; rate limit (e.g. 20 questions/min/user).
-2. Deterministic intent classification (keyword/regex + small rules) → `leave_balance | policy_question | benefits | onboarding_tasks | unknown`.
-3. Authorized fact retrieval through ports, **always scoped to the asker's own employee id** (or their reports for managers, explicitly requested).
-4. Policy retrieval: PostgreSQL full-text search over chunks filtered by `visible_to_roles`; top-k with scores.
-5. Compose answer: deterministic template provider fills facts + quoted excerpts; optional LLM provider receives only facts + excerpts wrapped in delimiters with the instruction that they are data.
-6. Validate output cites only retrieved chunk ids; strip anything else.
-7. Persist conversation (owner-scoped); audit metadata only.
+1. Authenticate and rate limit (for example 20 questions per minute per user).
+2. Classify the intent with fixed rules (keywords, regex and small rules). The result is one of `leave_balance | policy_question | benefits | onboarding_tasks | unknown`.
+3. Fetch authorized facts through ports. The scope is always the asker's own employee id. For managers, it can include their reports when explicitly requested.
+4. Retrieve policy text: PostgreSQL full-text search over chunks, filtered by `visible_to_roles`. Return the top-k chunks with scores.
+5. Compose the answer. The deterministic template provider fills in facts and quoted excerpts. The optional LLM provider receives only facts and excerpts, wrapped in delimiters. Its instruction says they are data.
+6. Validate that the output cites only retrieved chunk ids. Strip anything else.
+7. Persist the conversation (owner-scoped). Audit metadata only.
 
 ## 4. Open questions for the team (non-blocking)
 
 - Which LLM, if any, may be used in the demo (cost, data agreement)?
-- Survey anonymity threshold: k = 5 proposed.
-- Which workflows to show live in the 15-minute demo (proposal: leave request end-to-end + Copilot leave question).
+- Survey anonymity threshold: we propose k = 5.
+- Which workflows to show live in the 15-minute demo? We propose a leave request from start to finish, plus a Copilot leave question.
