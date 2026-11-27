@@ -99,10 +99,18 @@ DEPARTMENT_SKILLS = {
     8: ("negotiation", "communication"),
 }
 ROLES = (
-    RoleDTO("backend_engineer", "Backend engineer", (("python", 4, 3), ("sql", 3, 2), ("cloud", 3, 1))),
-    RoleDTO("data_analyst", "Data analyst", (("data_analysis", 4, 3), ("sql", 4, 2), ("python", 2, 1))),
+    RoleDTO(
+        "backend_engineer", "Backend engineer", (("python", 4, 3), ("sql", 3, 2), ("cloud", 3, 1))
+    ),
+    RoleDTO(
+        "data_analyst", "Data analyst", (("data_analysis", 4, 3), ("sql", 4, 2), ("python", 2, 1))
+    ),
     RoleDTO("account_manager", "Account manager", (("negotiation", 4, 3), ("communication", 3, 2))),
-    RoleDTO("team_lead", "Team lead", (("leadership", 4, 3), ("communication", 4, 2), ("project_management", 3, 1))),
+    RoleDTO(
+        "team_lead",
+        "Team lead",
+        (("leadership", 4, 3), ("communication", 4, 2), ("project_management", 3, 1)),
+    ),
 )
 
 
@@ -170,7 +178,7 @@ class SyntheticWorkforce:
     def __init__(self, *, seed: int = 3411, today: date = TODAY, months: int = 36) -> None:
         self.today = today
         self.start = add_months(month_start(today), -months)
-        self._rng = random.Random(seed)  # noqa: S311 - synthetic demo data, not security
+        self._rng = random.Random(seed)
         self.people: dict[int, Person] = {}
         self.requisitions: list[Requisition] = []
         self.absences: list[MonthlyAbsenceDTO] = []
@@ -292,7 +300,9 @@ class SyntheticWorkforce:
             if month.month == 4:  # yearly raise round
                 for p in self.people.values():
                     if p.employed_on(month) and rng.random() < 0.7:
-                        raised = (p.base_on(month) * Decimal(str(1 + rng.uniform(0.03, 0.08)))).quantize(Decimal("1"))
+                        raised = (
+                            p.base_on(month) * Decimal(str(1 + rng.uniform(0.03, 0.08)))
+                        ).quantize(Decimal("1"))
                         p.pay.append((month, raised))
             for p in list(self.people.values()):
                 # Heads, leads and the tiny department never leave: the tree stays intact
@@ -313,8 +323,12 @@ class SyntheticWorkforce:
                 p.termination_type = kind
                 self._open_requisition(p.department_id, day)
             if rng.random() < 0.62:  # growth of about 3% a year
-                dept = rng.choices([d[0] for d in DEPARTMENTS[:-1]], weights=[d[3] for d in DEPARTMENTS[:-1]])[0]
-                self._open_requisition(dept, month + timedelta(days=rng.randint(0, (last - month).days)))
+                dept = rng.choices(
+                    [d[0] for d in DEPARTMENTS[:-1]], weights=[d[3] for d in DEPARTMENTS[:-1]]
+                )[0]
+                self._open_requisition(
+                    dept, month + timedelta(days=rng.randint(0, (last - month).days))
+                )
             self._record_month(month, last)
             month = add_months(month, 1)
         self._record_reviews()
@@ -324,7 +338,11 @@ class SyntheticWorkforce:
         cells: dict[tuple[int, str], list[Decimal]] = {}
         for p in self.people.values():
             first = max(month, p.hire_date)
-            stop = last if p.termination_date is None else min(last, p.termination_date - timedelta(days=1))
+            stop = (
+                last
+                if p.termination_date is None
+                else min(last, p.termination_date - timedelta(days=1))
+            )
             days = working_days(first, stop)
             if days > 0:
                 unplanned = sum(1 for _ in range(days) if rng.random() < p.absence_p)
@@ -336,13 +354,24 @@ class SyntheticWorkforce:
             if p.employed_on(last):
                 monthly = p.base_on(last) / 12 * (1 + Decimal(p.bonus_pct) / 100)
                 cells.setdefault((p.department_id, p.pay_grade), []).append(monthly)
-            if month.month in (3, 6, 9, 12) and p.employed_on(month_end(month)) and month_end(month) <= self.today and p.fte > 0:
+            if (
+                month.month in (3, 6, 9, 12)
+                and p.employed_on(month_end(month))
+                and month_end(month) <= self.today
+                and p.fte > 0
+            ):
                 for _ in range(2):
                     done = rng.random() < 0.35 + 0.1 * p.rating_base
                     self.goals.append(GoalOutcomeDTO(p.id, month_end(month), done))
         for (dept, grade), amounts in sorted(cells.items()):
             self.cost_cells.append(
-                CostCellDTO(month, dept, grade, len(amounts), sum(amounts, Decimal(0)).quantize(Decimal("0.01")))
+                CostCellDTO(
+                    month,
+                    dept,
+                    grade,
+                    len(amounts),
+                    sum(amounts, Decimal(0)).quantize(Decimal("0.01")),
+                )
             )
 
     def _record_reviews(self) -> None:
@@ -351,7 +380,11 @@ class SyntheticWorkforce:
         while cycle_end < self.today:
             if cycle_end >= self.start:
                 cid = len(self.cycles) + 1
-                start = date(cycle_end.year, 1, 1) if cycle_end.month == 6 else date(cycle_end.year, 7, 1)
+                start = (
+                    date(cycle_end.year, 1, 1)
+                    if cycle_end.month == 6
+                    else date(cycle_end.year, 7, 1)
+                )
                 half = "mid-year" if cycle_end.month == 6 else "annual"
                 self.cycles.append((cid, f"{cycle_end.year} {half} review", start, cycle_end))
                 rows = []
@@ -360,7 +393,11 @@ class SyntheticWorkforce:
                         r = min(5, max(1, p.rating_base + rng.choice((-1, 0, 0, 0, 1))))
                         rows.append(RatingDTO(p.id, cid, r, round(rng.uniform(40, 100), 1)))
                 self.ratings[cid] = rows
-            cycle_end = date(cycle_end.year, 12, 31) if cycle_end.month == 6 else date(cycle_end.year + 1, 6, 30)
+            cycle_end = (
+                date(cycle_end.year, 12, 31)
+                if cycle_end.month == 6
+                else date(cycle_end.year + 1, 6, 30)
+            )
 
     def _build_skills(self) -> None:
         rng = self._rng
@@ -379,12 +416,16 @@ class SyntheticWorkforce:
     def employed_on(self, d: date) -> list[Person]:
         return [p for p in self.people.values() if p.employed_on(d)]
 
-    def leavers_between(self, start: date, end: date, *, voluntary_only: bool = False) -> list[Person]:
+    def leavers_between(
+        self, start: date, end: date, *, voluntary_only: bool = False
+    ) -> list[Person]:
         kinds = ("voluntary",) if voluntary_only else ("voluntary", "involuntary")
         return [
             p
             for p in self.people.values()
-            if p.termination_date is not None and start <= p.termination_date <= end and p.termination_type in kinds
+            if p.termination_date is not None
+            and start <= p.termination_date <= end
+            and p.termination_type in kinds
         ]
 
     def tree_of(self, manager_id: int) -> frozenset[int]:
@@ -401,7 +442,14 @@ class SyntheticWorkforce:
     def spells(self) -> list[EmploymentSpellDTO]:
         return [
             EmploymentSpellDTO(
-                p.id, p.department_id, p.manager_id, p.hire_date, p.termination_date, p.termination_type, p.fte, p.pay_grade
+                p.id,
+                p.department_id,
+                p.manager_id,
+                p.hire_date,
+                p.termination_date,
+                p.termination_type,
+                p.fte,
+                p.pay_grade,
             )
             for p in self.people.values()
         ]
@@ -438,7 +486,11 @@ class FakeCoreHRDirectory(_Counting):
             manager_id=p.manager_id,
             location="Fictional office",
             hire_date=p.hire_date,
-            employment_type="full_time" if p.fte == 1 else "part_time" if p.fte > 0 else "contractor",
+            employment_type="full_time"
+            if p.fte == 1
+            else "part_time"
+            if p.fte > 0
+            else "contractor",
             birth_date=date(1990, 1, 1),
             phone="+90 000 000 0000",
             home_city="Fictional city",
@@ -465,7 +517,9 @@ class FakeCoreHRDirectory(_Counting):
         self.calls["reports_of"] += 1
         today = self._wf.today
         return frozenset(
-            e for e in self._wf.tree_of(manager_employee_id) if self._wf.people[e].employed_on(today)
+            e
+            for e in self._wf.tree_of(manager_employee_id)
+            if self._wf.people[e].employed_on(today)
         )
 
     def compensation(self, employee_id: int) -> CompensationDTO | None:
@@ -474,7 +528,9 @@ class FakeCoreHRDirectory(_Counting):
         if p is None:
             return None
         d = self._wf.today
-        return CompensationDTO(p.id, "TRY", p.base_on(d), Decimal(p.bonus_pct), p.pay_grade, p.last_change_on(d))
+        return CompensationDTO(
+            p.id, "TRY", p.base_on(d), Decimal(p.bonus_pct), p.pay_grade, p.last_change_on(d)
+        )
 
     def leave_balances(self, employee_id: int, year: int) -> list[LeaveBalanceDTO]:
         self.calls["leave_balances"] += 1
@@ -528,7 +584,9 @@ class FakePayrollAggregates(_Counting):
             if p is None or p.hire_date > as_of:
                 continue
             compa = float(p.base_on(as_of) / GRADE_MIDPOINT[p.pay_grade])
-            out[e] = PayFeatureDTO(e, round(compa, 3), months_between(p.last_change_on(as_of), as_of))
+            out[e] = PayFeatureDTO(
+                e, round(compa, 3), months_between(p.last_change_on(as_of), as_of)
+            )
         return out
 
 
@@ -594,14 +652,18 @@ class FakeSkillsDirectory(_Counting):
 
     def profiles(self, employee_ids: Iterable[int]) -> dict[int, dict[str, int]]:
         self.calls["profiles"] += 1
-        return {e: dict(self._wf.skill_levels[e]) for e in employee_ids if e in self._wf.skill_levels}
+        return {
+            e: dict(self._wf.skill_levels[e]) for e in employee_ids if e in self._wf.skill_levels
+        }
 
     def courses(self) -> list[CourseDTO]:
         self.calls["courses"] += 1
         out = []
         for key, name, _category in SKILLS:
             for level in (2, 3, 4):
-                out.append(CourseDTO(f"{key}_l{level}", f"{name} level {level}", key, level, 4 * level))
+                out.append(
+                    CourseDTO(f"{key}_l{level}", f"{name} level {level}", key, level, 4 * level)
+                )
         return out
 
 

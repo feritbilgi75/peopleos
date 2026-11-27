@@ -61,12 +61,16 @@ def _by_key(body: dict[str, Any]) -> dict[str, dict[str, Any]]:
 def _events(ctx: Ctx, event_type: str) -> list[AuditEventRow]:
     with ctx.db() as db:
         return list(
-            db.execute(select(AuditEventRow).where(AuditEventRow.event_type == event_type)).scalars()
+            db.execute(
+                select(AuditEventRow).where(AuditEventRow.event_type == event_type)
+            ).scalars()
         )
 
 
 def _hand_headcount(wf: SyntheticWorkforce, d: date, people: frozenset[int] | None = None) -> int:
-    return sum(1 for p in wf.people.values() if p.employed_on(d) and (people is None or p.id in people))
+    return sum(
+        1 for p in wf.people.values() if p.employed_on(d) and (people is None or p.id in people)
+    )
 
 
 # --- Acceptance ---------------------------------------------------------------------------
@@ -76,7 +80,10 @@ def test_headcount_equals_count_of_active_rows(ctx: Ctx, fp: FakePorts) -> None:
     r = ctx.as_role("hr_specialist").get(f"{API}/indicators")
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["month"] == "2026-11" and body["scope"] == {"kind": "company", "department_id": None}
+    assert body["month"] == "2026-11" and body["scope"] == {
+        "kind": "company",
+        "department_id": None,
+    }
     hc = _by_key(body)["headcount"]
     assert hc["value"] == _hand_headcount(fp.wf, TODAY) == 243
     assert hc["n"] == 243 and hc["suppressed"] is False
@@ -115,7 +122,7 @@ def test_every_indicator_has_trend_and_previous_year(ctx: Ctx, fp: FakePorts) ->
         "average_rating",
     }
     hc = ind["headcount"]
-    assert [p["month"] for p in hc["trend"]][0] == "2025-12" and len(hc["trend"]) == 12
+    assert hc["trend"][0]["month"] == "2025-12" and len(hc["trend"]) == 12
     assert hc["trend"][-1]["value"] == hc["value"]
     assert hc["previous_year"]["month"] == "2025-11"
     assert hc["change"] == round(hc["value"] - hc["previous_year"]["value"], 2)
@@ -189,7 +196,7 @@ def test_cost_indicators_hidden_without_cost_permission(ctx: Ctx, fp: FakePorts)
     assert _events(ctx, "analytics.cost_viewed") == []
 
     hr_keys = set(_by_key(ctx.as_role("hr_specialist").get(f"{API}/indicators").json()))
-    assert COST_KEYS <= hr_keys
+    assert hr_keys >= COST_KEYS
 
 
 def test_cost_view_is_audited_without_values(ctx: Ctx, fp: FakePorts) -> None:
@@ -225,7 +232,9 @@ def test_labour_cost_is_the_core_hr_aggregate(ctx: Ctx, fp: FakePorts) -> None:
     ],
 )
 def test_validation(ctx: Ctx, fp: FakePorts, params: dict[str, Any], status: int) -> None:
-    assert ctx.as_role("hr_specialist").get(f"{API}/indicators", params=params).status_code == status
+    assert (
+        ctx.as_role("hr_specialist").get(f"{API}/indicators", params=params).status_code == status
+    )
 
 
 def test_unknown_indicator_is_404(ctx: Ctx, fp: FakePorts) -> None:

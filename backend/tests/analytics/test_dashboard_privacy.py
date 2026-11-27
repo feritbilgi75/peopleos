@@ -57,7 +57,7 @@ def test_no_suppression_when_every_cell_is_large_or_empty() -> None:
 def test_subtraction_never_reveals_fewer_than_k_people() -> None:
     """Differencing attack on many random breakdowns: total minus visible cells is
     either nobody or at least k people."""
-    rng = random.Random(411)  # noqa: S311
+    rng = random.Random(411)
     for _ in range(2000):
         cells = {i: rng.choice((0, 1, 2, 3, 4, 5, 6, 8, 12, 40)) for i in range(rng.randint(1, 9))}
         hidden, total_ok = suppress_cells(cells, K, total_shown=True)
