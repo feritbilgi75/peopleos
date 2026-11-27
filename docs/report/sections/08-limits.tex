@@ -1,4 +1,4 @@
-\section{Limits and future work}\label{s8}
+\needspace{10\baselineskip}\section{Limits and future work}\label{s8}
 This section lists what the work does not do and what we did not verify. We keep the list short and plain. Each item is open. None of them is fixed.
 
 \needspace{6\baselineskip}\subsection{Assignment features we did not build}\label{s8-1}
@@ -47,7 +47,7 @@ This section lists what the work does not do and what we did not verify. We keep
 We would work in this order. First, run the PostgreSQL suite and Compose on a machine that has them, and read a clean CI run. Second, fix role matching by loading the data in one query. Third, close the survey limits by delaying HR results until a survey closes. Fourth, add the second sign-in factor from Project \#1 and bind the CSRF token to the session. After that, we would replace the in-process rate limiters with Redis. We would add e-mail as a second notification channel and an alert on the age of the outbox. Last, we would build Modules 1 to 3 behind the ports that Module 4 already uses.
 
 \appendix
-\section{Requirement traceability}\label{appA}
+\needspace{10\baselineskip}\section{Requirement traceability}\label{appA}
 \autoref{t-trace} links requirements to the architecture element, the code and the tests. A test path is relative to \code{backend/\allowbreak{}tests}, unless it ends in \code{.\allowbreak{}tsx} or \code{.\allowbreak{}spec.\allowbreak{}ts}.
 
 \begingroup\tablefont
@@ -108,7 +108,7 @@ QA-OBS-001, 002 & Middleware & \code{core/\allowbreak{}middleware.\allowbreak{}p
 QA-USE-001 & Design system & \code{frontend/\allowbreak{}src/\allowbreak{}components/\allowbreak{}ui} & Manual review only & Partial \\
 \end{longtable}
 \endgroup
-\section{References}\label{appB}
+\needspace{10\baselineskip}\section{References}\label{appB}
 {\footnotesize
 \begin{itemize}
 \item CS411 Software Architecture Design, 2026-2027 Fall. Project \#2 assignment. The four modules and the instructions for this report.

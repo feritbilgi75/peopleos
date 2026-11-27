@@ -3,21 +3,13 @@ A component and connector (C\&C) view shows what exists at run time: processes, 
 
 The browser talks to the API server over HTTPS and JSON. The API server runs all modules in one process. Several identical replicas can run behind a load balancer, because they keep no session state in memory. Workers run the same code and read the same database. They never call the API over HTTP. \autoref{t-conn} describes the main connectors, and \autoref{f-ccfull} draws the full design. Green parts are built, grey parts are design only, and the red edge crosses a trust boundary.
 
-\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1890\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3383\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4676\linewidth-2\tabcolsep\relax}}
-\caption{Main connectors of the C\&C view.}\label{t-conn}\\
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{Main connectors of the C\&C view.}\label{t-conn}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1890\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3383\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4676\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{Connector} & \textbf{Meaning} & \textbf{If it fails} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Connector} & \textbf{Meaning} & \textbf{If it fails} \\
-\midrule
-\endhead
-\arrayrulecolor{linec}\hline
-\endfoot
-\bottomrule
-\endlastfoot
 Browser to API & Synchronous JSON over HTTPS. Cookie session and a CSRF header. & Structured error with a request id. The UI offers retry or sign-in. \\
 \arrayrulecolor{linec}\hline
 Module to module & In-process call through a port. Same transaction. & An exception rolls back the request. \\
@@ -27,12 +19,13 @@ API or worker to PostgreSQL & One transaction per request or job. Row locks wher
 Module to outbox to consumers & The event row commits with the state change. A relay delivers it after the commit. & The relay retries with back-off. Consumers are idempotent. \\
 \arrayrulecolor{linec}\hline
 API to language model & Optional HTTPS call with a minimal prompt. No ids, no credentials. & 8 second timeout, then a template answer with a label. \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=1\linewidth]{../diagrams/rendered/cc-full.png}
-\caption{Component and connector view of the full architecture. It combines Client-Server, Shared Data, Publish-Subscribe and Communicating Processes.\newline  \textbf{Links to:} QA-REL-002, QA-SEC-010, QA-PERF-001, ADR-001, ADR-006.}\label{f-ccfull}
+\caption{Component and connector view of the full architecture. It combines Client-Server, Shared Data, Publish-Subscribe and Communicating Processes.\newline  \textit{Links to:} QA-REL-002, QA-SEC-010, QA-PERF-001, ADR-001, ADR-006.}\label{f-ccfull}
 \end{figure}
 
 \autoref{f-ccproto} shows what runs today. It is smaller than the full design. There is no event bus, no Redis, no object storage and no real language model. The outbox table is the only queue, and the relay is its only consumer. One more difference exists. The design sends model calls through the worker zone. The prototype calls the optional provider from the API, because answers are interactive and the default provider makes no network call.
@@ -84,26 +77,18 @@ Allocation views map software to things outside the software: machines, files an
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=1\linewidth]{../diagrams/rendered/deployment-prototype.png}
-\caption{Deployment of the prototype on one host with Docker Compose. Only the web container publishes a port. The data network has no outside access.\newline  \textbf{Links to:} QA-SEC-*, FR-PLAT-007, ADR-009.}\label{f-depl-proto}
+\caption{Deployment of the prototype on one host with Docker Compose. Only the web container publishes a port. The data network has no outside access.\newline  \textit{Links to:} QA-SEC-*, FR-PLAT-007, ADR-009.}\label{f-depl-proto}
 \end{figure}
 
 The command \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build} starts five kinds of container. These are the database, two one-shot jobs that migrate and seed it, the backend, the outbox worker and the web server. The backend runs two worker processes. We wrote this setup but did not run it. Docker was not available on our machines. Section 8 says so again. \autoref{t-depl} compares the prototype with our production proposal, which is a design only.
 
-\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1692\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3980\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4279\linewidth-2\tabcolsep\relax}}
-\caption{Prototype and proposed production setup side by side.}\label{t-depl}\\
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{Prototype and proposed production setup side by side.}\label{t-depl}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1692\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3980\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4279\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{Aspect} & \textbf{Prototype} & \textbf{Production proposal} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Aspect} & \textbf{Prototype} & \textbf{Production proposal} \\
-\midrule
-\endhead
-\arrayrulecolor{linec}\hline
-\endfoot
-\bottomrule
-\endlastfoot
 Replicas & 1 API container with 2 processes, 1 worker container & 3 or more API pods, 2 or more worker pods \\
 \arrayrulecolor{linec}\hline
 TLS & None, because it runs on localhost & Everywhere. A config check refuses insecure cookies in production. \\
@@ -115,8 +100,9 @@ Secrets & An example env file with demo values only & A secrets manager \\
 Observability & JSON logs and a metrics endpoint & OpenTelemetry to a metrics and log service \\
 \arrayrulecolor{linec}\hline
 Database & One container with a volume & Managed, with a standby and point-in-time recovery \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 \subsubsection*{Install}
 \begin{figure}[!htb]
 \centering
@@ -129,21 +115,13 @@ The backend image holds the Python package and its pinned dependencies and runs 
 \subsubsection*{Work assignment}
 Each architectural unit has clear interfaces, so ownership can follow the units. \autoref{t-work} lists the units. This document does not know the team members. The owner and reviewer columns are placeholders for the team to fill in.
 
-\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.3284\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2885\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1890\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1890\linewidth-2\tabcolsep\relax}}
-\caption{Work assignment by architectural unit. The owner and reviewer columns are placeholders.}\label{t-work}\\
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{Work assignment by architectural unit. The owner and reviewer columns are placeholders.}\label{t-work}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.3284\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2885\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1890\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1890\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{Architectural unit} & \textbf{Interfaces it owns} & \textbf{Owner} & \textbf{Reviewer} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Architectural unit} & \textbf{Interfaces it owns} & \textbf{Owner} & \textbf{Reviewer} \\
-\midrule
-\endhead
-\arrayrulecolor{linec}\hline
-\endfoot
-\bottomrule
-\endlastfoot
 Kernel, deployment and CI & \code{app/\allowbreak{}core}, Dockerfiles, workflows & \ph{[Name Surname]} & \ph{[Name Surname]} \\
 \arrayrulecolor{linec}\hline
 Identity and access, security tests & \code{/\allowbreak{}auth/\allowbreak{}*}, \code{/\allowbreak{}me}, \code{require()} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
@@ -161,8 +139,9 @@ Module 4: workflow engine & State machine, outbox, \code{/\allowbreak{}workflows
 Module 4: decision support and engagement & \code{/\allowbreak{}decision/\allowbreak{}*}, \code{/\allowbreak{}engagement/\allowbreak{}*} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
 \arrayrulecolor{linec}\hline
 Architecture documents, report, benchmark & \code{docs/\allowbreak{}} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 \needspace{6\baselineskip}\subsection{Behavior: two approvers decide at once}\label{s4-6}
 The structural views do not show order in time. One short sequence diagram fills that gap. It shows the case that is hardest for reliability: two managers approve the same leave request in the same moment. The risk is that both succeed and the leave days are booked twice.
 

@@ -1,4 +1,4 @@
-\section{Architecture}\label{s4}
+\needspace{10\baselineskip}\section{Architecture}\label{s4}
 \needspace{6\baselineskip}\subsection{Drivers, decision and rationale}\label{s4-1}
 Our drivers pull in different directions. Security and reliability favor few moving parts. Modifiability favors strong boundaries between modules. A small team with one term favors one unit that is easy to build and run. We compared four styles against these drivers. \autoref{t-alt} shows the result.
 
@@ -113,28 +113,18 @@ Two of these patterns matter most for reliability. The transactional outbox writ
 A module view shows code units and their static relations. It says nothing about running processes. We give four module views: decomposition, uses, layers and data model.
 
 \subsubsection*{Decomposition}
-\begin{figure}[!t]
-\centering
-\includegraphics[height=0.62\textheight]{../diagrams/rendered/module-decomposition.png}
-\caption{Decomposition view. An edge means “is part of”. Green units are implemented. Blue dashed units are fictional data adapters.\newline \textit{Links to:} FR-PLAT-005, RC-001.}\label{f-decomp}
-\end{figure}
-
 The decomposition shows how the system divides into units. The shared platform holds what every module needs. Business modules sit beside it. Module 4 is the only business module that is fully built.
 
-\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.4975\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4975\linewidth-2\tabcolsep\relax}}
+\begin{figure}[H]
+\begin{minipage}[t]{0.40\linewidth}\vspace{0pt}\centering
+\includegraphics[height=0.5\textheight]{../diagrams/rendered/module-decomposition.png}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.57\linewidth}\vspace{0pt}
+\tablefont
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.60\linewidth}}
 \toprule
 \rowcolor{sunken} \textbf{Unit} & \textbf{Responsible for} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Unit} & \textbf{Responsible for} \\
-\midrule
-\endhead
-\arrayrulecolor{linec}\hline
-\endfoot
-\bottomrule
-\endlastfoot
 Kernel (\code{app/\allowbreak{}core}) & Configuration, database session, errors, logging, metrics, rate limiter \\
 \arrayrulecolor{linec}\hline
 Identity and Access & Sign-in, sessions, roles and permissions \\
@@ -150,8 +140,12 @@ Module catalogue & Product map with honest status \\
 4 Experience & Workflows, Copilot with providers, decision support, engagement \\
 \arrayrulecolor{linec}\hline
 Web client & Presentation for all modules \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{minipage}
+\caption{Decomposition view. An edge means “is part of”. Green units are implemented. Blue dashed units are fictional data adapters. The table names what each unit does.\newline \textit{Links to:} FR-PLAT-005, RC-001.}\label{f-decomp}
+\end{figure}
+
 {\small We built or bought each part on purpose. Password hashing uses the scrypt function in the Python standard library, so there is no third-party crypto. We bought accessible UI primitives from Radix. Charts and language models stay behind ports.}
 
 \subsubsection*{Uses}
@@ -185,10 +179,10 @@ Every module has the same layers, and a layer may use only the layers below it. 
 \begin{figure}[!htb]
 \centering
 \includegraphics[width=0.92\linewidth]{../diagrams/rendered/module-uses.png}
-\caption{Uses view. An edge from A to B means that A needs a correct B. Solid green edges exist in the code and tests check them. Dashed edges are designed.\newline  \textbf{Links to:} QA-MOD-001, ADR-003.}\label{f-uses}
+\caption{Uses view. An edge from A to B means that A needs a correct B. Solid green edges exist in the code and tests check them. Dashed edges are designed.\newline  \textit{Links to:} QA-MOD-001, ADR-003.}\label{f-uses}
 \end{figure}
 
-\begin{lstlisting}[caption={\code{backend/\allowbreak{}tests/\allowbreak{}architecture/\allowbreak{}test\_\allowbreak{}module\_\allowbreak{}boundaries.\allowbreak{}py}, lines 127--144. The boundary test for cross-module imports. It fails the build when one module imports anything from another module except its ports.\newline \textit{Links to:} QA-MOD-001 and QA-MOD-002. Architecture decision: ADR-003.},label={c-bounds}]
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}tests/\allowbreak{}architecture/\allowbreak{}test\_\allowbreak{}module\_\allowbreak{}boundaries.\allowbreak{}py}, lines 127--144. The boundary test for cross-module imports. It fails the build when one module imports anything from another module except its ports.\newline \textit{Links to:} QA-MOD-001 and QA-MOD-002. Architecture decision: ADR-003.},label={c-bounds}]
 (*@\lnum{127}@*)    for mod, deps in GRAPH.items():
 (*@\lnum{128}@*)        if mod in COMPOSITION_ROOT:
 (*@\lnum{129}@*)            continue
@@ -207,7 +201,7 @@ Every module has the same layers, and a layer may use only the layers below it. 
 (*@\lnum{142}@*)            if sub not in allowed:
 (*@\lnum{143}@*)                violations.append(f"{mod} -> {dep}")
 (*@\lnum{144}@*)    assert not violations, "Non-public cross-package imports:\n" + "\n".join(violations)
-\end{lstlisting}
+\end{lstlisting}\end{minipage}
 
 \subsubsection*{Data model}
 \begin{figure}[!htb]

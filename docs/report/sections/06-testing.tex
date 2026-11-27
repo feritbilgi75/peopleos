@@ -1,4 +1,4 @@
-\section{Testing}\label{s6}
+\needspace{10\baselineskip}\section{Testing}\label{s6}
 \needspace{6\baselineskip}\subsection{Strategy and results}\label{s6-1}
 We test against the requirements. Test names carry requirement IDs, and the catalogue lists the tests of each requirement. The suite is a pyramid. Many fast unit tests check pure rules. Integration tests call the HTTP API through a test client with a real database. Security tests list every route from the OpenAPI document. Each route must need a session, so a new route cannot ship without authentication. Reliability tests run concurrent requests and simulate crashes. Architecture tests check the import rules of section 4. The browser side has Vitest tests for forms and role-aware screens. End-to-end tests drive the real running stack with Playwright, and the same run produces the screenshots of this report.
 
@@ -112,7 +112,7 @@ QA-MOD-001 & A forbidden import fails the build. & \code{test\_\allowbreak{}modu
 \needspace{6\baselineskip}\subsection{Does the test measure anything? Mutation checks}\label{s6-3}
 A green test proves little. A test that stays green after we remove the fix measures nothing. So for important fixes we did a mutation check: we removed or reverted the fix, ran the test, and saw it fail. \autoref{c-mut} shows the test for concurrent approvals. We removed the row lock from \code{repository.\allowbreak{}instance}. All four requests then returned 200. This happened in three of three runs. With the lock back in place the test returns 200 once and 409 three times.
 
-\begin{lstlisting}[caption={\code{backend/\allowbreak{}tests/\allowbreak{}reliability/\allowbreak{}test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py}, lines 38--58. The core of the concurrency test. Four signed-in clients approve one task at the same time. The result must be one success and three conflicts, and the leave balance must grow by the length of the leave.\newline \textit{Links to:} QA-REL-003 and FR-WORKFLOW-003. The test needs PostgreSQL, because SQLite serializes all writers.},label={c-mut}]
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}tests/\allowbreak{}reliability/\allowbreak{}test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py}, lines 38--58. The core of the concurrency test. Four signed-in clients approve one task at the same time. The result must be one success and three conflicts, and the leave balance must grow by the length of the leave.\newline \textit{Links to:} QA-REL-003 and FR-WORKFLOW-003. The test needs PostgreSQL, because SQLite serializes all writers.},label={c-mut}]
 (*@\lnum{38}@*)    clients = []
 (*@\lnum{39}@*)    for _ in range(4):
 (*@\lnum{40}@*)        c = TestClient(ctx.client.app)
@@ -134,7 +134,7 @@ A green test proves little. A test that stays green after we remove the fix meas
 (*@\lnum{56}@*)            )
 (*@\lnum{57}@*)        ).scalar_one()
 (*@\lnum{58}@*)    assert used == Decimal(2)
-\end{lstlisting}
+\end{lstlisting}\end{minipage}
 
 \begingroup\tablefont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.2985\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2985\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3980\linewidth-2\tabcolsep\relax}}
@@ -167,21 +167,13 @@ Copilot scope guard, review by the creator, pay date on Windows & see section 6.
 \needspace{6\baselineskip}\subsection{Defects found and fixed}\label{s6-4}
 Testing, the benchmark and an independent review found real defects. \autoref{t-defects} lists the main ones. The review was done by a separate read-only reviewer, who changed no files. The team checked each finding.
 
-\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.4279\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2985\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2686\linewidth-2\tabcolsep\relax}}
-\caption{Defects found by tests, by the benchmark and by the review, with fix and regression test.}\label{t-defects}\\
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{Defects found by tests, by the benchmark and by the review, with fix and regression test.}\label{t-defects}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.4279\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2985\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2686\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{Defect} & \textbf{Fix} & \textbf{Regression test} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Defect} & \textbf{Fix} & \textbf{Regression test} \\
-\midrule
-\endhead
-\arrayrulecolor{linec}\hline
-\endfoot
-\bottomrule
-\endlastfoot
 Package cycle between identity and audit & Audit router moved to its own file & \code{test\_\allowbreak{}no\_\allowbreak{}cycles\_\allowbreak{}between\_\allowbreak{}packages} \\
 \arrayrulecolor{linec}\hline
 Audit hash mismatch: PostgreSQL returned times in +03:00 & Normalize to UTC before hashing & \code{test\_\allowbreak{}audit\_\allowbreak{}chain.\allowbreak{}py} \\
@@ -209,5 +201,6 @@ A step went to a manager without account or permission & Route to the People tea
 Same idempotency key with another body returned the first request & Store a body hash. Answer 422. & \code{test\_\allowbreak{}reused\_\allowbreak{}idempotency\_\allowbreak{}key\_\allowbreak{}with\_\allowbreak{}different\_\allowbreak{}content\_\allowbreak{}is\_\allowbreak{}rejected} \\
 \arrayrulecolor{linec}\hline
 Survey anonymity leaks: subtraction, two live views, drafts, audit log, query count & Pooling, closed-only results for managers, 404 for drafts & \code{test\_\allowbreak{}engagement\_\allowbreak{}privacy.\allowbreak{}py} (8 tests) \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}

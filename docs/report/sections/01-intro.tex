@@ -1,4 +1,4 @@
-\section{Introduction and scope}\label{s1}
+\needspace{10\baselineskip}\section{Introduction and scope}\label{s1}
 \needspace{6\baselineskip}\subsection{The product, its name and its logo}\label{s1-1}
 PeopleOS is an HR platform for companies with 1,000 to 20,000 employees. It keeps employee data in one place and runs HR work on top of that data. The assignment asks for a modular, API-first system. We designed the architecture for all four modules of the assignment. We implemented one of them.
 
@@ -15,21 +15,13 @@ The same colors drive the whole interface. A dark navy rail holds the navigation
 \needspace{6\baselineskip}\subsection{The four modules}\label{s1-2}
 The assignment splits an HR system into four modules. \autoref{t-modules} shows each module and what we did with it.
 
-\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.2686\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3681\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3582\linewidth-2\tabcolsep\relax}}
-\caption{The four modules of the assignment and their state in our work.}\label{t-modules}\\
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{The four modules of the assignment and their state in our work.}\label{t-modules}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.2686\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3681\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3582\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{Module} & \textbf{Purpose in the assignment} & \textbf{State in our work} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Module} & \textbf{Purpose in the assignment} & \textbf{State in our work} \\
-\midrule
-\endhead
-\arrayrulecolor{linec}\hline
-\endfoot
-\bottomrule
-\endlastfoot
 1 Core HR and Workforce Administration & Employee records, organisation, time and leave, payroll, self-service & Architecture only. A read-only adapter with fictional data feeds Module 4. \\
 \arrayrulecolor{linec}\hline
 2 Talent Acquisition and Development & Recruiting, onboarding, performance, learning, careers & Architecture only. A fictional list of skills and courses feeds Module 4. \\
@@ -37,8 +29,9 @@ The assignment splits an HR system into four modules. \autoref{t-modules} shows 
 3 People Analytics and Workforce Intelligence & Dashboards, forecasts, attrition, skills, scenarios & Architecture only. \\
 \arrayrulecolor{linec}\hline
 \textbf{4 AI-Powered HR Experience and Process Automation} & HR assistant, workflow automation, decision support, engagement & Implemented and tested. This is the module of this report. \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 The fictional data in Modules 1 and 2 only gives Module 4 something to work on. We never present it as an HR feature.
 
 \needspace{6\baselineskip}\subsection{Why we implemented only Module 4}\label{s1-3}
@@ -56,7 +49,7 @@ Only Module 4 has “Automation” in its name. The second reading contradicts �
 Module 4 has four sub-features: the HR assistant (4.2.1), workflow automation (4.2.2), decision support (4.2.3) and employee experience (4.2.4). We implemented the main behavior of each. Section 8 lists what is missing.
 
 \needspace{6\baselineskip}\subsection{Where the assignment items are answered}\label{s1-4}
-\begin{table}[!htb]
+\begin{table}[!htbp]
 \centering\tablefont
 \caption{Assignment items and the sections of this report that answer them.}\label{t-checklist}
 \begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
