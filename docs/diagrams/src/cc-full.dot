@@ -1,4 +1,4 @@
-// Component & Connector view — full PeopleOS architecture (proposed production runtime).
+// Component & Connector view — full PeopleOS architecture (production design; green marks what the prototype implements).
 digraph cc_full {
   graph [rankdir=LR, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.35, ranksep=0.7, compound=true,
          label=<<B>PeopleOS — Component &amp; Connector view (full architecture)</B><BR ALIGN="LEFT"/>Purpose: runtime components and the connectors between them. Styles combined: Client-Server (REST), Shared Data (PostgreSQL), Publish-Subscribe (event bus), Communicating Processes (API + workers).<BR ALIGN="LEFT"/>Edge label = connector type / protocol. Multiplicity in brackets.<BR ALIGN="LEFT"/>>];
@@ -16,18 +16,18 @@ digraph cc_full {
     m1c [label="Core HR", fillcolor="#E8EEFD", color="#2F5BEA"];
     m2c [label="Talent", fillcolor="#EDEFF2"];
     m3c [label="Analytics\n(query side)", fillcolor="#EDEFF2"];
-    m4c [label="HR Experience\n& Automation", fillcolor="#FBF0DF", color="#9A5A06"];
+    m4c [label="HR Experience\n& Automation", fillcolor="#E5F3EC", color="#1F7A4D"];
     gw -> {idc m1c m2c m3c m4c} [label="in-process call", arrowhead=vee];
   }
 
   subgraph cluster_workers { label="Worker processes [1..n]"; style="rounded,dashed"; color="#5A6576"; fontsize=10;
     relay [label="Outbox relay", fillcolor="#EDEFF2"];
-    wf [label="Workflow executor", fillcolor="#FBF0DF", color="#9A5A06"];
+    wf [label="Workflow executor", fillcolor="#EDEFF2"];
     notif [label="Notification sender", fillcolor="#EDEFF2"];
     proj [label="Analytics projector", fillcolor="#EDEFF2"];
   }
 
-  db [label="PostgreSQL\n«shared data repository»\nschema-per-module ownership", shape=cylinder, fillcolor="#F5F6F3"];
+  db [label="PostgreSQL\n«shared data repository»\ntables owned by module", shape=cylinder, fillcolor="#F5F6F3"];
   bus [label="Event bus\n(Redis Streams)\n«pub-sub connector»", shape=box, style="filled", fillcolor="#FFFFFF"];
   cache [label="Redis\n(rate limits, cache)", shape=cylinder, fillcolor="#F5F6F3"];
   obj [label="Object storage\n(documents)", shape=cylinder, fillcolor="#F5F6F3"];
@@ -38,13 +38,13 @@ digraph cc_full {
   mobile -> proxy [label="HTTPS / REST", style=dashed];
   proxy -> gw [label="HTTP [load-balanced]"];
   {idc auc m1c m2c m4c} -> db [label="SQL/TCP\ntransactional", lhead=""];
-  m4c -> db [label="state + outbox row\n(same transaction)", color="#9A5A06"];
+  m4c -> db [label="state + outbox row\n(same transaction)"];
   gw -> cache [label="RESP"];
   relay -> db [label="poll outbox\nSKIP LOCKED"];
   relay -> bus [label="publish"];
   bus -> wf [label="subscribe"]; bus -> notif [label="subscribe"]; bus -> proj [label="subscribe"];
   wf -> db [label="SQL"]; proj -> db [label="write read models"];
-  m4c -> llm [label="HTTPS, timeout 15 s,\ncircuit breaker", color="#B42318"];
+  m4c -> llm [label="HTTPS, timeout 8 s,\ntemplate fallback", color="#B42318"];
   notif -> ext [label="SMTP / webhook"];
   m1c -> ext [label="payroll export\n(batch)", style=dashed];
   m1c -> obj [label="S3 API"];
@@ -52,7 +52,6 @@ digraph cc_full {
   subgraph cluster_legend { label="Legend"; fontsize=10; style="rounded"; color="#C4CAD1";
     k1 [label="Implemented", fillcolor="#E5F3EC", color="#1F7A4D"];
     k2 [label="Synthetic adapter", fillcolor="#E8EEFD", color="#2F5BEA"];
-    k3 [label="Proposed (RC-001)", fillcolor="#FBF0DF", color="#9A5A06"];
     k4 [label="Architecture only", fillcolor="#EDEFF2"];
     k5 [label="Data store", shape=cylinder, fillcolor="#F5F6F3"];
     k6 [label="Trust boundary crossing", fillcolor="#FDECEA", color="#B42318"];

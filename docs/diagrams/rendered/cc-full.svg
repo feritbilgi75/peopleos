@@ -24,8 +24,8 @@
 </g>
 <g id="clust5" class="cluster">
 <title>cluster_legend</title>
-<path fill="none" stroke="#c4cad1" d="M20,-293C20,-293 133,-293 133,-293 139,-293 145,-299 145,-305 145,-305 145,-657 145,-657 145,-663 139,-669 133,-669 133,-669 20,-669 20,-669 14,-669 8,-663 8,-657 8,-657 8,-305 8,-305 8,-299 14,-293 20,-293"/>
-<text xml:space="preserve" text-anchor="middle" x="31.75" y="-655.5" font-family="Helvetica,sans-Serif" font-size="10.00">Legend</text>
+<path fill="none" stroke="#c4cad1" d="M20,-293C20,-293 133,-293 133,-293 139,-293 145,-299 145,-305 145,-305 145,-596 145,-596 145,-602 139,-608 133,-608 133,-608 20,-608 20,-608 14,-608 8,-602 8,-596 8,-596 8,-305 8,-305 8,-299 14,-293 20,-293"/>
+<text xml:space="preserve" text-anchor="middle" x="31.75" y="-594.5" font-family="Helvetica,sans-Serif" font-size="10.00">Legend</text>
 </g>
 <!-- browser -->
 <g id="node1" class="node">
@@ -136,7 +136,7 @@
 <!-- m4c -->
 <g id="node10" class="node">
 <title>m4c</title>
-<path fill="#fbf0df" stroke="#9a5a06" d="M826,-174C826,-174 767.25,-174 767.25,-174 761.25,-174 755.25,-168 755.25,-162 755.25,-162 755.25,-150 755.25,-150 755.25,-144 761.25,-138 767.25,-138 767.25,-138 826,-138 826,-138 832,-138 838,-144 838,-150 838,-150 838,-162 838,-162 838,-168 832,-174 826,-174"/>
+<path fill="#e5f3ec" stroke="#1f7a4d" d="M826,-174C826,-174 767.25,-174 767.25,-174 761.25,-174 755.25,-168 755.25,-162 755.25,-162 755.25,-150 755.25,-150 755.25,-144 761.25,-138 767.25,-138 767.25,-138 826,-138 826,-138 832,-138 838,-144 838,-150 838,-150 838,-162 838,-162 838,-168 832,-174 826,-174"/>
 <text xml:space="preserve" text-anchor="middle" x="796.62" y="-157.75" font-family="Helvetica,sans-Serif" font-size="10.00">HR Experience</text>
 <text xml:space="preserve" text-anchor="middle" x="796.62" y="-146.5" font-family="Helvetica,sans-Serif" font-size="10.00">&amp; Automation</text>
 </g>
@@ -169,7 +169,7 @@
 <path fill="none" stroke="#5a6576" d="M1133.5,-408.48C1133.5,-405.6 1100.16,-403.27 1059.12,-403.27 1018.09,-403.27 984.75,-405.6 984.75,-408.48"/>
 <text xml:space="preserve" text-anchor="middle" x="1059.12" y="-392.38" font-family="Helvetica,sans-Serif" font-size="10.00">PostgreSQL</text>
 <text xml:space="preserve" text-anchor="middle" x="1059.12" y="-381.12" font-family="Helvetica,sans-Serif" font-size="10.00">«shared data repository»</text>
-<text xml:space="preserve" text-anchor="middle" x="1059.12" y="-369.88" font-family="Helvetica,sans-Serif" font-size="10.00">schema&#45;per&#45;module ownership</text>
+<text xml:space="preserve" text-anchor="middle" x="1059.12" y="-369.88" font-family="Helvetica,sans-Serif" font-size="10.00">tables owned by module</text>
 </g>
 <!-- idc&#45;&gt;db -->
 <g id="edge9" class="edge">
@@ -250,8 +250,8 @@
 <!-- m4c&#45;&gt;db -->
 <g id="edge14" class="edge">
 <title>m4c&#45;&gt;db</title>
-<path fill="none" stroke="#9a5a06" d="M838.4,-138.76C874.44,-126.54 926.31,-116.74 959.75,-144.5 1006.2,-183.06 961.63,-222.24 984.75,-278 995.03,-302.79 1011.63,-327.68 1026.45,-347.21"/>
-<polygon fill="#9a5a06" stroke="#9a5a06" points="1023.49,-349.11 1032.39,-354.86 1029.02,-344.82 1023.49,-349.11"/>
+<path fill="none" stroke="#4d5869" d="M838.4,-138.76C874.44,-126.54 926.31,-116.74 959.75,-144.5 1006.2,-183.06 961.63,-222.24 984.75,-278 995.03,-302.79 1011.63,-327.68 1026.45,-347.21"/>
+<polygon fill="#4d5869" stroke="#4d5869" points="1023.49,-349.11 1032.39,-354.86 1029.02,-344.82 1023.49,-349.11"/>
 <text xml:space="preserve" text-anchor="middle" x="917" y="-155.45" font-family="Helvetica,sans-Serif" font-size="9.00">state + outbox row</text>
 <text xml:space="preserve" text-anchor="middle" x="917" y="-145.7" font-family="Helvetica,sans-Serif" font-size="9.00">(same transaction)</text>
 </g>
@@ -268,8 +268,8 @@
 <title>m4c&#45;&gt;llm</title>
 <path fill="none" stroke="#b42318" d="M838.34,-139.76C845.14,-135.91 851.76,-131.33 857.25,-126 868.66,-114.91 860.59,-102.65 874.25,-94.5 912.43,-71.72 963.48,-73.87 1002.1,-80.57"/>
 <polygon fill="#b42318" stroke="#b42318" points="1001.19,-83.96 1011.66,-82.39 1002.49,-77.08 1001.19,-83.96"/>
-<text xml:space="preserve" text-anchor="middle" x="917" y="-105.45" font-family="Helvetica,sans-Serif" font-size="9.00">HTTPS, timeout 15 s,</text>
-<text xml:space="preserve" text-anchor="middle" x="917" y="-95.7" font-family="Helvetica,sans-Serif" font-size="9.00">circuit breaker</text>
+<text xml:space="preserve" text-anchor="middle" x="917" y="-105.45" font-family="Helvetica,sans-Serif" font-size="9.00">HTTPS, timeout 8 s,</text>
+<text xml:space="preserve" text-anchor="middle" x="917" y="-95.7" font-family="Helvetica,sans-Serif" font-size="9.00">template fallback</text>
 </g>
 <!-- relay -->
 <g id="node11" class="node">
@@ -303,7 +303,7 @@
 <!-- wf -->
 <g id="node12" class="node">
 <title>wf</title>
-<path fill="#fbf0df" stroke="#9a5a06" d="M833.12,-504C833.12,-504 760.12,-504 760.12,-504 754.12,-504 748.12,-498 748.12,-492 748.12,-492 748.12,-480 748.12,-480 748.12,-474 754.12,-468 760.12,-468 760.12,-468 833.12,-468 833.12,-468 839.12,-468 845.12,-474 845.12,-480 845.12,-480 845.12,-492 845.12,-492 845.12,-498 839.12,-504 833.12,-504"/>
+<path fill="#edeff2" stroke="#5a6576" d="M833.12,-504C833.12,-504 760.12,-504 760.12,-504 754.12,-504 748.12,-498 748.12,-492 748.12,-492 748.12,-480 748.12,-480 748.12,-474 754.12,-468 760.12,-468 760.12,-468 833.12,-468 833.12,-468 839.12,-468 845.12,-474 845.12,-480 845.12,-480 845.12,-492 845.12,-492 845.12,-498 839.12,-504 833.12,-504"/>
 <text xml:space="preserve" text-anchor="middle" x="796.62" y="-482.12" font-family="Helvetica,sans-Serif" font-size="10.00">Workflow executor</text>
 </g>
 <!-- wf&#45;&gt;db -->
@@ -372,30 +372,24 @@
 <path fill="#e8eefd" stroke="#2f5bea" d="M110.75,-398C110.75,-398 42.25,-398 42.25,-398 36.25,-398 30.25,-392 30.25,-386 30.25,-386 30.25,-374 30.25,-374 30.25,-368 36.25,-362 42.25,-362 42.25,-362 110.75,-362 110.75,-362 116.75,-362 122.75,-368 122.75,-374 122.75,-374 122.75,-386 122.75,-386 122.75,-392 116.75,-398 110.75,-398"/>
 <text xml:space="preserve" text-anchor="middle" x="76.5" y="-376.12" font-family="Helvetica,sans-Serif" font-size="10.00">Synthetic adapter</text>
 </g>
-<!-- k3 -->
-<g id="node23" class="node">
-<title>k3</title>
-<path fill="#fbf0df" stroke="#9a5a06" d="M114.5,-459C114.5,-459 38.5,-459 38.5,-459 32.5,-459 26.5,-453 26.5,-447 26.5,-447 26.5,-435 26.5,-435 26.5,-429 32.5,-423 38.5,-423 38.5,-423 114.5,-423 114.5,-423 120.5,-423 126.5,-429 126.5,-435 126.5,-435 126.5,-447 126.5,-447 126.5,-453 120.5,-459 114.5,-459"/>
-<text xml:space="preserve" text-anchor="middle" x="76.5" y="-437.12" font-family="Helvetica,sans-Serif" font-size="10.00">Proposed (RC&#45;001)</text>
-</g>
 <!-- k4 -->
 <g id="node24" class="node">
 <title>k4</title>
-<path fill="#edeff2" stroke="#5a6576" d="M109.25,-520C109.25,-520 43.75,-520 43.75,-520 37.75,-520 31.75,-514 31.75,-508 31.75,-508 31.75,-496 31.75,-496 31.75,-490 37.75,-484 43.75,-484 43.75,-484 109.25,-484 109.25,-484 115.25,-484 121.25,-490 121.25,-496 121.25,-496 121.25,-508 121.25,-508 121.25,-514 115.25,-520 109.25,-520"/>
-<text xml:space="preserve" text-anchor="middle" x="76.5" y="-498.12" font-family="Helvetica,sans-Serif" font-size="10.00">Architecture only</text>
+<path fill="#edeff2" stroke="#5a6576" d="M109.25,-459C109.25,-459 43.75,-459 43.75,-459 37.75,-459 31.75,-453 31.75,-447 31.75,-447 31.75,-435 31.75,-435 31.75,-429 37.75,-423 43.75,-423 43.75,-423 109.25,-423 109.25,-423 115.25,-423 121.25,-429 121.25,-435 121.25,-435 121.25,-447 121.25,-447 121.25,-453 115.25,-459 109.25,-459"/>
+<text xml:space="preserve" text-anchor="middle" x="76.5" y="-437.12" font-family="Helvetica,sans-Serif" font-size="10.00">Architecture only</text>
 </g>
 <!-- k5 -->
 <g id="node25" class="node">
 <title>k5</title>
-<path fill="#f5f6f3" stroke="#5a6576" d="M107.38,-577.73C107.38,-579.53 93.54,-581 76.5,-581 59.46,-581 45.62,-579.53 45.62,-577.73 45.62,-577.73 45.62,-548.27 45.62,-548.27 45.62,-546.47 59.46,-545 76.5,-545 93.54,-545 107.38,-546.47 107.38,-548.27 107.38,-548.27 107.38,-577.73 107.38,-577.73"/>
-<path fill="none" stroke="#5a6576" d="M107.38,-577.73C107.38,-575.92 93.54,-574.45 76.5,-574.45 59.46,-574.45 45.62,-575.92 45.62,-577.73"/>
-<text xml:space="preserve" text-anchor="middle" x="76.5" y="-559.12" font-family="Helvetica,sans-Serif" font-size="10.00">Data store</text>
+<path fill="#f5f6f3" stroke="#5a6576" d="M107.38,-516.73C107.38,-518.53 93.54,-520 76.5,-520 59.46,-520 45.62,-518.53 45.62,-516.73 45.62,-516.73 45.62,-487.27 45.62,-487.27 45.62,-485.47 59.46,-484 76.5,-484 93.54,-484 107.38,-485.47 107.38,-487.27 107.38,-487.27 107.38,-516.73 107.38,-516.73"/>
+<path fill="none" stroke="#5a6576" d="M107.38,-516.73C107.38,-514.92 93.54,-513.45 76.5,-513.45 59.46,-513.45 45.62,-514.92 45.62,-516.73"/>
+<text xml:space="preserve" text-anchor="middle" x="76.5" y="-498.12" font-family="Helvetica,sans-Serif" font-size="10.00">Data store</text>
 </g>
 <!-- k6 -->
 <g id="node26" class="node">
 <title>k6</title>
-<path fill="#fdecea" stroke="#b42318" d="M125,-642C125,-642 28,-642 28,-642 22,-642 16,-636 16,-630 16,-630 16,-618 16,-618 16,-612 22,-606 28,-606 28,-606 125,-606 125,-606 131,-606 137,-612 137,-618 137,-618 137,-630 137,-630 137,-636 131,-642 125,-642"/>
-<text xml:space="preserve" text-anchor="middle" x="76.5" y="-620.12" font-family="Helvetica,sans-Serif" font-size="10.00">Trust boundary crossing</text>
+<path fill="#fdecea" stroke="#b42318" d="M125,-581C125,-581 28,-581 28,-581 22,-581 16,-575 16,-569 16,-569 16,-557 16,-557 16,-551 22,-545 28,-545 28,-545 125,-545 125,-545 131,-545 137,-551 137,-557 137,-557 137,-569 137,-569 137,-575 131,-581 125,-581"/>
+<text xml:space="preserve" text-anchor="middle" x="76.5" y="-559.12" font-family="Helvetica,sans-Serif" font-size="10.00">Trust boundary crossing</text>
 </g>
 </g>
 </svg>
