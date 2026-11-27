@@ -7,6 +7,8 @@ notification are written in one transaction, so they commit together or not at a
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
@@ -55,6 +57,10 @@ class InvalidRequest(AppError):
     def __init__(self, message: str, *, field: str | None = None) -> None:
         super().__init__(message)
         self.field = field
+
+
+class IdempotencyKeyReused(InvalidRequest):
+    code = "idempotency_key_reused"
 
 
 # --- Views returned to the API layer -------------------------------------------------
@@ -293,11 +299,13 @@ class WorkflowService:
         idempotency_key: str | None,
     ) -> tuple[InstanceView, bool]:
         """Start a request. Returns (instance, created). A repeated idempotency key
-        returns the original instance instead of creating a second one (FR-WORKFLOW-007)."""
+        returns the original instance instead of creating a second one (FR-WORKFLOW-007),
+        provided the body is the same; a reused key with a different body is a 422."""
+        digest = _request_hash(key, payload)
         if idempotency_key:
             existing = self._repo.by_idempotency_key(p.user_id, idempotency_key)
             if existing is not None:
-                return self._instance_view(existing), False
+                return self._replay(existing, digest), False
 
         d = self._repo.active_definition(key)
         if d is None:
@@ -328,6 +336,7 @@ class WorkflowService:
             current_step=0,
             payload=cleaned,
             idempotency_key=idempotency_key,
+            request_hash=digest if idempotency_key else None,
             created_at=now,
             updated_at=now,
         )
@@ -336,7 +345,7 @@ class WorkflowService:
             existing = self._repo.by_idempotency_key(p.user_id, idempotency_key or "")
             if existing is None:  # pragma: no cover - only if the winner rolled back
                 raise Conflict("The request could not be saved. Try again.")
-            return self._instance_view(existing), False
+            return self._replay(existing, digest), False
 
         self._move(inst, Action.SUBMIT, p)
         self._move(inst, Action.ROUTE, None)
@@ -357,6 +366,15 @@ class WorkflowService:
             f"{p.display_name} submitted a request that needs your decision.",
         )
         return self._instance_view(inst), True
+
+    def _replay(self, existing: XpWorkflowInstance, digest: str) -> InstanceView:
+        # Rows saved before hashes were stored (request_hash NULL) keep the old behaviour.
+        if existing.request_hash is not None and existing.request_hash != digest:
+            raise IdempotencyKeyReused(
+                "This Idempotency-Key was already used for a different request.",
+                field="idempotency_key",
+            )
+        return self._instance_view(existing)
 
     def _check_leave(self, p: Principal, cleaned: dict[str, Any]) -> dict[str, Any]:
         if p.employee_id is None:
@@ -806,6 +824,16 @@ class WorkflowService:
                 )
             )
         return out
+
+
+def _request_hash(key: str, payload: dict[str, Any]) -> str:
+    body = json.dumps(
+        {"definition_key": key, "payload": payload},
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
+    return hashlib.sha256(body.encode()).hexdigest()
 
 
 def _bad_leave_schema(specs: list[FieldSpec]) -> bool:
