@@ -255,3 +255,121 @@ The seeded company forecast shows both MAPE values and a band that widens with h
 - `test_cost_forecast_requires_cost_permission`
 - `test_small_department_forecast_is_refused`
 - `test_saved_forecast_round_trips_and_is_audited`
+
+### 3.3 Retention and attrition prediction (PDF §3.2.3, FR-ANALYTICS-303)
+
+**User story.** As an HR admin, I train a model on past leavers and see how well it predicts.
+I see which departments carry more risk. For one person, I see the score and why.
+I record my own judgement before anyone acts. The model never acts on its own.
+
+**Model.** Logistic regression in pure Python (`ml.py`). No numpy, no scikit-learn.
+
+- Features, all job-related, measured at a snapshot date:
+  1. `tenure_months`
+  2. `months_since_pay_change`
+  3. `compa_ratio` (pay ÷ grade midpoint, computed inside Core HR)
+  4. `last_rating` (1–5; missing → training mean)
+  5. `unplanned_absence_days_12m`
+  6. `manager_span` (direct reports of the person's manager)
+  7. `team_leaver_rate_12m` (leavers in the same manager's team ÷ team size)
+- Never used: age, birth date, gender, nationality, home city, phone, health, family, survey answers.
+  A test checks feature names against the protected list.
+  Tenure can correlate with age. The model card says this.
+- Label: 1 if the person left voluntarily within 12 months after the snapshot. Else 0.
+- Rows: one row per person active at each snapshot date. Snapshots at 36, 30, 24, 18 and 12 months ago.
+- Split: by employee, not by row, so one person is never in both sets.
+  Employees are shuffled with `random.Random(411)`. 75% train, 25% test.
+- Standardisation: mean and standard deviation from the training set only. Stored with the model.
+- Training: full-batch gradient descent on log loss plus L2 penalty (λ = 0.01).
+  Weights start at zero. Learning rate 0.1. At most 300 epochs. Stop when loss changes by less than 1e-6.
+- Threshold: the one with the best F1 on the training set. Stored with the model.
+- Test metrics: accuracy, precision, recall, F1 at the threshold, ROC AUC, base rate, row counts.
+  AUC uses the rank formula (Mann–Whitney), with ties counted as half.
+- Explanation: global table of standardised coefficients and odds ratio per 1 SD.
+  Per person: top 3 contributions `coefficient × standardised value`, in plain words.
+- Activation gate: a new run is a "candidate". An HR admin activates it.
+  Activation is refused when test AUC < 0.60.
+
+**Training data and its honesty.** All data is synthetic. Module 1 must add the data model:
+
+- Employment spells with `termination_date` and `termination_type` (voluntary, involuntary).
+- Pay history rows with `effective_from`.
+- Dated absence records with a planned or unplanned flag.
+- Module 2 adds review ratings with a cycle end date.
+
+The seed generator (owned by the Module 1 seed work, called from `seed.py`) must:
+
+- Simulate 36 months back, month by month, with its own `random.Random(4113)` stream.
+- Give each active person a monthly leave chance `sigmoid(b0 + b·x)` from the features above.
+  The hidden `b` values are written in the generator: short tenure, old pay change, low compa ratio,
+  low rating, high absence and a high team leaver rate raise the chance.
+- Add 2% yearly involuntary exits at random. These are not positives.
+- Hire replacements plus about 3% net growth per year, so forecasts have a trend.
+- Keep the 240-person mode near 240 active people today. Keep 5,000 mode near 5,000.
+
+Every model run stores `data_label = "synthetic"`. The screen states:
+"Trained on synthetic demo data. These numbers say nothing about real people."
+The plan claims no real-world accuracy. A test checks that the model recovers the signs of the hidden `b`.
+
+**Human oversight and ethics.**
+
+- Scores are decision support only. No workflow, notification or manager view uses them.
+- Individual scores need `attrition:read` (HR admin only). Every list and detail view is audited.
+- Each detail view shows a review box. The reviewer picks agree, disagree or not actionable and writes a note.
+- Scores are not exported and not shown to the employee's manager.
+- The model card on the page lists purpose, features, excluded data, metrics, data label and limits.
+
+**Tables.** `pa_model_run`, `pa_risk_score`, `pa_risk_review`.
+
+**API.**
+
+| Method and path | Permission | Notes |
+|---|---|---|
+| `POST /api/v1/analytics/attrition/models` | `attrition:model:manage` | Trains a candidate. Returns metrics and coefficients |
+| `GET /api/v1/analytics/attrition/models` | `attrition:model:manage` | Runs with metrics and status |
+| `POST /api/v1/analytics/attrition/models/{id}/activate` | `attrition:model:manage` | 409 if AUC < 0.60. Scores all active people, retires the old run |
+| `GET /api/v1/analytics/attrition/summary?by=department` | `analytics:read:all` | Mean risk and high-risk share per department, k = 5 |
+| `GET /api/v1/analytics/attrition/scores?department_id=&band=` | `attrition:read` | Names, band, top factors. Paginated |
+| `GET /api/v1/analytics/attrition/scores/{employee_id}` | `attrition:read` | Score, factors, past reviews |
+| `POST /api/v1/analytics/attrition/scores/{employee_id}/reviews` | `attrition:read` | Body: `decision`, `note` (10–1000 characters) |
+
+**Audit events.** `attrition.model_trained`, `attrition.model_activated`, `attrition.scores_listed`
+(filter, count), `attrition.score_viewed` (employee id), `attrition.review_recorded`, `access.denied`.
+No score value or note text goes into the audit payload.
+
+**Screens.** `/analytics/attrition`.
+
+- Top: the synthetic-data notice and the model card (metrics as a short table, not cards).
+- Coefficient chart: horizontal bars around a zero line, with the value written on each bar.
+- Department summary: horizontal bar chart of mean risk, suppressed bars as text.
+- For HR admin only: a table of people with band and top factor. Rows open `/analytics/attrition/:employeeId`.
+- Detail page: probability with band, factor list in words, review form and review history.
+- `/analytics/attrition/models`: train button, run list, activate button with a confirm dialog.
+
+**Validation and errors.** Training with fewer than 50 positives → 422 "not enough leavers to train".
+No active model → summary and scores return 409 "no active model". Unknown employee → 404.
+Note too short or long → 422. Training twice at once → 409.
+
+**Acceptance.** On the 240 seed, training finishes and test AUC is shown with row counts.
+On the 5,000 seed, training finishes within 20 seconds (section 9).
+A manager and an HR specialist get 403 on individual scores, and the denials are audited.
+
+**Tests.**
+
+- `test_sigmoid_is_stable_for_large_inputs`
+- `test_standardiser_uses_training_statistics_only`
+- `test_split_keeps_each_employee_in_one_set`
+- `test_gradient_descent_is_deterministic_with_seed`
+- `test_gradient_descent_fits_separable_toy_data`
+- `test_auc_matches_hand_computed_value_with_ties`
+- `test_precision_recall_at_threshold`
+- `test_model_recovers_signs_of_planted_coefficients`
+- `test_feature_names_exclude_protected_attributes`
+- `test_contributions_sum_to_logit_minus_intercept`
+- `test_activation_refused_below_auc_floor`
+- `test_model_run_is_labelled_synthetic`
+- `test_individual_scores_need_attrition_read`
+- `test_score_views_are_audited_without_values`
+- `test_review_requires_decision_and_note`
+- `test_department_summary_suppresses_small_groups`
+- `test_training_time_on_5000_employees` (marked slow)
