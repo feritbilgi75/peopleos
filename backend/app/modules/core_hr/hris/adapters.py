@@ -1,14 +1,26 @@
-"""SQL adapters for the HRIS ports. Skeleton: WP-1a implements every method.
+"""SQL adapters for the HRIS ports (MODULE1_PLAN.md section 8, MODULE3_PLAN.md section 8.2).
 
-Wired in ``app/container.py``. Nothing calls them until WP-1a lands.
+Wired in ``app/container.py``. Ports carry no authorization: the calling module applies its
+own policy. ``EmployeeLifecycle`` runs the same service code as the HTTP endpoints, so a
+hire or a termination from another module writes the same audit events.
 """
 
 from __future__ import annotations
 
 from datetime import date
+from decimal import Decimal
 
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+from app.core.clock import Clock, SystemClock
+from app.core.exceptions import NotFound
+from app.modules.core_hr.adapters import SqlCoreHRDirectory
+from app.modules.core_hr.hris import domain as rules
+from app.modules.core_hr.hris.models import HrJobHistory, HrQualification
+from app.modules.core_hr.hris.repository import HrisRepository
+from app.modules.core_hr.hris.service import Actor, HireInput, HrisService
+from app.modules.core_hr.models import HrCompensation, HrEmployee
 from app.modules.core_hr.ports import (
     EmployeeDTO,
     EmployeeFactDTO,
@@ -17,19 +29,58 @@ from app.modules.core_hr.ports import (
     JobEventDTO,
     QualificationDTO,
 )
-
-_TODO = "Not built yet: WP-1a (MODULE1_PLAN.md section 3.1)"
+from app.platform.audit.service import AuditService, RequestMeta
+from app.platform.identity.accounts import AccountDirectory
 
 
 class SqlEmployeeLifecycle:
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: Session, clock: Clock | None = None) -> None:
         self._db = db
+        self._clock = clock or SystemClock()
+
+    def _service(self) -> HrisService:
+        return HrisService(
+            HrisRepository(self._db),
+            SqlCoreHRDirectory(self._db),
+            AuditService(self._db, self._clock),
+            self._clock,
+            RequestMeta(),
+        )
+
+    def _actor(self, user_id: int) -> Actor:
+        account = AccountDirectory(self._db).by_ids([user_id]).get(user_id)
+        return Actor(user_id, account.display_name if account else "system")
 
     def hire(self, cmd: HireCommand, *, actor_user_id: int) -> EmployeeDTO:
-        raise NotImplementedError(_TODO)
+        # The port has no personal fields, so birth date, phone and city are placeholders
+        # that HR completes in the employee file.
+        data = HireInput(
+            first_name=cmd.first_name,
+            last_name=cmd.last_name,
+            work_email=cmd.work_email,
+            job_title=cmd.job_title,
+            department_id=cmd.department_id,
+            manager_id=cmd.manager_id,
+            position_id=cmd.position_id,
+            location=cmd.location,
+            employment_type=cmd.employment_type,
+            contract_type=cmd.contract_type,
+            start_date=cmd.start_date,
+            end_date=cmd.end_date,
+            birth_date=rules.PLACEHOLDER_BIRTH_DATE,
+            phone="",
+            home_city="",
+        )
+        emp = self._service().hire_for(self._actor(actor_user_id), data)
+        dto = SqlCoreHRDirectory(self._db).get(emp.id)
+        assert dto is not None  # the row was flushed by hire_for
+        return dto
 
     def terminate(self, employee_id: int, on: date, reason: str, *, actor_user_id: int) -> None:
-        raise NotImplementedError(_TODO)
+        emp = HrisRepository(self._db).employee(employee_id)
+        if emp is None:
+            raise NotFound("Employee not found.")
+        self._service().terminate_for(self._actor(actor_user_id), emp, on, reason)
 
 
 class SqlQualificationDirectory:
@@ -37,7 +88,15 @@ class SqlQualificationDirectory:
         self._db = db
 
     def qualifications(self, employee_id: int) -> list[QualificationDTO]:
-        raise NotImplementedError(_TODO)
+        rows = self._db.execute(
+            select(HrQualification)
+            .where(HrQualification.employee_id == employee_id)
+            .order_by(HrQualification.awarded_on.desc(), HrQualification.id.desc())
+        ).scalars()
+        return [
+            QualificationDTO(q.employee_id, q.kind, q.title, q.awarded_on, q.expires_on)
+            for q in rows
+        ]
 
 
 class SqlWorkforceFacts:
@@ -45,15 +104,97 @@ class SqlWorkforceFacts:
         self._db = db
 
     def employees_as_of(self, as_of: date) -> list[EmployeeFactDTO]:
-        raise NotImplementedError(_TODO)
+        """Everyone employed on ``as_of``. Department and position come from job history."""
+        rows = self._db.execute(
+            select(HrEmployee, HrCompensation.pay_grade)
+            .select_from(HrEmployee)
+            .outerjoin(HrCompensation, HrCompensation.employee_id == HrEmployee.id)
+            .where(
+                HrEmployee.hire_date <= as_of,
+                or_(HrEmployee.termination_date.is_(None), HrEmployee.termination_date > as_of),
+            )
+            .order_by(HrEmployee.id)
+        ).all()
+        latest: dict[int, tuple[int, int | None]] = {}
+        history = self._db.execute(
+            select(HrJobHistory.employee_id, HrJobHistory.department_id, HrJobHistory.position_id)
+            .where(HrJobHistory.effective_date <= as_of)
+            .order_by(HrJobHistory.effective_date, HrJobHistory.id)
+        )
+        for employee_id, department_id, position_id in history:
+            latest[employee_id] = (department_id, position_id)
+        facts = []
+        for e, pay_grade in rows:
+            department_id, position_id = latest.get(e.id, (e.department_id, e.position_id))
+            facts.append(
+                EmployeeFactDTO(
+                    employee_id=e.id,
+                    department_id=department_id,
+                    position_id=position_id,
+                    pay_grade=pay_grade,
+                    employment_type=e.employment_type,
+                    hire_date=e.hire_date,
+                    termination_date=e.termination_date,
+                    status="active",  # employed on the as-of date by the filter above
+                )
+            )
+        return facts
 
     def job_events(self, start: date, end: date) -> list[JobEventDTO]:
-        raise NotImplementedError(_TODO)
+        rows = self._db.execute(
+            select(HrJobHistory)
+            .where(HrJobHistory.effective_date >= start, HrJobHistory.effective_date <= end)
+            .order_by(HrJobHistory.effective_date, HrJobHistory.id)
+        ).scalars()
+        return [
+            JobEventDTO(r.employee_id, r.effective_date, r.change_type, r.department_id)
+            for r in rows
+        ]
 
 
 class SqlEmploymentHistory:
+    """One spell per employment. A transfer does not split it (plan: "one spell is fine")."""
+
     def __init__(self, db: Session) -> None:
         self._db = db
 
     def spells(self, *, start: date, end: date) -> list[EmploymentSpellDTO]:
-        raise NotImplementedError(_TODO)
+        rows = self._db.execute(
+            select(HrEmployee, HrCompensation.pay_grade)
+            .select_from(HrEmployee)
+            .outerjoin(HrCompensation, HrCompensation.employee_id == HrEmployee.id)
+            .where(
+                HrEmployee.hire_date <= end,
+                or_(HrEmployee.termination_date.is_(None), HrEmployee.termination_date >= start),
+            )
+            .order_by(HrEmployee.id)
+        ).all()
+        # A leaver has no manager on the employee row. The termination row keeps the line.
+        exits = {
+            employee_id: (manager_id, termination_type)
+            for employee_id, manager_id, termination_type in self._db.execute(
+                select(
+                    HrJobHistory.employee_id,
+                    HrJobHistory.manager_id,
+                    HrJobHistory.termination_type,
+                ).where(HrJobHistory.change_type == "termination")
+            )
+        }
+        spells = []
+        for e, pay_grade in rows:
+            manager_id, kind = (e.manager_id, None)
+            if e.termination_date is not None:
+                manager_id, kind = exits.get(e.id, (e.manager_id, None))
+            spells.append(
+                EmploymentSpellDTO(
+                    employee_id=e.id,
+                    department_id=e.department_id,
+                    manager_id=manager_id,
+                    hire_date=e.hire_date,
+                    termination_date=e.termination_date,
+                    termination_type=kind,
+                    fte=Decimal(rules.FTE.get(e.employment_type, Decimal("1.0"))),
+                    pay_grade=pay_grade or "",
+                )
+            )
+        return spells

@@ -251,3 +251,8 @@ def visible_visibilities(p: Principal, target_id: int) -> frozenset[str]:
     if p.employee_id is not None and p.employee_id == target_id:
         return frozenset({"employee"})
     return frozenset()
+
+
+class PayloadTooLarge(AppError):
+    status_code = 413
+    code = "file_too_large"
