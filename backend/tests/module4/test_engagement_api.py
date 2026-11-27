@@ -150,15 +150,17 @@ def test_small_groups_are_suppressed(ctx: Ctx) -> None:
     _fake_responses(ctx, survey, 2, ppl, "Too many meetings")  # 6 in total, 2 in People
     r = hr.get(url).json()
     assert r["overall"]["responses"] == 6 and r["overall"]["suppressed"] is False
+    # Engineering (4) and People & Culture (2) are below 5: neither is shown on its own,
+    # both are pooled (see test_engagement_privacy.py for the differencing attack).
     depts = {g["label"]: g for g in r["departments"]}
-    assert depts["Engineering"]["suppressed"] is True  # 4 < 5
-    assert depts["People & Culture"]["suppressed"] is True  # 2 < 5
-    assert all(g["questions"] == [] for g in depts.values())
+    assert set(depts) == {"Other departments"}
+    assert depts["Other departments"]["responses"] == 6
 
-    # Managers see only their own department, and only above the threshold.
+    # Managers see only their own department, only above the threshold, after closing.
     mine = ctx.as_role("manager").get(url).json()
     assert mine["departments"] == [] and mine["overall"]["suppressed"] is True
     _fake_responses(ctx, survey, 1, eng)
+    ctx.post(hr, f"{API}/surveys/{survey['id']}/status", {"status": "closed"})
     mine = ctx.as_role("manager").get(url).json()
     assert mine["overall"]["label"] == "Engineering" and mine["overall"]["responses"] == 5
     assert ctx.as_role("employee").get(url).status_code == 403
