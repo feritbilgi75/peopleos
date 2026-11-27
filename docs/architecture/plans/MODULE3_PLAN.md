@@ -442,3 +442,83 @@ Match scores on the employee page equal those on `/talent` for the same role.
 - `test_targets_validate_level_and_share`
 - `test_targets_need_plan_permission`
 - `test_manager_cannot_see_matches_outside_team`
+
+### 3.5 Scenario analysis and decision support (PDF §3.2.5, FR-ANALYTICS-305)
+
+**User story.** As an HR specialist, I build a what-if scenario from a hiring plan, a restructuring
+and a pay raise. I see the effect on headcount, cost and capacity over 12 months.
+I save scenarios and compare up to four side by side.
+
+**Levers.** A scenario holds zero or more of each lever. All arithmetic is in `scenario.py`.
+
+| Lever | Parameters |
+|---|---|
+| Hiring plan | Rows of `department_id`, `month` (1–12), `count` (1–500), `annual_cost_per_hire` |
+| Restructuring | `from_department_id`, `to_department_id` or none, `positions_removed` (≥ 0), `month`, `severance_months` (0–12) |
+| Compensation | `percent` (0–30), `scope` (all, department, pay grade), `scope_value`, `month` |
+
+**Simulation.** Monthly steps, 12 months, per department.
+
+- Start: today's headcount, FTE and monthly cost per department (from ports).
+- Baseline leavers: `headcount × voluntary_turnover_rate ÷ 12`, kept fractional. No backfill.
+- Hires add headcount and `annual_cost_per_hire ÷ 12` per month from their month on.
+- Restructuring moves people and cost to the target department. Removed positions leave at the
+  department's mean cost per head. Severance adds a one-off `months × monthly cost per head`.
+- Raises multiply the cost of the scope by `1 + percent ÷ 100` from their month on.
+  Scope cost by pay grade comes as a sum from Core HR.
+- Capacity: `fte × 160 × (1 − absenteeism_rate ÷ 100)`, as in 3.2.
+- Output: monthly series for headcount, FTE, cost and capacity. Totals and deltas against the baseline.
+- No behavioural effect is assumed. A raise does not lower turnover in the model.
+  The screen says so. This keeps every number traceable to one input.
+
+**Tables.** `pa_scenario` (name, levers JSON, result JSON, `as_of` date, owner, timestamps).
+
+**API.**
+
+| Method and path | Permission | Notes |
+|---|---|---|
+| `POST /api/v1/analytics/scenarios/simulate` | `analytics:read:all` and `analytics:cost:read` | Returns result. Not saved |
+| `POST /api/v1/analytics/scenarios` | `analytics:plan` and `analytics:cost:read` | Saves levers and result |
+| `GET /api/v1/analytics/scenarios` | `analytics:read:all` and `analytics:cost:read` | List with totals |
+| `GET /api/v1/analytics/scenarios/{id}` | same | One scenario |
+| `PUT /api/v1/analytics/scenarios/{id}` | `analytics:plan` | Owner or HR admin. Re-runs on current data |
+| `DELETE /api/v1/analytics/scenarios/{id}` | `analytics:plan` | Owner or HR admin |
+| `GET /api/v1/analytics/scenarios/compare?ids=1,2` | read permissions above | 2 to 4 ids |
+
+**Policy.** Owner or HR admin may change or delete. Others with read rights can view.
+A department with fewer than 5 people cannot be a lever target → 422.
+
+**Audit events.** `scenario.saved`, `scenario.updated`, `scenario.deleted`, `access.denied`.
+Payloads hold ids and lever kinds, not money values.
+
+**Screens.**
+
+- `/analytics/scenarios`: saved list with name, owner, `as_of`, year-end headcount delta and cost delta.
+  Checkboxes pick 2–4 rows for comparison.
+- `/analytics/scenarios/new` and `/analytics/scenarios/:id`: lever forms on the left.
+  On the right, a line chart of cost (baseline and scenario) and a headcount line chart.
+  A plain sentence sums up: "Cost +€412,000 over 12 months; year-end headcount +18."
+- `/analytics/scenarios/compare?ids=`: one table, scenarios as columns, measures as rows.
+  One line chart with one line per scenario, each with a label at the line end.
+
+**Validation and errors.** Unknown department → 422. Same source and target department → 422.
+Removing more positions than headcount → 422. More than 50 hiring rows → 422.
+Compare with fewer than 2 or more than 4 ids → 422. Missing id → 404. Edit by non-owner → 403 plus audit.
+
+**Acceptance.** A scenario with one hire in month 1 changes year-end headcount by exactly +1.
+A 10% raise for all changes month-12 cost by exactly 10% of baseline month-12 cost.
+Two saved scenarios compare side by side with the same `as_of` shown.
+
+**Tests.**
+
+- `test_empty_scenario_equals_baseline`
+- `test_one_hire_adds_one_head_and_monthly_cost`
+- `test_raise_applies_from_its_month_only`
+- `test_raise_by_pay_grade_uses_grade_cost_sum`
+- `test_restructuring_moves_people_and_cost`
+- `test_severance_is_one_off`
+- `test_removing_more_than_headcount_is_422`
+- `test_small_department_cannot_be_a_lever_target`
+- `test_only_owner_or_hr_admin_can_edit`
+- `test_compare_needs_two_to_four_ids`
+- `test_scenario_audit_payload_has_no_money_values`
