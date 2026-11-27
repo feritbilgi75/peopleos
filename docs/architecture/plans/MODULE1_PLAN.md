@@ -381,3 +381,120 @@ A manager cannot decide their own timesheet or flex request (403, reason `self_d
 - `test_entitlement_tenure_bands`
 - `test_flex_request_decided_by_manager_only`
 - `test_concurrent_book_and_adjustment_keep_invariant` (Postgres, in `tests/reliability`)
+
+### 3.4 Payroll and benefits (PDF 1.2.4)
+
+All rates are fictional and simplified. The UI and the report say so. This is not a legal payroll engine.
+
+**Stories.**
+- As HR, I change an employee's salary with an effective date. The old value stays in history.
+- As HR, I add a one-off bonus or a recurring deduction for an employee.
+- As HR, I manage benefit plans and enrol employees.
+- As HR, I calculate the monthly payroll run. A second HR person approves it.
+- As an employee, I see my payslips once the run is approved.
+- As HR admin, I download the statutory summary for a month.
+
+**Tables.**
+
+| Table | Columns | Notes |
+|---|---|---|
+| `hr_compensation` | unchanged | stays the *current* pay row read by `CompensationDTO` |
+| `hr_pay_change` | id, employee_id, effective_from, annual_base, pay_grade, bonus_target_pct, reason, recorded_by_user_id, recorded_at | history; the latest effective row is copied into `hr_compensation` |
+| `hr_bonus` | id, employee_id, period (`YYYY-MM`), amount, reason, created_by_user_id, created_at, payroll_run_id null | locked once a run uses it |
+| `hr_deduction` | id, employee_id, kind (`advance`/`garnishment`/`union_fee`/`other`), monthly_amount, start_period, end_period null, created_by_user_id | |
+| `hr_benefit_plan` | id, code (unique), name, kind (`meal`/`transport`/`health`/`pension`), monthly_value, employer_cost, taxable (bool), active | |
+| `hr_benefit_enrollment` | id, employee_id, plan_id, start_period, end_period null | one open enrolment per plan per employee |
+| `hr_payroll_run` | id, period (unique), status (`draft`/`calculated`/`approved`), calculated_by_user_id null, calculated_at null, approved_by_user_id null, approved_at null, employee_count, total_gross, total_net, total_employer_cost | |
+| `hr_payslip` | id, run_id, employee_id, department_id, gross, taxable_base, employee_ssi, employee_unemployment, income_tax, stamp_tax, other_deductions, net, employer_ssi, employer_unemployment | unique (run_id, employee_id) |
+| `hr_payslip_line` | id, payslip_id, code, label, kind (`earning`/`deduction`/`employer`), amount | |
+
+**Calculation** (`payroll/calc.py`, pure, `Decimal`, round half up to 0.01).
+
+1. Base pay = `annual_base / 12` from the pay row effective on the first day of the period.
+2. Gross = base pay + bonuses of the period + taxable benefit values.
+3. Social security base = gross, capped at a ceiling constant.
+4. Employee social security 14%, employee unemployment 1% of that base.
+5. Income tax base = gross − employee social security − employee unemployment.
+6. Income tax uses cumulative yearly brackets: 15%, 20%, 27%, 35%, 40%. Thresholds are named constants. Cumulative base comes from earlier approved runs of the same year.
+7. Stamp tax 0.759% of gross.
+8. Other deductions = active `hr_deduction` rows for the period. Net may not drop below zero (422 `negative_net`, run stays `draft`).
+9. Net = gross − employee contributions − income tax − stamp tax − other deductions. Non-taxable benefits are listed but not added to net pay.
+10. Employer cost = gross + employer social security 15.5% + employer unemployment 2% + benefit employer cost.
+
+Unit tests pin each step with hand-worked examples. One example per bracket boundary.
+
+**Statutory summary report.** For one approved run: per department and in total, headcount, gross, social security base, employee and employer social security, employee and employer unemployment, income tax, stamp tax and net. JSON for the screen, CSV for download. Totals equal the sum of payslips to the cent.
+
+**API.**
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/hr/payroll/employees/{id}/pay-history` | `directory:read` | self or HR (`can_read_compensation`) |
+| POST | `/hr/payroll/employees/{id}/pay-changes` | `payroll:manage` | |
+| POST | `/hr/payroll/bonuses` | `payroll:manage` | |
+| POST | `/hr/payroll/deductions` | `payroll:manage` | |
+| GET, POST | `/hr/payroll/benefit-plans` | `payroll:read` / `payroll:manage` | |
+| PATCH | `/hr/payroll/benefit-plans/{id}` | `payroll:manage` | |
+| POST | `/hr/payroll/enrollments` | `payroll:manage` | |
+| GET | `/hr/payroll/employees/{id}/benefits` | `directory:read` | self or HR |
+| POST | `/hr/payroll/runs` | `payroll:manage` | create draft for a period |
+| POST | `/hr/payroll/runs/{id}/calculate` | `payroll:manage` | draft or calculated → calculated; replaces payslips |
+| POST | `/hr/payroll/runs/{id}/approve` | `payroll:approve` | four eyes |
+| GET | `/hr/payroll/runs` and `/runs/{id}` | `payroll:read` | totals and payslip list |
+| GET | `/hr/payroll/runs/{id}/statutory-report` | `payroll:report` | `?format=csv` for download |
+| GET | `/hr/payroll/payslips/me` | `directory:read` | own payslips from approved runs only |
+| GET | `/hr/payroll/payslips/{id}` | `directory:read` | owner (approved only) or HR |
+
+**Access rules.**
+- Managers never see pay data. This keeps the current rule in `can_read_compensation`.
+- HR (`payroll:read`, `payroll:manage`) sees every run and payslip. Each non-self payslip or pay-history read writes `data.sensitive_read`.
+- Approve needs `payroll:approve` (`hr_admin`) **and** a user other than the one who last calculated the run. Otherwise 403, reason `self_approval`.
+- HR cannot add a pay change, bonus or deduction for themselves (403, reason `self_change`).
+- Employees see only their own payslips, only from approved runs. A draft payslip returns 404.
+
+**Audit events.** `hr.pay.changed` (no amounts), `hr.bonus.created`, `hr.deduction.created`, `hr.benefit_plan.created`, `hr.benefit_plan.updated`, `hr.benefit.enrolled`, `hr.payroll.calculated`, `hr.payroll.approved`, `hr.payroll.report_exported`, plus `data.sensitive_read` and `access.denied`.
+
+**Screens.**
+- `/payroll`: run list with status pills; create run for a period.
+- `/payroll/runs/:id`: totals, payslip table, calculate and approve buttons, link to the report.
+- `/payroll/runs/:id/report`: statutory summary table and CSV download.
+- `/payroll/benefits`: plans and enrolments.
+- `/people/:id` gets a Pay tab for HR: pay history, bonuses, deductions, benefits.
+- `/me/payslips`: my payslips and one payslip detail view (self-service, see 3.5).
+
+**Validation and failures.**
+- Period format `YYYY-MM`; only one run per period (409 `run_exists`).
+- Calculate or edit after approve returns 409 `run_locked`. Bonuses and deductions used by an approved run cannot change.
+- Runs must be approved in period order within a year (409 `previous_run_open`), so cumulative tax is correct.
+- Pay change `annual_base > 0` (DB check exists); `effective_from` not before hire date.
+- Enrolment in an inactive plan returns 409. Duplicate open enrolment returns 409.
+- Terminated employees are paid only for periods that start before the termination date.
+
+**Acceptance.**
+- A hand-worked example payslip matches the API to the cent.
+- Report totals equal the payslip sums for every column.
+- The calculator of a run cannot approve it. A second HR admin can.
+- An employee sees their payslip after approval and gets 404 before it.
+- A manager gets 403 on a report's payslip, and the denial is in the audit log.
+
+**Tests** (`tests/core_hr/test_payroll_calc.py`, `tests/core_hr/test_payroll_api.py`).
+- `test_gross_includes_bonus_and_taxable_benefits`
+- `test_social_security_base_capped_at_ceiling`
+- `test_income_tax_crosses_bracket_with_cumulative_base`
+- `test_stamp_tax_on_gross`
+- `test_net_never_negative`
+- `test_non_taxable_benefit_not_in_gross`
+- `test_rounding_half_up_to_cent`
+- `test_employer_cost_components`
+- `test_pay_change_updates_current_compensation_and_keeps_history`
+- `test_hr_cannot_change_own_pay`
+- `test_run_calculation_creates_one_payslip_per_active_employee`
+- `test_terminated_employee_excluded_after_termination`
+- `test_calculator_cannot_approve_own_run`
+- `test_approved_run_is_locked`
+- `test_runs_approved_in_period_order`
+- `test_statutory_report_totals_equal_payslip_sums`
+- `test_statutory_report_csv_download_is_audited`
+- `test_employee_sees_only_own_approved_payslips`
+- `test_manager_denied_report_payslip_and_audited`
+- `test_payroll_logs_contain_no_amounts` (in `tests/security`)
