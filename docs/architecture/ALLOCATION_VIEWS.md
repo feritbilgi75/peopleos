@@ -47,7 +47,7 @@ Dependencies are pinned: `backend/uv.lock`, `frontend/package-lock.json` (exact 
 
 ## 3. Work assignment style
 
-The team members are named. We split the eight units evenly: each of the four members owns two units and reviews two others. The split was drawn at random with `docs/report/assign_work.py` (seed 20261127), which also prints it. Ferit Bilgi's student ID is still missing. The table shows first names. Each row is an architectural unit with clear interfaces, so ownership can be split along it.
+The team members are named. We split the eight units evenly: each of the four members owns two units and reviews two others. The split was drawn at random with `docs/report/assign_work.py` (seed 20261127), which also prints it. The table shows first names. Each row is an architectural unit with clear interfaces, so ownership can be split along it.
 
 | Architectural unit | Interfaces owned | Owner | Reviewer |
 |---|---|---|---|

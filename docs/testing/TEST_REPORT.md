@@ -2,10 +2,10 @@
 
 This report has two groups of results.
 
-- Rows marked **2026-11-27** were run in the latest session. That machine runs Windows 11, Python 3.12.10, Node 26.13.0 and pytest 9.2.0. It has **no PostgreSQL and no Docker**.
+- Rows marked **2026-11-27** were run in the latest session. That machine runs Windows 11, Python 3.12.10, Node 26.13.0 and pytest 9.2.0. It has **no system PostgreSQL and no Docker**. For the PostgreSQL runs it used an embedded PostgreSQL 16.2 build (PyPI package `pgserver` 0.1.4, Windows binaries, local port 54329).
 - All other rows come from the runs of **2026-11-24**. That machine ran macOS 26.3.1, Python 3.12.13, Node 24.10 and PostgreSQL 16.16.
 
-The PostgreSQL suite was **not run on 2026-11-27**. The 2026-11-24 PostgreSQL result predates the changes of 2026-11-27.
+On 2026-11-27 we ran the full backend suite and the end-to-end suite on that embedded PostgreSQL 16.2. This is not the Docker image of the Compose file. **Docker was not run.**
 
 CI ran once on 2026-11-24 (`.github/workflows/ci.yml`). The backend, frontend and API-contract jobs passed. The end-to-end job failed. The cause was the health check. `wait-on` sent a HEAD request, and `/health/ready` answers only GET, so it returned 405. The fix is in the workflow now. **No CI run exists after the fix.**
 
@@ -13,16 +13,16 @@ CI ran once on 2026-11-24 (`.github/workflows/ci.yml`). The backend, frontend an
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend, SQLite | `cd backend && uv run pytest` | **2026-11-27:** 390 collected; **387 passed, 3 skipped, 0 failed**. The three skipped tests need PostgreSQL. |
-| Backend, PostgreSQL 16 | `PEOPLEOS_TEST_DATABASE_URL=… uv run pytest` | **Not run on 2026-11-27.** On 2026-11-24 it gave 331 passed, before the new tests existed. |
+| Backend, SQLite | `cd backend && uv run pytest` | **2026-11-27:** 390 collected; **387 passed, 3 skipped, 0 failed**. The three skipped tests need PostgreSQL. They passed on PostgreSQL (next row). |
+| Backend, PostgreSQL 16 | `PEOPLEOS_TEST_DATABASE_URL=… uv run pytest` | **2026-11-27, embedded PostgreSQL 16.2 on Windows:** 390 collected; **390 passed, 0 skipped, 0 failed** (266 s). `tests/reliability` gave 9 passed here, against 6 passed and 3 skipped on SQLite. On 2026-11-24 the macOS run gave 331 passed, before the new tests existed. |
 | Backend coverage (SQLite run) | `--cov=app` | **2026-11-27:** **97 %** of 4,199 statements (131 missed). Line coverage, measured. `app/worker.py` is at 0 %. |
 | Backend lint / format / types | `ruff check`, `ruff format --check`, `mypy` | **2026-11-27:** clean / 131 files formatted / no issues in 89 files |
-| Migrations vs. models | `alembic upgrade head`, `alembic check` | **2026-11-27, SQLite only:** three revisions apply, head is `e0cb7010ca5e`, no drift. Not run on PostgreSQL. On 2026-11-24 the first two revisions were checked on PostgreSQL, including the downgrade. |
+| Migrations vs. models | `alembic upgrade head`, `alembic check` | **2026-11-27:** three revisions apply, head is `e0cb7010ca5e`, no drift. This held on SQLite and on the embedded PostgreSQL 16.2. On 2026-11-24 the first two revisions were checked on PostgreSQL, including the downgrade. |
 | Backend dependencies | `pip-audit` | 2026-11-24: no known vulnerabilities. Not re-run. |
 | Frontend unit | `npm test` (Vitest) | **2026-11-27:** **35 passed** in 6 files |
 | Frontend lint / types / build | `npm run lint`, `npm run typecheck`, `npm run build` | **2026-11-27:** clean / clean / built. Main chunk 582.37 kB, 184.73 kB gzip. Module 4 pages are lazy-loaded chunks. |
 | Frontend dependencies | `npm audit --omit=dev --audit-level=high` | 2026-11-24: 0 vulnerabilities (after upgrading zod 3 → 4, which had a high-severity advisory). Not re-run. |
-| End-to-end | `npx playwright test` against the running stack (API, outbox worker, Vite, PostgreSQL) | **2026-11-27:** 26 tests (12 platform + 14 Module 4), **6 consecutive green runs on SQLite** (Chromium, UTC): 4 runs first, then 2 runs on the final merged code (commit `bb7b1cf`, with the Talent Review button fix). Never run against PostgreSQL. |
+| End-to-end | `npx playwright test` against the running stack (API, outbox worker, Vite, PostgreSQL) | **2026-11-27:** 26 tests (12 platform + 14 Module 4), **6 consecutive green runs on SQLite** (Chromium, UTC): 4 runs first, then 2 runs on the final merged code (commit `bb7b1cf`, with the Talent Review button fix). **Then 2 consecutive green runs on the embedded PostgreSQL 16.2** (26 of 26 each, 1.5 and 1.4 min, API and outbox worker on PostgreSQL, Vite dev server, Chromium; the database was reset with `app.seed --reset` before the second run). |
 
 ## Backend tests by category
 
@@ -34,7 +34,7 @@ The counts are tests that pytest collects on 2026-11-27. Each case of a parametr
 | Integration | `tests/integration/` | 36 | HTTP behaviour of login/logout/lockout/rate limit, role matrix, audit API, catalogue honesty, directory, health, request ids and metrics |
 | Module 4 | `tests/module4/` | 110 | Workflows (leave end-to-end with balance booking, validation, reject, assignee-only decisions, no self-approval, two-step approval, fulfilment, idempotency, cancel, privacy, builder versions, approver routing, leave-form validation, idempotency-key reuse). Copilot (own data, 15 refused and 10 allowed phrasings, injection prompts, restricted policies, private history, no logging of questions, rate limit, versions). Decision support (scope, review, no self-review, batched ranking equals one-by-one scoring, schema without protected attributes). Engagement (anonymity, one response, suppression, difference attacks, feedback inbox, recognition, notifications). Demo seed. |
 | Security | `tests/security/` | 12 | Every OpenAPI route requires auth (enumerated automatically, so all Module 4 routes are covered), peer pay denied, CSRF, role escalation, headers, log privacy |
-| Reliability | `tests/reliability/` | 9 | Commit before response; parallel audit appends; parallel wrong passwords; **outbox crash/redelivery/give-up**; **parallel approvals decide once**. Three of these tests need PostgreSQL and were skipped on 2026-11-27. |
+| Reliability | `tests/reliability/` | 9 | Commit before response; parallel audit appends; parallel wrong passwords; **outbox crash/redelivery/give-up**; **parallel approvals decide once**. Three of these tests need PostgreSQL. They were skipped on SQLite and passed on PostgreSQL on 2026-11-27. They are guarded by `skipif` on the test URL. The `postgres` pytest marker is defined in `pyproject.toml` but no test uses it. |
 | Architecture | `tests/architecture/` | 25 | Layer and module-boundary rules, data ownership, no package cycles |
 | **Total** | | **390** | 387 passed, 3 skipped |
 
@@ -84,7 +84,7 @@ Two groups of tests were committed before their fixes. Commit `c68dc2a` is marke
 | QA-MOD-001, 002 | Module boundaries | `tests/architecture` | `test_module_boundaries.py` | Pass |
 | QA-OBS-001, 002 | Middleware | `core/middleware.py`, `core/metrics.py` | `test_observability.py`, `test_headers.py` | Pass |
 | FR-AI-001…006, QA-SEC-010, QA-PRIV-004, QA-REL-004 | Copilot, policy KB, LLMProvider | `experience/copilot/*`, `providers/*`, `CopilotPage.tsx` | `module4/test_copilot_api.py`, `module4/test_copilot_scope.py`, `unit/test_copilot_domain.py`, `module4.spec.ts` | Pass |
-| FR-WORKFLOW-001…011, QA-REL-002/003 | Workflow engine, outbox, worker | `experience/workflows/*`, `platform/notifications/*`, `worker.py`, `features/requests/*`, `features/admin/*` | `module4/test_workflows_api.py`, `module4/test_workflow_routing_and_validation.py`, `unit/test_workflow_domain.py`, `reliability/test_outbox_relay.py`, `reliability/test_workflow_concurrency.py` (PostgreSQL), `module4.spec.ts` | Pass on SQLite. The concurrency test was not run on 2026-11-27. FR-WORKFLOW-010 has one branch without a direct test. |
+| FR-WORKFLOW-001…011, QA-REL-002/003 | Workflow engine, outbox, worker | `experience/workflows/*`, `platform/notifications/*`, `worker.py`, `features/requests/*`, `features/admin/*` | `module4/test_workflows_api.py`, `module4/test_workflow_routing_and_validation.py`, `unit/test_workflow_domain.py`, `reliability/test_outbox_relay.py`, `reliability/test_workflow_concurrency.py` (PostgreSQL), `module4.spec.ts` | Pass. The concurrency test is skipped on SQLite and passed on PostgreSQL on 2026-11-27. FR-WORKFLOW-010 has one branch without a direct test. |
 | FR-WORKFLOW-012, 013 | Not built | — | — | Not implemented |
 | FR-DECISION-001…006 | Decision support, SkillsDirectory port | `experience/decision/*`, `modules/talent/*`, `features/growth/*`, `features/talent/*` | `module4/test_decision_api.py`, `module4/test_decision_match_equivalence.py`, `unit/test_decision_engagement_domain.py`, `module4.spec.ts` | Pass |
 | FR-DECISION-007, 008 | Not built | — | — | Not implemented |
@@ -94,11 +94,11 @@ Two groups of tests were committed before their fixes. Commit `c68dc2a` is marke
 
 ## Not covered
 
-- The PostgreSQL suite and the three PostgreSQL-only tests did not run on 2026-11-27. The machine has no PostgreSQL. The new migration `e0cb7010ca5e` was applied on SQLite only.
+- PostgreSQL ran on 2026-11-27 only as an embedded build (16.2, Windows, started from a PyPI package). It is not the PostgreSQL image of the Compose file. The 2026-11-24 PostgreSQL run used 16.16 on macOS.
 - No CI run exists after the fix of the end-to-end job.
-- Backend coverage was measured on SQLite on 2026-11-27. The 2026-11-24 value (97 %) came from a PostgreSQL run. Both round to 97 %.
+- Backend coverage was measured on SQLite on 2026-11-27. The 2026-11-24 value (97 %) came from a PostgreSQL run. Both round to 97 %. We did not measure coverage on the PostgreSQL run.
 - Role matching over 5,000 employees takes about 1.1 to 1.4 s. The lead measured this once. No repeatable benchmark or test covers it. The 300 ms target is not met.
-- The end-to-end suite ran six times on SQLite and never on PostgreSQL. The last two runs used the final merged code, including the Talent Review button fix (the proposer no longer sees a Review button). All six runs passed 26 of 26.
+- The end-to-end suite ran six times on SQLite and twice on PostgreSQL. All eight runs passed 26 of 26. The last two SQLite runs used the final merged code, including the Talent Review button fix (the proposer no longer sees a Review button). The PostgreSQL runs used the code at commit `685ce73`.
 - `npm audit` and `pip-audit` were not re-run on 2026-11-27.
 - No automated accessibility audit (axe). Manual review only.
 - `docker compose up --build` was not executed. Docker was unavailable on 2026-11-24 and is not installed now. The `worker` service is unverified in Compose.

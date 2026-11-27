@@ -13,7 +13,7 @@ Here is what we did not build or check. All items are still open.
 
 \needspace{6\baselineskip}\subsection{What we did not verify}\label{s8-2}
 \begin{itemize}
-\item We did not run the PostgreSQL suite on 27 November, because that machine has no PostgreSQL. The three concurrency tests that need it were skipped. The last PostgreSQL run is from 24 November, with 331 passed tests, before the late fixes. The newest migration ran on SQLite only. The end-to-end tests also ran only on SQLite, never on PostgreSQL.
+\item On 27 November we ran PostgreSQL only as an embedded 16.2 build on Windows. We did not test the PostgreSQL image of the Compose file or a standard install. The \code{postgres} test marker exists, but no test uses it. The three PostgreSQL tests are guarded by a skip condition on the test database URL.
 \item We never ran \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build}. Docker was not available. The worker service in Compose is unverified too.
 \item Continuous integration has no run after we fixed the end-to-end job.
 \item No real language model was called. The OpenAI-compatible adapter is tested only with a fake transport. We have not chosen a provider or signed a data agreement.
@@ -45,7 +45,7 @@ Here is what we did not build or check. All items are still open.
 \end{itemize}
 
 \needspace{6\baselineskip}\subsection{Future work}\label{s8-4}
-We would work in this order. First, run the PostgreSQL suite and Compose on a machine that has them, and read a clean CI run. Second, fix role matching by loading the data in one query. Third, close the survey limits by delaying HR results until a survey closes. Fourth, add the second sign-in factor from Project \#1 and bind the CSRF token to the session. After that, we would replace the in-process rate limiters with Redis. We would add e-mail as a second notification channel and an alert on the age of the outbox. Last, we would build Modules 1 to 3 behind the ports that Module 4 already uses.
+We would work in this order. First, run Compose on a machine that has Docker, and read a clean CI run. Second, fix role matching by loading the data in one query. Third, close the survey limits by delaying HR results until a survey closes. Fourth, add the second sign-in factor from Project \#1 and bind the CSRF token to the session. After that, we would replace the in-process rate limiters with Redis. We would add e-mail as a second notification channel and an alert on the age of the outbox. Last, we would build Modules 1 to 3 behind the ports that Module 4 already uses.
 
 \appendix
 \needspace{16\baselineskip}\section{Requirement traceability}\label{appA}
@@ -84,7 +84,7 @@ QA-SEC-001 to 008 & Identity, middleware & \code{identity/\allowbreak{}*}, \code
 \arrayrulecolor{linec}\hline
 FR-AI-001 to 006, QA-SEC-010, QA-PRIV-004, QA-REL-004 & Copilot, policy base, model provider port & \code{experience/\allowbreak{}copilot/\allowbreak{}*}, \code{providers/\allowbreak{}*}, \code{CopilotPage.\allowbreak{}tsx} & \code{test\_\allowbreak{}copilot\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}copilot\_\allowbreak{}scope.\allowbreak{}py}, \code{test\_\allowbreak{}copilot\_\allowbreak{}domain.\allowbreak{}py} & Pass \\
 \arrayrulecolor{linec}\hline
-FR-WORKFLOW-001 to 011, QA-REL-002, QA-REL-003 & Workflow engine, outbox, worker & \code{experience/\allowbreak{}workflows/\allowbreak{}*}, \code{notifications/\allowbreak{}*}, \code{worker.\allowbreak{}py} & \code{test\_\allowbreak{}workflows\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}workflow\_\allowbreak{}routing\_\allowbreak{}and\_\allowbreak{}validation.\allowbreak{}py}, \code{test\_\allowbreak{}workflow\_\allowbreak{}domain.\allowbreak{}py}, \code{test\_\allowbreak{}outbox\_\allowbreak{}relay.\allowbreak{}py}, \code{test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py} & Pass on SQLite. The concurrency test was not run on 27 Nov. \\
+FR-WORKFLOW-001 to 011, QA-REL-002, QA-REL-003 & Workflow engine, outbox, worker & \code{experience/\allowbreak{}workflows/\allowbreak{}*}, \code{notifications/\allowbreak{}*}, \code{worker.\allowbreak{}py} & \code{test\_\allowbreak{}workflows\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}workflow\_\allowbreak{}routing\_\allowbreak{}and\_\allowbreak{}validation.\allowbreak{}py}, \code{test\_\allowbreak{}workflow\_\allowbreak{}domain.\allowbreak{}py}, \code{test\_\allowbreak{}outbox\_\allowbreak{}relay.\allowbreak{}py}, \code{test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py} & Pass. The concurrency test passed on PostgreSQL on 27 Nov. \\
 \arrayrulecolor{linec}\hline
 FR-WORKFLOW-012, 013 & Not built & None & None & Not implemented \\
 \arrayrulecolor{linec}\hline
