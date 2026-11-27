@@ -53,7 +53,7 @@ Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPO
 - Backend coverage, run 2026-11-27 on SQLite: **97 %** of 4,199 statements.
 - Lint, format and type checks of the backend are clean (`ruff`, `mypy`). Frontend lint, typecheck and build are clean.
 - Frontend unit tests: **35 passed** in 6 files.
-- End-to-end: 26 end-to-end tests, four consecutive green runs on SQLite 2026-11-27. The Talent self-review step changed after those runs and was not re-run.
+- End-to-end: 26 end-to-end tests, six consecutive green runs on SQLite on 2026-11-27 (all 26 of 26). The last two runs used the final merged code, including the Talent Review button fix. The suite never ran on PostgreSQL.
 - **PostgreSQL was not run on 2026-11-27.** This machine has no PostgreSQL and no Docker. The last PostgreSQL run was on 2026-11-24 (331 passed), before the new tests and the new migration.
 - **CI:** it ran on 2026-11-24. The backend, frontend and API-contract jobs were green. The end-to-end job was red because `wait-on` sent a HEAD request and the health endpoint returned 405. The fix is made. **No CI run after the fix exists yet.**
 

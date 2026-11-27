@@ -56,10 +56,11 @@
 \renewcommand{\arraystretch}{1.1}
 \setcounter{tocdepth}{2}
 \setcounter{secnumdepth}{2}
-\renewcommand{\topfraction}{0.92}
+\renewcommand{\topfraction}{0.95}
 \renewcommand{\bottomfraction}{0.9}
 \renewcommand{\textfraction}{0.06}
-\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\floatpagefraction}{0.7}
+\setcounter{topnumber}{3}\setcounter{totalnumber}{5}
 \setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
 \setlength{\floatsep}{6pt plus 2pt minus 2pt}
 \setlength{\intextsep}{6pt plus 2pt minus 2pt}
@@ -151,21 +152,21 @@
 \begin{tikzpicture}[remember picture,overlay]
   \fill[rail] (current page.south west) rectangle (current page.north east);
   \node[anchor=north west,inner sep=0] at ([xshift=22mm,yshift=-28mm]current page.north west)
-    {\pmark{0.13}{white}{white}{accentonrail}{rail}\hspace{3mm}{\sffamily\bfseries\fontsize{20}{22}\selectfont\color{white}PeopleOS}};
-  \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-80mm]current page.north west)
+    {\pmark{0.16}{white}{white}{accentonrail}{rail}};
+  \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-92mm]current page.north west)
     {\sffamily\bfseries\fontsize{42}{44}\selectfont\color{white}PeopleOS\par};
-  \node[anchor=north west,inner sep=0,text width=140mm,align=left] at ([xshift=22mm,yshift=-100mm]current page.north west)
-    {\sffamily\fontsize{15}{19}\selectfont\color{railink}Software architecture report for an HR platform, with the HR experience and process automation module built and tested\par};
-  \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-135mm]current page.north west)
+  \node[anchor=north west,inner sep=0,text width=140mm,align=left] at ([xshift=22mm,yshift=-116mm]current page.north west)
+    {\sffamily\fontsize{15}{19}\selectfont\color{railink}Software architecture report for an HR platform.\\The module for HR experience and process automation is built and tested.\par};
+  \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-170mm]current page.north west)
     {\sffamily\fontsize{11}{15}\selectfont\color{railink}CS411 Software Architecture Design, 2026-2027 Fall\par Project \#2 report. Version of \var{REPORTDATE}.\par};
-  \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-158mm]current page.north west)
+  \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-198mm]current page.north west)
     {\sffamily\fontsize{10}{12}\selectfont\color{railink}Team members\par\vspace{3mm}
      \sffamily\fontsize{11.5}{14}\selectfont
      \fcolorbox{accentonrail}{railactive}{\color{white}[Name Surname] --- [Student ID]}\par\vspace{1.6mm}
      \fcolorbox{accentonrail}{railactive}{\color{white}[Name Surname] --- [Student ID]}\par\vspace{1.6mm}
      \fcolorbox{accentonrail}{railactive}{\color{white}[Name Surname] --- [Student ID]}\par\vspace{1.6mm}
      \fcolorbox{accentonrail}{railactive}{\color{white}[Name Surname] --- [Student ID]}\par};
-  \node[anchor=south west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=20mm]current page.south west)
+  \node[anchor=south west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=24mm]current page.south west)
     {\sffamily\fontsize{9}{12}\selectfont\color{railink}The company Corvane Industries, its people and all data in this report are fictional. The screenshots show demo data only.\par};
 \end{tikzpicture}
 \clearpage

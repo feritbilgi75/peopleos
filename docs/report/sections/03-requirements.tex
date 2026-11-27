@@ -1,10 +1,10 @@
-\needspace{10\baselineskip}\section{Quality attributes and main requirements}\label{s3}
+\needspace{16\baselineskip}\section{Quality attributes and main requirements}\label{s3}
 \needspace{6\baselineskip}\subsection{Quality attributes and their scenarios}\label{s3-1}
 The assignment names four quality attributes that customers ask for: security, data privacy, high performance and reliability. We treat them as the main drivers of the architecture. We add modifiability and testability, because a small team builds four large modules in one term.
 
-A quality attribute scenario makes a wish measurable. It names a source, a stimulus, an environment, an artifact, a response and a response measure. \autoref{t-qas} shows the twelve scenarios that drive the design. The targets are proposals. Sections 6 and 7 report what we measured.
+A quality attribute scenario makes a wish measurable. It names a source, a stimulus, an environment, an artifact, a response and a response measure. \autoref{t-qas} shows the twelve scenarios that drive the design. The targets are proposals, and sections 6 and 7 report what we measured.
 
-\begingroup\tablefont
+\needspace{9\baselineskip}\begingroup\tablefont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1194\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3284\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2786\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2686\linewidth-2\tabcolsep\relax}}
 \caption{Quality attribute scenarios, in short form. QAS-PRIV-2 and QAS-PRIV-3 are privacy scenarios that came with Module 4.}\label{t-qas}\\
 \toprule
@@ -33,7 +33,7 @@ QAS-PRIV-3 & The assistant uses an external model. It sends only the question, t
 \arrayrulecolor{linec}\hline
 QAS-PERF-1 & 100 users read the API at once. & p95 under 300 ms, errors under 1 \% & Load test, section 7 \\
 \arrayrulecolor{linec}\hline
-QAS-PERF-2 & 20 users sign in at once. The slow password hash costs time on purpose. & p95 under 800 ms & Load test, section 7 \\
+QAS-PERF-2 & 20 users sign in at once. The slow password hash costs CPU time. & p95 under 800 ms & Load test, section 7 \\
 \arrayrulecolor{linec}\hline
 QAS-REL-1 & The database goes down. Readiness returns 503, liveness stays 200. & The flip happens within one probe. & \code{test\_\allowbreak{}health.\allowbreak{}py} \\
 \arrayrulecolor{linec}\hline
@@ -44,11 +44,11 @@ QAS-REL-3 & Four approvers decide the same step at once. One gets 200, three get
 QAS-REL-4 & The external model times out. The assistant answers from its template. & The client never sees a 5xx error. & \code{test\_\allowbreak{}copilot\_\allowbreak{}domain.\allowbreak{}py} \\
 \end{longtable}
 \endgroup
-The scenarios disagree in some places, and we made these trade-offs on purpose.
+Some scenarios want different things, and we chose a side in four cases.
 
 \begin{itemize}
 \item Server-side sessions cost one database lookup per request. In return, a stolen session ends the moment we revoke it. A stateless token cannot do that.
-\item The password hash is slow by design. This costs about 50 to 100 ms of CPU per sign-in and slows attackers by the same factor.
+\item The password hash is slow by design: it costs about 50 to 100 ms of CPU per sign-in and slows attackers by the same factor.
 \item One process for all modules gives up independent scaling. In return, approvals need no distributed transaction.
 \item A group needs 5 answers before we show its survey results. Small teams get no breakdown, and the screen says why.
 \end{itemize}
@@ -56,7 +56,7 @@ The scenarios disagree in some places, and we made these trade-offs on purpose.
 \needspace{6\baselineskip}\subsection{Main requirements}\label{s3-2}
 The requirement catalogue holds 56 functional requirements and 29 quality requirements. Each one has a priority (must, should, could), acceptance criteria and test IDs. Of the 41 functional requirements in the implemented scope, 37 are implemented. Four are marked “not implemented”: document processing, cross-department processes, recruitment recommendations and workforce allocation. Another 15 requirements describe Modules 1 to 3 and are architecture only. \autoref{t-req} shows the main ones by area.
 
-\begingroup\tablefont
+\needspace{9\baselineskip}\begingroup\tablefont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7661\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.0796\linewidth-2\tabcolsep\relax}}
 \caption{Main requirements by area. The full list with acceptance criteria is in the requirement catalogue of the repository.}\label{t-req}\\
 \toprule
@@ -71,7 +71,7 @@ The requirement catalogue holds 56 functional requirements and 29 quality requir
 \endfoot
 \bottomrule
 \endlastfoot
-Platform (FR-PLAT, 7) & Sign in with work e-mail and password. Sign out and expire sessions. Show only what the role allows, and check it again on the server. Let auditors verify the audit log. Show honest module status. Offer a read-only people directory. Report liveness and readiness. & M \\
+Platform (FR-PLAT, 7) & Sign in with work e-mail and password. Sign out and expire sessions. Show only what the role allows, and check it again on the server. Let auditors verify the audit log. Show the real module status. Offer a read-only people directory. Report liveness and readiness. & M \\
 \arrayrulecolor{linec}\hline
 HR assistant (FR-AI, 6) & Answer questions on policy, pay, leave and benefits with cited sources. Use only data the asker may see, and check this before retrieval. Keep private conversation history. Keep versioned policies with access levels. Switch the model provider by configuration. Limit the rate and write audit events. & M \\
 \arrayrulecolor{linec}\hline

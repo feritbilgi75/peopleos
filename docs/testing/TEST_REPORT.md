@@ -22,7 +22,7 @@ CI ran once on 2026-11-24 (`.github/workflows/ci.yml`). The backend, frontend an
 | Frontend unit | `npm test` (Vitest) | **2026-11-27:** **35 passed** in 6 files |
 | Frontend lint / types / build | `npm run lint`, `npm run typecheck`, `npm run build` | **2026-11-27:** clean / clean / built. Main chunk 582.37 kB, 184.73 kB gzip. Module 4 pages are lazy-loaded chunks. |
 | Frontend dependencies | `npm audit --omit=dev --audit-level=high` | 2026-11-24: 0 vulnerabilities (after upgrading zod 3 → 4, which had a high-severity advisory). Not re-run. |
-| End-to-end | `npx playwright test` against the running stack (API, outbox worker, Vite, PostgreSQL) | **2026-11-27:** 26 tests (12 platform + 14 Module 4), **4 consecutive green runs on SQLite**. Never run against PostgreSQL. |
+| End-to-end | `npx playwright test` against the running stack (API, outbox worker, Vite, PostgreSQL) | **2026-11-27:** 26 tests (12 platform + 14 Module 4), **6 consecutive green runs on SQLite** (Chromium, UTC): 4 runs first, then 2 runs on the final merged code (commit `bb7b1cf`, with the Talent Review button fix). Never run against PostgreSQL. |
 
 ## Backend tests by category
 
@@ -98,7 +98,7 @@ Two groups of tests were committed before their fixes. Commit `c68dc2a` is marke
 - No CI run exists after the fix of the end-to-end job.
 - Backend coverage was measured on SQLite on 2026-11-27. The 2026-11-24 value (97 %) came from a PostgreSQL run. Both round to 97 %.
 - Role matching over 5,000 employees takes about 1.1 to 1.4 s. The lead measured this once. No repeatable benchmark or test covers it. The 300 ms target is not met.
-- The end-to-end suite ran four times on SQLite and never on PostgreSQL. The Talent review step changed afterwards (the proposer no longer sees a Review button) and has not been re-run.
+- The end-to-end suite ran six times on SQLite and never on PostgreSQL. The last two runs used the final merged code, including the Talent Review button fix (the proposer no longer sees a Review button). All six runs passed 26 of 26.
 - `npm audit` and `pip-audit` were not re-run on 2026-11-27.
 - No automated accessibility audit (axe). Manual review only.
 - `docker compose up --build` was not executed. Docker was unavailable on 2026-11-24 and is not installed now. The `worker` service is unverified in Compose.

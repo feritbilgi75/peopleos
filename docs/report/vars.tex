@@ -2,7 +2,8 @@
 % Sources: docs/testing/TEST_REPORT.md, PROJECT_STATUS.md, benchmarks/results/SUMMARY.md.
 \newcommand{\var}[1]{\csname var#1\endcsname}
 \expandafter\newcommand\csname varE2E\endcsname{26}          % end-to-end tests (Playwright)
-\expandafter\newcommand\csname varE2ERUNS\endcsname{4}       % consecutive green end-to-end runs
+\expandafter\newcommand\csname varE2ERUNS\endcsname{6}       % consecutive green end-to-end runs on SQLite
+\expandafter\newcommand\csname varE2ERUNSFINAL\endcsname{2}  % of those, runs on the final merged code
 \expandafter\newcommand\csname varVITEST\endcsname{35}       % frontend unit tests (Vitest)
 \expandafter\newcommand\csname varBACKENDCOLLECTED\endcsname{390}
 \expandafter\newcommand\csname varBACKENDPASSED\endcsname{387}

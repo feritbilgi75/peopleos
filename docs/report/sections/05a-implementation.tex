@@ -1,8 +1,8 @@
-\needspace{10\baselineskip}\section{Implementation}\label{s5}
+\needspace{16\baselineskip}\section{Implementation}\label{s5}
 \needspace{6\baselineskip}\subsection{Technology and code layout}\label{s5-1}
 The backend is written in Python 3.12 with FastAPI, SQLAlchemy 2, Alembic and PostgreSQL 16. The browser client uses React and TypeScript. The assignment asks for Python or Go. We treat the TypeScript client as presentation code, and we logged this reading as RC-002. The test suite also runs on SQLite, which is fast, but only PostgreSQL gives meaningful results for the concurrency tests.
 
-The code follows the module views of section 4. The kernel is in \code{backend/\allowbreak{}app/\allowbreak{}core} and the platform services are in \code{backend/\allowbreak{}app/\allowbreak{}platform}. Module 4 is in \code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience}, with one package for each sub-feature: \code{workflows}, \code{copilot}, \code{decision} and \code{engagement}. The browser code is in \code{frontend/\allowbreak{}src}. All colors, sizes and fonts come from design tokens. Our design system uses one variable font, Instrument Sans. Page titles use its narrow width, and body text uses the normal width. The interface uses sentence case and status pills with text. It has no uppercase labels. This report uses the same colors and font.
+The code follows the module views of section 4. The kernel is in \code{backend/\allowbreak{}app/\allowbreak{}core} and the platform services are in \code{backend/\allowbreak{}app/\allowbreak{}platform}. Module 4 is in \code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience}, with one package for each sub-feature: \code{workflows}, \code{copilot}, \code{decision} and \code{engagement}. The browser code is in \code{frontend/\allowbreak{}src}. All colors, sizes and fonts come from design tokens. Our design system uses one variable font, Instrument Sans. Page titles use its narrow width, and body text uses the normal width. The interface uses sentence case, shows status in pills with text and has no uppercase labels. This report uses the same colors.
 
 \needspace{6\baselineskip}\subsection{Login page adapted from Project \#1}\label{s5-2}
 Project \#1 was a governance layer for Argo CD built with Flask. Its login used scrypt password hashing, a lockout rule, equal timing for unknown users and a hash-chained audit log. We rebuilt these four designs in FastAPI. We did not port the one-time-code second factor (TOTP). We recommend it for production and list it as a limit in section 8.
@@ -16,7 +16,7 @@ Project \#1 was a governance layer for Argo CD built with Flask. Its login used 
 The server stores only the scrypt hash with its parameters (N = 2\textsuperscript{14}, r = 8, p = 1). After five wrong passwords it locks the account for 15 minutes. It counts failures under a row lock, so parallel attempts cannot skip the count. For an unknown e-mail it still computes a dummy hash, so the response time does not reveal which e-mails exist. A session is a random 256-bit token in an HttpOnly cookie with SameSite=Strict. The database keeps only its SHA-256 hash.
 
 \needspace{6\baselineskip}\subsection{Shared platform screens}\label{s5-3}
-Two platform screens carry requirements that Module 4 depends on. The module page tells the truth about status. It says which features are implemented and which are architecture only. The audit log lists security events, and a button verifies the hash chain. Each audit entry stores the hash of the previous entry, so a changed or deleted row breaks the chain.
+Two platform screens carry requirements that Module 4 depends on. The module page shows the real status: it says which features are implemented and which are architecture only. The audit log lists security events, and a button verifies the hash chain. Each audit entry stores the hash of the previous entry, so a changed or deleted row breaks the chain.
 
 \begin{figure}[!htb]
 \centering
@@ -26,7 +26,7 @@ Two platform screens carry requirements that Module 4 depends on. The module pag
 \end{figure}
 
 \needspace{6\baselineskip}\subsection{HR Copilot (assignment 4.2.1)}\label{s5-4}
-The HR Copilot answers questions about policy, pay, leave and benefits in plain language. In the demo, it works without any language model. A rule-based composer builds each answer from the asker’s own record and from a versioned policy handbook. The answer lists its sources. An optional adapter can call an OpenAI-compatible model instead. We tested that adapter only with a fake transport, because we have not chosen a provider.
+The HR Copilot answers questions about policy, pay, leave and benefits in plain language. In the demo it works without any language model. A rule-based composer builds each answer from the asker’s own record and from a versioned policy handbook, and the answer lists its sources. An optional adapter can call an OpenAI-compatible model instead. We tested that adapter only with a fake transport, because we have not chosen a provider.
 
 The central design rule is that authorization comes before retrieval. The flow has five steps.
 
@@ -40,9 +40,9 @@ The central design rule is that authorization comes before retrieval. The flow h
 
 \begin{figure}[!htb]
 \centering
-\begin{minipage}[b]{0.60\linewidth}\centering\shotframe{\includegraphics[trim=520bp 155bp 30bp 225bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/13-ask-hr.png}}\end{minipage}\hfill
-\begin{minipage}[b]{0.38\linewidth}\centering\shotframe{\includegraphics[trim=0bp 204bp 0bp 0bp,clip,width=0.485\linewidth]{../screenshots/23-mobile-ask-hr.png}}\hfill\shotframe{\includegraphics[trim=0bp 204bp 0bp 0bp,clip,width=0.485\linewidth]{../screenshots/25-mobile-previous-questions.png}}\end{minipage}
-\caption{Left: the Ask HR page. The first answer uses the leave balance of the asker and cites a policy. The second question is about a colleague, and the guard refuses it. Right: the same page at 390 px width, and the list of previous questions.\newline \textit{Links to:} FR-AI-001, FR-AI-002, FR-AI-003, QA-SEC-010, QA-USE-001. Decision: ADR-011.}\label{f-copilot}
+\begin{minipage}[t]{0.60\linewidth}\vspace{0pt}\centering\shotframe{\includegraphics[trim=520bp 155bp 30bp 225bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/13-ask-hr.png}}\end{minipage}\hfill
+\begin{minipage}[t]{0.36\linewidth}\vspace{0pt}\centering\shotframe{\includegraphics[trim=0bp 340bp 0bp 0bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/23-mobile-ask-hr.png}}\end{minipage}
+\caption{Left: the Ask HR page. The first answer uses the leave balance of the asker and cites a policy. The second question is about a colleague, and the guard refuses it. Right: the same page on a phone, at 390 px width.\newline \textit{Links to:} FR-AI-001, FR-AI-002, QA-SEC-010, QA-USE-001. Decision: ADR-011.}\label{f-copilot}
 \end{figure}
 
 % TODO figure f-mobile
@@ -88,14 +88,18 @@ Employees send requests, and managers or the People team approve them. The emplo
 
 \begin{figure}[!htb]
 \centering
-\shotframe{\includegraphics[trim=284bp 325bp 36bp 130bp,clip,width=0.8\linewidth]{../screenshots/16-new-request-form.png}}
+\begin{minipage}{0.74\linewidth}\centering
+\shotframe{\includegraphics[trim=270bp 325bp 20bp 130bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/16-new-request-form.png}}
 \caption{A request form. The side panel “Who decides” names the approval steps before the employee sends the request.\newline \textit{Links to:} FR-WORKFLOW-002, FR-WORKFLOW-004.}\label{f-wf1}
+\end{minipage}
 \end{figure}
 
 \begin{figure}[!htb]
 \centering
-\shotframe{\includegraphics[trim=284bp 525bp 36bp 90bp,clip,width=0.8\linewidth]{../screenshots/15-approvals-inbox.png}}
+\begin{minipage}{0.74\linewidth}\centering
+\shotframe{\includegraphics[trim=270bp 525bp 20bp 90bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/15-approvals-inbox.png}}
 \caption{The approval inbox of a manager. It lists only steps assigned to this manager.\newline \textit{Links to:} FR-WORKFLOW-009.}\label{f-wf1b}
+\end{minipage}
 \end{figure}
 
 \begin{figure}[!htb]
@@ -196,12 +200,12 @@ Notifications use the transactional outbox. A decision writes its history row, i
 \end{lstlisting}\end{minipage}
 
 \needspace{6\baselineskip}\subsection{AI-powered decision support (assignment 4.2.3)}\label{s5-6}
-Decision support compares the skill levels of an employee with the profile of a role. Each skill has a required level from 1 to 5 and a weight. The score is out of 100. A person earns the share of a skill in proportion to the level reached, and more than the required level adds nothing. The screen shows the points per skill, the gaps and a suggested course for each gap. The method is plain weighted arithmetic and uses no machine learning. We chose this on purpose. A manager can check every number, and no personal attribute can enter the score.
+Decision support compares the skill levels of an employee with the profile of a role. Each skill has a required level from 1 to 5 and a weight. The score is out of 100. A person earns the share of a skill in proportion to the level reached, and more than the required level adds nothing. The screen shows the points per skill, the gaps and a suggested course for each gap. The method is plain weighted arithmetic and uses no machine learning. We chose it so that a manager can check every number and no personal attribute can enter the score.
 
 \begin{figure}[!htb]
 \centering
-\shotframe{\includegraphics[trim=284bp 150bp 36bp 355bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/18-talent-role-match.png}}\\[1.5mm]
-\shotframe{\includegraphics[trim=284bp 220bp 36bp 330bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/24-talent-employee-analysis.png}}
+\shotframe{\includegraphics[trim=284bp 150bp 36bp 355bp,clip,width=0.84\linewidth]{../screenshots/18-talent-role-match.png}}\\[1.5mm]
+\shotframe{\includegraphics[trim=284bp 220bp 36bp 330bp,clip,width=0.84\linewidth]{../screenshots/24-talent-employee-analysis.png}}
 \caption{Top: the best match for a role, opened to show points per skill. Bottom: the analysis of one employee against a role, with gaps. Matches lead to a “Propose” step that needs human review.\newline \textit{Links to:} FR-DECISION-001, FR-DECISION-002, FR-DECISION-003. Decision: ADR-007.}\label{f-decision}
 \end{figure}
 
@@ -226,7 +230,7 @@ Decision support compares the skill levels of an employee with the profile of a 
 (*@\lnum{102}@*)    return MatchResult(min(total, 100.0), tuple(contributions))
 \end{lstlisting}\end{minipage}
 
-Every recommendation is a proposal. A person must accept or dismiss it, and a dismissal needs a note. The person who created a recommendation cannot review it. An attempt gets 403 and an audit event. The screen hides the Review buttons on that person's own recommendation. No recommendation changes an HR record by itself. Managers see only their reporting line. Role matching is also the slowest part of the system. It takes about 1.1 to 1.4 seconds for 5,000 employees, which misses our 300 ms target. Section 7 explains this.
+Every recommendation is a proposal. A person must accept or dismiss it, and a dismissal needs a note. The person who created a recommendation cannot review it. An attempt gets 403 and an audit event. The screen hides the Review buttons on that person’s own recommendation. No recommendation changes an HR record by itself, and managers see only their reporting line. Role matching is also the slowest part of the system. It takes about 1.1 to 1.4 seconds for 5,000 employees, which misses our 300 ms target. Section 7 explains this.
 
 \needspace{6\baselineskip}\subsection{Employee experience and engagement (assignment 4.2.4)}\label{s5-7}
 HR can open surveys, and employees answer them, optionally without a name. HR reads aggregated results and a feedback inbox of written answers. A word list estimates the sentiment of written text, and the screen labels it as an estimate.
@@ -237,7 +241,7 @@ Anonymity needs more than leaving out the name. If HR sees the total and every d
 \centering
 \shotframe{\includegraphics[trim=284bp 435bp 36bp 230bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/17-survey-results.png}}\\[1.5mm]
 \shotframe{\includegraphics[trim=284bp 42bp 36bp 688bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/26-survey-results-closed.png}}
-\caption{Top: survey results with the 5-answer rule in the intro text. Bottom: the end of the same results, with the group “Other departments”. The seed data does not produce this group. We lowered the answers of one department below 5 in the local demo database, so that a small group exists (demo data adjusted).\newline \textit{Links to:} FR-ENGAGE-006, FR-ENGAGE-007, QA-PRIV-003.}\label{f-engage}
+\caption{Top: results for all employees, with average scores and a sentiment count for written answers. Bottom: the end of the same page, where the group “Other departments” says that groups with fewer than 5 responses are counted together. The seed data does not produce this group. We lowered the answers of one department below 5 in the local demo database, so that a small group exists (demo data adjusted).\newline \textit{Links to:} FR-ENGAGE-006, FR-ENGAGE-007, QA-PRIV-003.}\label{f-engage}
 \end{figure}
 
 \begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}engagement/\allowbreak{}service.\allowbreak{}py}, lines 437--450. The pooling rule for HR results. Departments with at least k answers are shown. All others go into one pool. The loop folds the smallest shown department into the pool until the pool reaches k answers.\newline \textit{Links to:} FR-ENGAGE-006, FR-ENGAGE-007 and QA-PRIV-003. Decision: ADR-011.},label={c-pool}]

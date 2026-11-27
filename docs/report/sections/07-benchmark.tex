@@ -1,12 +1,12 @@
-\needspace{10\baselineskip}\section{Benchmark and comparison with the market}\label{s7}
+\needspace{16\baselineskip}\section{Benchmark and comparison with the market}\label{s7}
 The assignment asks us to compare our product with examples from the market. We read this in two ways. First, we measured our own performance under load. Second, we compared features and architecture with commercial HR products, using only public vendor pages. Vendors do not publish latency figures or internal designs, so we compare no speed with any vendor.
 
 \needspace{6\baselineskip}\subsection{Measured performance of PeopleOS}\label{s7-1}
-We used Locust, a load-testing tool, on one laptop. It was an Apple M2 Pro with 16 GiB of RAM. Server, database and load generator ran on the same machine. The server was Uvicorn with 4 worker processes, and the database was a local PostgreSQL 16. The data set held 5,000 fictional employees with pay, leave and skills. Each scenario ran for 60 seconds. Simulated users waited 0.5 to 1.5 seconds between requests.
+We used Locust, a load-testing tool, on one laptop. It was an Apple M2 Pro with 16 GiB of RAM. Server, database and load generator ran on the same machine. The server was Uvicorn with 4 worker processes, and the database was a local PostgreSQL 16. The data set held 5,000 fictional employees with pay, leave and skills. Each scenario ran for 60 seconds. Reader and Module 4 users waited 0.5 to 1.5 seconds between requests, and login users waited 0.5 to 1.0 seconds.
 
-The workloads were three. Readers signed in once and then looped over the profile, the directory search and the module list. Login users signed in and out again and again. Module 4 users asked the Copilot, listed requests and opened the approval inbox. They also read notifications and surveys and submitted a request, which is a write. The Copilot used the deterministic provider, and its endpoint has its own row, so its time stays apart from ordinary reads. \autoref{t-perf} shows the main rows.
+We ran three workloads. Readers signed in once and then looped over the profile, the directory search and the module list. Login users signed in and out again and again. Module 4 users asked the Copilot, listed requests and opened the approval inbox. They also read notifications and surveys and submitted a request, which is a write. The Copilot used the deterministic provider, and its endpoint has its own row, so its time stays apart from ordinary reads. \autoref{t-perf} shows the main rows.
 
-\begingroup\tablefont
+\needspace{9\baselineskip}\begingroup\tablefont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3500\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}}
 \caption{Latency under load, run of 24 November 2026. Times are in milliseconds. All requests succeeded.}\label{t-perf}\\
 \toprule
@@ -44,7 +44,7 @@ The workloads were three. Readers signed in once and then looped over the profil
 50 Module 4 users & GET /engagement/surveys & 244 & 0 & 6 & 10 & 59 \\
 \end{longtable}
 \endgroup
-\begingroup\tablefont
+\needspace{9\baselineskip}\begingroup\tablefont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.3781\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3582\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2587\linewidth-2\tabcolsep\relax}}
 \caption{Results against our proposed targets.}\label{t-targets}\\
 \toprule
@@ -69,17 +69,17 @@ QAS-PERF-2: sign-in p95 under 800 ms at 20 users & p95 of 65 ms & Met \\
 \arrayrulecolor{linec}\hline
 Error rate under 1 \% & 0 failures in all 15,497 requests of the run & Met \\
 \arrayrulecolor{linec}\hline
-QA-PERF-004: role matching p95 under 300 ms at 5,000 employees & About 1.1 to 1.4 s, measured once & Not met \\
+QA-PERF-004: role matching p95 under 300 ms at 5,000 employees & About 1.1 to 1.4 s. One measurement on 27 Nov, on the Windows development machine without PostgreSQL, on SQLite & Not met \\
 \end{longtable}
 \endgroup
-Three notes keep these numbers honest. The load was a closed workload. Each user waits before the next request, so throughput followed the number of users. We did not push the server to its limit. The worker process was off, so we did not measure outbox delivery. Role matching is slow because of the Core HR and Talent adapters. The scoring is not the cause, and we already batch it. We did not build a repeatable benchmark for it.
+Keep three limits in mind when you read these numbers. First, the load was a closed workload: each user waits before the next request, so throughput followed the number of users. We did not push the server to its limit. Second, the worker process was off, so we did not measure outbox delivery. Third, role matching is slow because of the Core HR and Talent adapters and not because of the scoring, which we already batch. We did not build a repeatable benchmark for it.
 
-The benchmark also found a real defect. The first run had one failure: a request right after a successful sign-in returned 401. FastAPI’s default dependency scope committed the database transaction after it sent the response, so the new session row was not yet visible. We fixed it with a function-scoped dependency and added a regression test. The later runs had no failures.
+The benchmark also found a real defect: the first run had one failure, a request right after a successful sign-in that returned 401. FastAPI’s default dependency scope committed the database transaction after it sent the response, so the new session row was not yet visible. We fixed it with a function-scoped dependency and added a regression test. The later runs had no failures.
 
 \needspace{6\baselineskip}\subsection{Features compared with commercial products}\label{s7-2}
 We took the capabilities below from the public pages of five vendors. We accessed all pages on 24 November 2026. They are vendor claims, and we did not verify them. Some announced features may still be rolling out. We left out Oracle Fusion Cloud HCM, because we did not research it, and we will not describe it from memory. The bracketed codes refer to the sources at the end of this section.
 
-\begingroup\vendorfont
+\needspace{9\baselineskip}\begingroup\vendorfont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1095\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}}
 \caption{Published capabilities of five products in the area of Module 4.}\label{t-vendors}\\
 \toprule
@@ -109,7 +109,7 @@ Deployment & SaaS & SaaS & SaaS & SaaS & SaaS \\
 \endgroup
 \autoref{t-compare} puts PeopleOS next to these claims. It separates the design idea from what the code does today.
 
-\begingroup\tablefont
+\needspace{9\baselineskip}\begingroup\tablefont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1293\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4378\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4279\linewidth-2\tabcolsep\relax}}
 \caption{PeopleOS design and implementation status in the same areas.}\label{t-compare}\\
 \toprule
@@ -128,7 +128,7 @@ AI assistant & Copilot behind a provider port. The default provider is determini
 \arrayrulecolor{linec}\hline
 AI permissions & The assistant inherits the user’s permissions, as the vendors describe. We enforce it in plain code outside the model. & Implemented. \\
 \arrayrulecolor{linec}\hline
-Workflows & Data-defined state machine, outbox, idempotency and a pessimistic row lock. & Implemented. Tested, with the concurrency test on PostgreSQL. \\
+Workflows & Data-defined state machine, outbox, idempotency and a pessimistic row lock. & Implemented. Tested, with the concurrency test on PostgreSQL (run on 24 Nov, before the late fixes). \\
 \arrayrulecolor{linec}\hline
 Engagement & Anonymous responses with no user link. Results for groups under 5 are hidden. & Implemented. \\
 \arrayrulecolor{linec}\hline
@@ -137,7 +137,7 @@ Decision support & Simple, explainable weighted scoring. A human reviews every r
 Deployment & Self-hostable with Compose or Kubernetes, as well as SaaS. & The Compose file exists. We did not run it. Kubernetes is a design only. \\
 \end{longtable}
 \endgroup
-These are small versions of the same feature families that the products above offer. The comparable families are the assistants of Workday, SAP and Rippling, approval flows and engagement surveys. We see three differences, and none of them is a claim of superiority.
+PeopleOS covers the same areas on a much smaller scale, for example assistants, approval flows and engagement surveys. We see three differences, and none of them claims that we are better:
 
 \begin{itemize}
 \item PeopleOS can be self-hosted, and the customer chooses or disables the language model.
@@ -145,7 +145,7 @@ These are small versions of the same feature families that the products above of
 \item Module boundaries are clear and tests enforce them.
 \end{itemize}
 
-The commercial products are far ahead in other areas. They offer payroll in many countries, applicant tracking, learning and analytics. They bring certifications, scale, mobile apps and an ecosystem of integrations, and their AI features run in production. Our assistant is rule-based by default. Our skills data is synthetic, and we have no integrations.
+The commercial products are far ahead in other areas. They offer payroll in many countries, applicant tracking, learning and analytics. They also bring certifications, scale, mobile apps, integrations and AI features that run in production. Our assistant is rule-based by default, our skills data is synthetic and we have no integrations.
 
 \subsubsection*{Sources, accessed on 2026-11-24}
 {\footnotesize

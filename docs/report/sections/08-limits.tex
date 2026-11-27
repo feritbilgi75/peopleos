@@ -1,10 +1,11 @@
-\needspace{10\baselineskip}\section{Limits and future work}\label{s8}
-This section lists what the work does not do and what we did not verify. We keep the list short and plain. Each item is open. None of them is fixed.
+\needspace{16\baselineskip}\section{Limits and future work}\label{s8}
+Here is what we did not build or check. All items are still open.
 
 \needspace{6\baselineskip}\subsection{Assignment features we did not build}\label{s8-1}
 \begin{itemize}
 \item \textbf{Document processing} (4.2.2, FR-WORKFLOW-012). We have a “document approval” request type, but it only approves a request that names a document. The system cannot upload, read, classify or extract data from documents.
 \item \textbf{Cross-departmental processes} (4.2.2, FR-WORKFLOW-013). A step can go to the line manager, the People team or HR administrators. Other departments cannot own steps.
+\item \textbf{Onboarding activities} (4.2.2, no requirement ID yet). We have an onboarding request type with a fulfilment step. The system does not plan or track the wider activities of a new hire.
 \item \textbf{Recruitment recommendations} (4.2.3, FR-DECISION-007). The system ranks no candidates for open positions. Module 2 recruiting is architecture only.
 \item \textbf{Workforce allocation} (4.2.3, FR-DECISION-008). Role matching ranks existing employees for one role. It does not plan headcount or move people between teams.
 \item \textbf{Modules 1 to 3.} They are architecture only. Their fictional data fixtures support Module 4 and are not HR features.
@@ -12,7 +13,7 @@ This section lists what the work does not do and what we did not verify. We keep
 
 \needspace{6\baselineskip}\subsection{What we did not verify}\label{s8-2}
 \begin{itemize}
-\item We did not run the PostgreSQL suite on 27 November, because that machine has no PostgreSQL. The three concurrency tests that need it were skipped. The last PostgreSQL run is from 24 November, with 331 passed tests, before the late fixes. The newest migration ran on SQLite only.
+\item We did not run the PostgreSQL suite on 27 November, because that machine has no PostgreSQL. The three concurrency tests that need it were skipped. The last PostgreSQL run is from 24 November, with 331 passed tests, before the late fixes. The newest migration ran on SQLite only. The end-to-end tests also ran only on SQLite, never on PostgreSQL.
 \item We never ran \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build}. Docker was not available. The worker service in Compose is unverified too.
 \item Continuous integration has no run after we fixed the end-to-end job.
 \item No real language model was called. The OpenAI-compatible adapter is tested only with a fake transport. We have not chosen a provider or signed a data agreement.
@@ -26,7 +27,7 @@ This section lists what the work does not do and what we did not verify. We keep
 \begin{itemize}
 \item The login rate limiter, the metrics and the Copilot rate limit work inside one process. A production system needs Redis and OpenTelemetry.
 \item There is no second factor at sign-in. Project \#1 had TOTP, and we recommend it for production.
-\item Someone can lock another person’s account on purpose. This is the known cost of account lockout.
+\item Someone can lock another person’s account by sending wrong passwords. This is a known cost of account lockout.
 \item The CSRF token is a random value that is not bound to the session. Both cookies use SameSite=Strict, which is the main defense. No test sends a bad token to a Module 4 route.
 \item Expired sessions are not purged. The map of rate-limiter keys has no upper bound.
 \item The audit chain detects tampering but cannot prevent it. There is no external anchor for the chain head.
@@ -47,10 +48,10 @@ This section lists what the work does not do and what we did not verify. We keep
 We would work in this order. First, run the PostgreSQL suite and Compose on a machine that has them, and read a clean CI run. Second, fix role matching by loading the data in one query. Third, close the survey limits by delaying HR results until a survey closes. Fourth, add the second sign-in factor from Project \#1 and bind the CSRF token to the session. After that, we would replace the in-process rate limiters with Redis. We would add e-mail as a second notification channel and an alert on the age of the outbox. Last, we would build Modules 1 to 3 behind the ports that Module 4 already uses.
 
 \appendix
-\needspace{10\baselineskip}\section{Requirement traceability}\label{appA}
+\needspace{16\baselineskip}\section{Requirement traceability}\label{appA}
 \autoref{t-trace} links requirements to the architecture element, the code and the tests. A test path is relative to \code{backend/\allowbreak{}tests}, unless it ends in \code{.\allowbreak{}tsx} or \code{.\allowbreak{}spec.\allowbreak{}ts}.
 
-\begingroup\tablefont
+\needspace{9\baselineskip}\begingroup\tablefont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1592\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2487\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3184\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1194\linewidth-2\tabcolsep\relax}}
 \caption{Requirement, architecture element, implementation, tests and status.}\label{t-trace}\\
 \toprule
@@ -108,7 +109,7 @@ QA-OBS-001, 002 & Middleware & \code{core/\allowbreak{}middleware.\allowbreak{}p
 QA-USE-001 & Design system & \code{frontend/\allowbreak{}src/\allowbreak{}components/\allowbreak{}ui} & Manual review only & Partial \\
 \end{longtable}
 \endgroup
-\needspace{10\baselineskip}\section{References}\label{appB}
+\needspace{16\baselineskip}\section{References}\label{appB}
 {\footnotesize
 \begin{itemize}
 \item CS411 Software Architecture Design, 2026-2027 Fall. Project \#2 assignment. The four modules and the instructions for this report.
