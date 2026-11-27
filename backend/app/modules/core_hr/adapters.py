@@ -7,6 +7,7 @@ from decimal import Decimal
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.modules.core_hr.attendance.repository import LeaveBalanceStore
 from app.modules.core_hr.models import HrCompensation, HrDepartment, HrEmployee, HrLeaveBalance
 from app.modules.core_hr.ports import (
     CompensationDTO,
@@ -125,23 +126,16 @@ class SqlCoreHRDirectory:
 
 
 class SqlLeaveLedger:
+    """Books approved leave. Keeps ``hr_leave_balance`` as the balance of record and appends one
+    ``hr_leave_entry`` line (source ``workflow``) in the same transaction (MODULE1_PLAN 2.1.3)."""
+
     def __init__(self, db: Session) -> None:
         self._db = db
 
     def book(self, employee_id: int, leave_type: str, year: int, days: Decimal) -> LeaveBalanceDTO:
-        row = self._db.execute(
-            select(HrLeaveBalance)
-            .where(
-                HrLeaveBalance.employee_id == employee_id,
-                HrLeaveBalance.leave_type == leave_type,
-                HrLeaveBalance.year == year,
-            )
-            .with_for_update()
-        ).scalar_one_or_none()
-        if row is None or row.used_days + days > row.entitled_days:
-            raise InsufficientLeave(leave_type)
-        row.used_days = row.used_days + days
-        self._db.flush()
+        row = LeaveBalanceStore(self._db).consume(
+            employee_id, leave_type, year, days, source="workflow"
+        )
         return LeaveBalanceDTO(
             row.employee_id, row.leave_type, row.year, row.entitled_days, row.used_days
         )
