@@ -56,7 +56,7 @@ leave_ledger: Callable[[Session], LeaveLedger] = SqlLeaveLedger
 
 ## 2. Migration strategy
 
-Goal: turn the fixture into a real module with write paths. Module 4 code and its tests must not change. The 390 existing tests stay green after every work package.
+Goal: turn the fixture into a real module with write paths. Module 4 code and its tests must not change. All existing tests (about 390) stay green after every work package.
 
 ### 2.1 Rules that protect Module 4
 
