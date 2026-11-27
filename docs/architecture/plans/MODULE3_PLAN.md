@@ -183,3 +183,75 @@ Turnover equals a hand count from the seeded leavers. A manager with 3 reports s
 - `test_employee_cannot_read_indicators`
 - `test_snapshot_is_idempotent_per_month`
 - Frontend: `IndicatorList shows suppressed text`, `chart has text summary and table view`
+
+### 3.2 Workforce planning and forecasting (PDF §3.2.2, FR-ANALYTICS-302)
+
+**User story.** As an HR specialist, I forecast headcount, capacity and personnel cost for the next 12 months.
+I enter a business objective, such as 8% growth, and see the staffing gap.
+I can see how accurate the method was on past data.
+
+**Method.** Both methods are explainable and pure Python in `forecast.py`.
+
+- Input series: 36 month-end values of `headcount`, `fte` or `labour_cost_month`. Built from ports or `pa_metric_snapshot`.
+- Moving average (baseline): `ŷ(t+h) = mean(y(t-2), y(t-1), y(t))` for every h.
+- Holt linear trend:
+  - level `l(t) = α·y(t) + (1−α)·(l(t−1) + b(t−1))`
+  - trend `b(t) = β·(l(t) − l(t−1)) + (1−β)·b(t−1)`
+  - forecast `ŷ(t+h) = l(t) + h·b(t)`
+  - start: `l(0) = y(0)`, `b(0) = y(1) − y(0)`
+  - α and β come from a grid 0.1 to 0.9 in steps of 0.1. The pair with the lowest one-step squared error on the training part wins.
+- Holdout: the last 6 months are hidden, the model is fitted on the rest.
+  `MAPE = mean(|y − ŷ| ÷ |y|) × 100` over the 6 months.
+- `method=auto` picks the method with the lower holdout MAPE. Both MAPEs are returned.
+- Interval: `ŷ ± 1.96 · σ · √h`. σ is the standard deviation of one-step residuals.
+  The screen calls it an "approximate 95% range". It is not a formal guarantee.
+- Fewer than 12 months of history → 422 "not enough history".
+
+**Derived planning numbers.**
+
+- Required headcount: `forecast × (1 + growth_pct ÷ 100)` at the horizon end. Growth is the business objective input.
+- Staffing gap: `required − forecast`. Positive means hires are needed.
+- Capacity in hours: `fte_forecast × 160 × (1 − absenteeism_rate ÷ 100)`. 160 is a stated constant.
+- Personnel cost: `fte_forecast × labour_cost_per_fte × (1 + raise_pct ÷ 100)` from the raise month on.
+
+**Tables.** `pa_forecast_run`. Reads `pa_metric_snapshot` when frozen months exist.
+
+**API.**
+
+| Method and path | Permission | Notes |
+|---|---|---|
+| `POST /api/v1/analytics/forecasts/preview` | `analytics:read:all` | Body: `target` (headcount, fte, labour_cost), `department_id?`, `horizon` 1–24, `method` (auto, moving_average, holt), `growth_pct`, `raise_pct`, `raise_month`. Returns history, forecast, interval, MAPE per method. Not saved |
+| `POST /api/v1/analytics/forecasts` | `analytics:plan` | Same body plus `name`. Saves the run |
+| `GET /api/v1/analytics/forecasts` | `analytics:read:all` | List of saved runs |
+| `GET /api/v1/analytics/forecasts/{id}` | `analytics:read:all` | One run |
+
+**Policy.** Target `labour_cost` needs `analytics:cost:read`. A department with fewer than 5 people in any history month → 422 "group too small".
+
+**Audit events.** `forecast.saved` (id, target, method). `analytics.cost_viewed` for cost targets. `access.denied`.
+
+**Screens.** `/analytics/forecast`. Left: a short form for the inputs. Right: a line chart.
+Solid line for history, dashed line for forecast, a shaded band for the range.
+Below: a sentence like "Holt linear, holdout MAPE 2.4%. Moving average MAPE 3.9%."
+Then a small table of planning numbers: required headcount, gap, capacity hours, cost.
+Saved runs appear in a list under the form.
+
+**Validation and errors.** Horizon outside 1–24 → 422. Negative growth below −50% or above 100% → 422.
+`raise_pct` outside 0–30 → 422. Unknown department → 404. History too short → 422.
+
+**Acceptance.** On a fixed synthetic series with known trend, Holt returns that trend within 1%.
+The seeded company forecast shows both MAPE values and a band that widens with h.
+
+**Tests.**
+
+- `test_moving_average_forecast_is_mean_of_last_three`
+- `test_holt_recovers_linear_trend_exactly`
+- `test_holt_grid_search_is_deterministic`
+- `test_mape_on_known_values`
+- `test_mape_skips_zero_actuals_with_reason`
+- `test_interval_widens_with_horizon`
+- `test_auto_picks_lower_holdout_mape`
+- `test_short_history_returns_422`
+- `test_staffing_gap_and_capacity_formulas`
+- `test_cost_forecast_requires_cost_permission`
+- `test_small_department_forecast_is_refused`
+- `test_saved_forecast_round_trips_and_is_audited`
