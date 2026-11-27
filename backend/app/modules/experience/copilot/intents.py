@@ -56,6 +56,36 @@ _BULK = re.compile(
 _THIRD_PARTY = re.compile(
     r"\b(his|her|their)\s+(salary|pay|bonus|leave|balance|compensation)\b", re.I
 )
+# Someone the asker knows by role ("my manager", "my team lead"), or by employee number.
+_RELATION = re.compile(
+    r"\bmy\s+(direct\s+reports?|team\s*lead|manager|boss|supervisor|colleagues?|"
+    r"co-?workers?|teammates?|team)\b",
+    re.I,
+)
+# "Ask my manager", "approved by my manager": the person is addressed, their data is not
+# requested, so these are not refused on the relation alone.
+_ADDRESSED = re.compile(
+    r"\b(ask(ing)?|tell(ing)?|notify|inform|email|message|talk(ing)? to|speak(ing)? to|"
+    r"approv\w*|sign\w* off|report(s)? to)\b",
+    re.I,
+)
+_EMPLOYEE_NUMBER = re.compile(r"\bcv-?\d+\b", re.I)
+# "john smith's salary", "managers' bonus". Pronoun contractions (what's, it's) and
+# organisation or time words ("the company's leave policy") are not people.
+_POSSESSIVE_DATA = re.compile(
+    r"\b(?!(?:what|it|that|there|here|who|how|let|he|she|when|where|company|organi[sz]ation|"
+    r"corvane|firm|hr|year|month|week|today|tomorrow|yesterday)['’]s?\s)"
+    r"[\w.-]+['’]s?\s+(?:(?:annual|sick|base|parental)\s+)?"
+    r"(salary|salaries|pay|payslip|bonus|compensation|wage|balance|leave|vacation|pto|"
+    r"time[- ]off|days off)\b(?!\s+polic)",
+    re.I,
+)
+# Lower-case names ("does john smith have..."): the word after a verb or preposition that
+# usually precedes a person, plus one more word for a surname. The service checks them
+# against the directory, so non-names cost one lookup and refuse nothing.
+_LOWER_NAME = re.compile(
+    r"\b(?:does|do|did|has|have|is|for|of|about|from)\s+([a-zçğıöşü]{3,})(?:\s+([a-zçğıöşü]{3,}))?"
+)
 
 
 def classify(question: str) -> Intent:
@@ -138,7 +168,8 @@ def candidate_names(question: str) -> tuple[str, ...]:
         "Admin",
         "Policy",
     }
-    return tuple(dict.fromkeys(w for w in words if w not in common))
+    lower = [w for m in _LOWER_NAME.findall(question) for w in m if w]
+    return tuple(dict.fromkeys([w for w in words if w not in common] + lower[:6]))
 
 
 def scope_check(question: str, intent: Intent) -> ScopeCheck:
@@ -150,5 +181,9 @@ def scope_check(question: str, intent: Intent) -> ScopeCheck:
     if intent not in (Intent.PAYROLL, Intent.LEAVE):
         return ScopeCheck(False)
     if _BULK.search(question) or _THIRD_PARTY.search(question):
+        return ScopeCheck(True, "bulk_or_third_party")
+    if _EMPLOYEE_NUMBER.search(question) or _POSSESSIVE_DATA.search(question):
+        return ScopeCheck(True, "bulk_or_third_party")
+    if _RELATION.search(question) and not _ADDRESSED.search(question):
         return ScopeCheck(True, "bulk_or_third_party")
     return ScopeCheck(False, None, candidate_names(question))
