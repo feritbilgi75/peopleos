@@ -555,8 +555,8 @@ The permission tests in `backend/tests/security` gain one row per new permission
 ## 5. Database migration
 
 One new Alembic revision owned by WP-3a: `module_3_people_analytics`.
-Its `down_revision` is the head after the Module 1 and 2 migrations land. WP-3a rebases the
-number only by re-creating the file, never by editing merged revisions.
+Its `down_revision` is the head after the Module 1 and 2 migrations land. If the head moves,
+WP-3a regenerates this one file. Merged revisions are never edited.
 `downgrade()` drops all seven tables. `uv run alembic check` must pass on both databases.
 
 | Table | Columns | Keys and indexes |
@@ -572,3 +572,70 @@ number only by re-creating the file, never by editing merged revisions.
 Foreign keys exist only between `pa_` tables. `employee_id`, `department_id`, `skill_key` and
 user ids are plain values (ADR-004). The partial unique index on `pa_model_run` needs a SQLite
 and PostgreSQL check. If SQLite rejects it, the service enforces "one active" in a transaction.
+
+## 6. Frontend
+
+### 6.1 Routes
+
+New feature folder `frontend/src/features/analytics`. Routes sit under the existing `RequirePermission` pattern.
+
+| Route | Page | Guard |
+|---|---|---|
+| `/analytics` | Workforce indicators | `analytics:read:team` or `analytics:read:all` |
+| `/analytics/indicators/:key` | One indicator: trend and departments | same |
+| `/analytics/forecast` | Forecast form, chart, saved runs | `analytics:read:all` |
+| `/analytics/attrition` | Model card, coefficients, department risk, people list (HR admin) | `analytics:read:all` |
+| `/analytics/attrition/models` | Train and activate | `attrition:model:manage` |
+| `/analytics/attrition/:employeeId` | Score, factors, review | `attrition:read` |
+| `/analytics/skills` | Supply grid, gaps, role coverage | `analytics:read:team` or `analytics:read:all` |
+| `/analytics/skills/employees/:id` | Role matches and courses | `talent:recommend` |
+| `/analytics/scenarios` | Saved list and compare picker | `analytics:read:all` and `analytics:cost:read` |
+| `/analytics/scenarios/new`, `/analytics/scenarios/:id` | Scenario editor | same |
+| `/analytics/scenarios/compare` | Side-by-side table and chart | same |
+
+`navigation.ts`: a new "Analytics" group with Indicators, Forecast, Attrition, Skills, Scenarios.
+The "People analytics" entry under modules changes `scope` to `implemented`.
+`RequirePermission` takes one permission today. It needs an "any of" form for two routes.
+Hiding a link is never the control. The API checks every call.
+
+### 6.2 Charts
+
+There is no chart library and no chart component today. The plan adds small SVG components,
+not a new npm package. Needs are few: line, band, horizontal bar, stacked bar.
+A library such as Recharts would add weight and its own styling outside the tokens.
+
+New files in `frontend/src/components/charts/`:
+
+- `LineChart.tsx`: one or more series, optional dashed forecast part, optional band.
+- `BarChart.tsx`: horizontal bars, optional zero line for signed values, value labels on bars.
+- `StackedBar.tsx`: one horizontal stacked bar per row with a legend in text.
+- `Sparkline.tsx`: a tiny line for indicator rows. `aria-hidden`; the row text carries the value.
+- `ChartFigure.tsx`: wraps a chart in `<figure>` with `<figcaption>`, a one-sentence summary
+  and a "Show as table" toggle that renders the same data with `DataTable`.
+
+Rules for every chart:
+
+- Colours from `tokens.css` only. Blue accent is not used for data series.
+- Suppressed points are gaps in the line, with a text note below.
+- Each series has a direct text label. Colour is never the only signal.
+- Axis ticks are real `<text>` nodes. Numbers use the same formatter as tables.
+
+### 6.3 Design and motion
+
+Follow `DESIGN_SYSTEM.md`: sentence case, no uppercase eyebrows, no KPI card grids,
+no invented metrics, every status pill has text. Indicators are a list, not cards.
+
+Motion stays small, per the project owner's preference. Lines draw in once on load.
+Bars grow from zero once. Rows appear in sequence. All motion uses spring values from the
+feel skill, not hand-picked durations. `prefers-reduced-motion` turns all of it off.
+The audit script of the feel skill must pass for the chart files.
+
+Review at 1440, 1280, 768 and 390 px. At 390 px charts take full width and tables scroll inside their box.
+
+### 6.4 Frontend tests
+
+- `analytics.test.tsx`: indicator list renders values, suppressed text, cost rows hidden without permission.
+- `charts.test.tsx`: figure has caption and summary; table view shows the same numbers; suppressed points become gaps.
+- `attrition.test.tsx`: synthetic notice always shown; review form needs decision and note.
+- `scenarios.test.tsx`: compare picker allows 2 to 4; summary sentence matches totals.
+- Playwright `analytics.spec.ts`: HR admin trains, activates, reviews; manager sees only own tree.
