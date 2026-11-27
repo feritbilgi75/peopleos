@@ -49,7 +49,7 @@ Architecture & 25 & Layer rules, module boundaries, data ownership, no package c
 \endfoot
 \bottomrule
 \endlastfoot
-Backend on SQLite (27 Nov) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{BACKENDPASSED}{} passed}, \var{BACKENDSKIPPED}{} skipped (they need PostgreSQL), 0 failed. The skipped tests passed on PostgreSQL, see below. \\
+Backend on SQLite (27 Nov) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{BACKENDPASSED}{} passed}, \var{BACKENDSKIPPED}{} skipped (they need PostgreSQL, and passed there), 0 failed \\
 \arrayrulecolor{linec}\hline
 Backend coverage (27 Nov) & \var{COVERAGE}{} \% of \var{STATEMENTS}{} statements, measured on SQLite. The worker file is at 0 \%. \\
 \arrayrulecolor{linec}\hline
@@ -59,7 +59,7 @@ Frontend unit tests & \textcolor{okc}{\var{VITEST}{} passed} with Vitest \\
 \arrayrulecolor{linec}\hline
 End-to-end tests & \textcolor{okc}{\var{E2E}{} passed} with Playwright on SQLite (Chromium, UTC). The suite passed \var{E2E}{} of \var{E2E}{} in \var{E2ERUNS}{} runs in a row, and the last \var{E2ERUNSFINAL}{} runs used the final merged code. It also passed \var{E2E}{} of \var{E2E}{} in \var{E2ERUNSPG}{} runs in a row on PostgreSQL. \\
 \arrayrulecolor{linec}\hline
-Backend on PostgreSQL 16.2 (27 Nov) & \textcolor{okc}{\var{BACKENDPGPASSED}{} passed}, 0 skipped, 0 failed. This was an embedded PostgreSQL build that we started on the Windows machine. It is not the Docker image. The three concurrency tests passed there. The migrations reached the newest revision, and the drift check found nothing. A Mac run of 24 November gave 331 passed, before the late fixes. \\
+Backend on PostgreSQL 16.2 (27 Nov) & \textcolor{okc}{\var{BACKENDPGPASSED}{} passed}, 0 skipped, 0 failed, on an embedded PostgreSQL build (not the Docker image). The three concurrency tests passed, and the drift check was clean. A Mac run on 24 November gave 331 passed. \\
 \arrayrulecolor{linec}\hline
 Dependency audits (24 Nov) & No known vulnerabilities in Python packages. No high or critical ones in the frontend. We did not repeat the audits. \\
 \arrayrulecolor{linec}\hline
