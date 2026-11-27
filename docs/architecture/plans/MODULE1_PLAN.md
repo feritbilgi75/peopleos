@@ -473,7 +473,7 @@ Unit tests pin each step with hand-worked examples. One example per bracket boun
 **Acceptance.**
 - A hand-worked example payslip matches the API to the cent.
 - Report totals equal the payslip sums for every column.
-- The calculator of a run cannot approve it. A second HR admin can.
+- Demo flow: the HR specialist (Selin) calculates and the HR admin approves. If the HR admin recalculates, the same admin can no longer approve that run.
 - An employee sees their payslip after approval and gets 404 before it.
 - A manager gets 403 on a report's payslip, and the denial is in the audit log.
 
@@ -498,3 +498,78 @@ Unit tests pin each step with hand-worked examples. One example per bracket boun
 - `test_employee_sees_only_own_approved_payslips`
 - `test_manager_denied_report_payslip_and_audited`
 - `test_payroll_logs_contain_no_amounts` (in `tests/security`)
+
+### 3.5 Employee self-service (PDF 1.2.5)
+
+ESS is the self and team view over 3.1–3.4. It adds a few self-service transactions of its own. "Submit requests" reuses the Module 4 request catalogue; ESS links to it. "Mobile portal" means the same web app, verified at 390 px. A native app is out of scope (risk R6).
+
+**Stories.**
+- As an employee, I open "My HR" and see my job, contract, manager, balances, latest payslip and open requests on one page.
+- As an employee, I update my phone, home city and emergency contact myself.
+- As an employee, I ask to change my bank account. HR approves it before payroll uses it.
+- As an employee, I upload a personal document (for example a certificate) to my file and download my own documents.
+- As a manager, I open "My team" and see my reports' leave, timesheets and pending decisions.
+
+**Tables.**
+
+| Table | Columns | Notes |
+|---|---|---|
+| `hr_employee` (new columns) | `emergency_contact_name` null, `emergency_contact_phone` null | restricted class |
+| `hr_bank_account` | employee_id (PK), iban, holder_name, updated_at | confidential class; payroll reads it |
+| `hr_bank_change` | id, employee_id, iban, holder_name, status (`pending`/`approved`/`rejected`), requested_by_user_id, requested_at, decided_by_user_id null, decided_at null, note null | |
+
+**API.**
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| GET | `/hr/me` | `ess:use` | summary built from the ports of 3.1–3.4 |
+| PATCH | `/hr/me/personal` | `ess:use` | phone, home city, emergency contact only |
+| GET | `/hr/me/bank-account` | `ess:use` | IBAN masked to last 4 characters |
+| POST | `/hr/me/bank-account/changes` | `ess:use` | creates a `pending` change |
+| GET | `/hr/bank-changes?status=pending` | `payroll:manage` | HR queue (IBAN masked) |
+| POST | `/hr/bank-changes/{id}/decide` | `payroll:manage` | approve or reject; never your own |
+| GET | `/hr/me/documents` | `ess:use` | own documents with `employee` visibility |
+| POST | `/hr/me/documents` | `ess:use` | category `certificate` or `other` only |
+| GET | `/hr/team` | `employee:read:team` | reports with balances, timesheet status, pending items |
+
+**Access rules.**
+- Every `/hr/me` endpoint uses `principal.employee_id`. There is no employee id in the path, so there is nothing to tamper with.
+- A user without an employee record (system admin, auditor) gets 404 `no_employee_record` on `/hr/me`.
+- `/hr/team` returns only `reports_of(principal.employee_id)` and only fields the manager may see per 3.1–3.4 (no pay, no absence kind).
+- Bank change: HR cannot decide their own change (403, reason `self_decision`). The full IBAN is never returned by any endpoint.
+
+**Audit events.** `hr.personal.updated` (field names only), `hr.bank_change.requested`, `hr.bank_change.approved`, `hr.bank_change.rejected`, `hr.document.uploaded` (shared with 3.1).
+
+**Screens.**
+- `/me`: "My HR" summary, one column on phone.
+- `/me/profile`: personal details form and bank account card.
+- `/me/documents`: my documents, upload and download.
+- `/me/payslips`: from 3.4.
+- `/team`: manager view.
+- `/hr/bank-changes`: HR approval queue.
+
+**Validation and failures.**
+- Phone: E.164-like pattern, max 32 characters. Home city max 80. Unknown fields in the PATCH body return 422 (Pydantic `extra="forbid"`), so a user cannot set their own job title or pay.
+- IBAN: `TR` + 24 digits, mod-97 checksum (422 `iban_invalid`). Holder name must match the employee's name, case-insensitive (422 `holder_mismatch`).
+- Only one pending bank change per employee (409 `change_pending`).
+- Upload limits as in 3.1.
+
+**Acceptance.**
+- An employee changes their phone; the directory shows the new value to HR and to the employee.
+- A PATCH with `job_title` in the body returns 422 and nothing changes.
+- A bank change is invisible to payroll until HR approves it. After approval, the next payroll run uses the new account (last 4 shown on the payslip).
+- All `/me` pages work at 390 px without horizontal scroll.
+
+**Tests** (`tests/core_hr/test_ess_api.py`; frontend `features/me/*.test.tsx`; e2e `e2e/module1-ess.spec.ts`).
+- `test_me_summary_uses_session_employee`
+- `test_me_without_employee_record_is_404`
+- `test_personal_patch_rejects_unknown_fields`
+- `test_personal_patch_updates_phone_and_audits_field_names_only`
+- `test_iban_checksum_validated`
+- `test_bank_change_needs_hr_approval_before_payroll_uses_it`
+- `test_hr_cannot_approve_own_bank_change`
+- `test_iban_always_masked_in_responses`
+- `test_team_view_lists_reports_only_without_pay`
+- `test_employee_upload_limited_to_own_file_and_categories`
+- frontend: `MyHrPage renders summary sections`, `ProfileForm shows server field errors`
+- e2e: `employee updates phone and sees it on My HR at 390 px`
