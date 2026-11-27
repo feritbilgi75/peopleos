@@ -7,6 +7,8 @@ notification are written in one transaction, so they commit together or not at a
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
@@ -40,11 +42,11 @@ from app.modules.experience.workflows.state_machine import (
 )
 from app.platform.audit.service import AuditService, RequestMeta
 from app.platform.identity.accounts import AccountDirectory
-from app.platform.identity.permissions import Permission, Principal
+from app.platform.identity.permissions import Permission, Principal, permissions_for
 from app.platform.notifications.service import EventPublisher
 
 CATEGORIES = frozenset({"leave", "document", "onboarding", "general"})
-LEAVE_FIELDS = {"leave_type", "start_date", "end_date"}
+LEAVE_FIELDS = {"leave_type": "select", "start_date": "date", "end_date": "date"}
 MAX_STEPS = 6
 
 
@@ -55,6 +57,10 @@ class InvalidRequest(AppError):
     def __init__(self, message: str, *, field: str | None = None) -> None:
         super().__init__(message)
         self.field = field
+
+
+class IdempotencyKeyReused(InvalidRequest):
+    code = "idempotency_key_reused"
 
 
 # --- Views returned to the API layer -------------------------------------------------
@@ -216,9 +222,10 @@ class WorkflowService:
             raise InvalidRequest("Every field needs a name, label and type.") from exc
         except FormError as exc:
             raise InvalidRequest(exc.message, field=exc.field) from exc
-        if data.category == "leave" and not {s.name for s in specs} >= LEAVE_FIELDS:
+        if data.category == "leave" and _bad_leave_schema(specs):
             raise InvalidRequest(
-                "Leave requests need leave_type, start_date and end_date fields.",
+                "Leave requests need a required choice field leave_type and required date "
+                "fields start_date and end_date.",
                 field="fields",
             )
         if not 1 <= len(data.steps) <= MAX_STEPS:
@@ -292,23 +299,32 @@ class WorkflowService:
         idempotency_key: str | None,
     ) -> tuple[InstanceView, bool]:
         """Start a request. Returns (instance, created). A repeated idempotency key
-        returns the original instance instead of creating a second one (FR-WORKFLOW-007)."""
+        returns the original instance instead of creating a second one (FR-WORKFLOW-007),
+        provided the body is the same; a reused key with a different body is a 422."""
+        digest = _request_hash(key, payload)
         if idempotency_key:
             existing = self._repo.by_idempotency_key(p.user_id, idempotency_key)
             if existing is not None:
-                return self._instance_view(existing), False
+                return self._replay(existing, digest), False
 
         d = self._repo.active_definition(key)
         if d is None:
             raise NotFound("This request type does not exist or has been retired.")
         steps = self._repo.steps(d.id)
         specs = [FieldSpec.from_dict(f) for f in d.fields]
+        if d.category == "leave" and _bad_leave_schema(specs):
+            # Defensive: a definition stored outside the builder's checks.
+            raise InvalidRequest(
+                "This leave request type is misconfigured. Ask the People team to fix it."
+            )
         try:
             cleaned = validate_payload(specs, payload)
         except FormError as exc:
             raise InvalidRequest(exc.message, field=exc.field) from exc
         if d.category == "leave":
             cleaned = self._check_leave(p, cleaned)
+        # Fail before writing anything if the first step has nobody to act on it.
+        self._assign(p.user_id, p.employee_id, steps[0])
 
         now = self._clock.now()
         inst = XpWorkflowInstance(
@@ -320,6 +336,7 @@ class WorkflowService:
             current_step=0,
             payload=cleaned,
             idempotency_key=idempotency_key,
+            request_hash=digest if idempotency_key else None,
             created_at=now,
             updated_at=now,
         )
@@ -328,7 +345,7 @@ class WorkflowService:
             existing = self._repo.by_idempotency_key(p.user_id, idempotency_key or "")
             if existing is None:  # pragma: no cover - only if the winner rolled back
                 raise Conflict("The request could not be saved. Try again.")
-            return self._instance_view(existing), False
+            return self._replay(existing, digest), False
 
         self._move(inst, Action.SUBMIT, p)
         self._move(inst, Action.ROUTE, None)
@@ -349,6 +366,15 @@ class WorkflowService:
             f"{p.display_name} submitted a request that needs your decision.",
         )
         return self._instance_view(inst), True
+
+    def _replay(self, existing: XpWorkflowInstance, digest: str) -> InstanceView:
+        # Rows saved before hashes were stored (request_hash NULL) keep the old behaviour.
+        if existing.request_hash is not None and existing.request_hash != digest:
+            raise IdempotencyKeyReused(
+                "This Idempotency-Key was already used for a different request.",
+                field="idempotency_key",
+            )
+        return self._instance_view(existing)
 
     def _check_leave(self, p: Principal, cleaned: dict[str, Any]) -> dict[str, Any]:
         if p.employee_id is None:
@@ -663,19 +689,7 @@ class WorkflowService:
         inst.updated_at = now
 
     def _open_step(self, inst: XpWorkflowInstance, step: XpWorkflowStep) -> XpWorkflowTask:
-        employee_id: int | None = None
-        group: str | None = None
-        if step.assignee == "manager":
-            emp = (
-                self._dir.get(inst.requester_employee_id)
-                if inst.requester_employee_id is not None
-                else None
-            )
-            employee_id = emp.manager_id if emp else None
-            if employee_id is None:
-                group = "hr"  # no line manager on record: route to the People team
-        else:
-            group = step.assignee
+        employee_id, group = self._assign(inst.requester_user_id, inst.requester_employee_id, step)
         task = XpWorkflowTask(
             instance_id=inst.id,
             kind="approval",
@@ -689,6 +703,42 @@ class WorkflowService:
         self._repo.add(task)
         inst.current_step = step.position
         return task
+
+    def _assign(
+        self, requester_user_id: int, requester_employee_id: int | None, step: XpWorkflowStep
+    ) -> tuple[int | None, str | None]:
+        """Resolve a step to (employee, group); raise if nobody but the requester could act."""
+        employee_id: int | None = None
+        group: str | None = None
+        if step.assignee == "manager":
+            emp = (
+                self._dir.get(requester_employee_id) if requester_employee_id is not None else None
+            )
+            manager_id = emp.manager_id if emp else None
+            if manager_id is not None and self._can_approve(manager_id, requester_user_id):
+                employee_id = manager_id
+            else:
+                # No line manager who can act in PeopleOS (none on record, no active
+                # account, or no approval permission): route to the People team.
+                group = "hr"
+        else:
+            group = step.assignee
+        if not self._recipient_ids(requester_user_id, employee_id, group):
+            # Never leave a request waiting on nobody (e.g. the requester is the only
+            # member of the step's group and may not approve their own request).
+            raise Conflict(
+                "Nobody else is able to approve this request. Contact the People team.",
+                code="no_approver",
+            )
+        return employee_id, group
+
+    def _can_approve(self, employee_id: int, requester_user_id: int) -> bool:
+        acc = self._accounts.for_employees([employee_id]).get(employee_id)
+        return (
+            acc is not None
+            and acc.user_id != requester_user_id
+            and Permission.WORKFLOW_APPROVE in permissions_for(acc.role)
+        )
 
     def _open_fulfilment(self, inst: XpWorkflowInstance, d: XpWorkflowDefinition) -> XpWorkflowTask:
         task = XpWorkflowTask(
@@ -705,13 +755,20 @@ class WorkflowService:
         return task
 
     def _recipients(self, inst: XpWorkflowInstance, task: XpWorkflowTask) -> list[int]:
-        if task.assignee_employee_id is not None:
-            acc = self._accounts.for_employees([task.assignee_employee_id])
+        return self._recipient_ids(
+            inst.requester_user_id, task.assignee_employee_id, task.assignee_group
+        )
+
+    def _recipient_ids(
+        self, requester_user_id: int, employee_id: int | None, group: str | None
+    ) -> list[int]:
+        if employee_id is not None:
+            acc = self._accounts.for_employees([employee_id])
             ids = [a.user_id for a in acc.values()]
         else:
-            roles = policy.ASSIGNEE_GROUPS.get(task.assignee_group or "", frozenset())
+            roles = policy.ASSIGNEE_GROUPS.get(group or "", frozenset())
             ids = [a.user_id for a in self._accounts.with_roles(roles)]
-        return [i for i in ids if i != inst.requester_user_id]
+        return [i for i in ids if i != requester_user_id]
 
     def _notify_assignees(
         self,
@@ -769,6 +826,25 @@ class WorkflowService:
                 )
             )
         return out
+
+
+def _request_hash(key: str, payload: dict[str, Any]) -> str:
+    body = json.dumps(
+        {"definition_key": key, "payload": payload},
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
+    return hashlib.sha256(body.encode()).hexdigest()
+
+
+def _bad_leave_schema(specs: list[FieldSpec]) -> bool:
+    """True unless every leave field exists, is required and has the expected type."""
+    by_name = {s.name: s for s in specs}
+    return any(
+        (s := by_name.get(name)) is None or s.type != kind or not s.required
+        for name, kind in LEAVE_FIELDS.items()
+    )
 
 
 def _slug(name: str) -> str:
