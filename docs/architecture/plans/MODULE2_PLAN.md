@@ -786,7 +786,9 @@ Every route in sections 3.1–3.5 also gets one 403 test per role that lacks the
 The current head is `e0cb7010ca5e` (`20261127_workflow_instance_request_hash`).
 If Module 1 migrations merge first, M2-0 chains after their head instead. There is exactly one head at all times.
 
-| Order | Revision name | Work package | Tables |
+M2-0 comes first. M2-1 to M2-5 are labels; they chain in merge order (7.3: 2a, 2d, 2c, 2b, 2e).
+
+| Label | Revision name | Work package | Tables |
 |---|---|---|---|
 | M2-0 | `talent_foundation` | WP-2.0 | alter `ta_skill` (+keywords), alter `ta_employee_skill` (+source, assessed_at), alter `ta_course` (+active, provider, delivery, capacity); create `ta_career_path`, `ta_career_step`, `ta_career_step_skill`, `ta_career_target`; create `ta_position_ref` only if Module 1 has no position table yet |
 | M2-1 | `talent_recruiting` | WP-2a | `ta_requisition` (with `visibility`), `ta_requisition_skill`, `ta_requisition_keyword`, `ta_candidate`, `ta_application` (with nullable `employee_id`, exactly-one check), `ta_application_event`, `ta_screening_result`, `ta_interview`, `ta_interview_panelist`, `ta_interview_feedback`, `ta_hire_decision` |
@@ -803,3 +805,91 @@ Rules:
 - Each revision runs `alembic upgrade head`, `alembic downgrade -1`, `alembic upgrade head` and `alembic check` on SQLite and PostgreSQL.
 - Every new column on an existing table has a server default or is nullable. Existing rows stay valid.
 - Every foreign key stays inside `ta_`. References to employees, departments, positions and users are plain integers.
+
+## 6. Frontend pages and routes
+
+Navigation lives in `frontend/src/app/navigation.ts`. Routes live in `frontend/src/app/router.tsx`.
+A new nav group, "Talent", sits after "HR services". Items show only with the permission, as today.
+The existing `/talent` ("Talent decisions", Module 4) and `/growth` ("My skills") stay as they are.
+`/modules/talent` keeps the catalogue page. Its scope changes from `architecture_only` to `implemented` in WP-2.0's last step, after all slices merge.
+
+| Route | Feature folder | Guard permission | Nav label | Slice |
+|---|---|---|---|---|
+| `/recruiting` | `features/recruiting` | `recruit:read` | Hiring | 2.2.1 |
+| `/recruiting/requisitions/new` | same | `recruit:requisition:create` | — | 2.2.1 |
+| `/recruiting/requisitions/:id` | same | `recruit:read` | — | 2.2.1 |
+| `/recruiting/applications/:id` | same | `recruit:read` | — | 2.2.1 |
+| `/recruiting/candidates` | same | `recruit:manage` | — | 2.2.1 |
+| `/recruiting/interviews` | same | `recruit:interview` | Interviews | 2.2.1 |
+| `/lifecycle` | `features/lifecycle` | `lifecycle:read` | Joiners and leavers | 2.2.2 |
+| `/lifecycle/:id` | same | `lifecycle:read` | — | 2.2.2 |
+| `/lifecycle/tasks` | same | `lifecycle:task` | My tasks | 2.2.2 |
+| `/admin/checklists` | same | `lifecycle:manage` | Checklists (Administration) | 2.2.2 |
+| `/performance` | `features/performance` | `performance:use` | Goals and reviews | 2.2.3 |
+| `/performance/team` | same | `performance:review:team` | — | 2.2.3 |
+| `/performance/reviews/:cycleId` | same | `performance:use` | — | 2.2.3 |
+| `/performance/feedback` | same | `performance:use` | Feedback | 2.2.3 |
+| `/admin/review-cycles` | same | `performance:manage` | Review cycles (Administration) | 2.2.3 |
+| `/learning` | `features/learning` | `learning:use` | Learning | 2.2.4 |
+| `/learning/me` | same | `learning:use` | — | 2.2.4 |
+| `/learning/team` | same | `learning:team` | — | 2.2.4 |
+| `/learning/certifications` | same | `learning:use` | — | 2.2.4 |
+| `/admin/courses` | same | `learning:manage` | Courses (Administration) | 2.2.4 |
+| `/careers` | `features/careers` | `career:use` | Careers | 2.2.5 |
+| `/careers/openings` | same | `career:use` | — | 2.2.5 |
+| `/careers/potential` | same | `career:team` | — | 2.2.5 |
+| `/careers/succession` | same | `career:manage` | — | 2.2.5 |
+
+UI rules for every page:
+
+- Use existing parts in `components/ui`: `Page`, `DataTable`, `Dialog`, `Fields`, `StatusPill`, `States`, `Toast`, `Menu`.
+- Follow `docs/design/DESIGN_SYSTEM.md`: tokens only, sentence case, text on every status pill, no KPI card grids.
+- Scores and progress always show the number and its reason. No bare bars.
+- Hiding a button is never the guard. Every rule has a server test.
+- Each page has loading, empty, error and 403 states from `States.tsx`.
+- Motion follows the project's motion rules. Check at 1440, 1280, 768 and 390 px.
+- `frontend/src/types/api.gen.ts` is regenerated with `scripts/export_openapi.sh` after each backend slice.
+
+## 7. Work packages and file ownership
+
+### 7.1 Packages
+
+| WP | Scope | Owns (creates or edits) | Must not touch |
+|---|---|---|---|
+| WP-2.0 Foundation | permissions, ports, stubs, M2-0, nav group, architecture tests | `platform/identity/permissions.py`, `talent/__init__.py`, `talent/ports.py`, `talent/requires.py`, `talent/adapters.py`, `talent/models.py`, `talent/support.py`, `talent/api.py`, `talent/deps.py`, `talent/hooks.py`, `talent/career/models.py` (path tables only), empty `api.py` in each sub-package, `app/api.py`, `app/container.py`, `tests/architecture/*`, `frontend/src/app/navigation.ts`, `frontend/src/app/router.tsx`, `docs/security/PERMISSION_MATRIX.md`, `docs/architecture/MODULE_VIEWS.md`, M2-0 | Module 4 code |
+| WP-2a Recruiting | 2.2.1 | `talent/recruiting/**`, `tests/unit/test_talent_screening.py`, `tests/unit/test_talent_pipeline.py`, `tests/talent/test_recruiting_api.py`, `frontend/src/features/recruiting/**`, `frontend/e2e/recruiting.spec.ts`, M2-1 | other sub-packages |
+| WP-2b Lifecycle | 2.2.2 + Module 4 bridge | `talent/lifecycle/**`, one line in `talent/deps.py` (hire listener), `experience/workflows/lifecycle_bridge.py` (new), `experience/workflows/service.py` (callback call only), `experience/reference_data.py` (offboarding definition only), `app/container.py` (one port line), `tests/talent/test_lifecycle_api.py`, `tests/unit/test_talent_lifecycle.py`, `tests/module4/test_workflow_lifecycle_callback.py`, `frontend/src/features/lifecycle/**`, `frontend/e2e/lifecycle.spec.ts`, M2-2 | other sub-packages |
+| WP-2c Performance | 2.2.3 | `talent/performance/**`, its tests, `frontend/src/features/performance/**`, `frontend/e2e/performance.spec.ts`, M2-3 | other sub-packages |
+| WP-2d Learning | 2.2.4 | `talent/learning/**`, `talent/adapters.py` (`courses()` filter only), its tests, `tests/architecture/test_skills_port_contract.py`, `frontend/src/features/learning/**`, `frontend/e2e/learning.spec.ts`, M2-4 | `talent/ports.py` (frozen) |
+| WP-2e Career | 2.2.5 | `talent/career/**` except path tables, its tests, `frontend/src/features/careers/**`, `frontend/e2e/career.spec.ts`, M2-5 | recruiting tables |
+| WP-2f Close-out | seed, docs, catalogue | `app/seed.py`, `platform/catalogue/catalogue.py`, `docs/architecture/MODULE_CATALOGUE.md`, `DATA_DICTIONARY.md`, `docs/requirements/REQUIREMENTS.md`, `docs/testing/TEST_REPORT.md`, `PROJECT_STATUS.md` | code outside seed and catalogue |
+
+Each slice WP adds its own rows to `app/seed.py` through a function in its sub-package, for example `recruiting/demo.py: seed_recruiting(db, rng)`.
+WP-2f adds the call lines to `seed.py`. This keeps `seed.py` single-owner.
+
+Router and nav entries for all slices are added by WP-2.0 as guarded routes pointing to placeholder pages. Each slice WP replaces only its own page files.
+
+Hot files with one owner at a time: `app/container.py` (WP-2.0, then WP-2b), `experience/workflows/service.py` (WP-2b only), `app/seed.py` (WP-2f only).
+The Module 1 plan may also touch `app/container.py`, `app/api.py` and `navigation.ts`. The chief orders those merges.
+
+### 7.2 In-module dependencies
+
+- 2b needs 2a's hire decision. 2a calls `HireListener.on_hired(application_id, start_date)` from `talent/hooks.py`. WP-2.0 wires a no-op. 2b swaps in the real one.
+- 2d needs career steps for gaps. The tables come from M2-0, so 2d does not wait for 2e.
+- 2e needs released ratings (2c) and passed courses (2d). It reads them through `performance/repository.py` and `learning/repository.py` read functions. Until those merge, 2e tests use fakes behind small Protocols in `career/service.py`.
+- 2e's internal mobility uses 2a's tables. 2e merges after 2a.
+
+### 7.3 Schedule (28 Nov – 11 Dec)
+
+| Days | Work |
+|---|---|
+| 28–29 Nov | WP-2.0. Chief confirms Module 1 port names. Merge. |
+| 30 Nov – 6 Dec | WP-2a to 2e in parallel, each in its own worktree and branch. |
+| Merge order | 2a → 2d → 2c → 2b → 2e. 2a first because 2b and 2e depend on it. 2d early because Module 4 regression risk is highest there. |
+| 7–8 Dec | WP-2f: seed, docs, catalogue status. Full E2E on SQLite and PostgreSQL. |
+| 9–10 Dec | Fix round, screenshots at four widths, report sections. |
+| 11 Dec | Submission. |
+
+Migration order follows merge order, not the M2 numbers. Each WP generates its revision after merging `main`, so the chain stays linear.
+
+Each WP is done when: backend tests and ruff and mypy pass; frontend lint, typecheck, test and build pass; its E2E spec passes; the 390 existing cases still pass; the slice's acceptance criteria are shown in a browser.
