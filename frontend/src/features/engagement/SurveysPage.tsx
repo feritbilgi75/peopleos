@@ -223,17 +223,24 @@ function Distribution({ dist, total }: { dist: Record<string, number>; total: nu
   );
 }
 
-function GroupView({ g, k }: { g: ResultGroup; k: number }) {
+// The label the server gives to departments pooled together so none of them can be picked out.
+const OTHER_DEPARTMENTS = "Other departments";
+
+/** `waitsForClose`: a manager's own department is withheld until the survey closes, whatever its size. */
+function GroupView({ g, k, waitsForClose }: { g: ResultGroup; k: number; waitsForClose: boolean }) {
   if (g.suppressed)
     return (
       <div className="flex items-center justify-between gap-4 py-3">
         <p className="t-body font-[560]">{g.label}</p>
-        <p className="t-small text-muted">Hidden: fewer than {k} responses</p>
+        <p className="enter t-small text-muted">{waitsForClose ? "Results appear after the survey closes" : `Hidden: fewer than ${k} responses`}</p>
       </div>
     );
   return (
     <div className="flex flex-col gap-3 py-3">
       <p className="t-body font-[560]">{g.label} <span className="t-small font-normal text-muted tabular">{g.responses} responses</span></p>
+      {g.label === OTHER_DEPARTMENTS && (
+        <p className="enter t-small text-muted measure">Departments with fewer than {k} responses are counted together here so none can be picked out.</p>
+      )}
       {g.questions.map((q) => {
         const qq = q as { question_id: number; prompt: string; kind: string; responses: number; average?: number; distribution?: Record<string, number>; sentiment?: Record<string, number> };
         return (
@@ -257,20 +264,22 @@ function GroupView({ g, k }: { g: ResultGroup; k: number }) {
 }
 
 export function SurveyResultsPage() {
+  const { can } = useAuth();
   const id = Number(useParams().id);
   const q = useQuery({ queryKey: ["survey", id, "results"], queryFn: () => api.surveyResults(id) });
   if (q.isPending) return <Skeleton className="h-64 w-full" />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const r = q.data;
+  const waitsForClose = r.survey.status === "open" && !can("engagement:manage");
   return (
     <div className="flex flex-col gap-6">
       <Link to="/surveys" className="inline-flex w-fit items-center gap-1.5 t-small text-muted hover:text-ink"><ArrowLeft aria-hidden className="size-3.5" /> Surveys</Link>
       <PageHeader title={`Results: ${r.survey.title}`}
         description={`Averages on a scale from 1 to 5. Any group with fewer than ${r.min_group_size} responses is hidden, including its count, so individual answers can't be inferred.`} />
-      <Panel title="Overall"><GroupView g={r.overall} k={r.min_group_size} /></Panel>
+      <Panel title="Overall"><GroupView g={r.overall} k={r.min_group_size} waitsForClose={waitsForClose} /></Panel>
       {r.departments.length > 0 && (
         <Panel title="By department">
-          <div className="divide-y divide-line">{r.departments.map((g) => <GroupView key={g.label} g={g} k={r.min_group_size} />)}</div>
+          <div className="divide-y divide-line">{r.departments.map((g) => <GroupView key={g.label} g={g} k={r.min_group_size} waitsForClose={waitsForClose} />)}</div>
         </Panel>
       )}
     </div>
