@@ -5,7 +5,7 @@
 **Status values.**
 - **Implemented** — code exists and the listed tests pass (evidence: [`../testing/TEST_REPORT.md`](../testing/TEST_REPORT.md)).
 - **Partial** — some acceptance criteria are met; the gap is stated.
-- *(Former status "On hold (RC-001)" is no longer used: RC-001 was resolved on 2026-11-24 and Module 4 confirmed — [`REQUIREMENT_CLARIFICATIONS.md`](REQUIREMENT_CLARIFICATIONS.md).)*
+- *(Former status "On hold (RC-001)" is no longer used. The 2026-11-24 decision to implement Module 4 was superseded on 2026-11-27 — [`REQUIREMENT_CLARIFICATIONS.md`](REQUIREMENT_CLARIFICATIONS.md).)*
 - **Architecture only** — designed, not implemented in the prototype.
 - **Not implemented — out of scope, explained** — the PDF names the feature inside Module 4, but the prototype does not build it. The row says why.
 
@@ -31,7 +31,7 @@ Test IDs are pytest node IDs relative to `backend/tests/` (`B:`), Vitest files u
 | FR-PLAT-006 | Authorized users look up fictional employees in a read-only directory supplied by a Core HR fixture adapter; profile fields depend on the viewer's relationship to the employee. | Team (supporting data for Module 4) | S | Core HR port + synthetic adapter | Implemented | Paginated (`limit` ≤ 100) search; employees see basic fields of others, full profile of self; managers see full profile of reports; HR sees all. | B:`integration/test_directory_api.py` |
 | FR-PLAT-007 | Operators query liveness and readiness. | Team (QA-REL, QA-OBS) | M | Health endpoints | Implemented | `/health/live` 200 always; `/health/ready` 503 when DB unreachable. | B:`integration/test_health.py` |
 
-### 1.2 Module 4 — AI-Powered HR Experience & Process Automation (implemented; confirmed RC-001)
+### 1.2 Module 4 — AI-Powered HR Experience & Process Automation (implemented; decision of 2026-11-24, RC-001, superseded 2026-11-27)
 
 | ID | Description | Source | Pri | Status | Acceptance criteria (summary) | Tests |
 |---|---|---|---|---|---|---|
@@ -83,6 +83,8 @@ Known limits of the workflow rows. They are not fixed.
 - Tasks assigned earlier to a person without an account were not moved to the People team.
 
 ### 1.3 Modules 1–3 (architecture only)
+
+**Scope note 2026-11-27: the instructor asked for all four modules; Modules 1–3 are not implemented.** Every row below stays "Architecture only" until the team decides what to build ([`REQUIREMENT_CLARIFICATIONS.md`](REQUIREMENT_CLARIFICATIONS.md), RC-001 update).
 
 Each sub-feature in PDF §1.2.1–1.2.5, §2.2.1–2.2.5 and §3.2.1–3.2.5 is represented as an architecture-only requirement `FR-HR-1xx`, `FR-TALENT-2xx`, `FR-ANALYTICS-3xx`. Interfaces and events are in [`../architecture/MODULE_CATALOGUE.md`](../architecture/MODULE_CATALOGUE.md).
 

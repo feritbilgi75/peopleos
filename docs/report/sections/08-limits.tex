@@ -8,7 +8,7 @@ Here is what we did not build or check. All items are still open.
 \item \textbf{Onboarding activities} (4.2.2, no requirement ID yet). We have an onboarding request type with a fulfilment step. The system does not plan or track the wider activities of a new hire.
 \item \textbf{Recruitment recommendations} (4.2.3, FR-DECISION-007). The system ranks no candidates for open positions. Module 2 recruiting is architecture only.
 \item \textbf{Workforce allocation} (4.2.3, FR-DECISION-008). Role matching ranks existing employees for one role. It does not plan headcount or move people between teams.
-\item \textbf{Modules 1 to 3.} They are architecture only. Their fictional data fixtures support Module 4 and are not HR features.
+\item \textbf{Modules 1 to 3.} They are architecture only. On 27 November the instructor asked for all four modules, so this is the largest gap. Their fictional data fixtures support Module 4 and are not HR features.
 \end{itemize}
 
 \needspace{6\baselineskip}\subsection{What we did not verify}\label{s8-2}
@@ -45,9 +45,10 @@ Here is what we did not build or check. All items are still open.
 \end{itemize}
 
 \needspace{6\baselineskip}\subsection{Future work}\label{s8-4}
-We would work in this order. First, run Compose on a machine that has Docker, and read a clean CI run. Second, fix role matching by loading the data in one query. Third, close the survey limits by delaying HR results until a survey closes. Fourth, add the second sign-in factor from Project \#1 and bind the CSRF token to the session. After that, we would replace the in-process rate limiters with Redis. We would add e-mail as a second notification channel and an alert on the age of the outbox. Last, we would build Modules 1 to 3 behind the ports that Module 4 already uses.
+We would work in this order. First, implement Modules 1 to 3 behind the ports that Module 4 already uses, because the instructor asked for all four modules. The team has not yet decided how much to build. Second, run Compose on a machine that has Docker, and read a clean CI run. Third, fix role matching by loading the data in one query. Fourth, close the survey limits by delaying HR results until a survey closes. Fifth, add the second sign-in factor from Project \#1 and bind the CSRF token to the session. After that, we would replace the in-process rate limiters with Redis. Last, we would add e-mail as a second notification channel and an alert on the age of the outbox.
 
 \appendix
+\clearpage
 \needspace{16\baselineskip}\section{Requirement traceability}\label{appA}
 \autoref{t-trace} links requirements to the architecture element, the code and the tests. A test path is relative to \code{backend/\allowbreak{}tests}, unless it ends in \code{.\allowbreak{}tsx} or \code{.\allowbreak{}spec.\allowbreak{}ts}.
 
