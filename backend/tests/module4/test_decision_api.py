@@ -86,7 +86,9 @@ def test_recommendations_need_human_review(ctx: Ctx) -> None:
     )
     assert ok.json()["status"] == "accepted"
     assert ok.json()["reviewed_by"] != ok.json()["created_by"] == "Mert Kaya"
-    twice = ctx.post(hr, f"{API}/recommendations/{rid}/review", {"decision": "dismiss", "note": "x"})
+    twice = ctx.post(
+        hr, f"{API}/recommendations/{rid}/review", {"decision": "dismiss", "note": "x"}
+    )
     assert twice.status_code == 409
     # Out-of-scope reviewers are denied; employees lack the permission.
     hr_admin_rec = ctx.post(
@@ -177,4 +179,7 @@ def test_proposer_cannot_review_their_own_recommendation(ctx: Ctx) -> None:
 def test_hr_proposer_cannot_review_own_recommendation_either(ctx: Ctx) -> None:
     hr = ctx.as_role("hr_specialist")
     rid = _propose(ctx, "hr_specialist", "employee")["id"]
-    assert ctx.post(hr, f"{API}/recommendations/{rid}/review", {"decision": "accept"}).status_code == 403
+    assert (
+        ctx.post(hr, f"{API}/recommendations/{rid}/review", {"decision": "accept"}).status_code
+        == 403
+    )

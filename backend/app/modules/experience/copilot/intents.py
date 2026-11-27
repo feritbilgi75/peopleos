@@ -183,7 +183,7 @@ def scope_check(question: str, intent: Intent) -> ScopeCheck:
     if _BULK.search(question) or _THIRD_PARTY.search(question):
         return ScopeCheck(True, "bulk_or_third_party")
     if _EMPLOYEE_NUMBER.search(question) or _POSSESSIVE_DATA.search(question):
-        return ScopeCheck(True, "bulk_or_third_party")
+        return ScopeCheck(True, "bulk_or_third_party", candidate_names(question))
     if _RELATION.search(question) and not _ADDRESSED.search(question):
-        return ScopeCheck(True, "bulk_or_third_party")
+        return ScopeCheck(True, "bulk_or_third_party", candidate_names(question))
     return ScopeCheck(False, None, candidate_names(question))
