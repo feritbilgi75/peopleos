@@ -101,7 +101,7 @@ export function BarChart({
                 />
               )}
               {d.target !== undefined && (
-                <rect x={x(d.target) - 1.5} y={by - 4} width={3} height={BAR + 8} className="fill-ink chart-late" />
+                <rect x={x(d.target) - 2.5} y={by - 4} width={5} height={BAR + 8} className="fill-ink stroke-surface chart-late" strokeWidth={1.5} />
               )}
               <text
                 x={v !== null && v < 0 ? endX - 8 : endX + 8} y={by + BAR / 2} dominantBaseline="middle"
@@ -151,7 +151,7 @@ export function BarChart({
                   className={`${tone.fill} chart-grow-y`} style={{ ...stagger(i), transformOrigin: v >= 0 ? "center bottom" : "center top" }}
                 />
               )}
-              {d.target !== undefined && <rect x={cx(i) - bw / 2 - 4} y={y(d.target) - 1.5} width={bw + 8} height={3} className="fill-ink chart-late" />}
+              {d.target !== undefined && <rect x={cx(i) - bw / 2 - 4} y={y(d.target) - 1.5} width={bw + 8} height={4} className="fill-ink stroke-surface chart-late" strokeWidth={1.5} />}
               {v !== null && fits && (
                 <text x={cx(i)} y={(v >= 0 ? Math.min(yv, d.target !== undefined ? y(d.target) : yv) - 8 : Math.max(yv, d.target !== undefined ? y(d.target) : yv) + 14)} textAnchor="middle" className="fill-ink t-small tabular chart-late">{format(v)}</text>
               )}
