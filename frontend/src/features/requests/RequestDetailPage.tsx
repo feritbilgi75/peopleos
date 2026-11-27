@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 import { ArrowLeft } from "lucide-react";
 import { api, ApiError, type InstanceDetail } from "@/services/api";
 import { Button } from "@/components/ui/Button";
@@ -11,7 +11,7 @@ import { ErrorState, Skeleton } from "@/components/ui/States";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { useToast } from "@/components/ui/Toast";
 import { InstanceState } from "./RequestsPage";
-import { ACTION_LABEL, STATE_LABEL, TASK_STATUS, formatDateTime, formatFieldValue } from "./labels";
+import { ACTION_LABEL, DETAIL_ORIGIN, STATE_LABEL, type DetailOrigin, TASK_STATUS, formatDateTime, formatFieldValue } from "./labels";
 
 function DecisionPanel({ d }: { d: InstanceDetail }) {
   const qc = useQueryClient();
@@ -71,6 +71,8 @@ function DecisionPanel({ d }: { d: InstanceDetail }) {
 
 export function RequestDetailPage() {
   const id = Number(useParams().id);
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  const origin = from && from in DETAIL_ORIGIN ? (from as DetailOrigin) : undefined;
   const qc = useQueryClient();
   const toast = useToast();
   const [confirm, setConfirm] = useState(false);
@@ -92,10 +94,13 @@ export function RequestDetailPage() {
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const d = q.data;
   const i = d.instance;
+  // Back goes to the list the user came from. Opened from a notification or a pasted link
+  // there is no origin, so someone with a step on this request is an approver, not a requester.
+  const back = DETAIL_ORIGIN[origin ?? (d.my_task_id ? "approvals" : "requests")];
   return (
     <div className="flex flex-col gap-6">
-      <Link to="/requests" className="inline-flex w-fit items-center gap-1.5 t-small text-muted hover:text-ink">
-        <ArrowLeft aria-hidden className="size-3.5" /> My requests
+      <Link to={back.to} className="inline-flex w-fit items-center gap-1.5 t-small text-muted hover:text-ink">
+        <ArrowLeft aria-hidden className="size-3.5" /> {back.label}
       </Link>
       <PageHeader
         title={i.title}

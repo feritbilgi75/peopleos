@@ -10,7 +10,7 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-2 rounded-md border border-dashed border-line-strong bg-surface p-8">
+    <div className="enter flex flex-col items-start gap-2 rounded-md border border-dashed border-line-strong bg-surface p-8">
       <Inbox aria-hidden className="size-5 text-subtle" />
       <p className="t-heading">{title}</p>
       {children && <div className="t-body text-muted measure">{children}</div>}
@@ -30,7 +30,7 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
       ? "Can't reach PeopleOS"
       : "This didn't load";
   return (
-    <div role="alert" className="flex flex-col items-start gap-2 rounded-md border border-line bg-surface p-6">
+    <div role="alert" className="enter flex flex-col items-start gap-2 rounded-md border border-line bg-surface p-6">
       <Icon aria-hidden className={cn("size-5", forbidden ? "text-neutral" : "text-danger")} />
       <p className="t-heading">{title}</p>
       <p className="t-body text-muted measure">

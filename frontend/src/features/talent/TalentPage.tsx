@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/app/auth";
-import { api, ApiError, type Analysis, type Recommendation, type RoleInput } from "@/services/api";
+import { api, ApiError, type Analysis, type EmployeeSummary, type Recommendation, type RoleInput } from "@/services/api";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { Segmented, SelectField, TextAreaField } from "@/components/ui/Fields";
@@ -155,6 +155,9 @@ function RoleProfiles() {
       <Button className="w-fit" onClick={() => setEdit({ key: "", title: "", description: "", skills: [{ skill_key: skills.data?.[0]?.key ?? "", level: 3, weight: 3 }] })}>
         <Plus aria-hidden className="size-4" /> New role profile
       </Button>
+      {roles.isPending && <Skeleton className="h-32 w-full" />}
+      {roles.isError && <ErrorState error={roles.error} onRetry={() => roles.refetch()} />}
+      {roles.data?.length === 0 && <EmptyState title="No role profiles yet">A role profile lists the skills and levels a job needs. Create one to rank people against it.</EmptyState>}
       <ul className="grid gap-3 md:grid-cols-2">
         {roles.data?.map((r) => (
           <li key={r.key} className="rounded-md border border-line bg-surface p-4">
@@ -198,12 +201,52 @@ function RoleProfiles() {
   );
 }
 
+/** One person against one role: the same score and breakdown as the ranking, without ranking everyone. */
+function EmployeeAnalysis() {
+  const roles = useQuery({ queryKey: ["role-profiles"], queryFn: api.roleProfiles });
+  const [role, setRole] = useState("");
+  const [search, setSearch] = useState("");
+  const [person, setPerson] = useState<EmployeeSummary | null>(null);
+  const people = useQuery({ queryKey: ["employees", "pick", search], queryFn: () => api.employees({ q: search.trim(), limit: 6, offset: 0 }), enabled: !person && search.trim().length >= 2 });
+  const analysis = useQuery({ queryKey: ["employee-analysis", person?.id, role], queryFn: () => api.employeeAnalysis(person!.id, role), enabled: !!person && !!role });
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-4 sm:max-w-xl sm:grid-cols-2">
+        <TextField label="Employee" placeholder="Search by name or job title" value={person ? `${person.first_name} ${person.last_name}` : search}
+          onChange={(e) => { setPerson(null); setSearch(e.target.value); }} />
+        <SelectField label="Role profile" value={role} onChange={(e) => setRole(e.target.value)} placeholder="Choose a role"
+          options={(roles.data ?? []).map((r) => ({ value: r.key, label: r.title }))} />
+      </div>
+      {people.isError && <ErrorState error={people.error} />}
+      {people.data && (
+        <ul className="enter flex max-w-xl flex-col divide-y divide-line rounded-md border border-line bg-surface" aria-label="People found">
+          {people.data.items.length === 0 && <li className="px-4 py-3 t-small text-muted">Nobody matches “{search.trim()}”.</li>}
+          {people.data.items.map((e) => (
+            <li key={e.id}>
+              <button className="flex w-full flex-col px-4 py-2 text-left hover:bg-sunken" onClick={() => setPerson(e)}>
+                <span className="t-body font-[560]">{e.first_name} {e.last_name}</span>
+                <span className="t-small text-muted">{e.job_title}, {e.department_name}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(!person || !role) && !people.data && <EmptyState title="Choose a person and a role">You'll see the score, the points behind it and the training that would close each gap.</EmptyState>}
+      {person && role && analysis.isPending && <Skeleton className="h-48 w-full" />}
+      {analysis.isError && <ErrorState error={analysis.error} onRetry={() => analysis.refetch()} />}
+      {person && role && analysis.data && <div className="enter"><Panel title={`${analysis.data.employee_name}, ${analysis.data.job_title}`}><ScoreBreakdown a={analysis.data} /></Panel></div>}
+    </div>
+  );
+}
+
 export function TalentPage() {
   const { can } = useAuth();
-  const [view, setView] = useState<"match" | "recs" | "roles">("match");
-  const options: { value: "match" | "recs" | "roles"; label: string }[] = [
+  type View = "match" | "recs" | "analysis" | "roles";
+  const [view, setView] = useState<View>("match");
+  const options: { value: View; label: string }[] = [
     { value: "match", label: "Role match" },
     { value: "recs", label: "Recommendations" },
+    { value: "analysis", label: "Employee analysis" },
     ...(can("talent:configure") ? [{ value: "roles" as const, label: "Role profiles" }] : []),
   ];
   return (
@@ -213,6 +256,7 @@ export function TalentPage() {
         actions={<Segmented label="Talent view" value={view} onChange={setView} options={options} />} />
       {view === "match" && <RoleMatch />}
       {view === "recs" && <Recommendations />}
+      {view === "analysis" && <EmployeeAnalysis />}
       {view === "roles" && <RoleProfiles />}
     </div>
   );

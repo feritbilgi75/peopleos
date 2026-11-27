@@ -8,6 +8,7 @@ import { findNav, visibleNav, type NavGroup } from "@/app/navigation";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import { Kbd } from "@/components/ui/Kbd";
 import { MenuContent, MenuItem, MenuLabel, MenuRoot, MenuSeparator, MenuTrigger, Tooltip } from "@/components/ui/Menu";
+import { ErrorState } from "@/components/ui/States";
 import { cn } from "@/lib/cn";
 import { api } from "@/services/api";
 import { relative } from "@/features/requests/labels";
@@ -44,7 +45,8 @@ function Notifications() {
               <button className="t-small text-accent hover:underline" onClick={() => read.mutate(undefined)}>Mark all as read</button>
             )}
           </div>
-          {q.data?.items.length === 0 && <p className="px-2.5 pb-2 t-small text-muted">Nothing yet. Decisions on your requests and new tasks appear here.</p>}
+          {q.isError && <div className="p-2"><ErrorState error={q.error} onRetry={() => q.refetch()} /></div>}
+          {q.data?.items.length === 0 &&<p className="px-2.5 pb-2 t-small text-muted">Nothing yet. Decisions on your requests and new tasks appear here.</p>}
           <div className="max-h-96 overflow-y-auto">
             {q.data?.items.map((n) => (
               <MenuItem
@@ -105,13 +107,7 @@ function Rail({ groups, collapsed, onNavigate }: { groups: NavGroup[]; collapsed
                       <item.icon aria-hidden className="size-[18px] shrink-0" strokeWidth={1.75} />
                       {!collapsed && <span className="truncate">{item.label}</span>}
                       {!collapsed && item.scope && item.scope !== "implemented" && (
-                        <span
-                          className={cn(
-                            "ml-auto size-1.5 shrink-0 rounded-full",
-                            item.scope === "awaiting_scope_confirmation" ? "bg-warning-soft" : "bg-rail-ink/40",
-                          )}
-                          title={item.scope === "awaiting_scope_confirmation" ? "Awaiting scope confirmation" : "Architecture only"}
-                        />
+                        <span className="ml-auto size-1.5 shrink-0 rounded-full bg-rail-ink/40" title="Architecture only" />
                       )}
                     </>
                   )}

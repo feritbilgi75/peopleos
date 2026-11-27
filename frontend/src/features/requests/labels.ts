@@ -69,3 +69,10 @@ export function formatFieldValue(type: string, value: unknown, options?: string[
   const s = String(value);
   return type === "select" ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
+
+/** Router state a list sends with the link to a request, so the back link returns to that list. */
+export const DETAIL_ORIGIN = {
+  approvals: { to: "/approvals", label: "Approvals" },
+  requests: { to: "/requests", label: "My requests" },
+} as const;
+export type DetailOrigin = keyof typeof DETAIL_ORIGIN;

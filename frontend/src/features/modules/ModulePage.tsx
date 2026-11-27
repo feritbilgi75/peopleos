@@ -9,8 +9,6 @@ import { NotFoundPage } from "@/features/modules/StatusPages";
 const EXPLAINER: Record<string, string> = {
   architecture_only:
     "This module is part of the PeopleOS architecture: its responsibilities, interfaces, events and data ownership are designed, but it is not built in this prototype. Nothing on this page is live functionality.",
-  awaiting_scope_confirmation:
-    "This is the proposed implementation scope and is not built yet.",
   implemented:
     "This is the module built in this prototype. The assignment's \"Marketing Automation Module\" was clarified to mean this module (RC-001, confirmed 24 November 2026). It uses read-only fictional data from Modules 1 and 2, which are not built.",
 };
