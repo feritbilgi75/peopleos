@@ -8,7 +8,7 @@ whose points add up to the total, so a reviewer can see exactly why.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from app.modules.talent.ports import CourseDTO
@@ -100,6 +100,33 @@ def score(levels: Mapping[str, int], requirements: Sequence[RequiredSkill]) -> M
         )
     total = round(sum(c.points for c in contributions), 1)
     return MatchResult(min(total, 100.0), tuple(contributions))
+
+
+def make_scorer(requirements: Sequence[RequiredSkill]) -> Callable[[Mapping[str, int]], float]:
+    """Score-only fast path for ranking many people against one role.
+
+    Same arithmetic, in the same order, as ``score(...).score`` (tested for equality), but the
+    point allocation is computed once and no per-skill objects are built.
+    """
+    if sum(r.weight for r in requirements) <= 0:
+        return lambda levels: 0.0
+    plan = [
+        (r.skill_key, r.level, max_points)
+        for r, max_points in zip(
+            requirements, _allocate([r.weight for r in requirements]), strict=True
+        )
+    ]
+
+    def total(levels: Mapping[str, int]) -> float:
+        points = [
+            round(max_points * min(int(levels.get(key, 0)) / level, 1.0), 1)
+            if level > 0
+            else max_points
+            for key, level, max_points in plan
+        ]
+        return min(round(sum(points), 1), 100.0)
+
+    return total
 
 
 def suggest_courses(result: MatchResult, courses: Sequence[CourseDTO]) -> list[CourseSuggestion]:

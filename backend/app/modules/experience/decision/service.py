@@ -7,6 +7,7 @@ Recommendations are proposals until a human accepts or dismisses them.
 
 from __future__ import annotations
 
+import heapq
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -245,10 +246,10 @@ class DecisionService:
                 emps = [e for e in emps if e.department_id == department_id]
         reqs = [scoring.RequiredSkill(s["skill_key"], s["level"], s["weight"]) for s in role.skills]
         profiles = self._skills.profiles(e.id for e in emps)
-        ranked = sorted(
-            emps,
-            key=lambda e: (-scoring.score(profiles.get(e.id, {}), reqs).score, e.last_name, e.id),
-        )[:limit]
+        scorer = scoring.make_scorer(reqs)
+        scores = {e.id: scorer(profiles.get(e.id, {})) for e in emps}
+        # Same order as sorting everyone and slicing (the key ends in the unique id).
+        ranked = heapq.nsmallest(limit, emps, key=lambda e: (-scores[e.id], e.last_name, e.id))
         return [self._analyse(e, role) for e in ranked]
 
     # --- Recommendations & human review -------------------------------------------------
@@ -313,6 +314,9 @@ class DecisionService:
             raise NotFound("Recommendation not found.")
         if not self._in_scope(p, rec.subject_employee_id):
             raise deny(self._audit, self._meta, p, f"recommendation:{rec.id}", "out_of_scope")
+        if rec.created_by_user_id == p.user_id:
+            # Four-eyes: the human check must be a second person, not the proposer.
+            raise deny(self._audit, self._meta, p, f"recommendation:{rec.id}", "self_review")
         if decision not in ("accept", "dismiss"):
             raise InvalidDecisionInput("Choose accept or dismiss.")
         note = (note or "").strip() or None

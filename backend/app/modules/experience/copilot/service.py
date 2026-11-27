@@ -311,7 +311,9 @@ class CopilotService:
                     Fact("Annual base salary", _money(comp.annual_base, comp.currency)),
                     Fact("Bonus target", f"{_num(comp.bonus_target_pct)}% of base salary"),
                 ]
-            facts.append(Fact("Next pay date", f"{next_pay_date(today):%A %-d %B %Y}"))
+            pay = next_pay_date(today)
+            # `%-d` is glibc-only (ValueError on Windows): build the day without it.
+            facts.append(Fact("Next pay date", f"{pay:%A} {pay.day} {pay:%B %Y}"))
         elif intent in (Intent.REQUESTS, Intent.ONBOARDING):
             rows = self._wf.instances_of(p.user_id, limit=5)
             if intent is Intent.ONBOARDING:
