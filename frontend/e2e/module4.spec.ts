@@ -181,7 +181,9 @@ test.describe("Module 4: HR experience and automation", () => {
     await expect(page.getByText("By department")).toBeVisible();
     // The seed gives every department 5 or more answers, so the pooled group only exists
     // when a department is smaller; when it does, it must be named and explained.
-    if (await page.getByText("Other departments", { exact: true }).count()) {
+    const pooled = page.locator("p", { hasText: /^Other departments/ }); // the label line also holds the count
+    if (await pooled.count()) {
+      await pooled.scrollIntoViewIfNeeded(); // the screenshot shows the pooled group, not just the top of the page
       await expect(page.getByText(/are counted together here so none can be picked out/)).toBeVisible();
     }
     await shot(page, "26-survey-results-closed");
