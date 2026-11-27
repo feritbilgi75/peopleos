@@ -227,11 +227,11 @@ When hires reach `headcount`, the requisition closes and remaining open applicat
 | POST | `/candidates` | `recruit:manage` | email unique per candidate (409 on duplicate) |
 | GET | `/candidates/{id}` | `recruit:read` | HR; hiring manager of any linked requisition |
 | POST | `/applications` | `recruit:manage` | requisition open |
-| GET | `/applications/{id}` | `recruit:read` | HR; hiring manager; panelist (CV and own interview only) |
+| GET | `/applications/{id}` | `recruit:read` | HR; hiring manager of the requisition; else 404 |
 | POST | `/applications/{id}/screen` | `recruit:read` | HR or hiring manager |
 | POST | `/applications/{id}/stage` | `recruit:manage` | valid transition |
 | POST | `/applications/{id}/interviews` | `recruit:manage` | 1–5 panelists, all active employees; stage must be `interview` |
-| GET | `/interviews/mine` | `recruit:interview` | own panels only |
+| GET | `/interviews/mine` | `recruit:interview` | own panels only; includes the CV and requisition skills, not other feedback or the screening score |
 | POST | `/interviews/{id}/feedback` | `recruit:interview` | caller is on the panel, interview not cancelled, once only |
 | GET | `/applications/{id}/feedback` | `recruit:read` | HR and hiring manager; panelists see only their own |
 | POST | `/applications/{id}/decision` | `recruit:decide` | hiring manager of the requisition, or HR admin; stage must be `offer` |
@@ -348,7 +348,7 @@ Task assignee resolution, done once on activation:
 |---|---|---|---|
 | GET/POST | `/templates` | `lifecycle:manage` | HR |
 | PUT | `/templates/{id}` | `lifecycle:manage` | creates a new version; open cases keep theirs |
-| GET | `/cases` | `lifecycle:read` | HR: all. Manager: team cases. |
+| GET | `/cases` | `lifecycle:read` | HR: all. Manager: team cases. Employee: own cases. |
 | POST | `/cases` | `lifecycle:manage` | offboarding needs an active employee; one open case per person and kind |
 | GET | `/cases/{id}` | `lifecycle:read` | HR; the person's manager; the person (own case, own tasks) |
 | POST | `/cases/{id}/submit` | `lifecycle:manage` | draft only; calls `ApprovalGateway` |
@@ -751,3 +751,55 @@ Every read of a succession plan is audited as `data.sensitive_read`, like compen
 - Unit (`tests/unit/test_talent_career.py`): `test_suggested_when_two_of_three_met`, `test_missing_data_counts_as_not_met`, `test_potential_signature_has_no_personal_fields`, `test_readiness_is_weighted_share_of_met_skills`, `test_readiness_zero_for_empty_profile`.
 - Integration (`tests/talent/test_career_api.py`): `test_employee_sets_own_target_only`, `test_internal_openings_hide_external_requisitions`, `test_internal_apply_once`, `test_hiring_manager_cannot_apply_to_own_requisition`, `test_manager_not_notified_before_interview_stage`, `test_manager_notified_at_interview_stage`, `test_manager_sees_suggestions_for_reports_only`, `test_nominator_cannot_decide_own_nomination`, `test_employee_gets_403_on_potential_and_succession`, `test_successor_cannot_be_incumbent`, `test_plan_requires_critical_position`, `test_succession_read_is_audited`, `test_internal_hire_emits_employee_moved_once`.
 - E2E (`frontend/e2e/career.spec.ts`): HR defines a path; employee sets a target; manager nominates; another HR user confirms; HR adds successors to a critical position.
+
+## 4. New permissions
+
+All go into `Permission` in `app/platform/identity/permissions.py` and into `docs/security/PERMISSION_MATRIX.md`.
+The existing `talent:recommend` and `talent:configure` stay with Module 4. New names avoid the `talent:` prefix to prevent confusion.
+
+| Permission | Employee | Manager | HR spec. | HR admin | Sys admin | Auditor | Used for |
+|---|---|---|---|---|---|---|---|
+| `recruit:read` | — | ✔ | ✔ | ✔ | — | — | Requisitions, applications, pipeline (scoped) |
+| `recruit:requisition:create` | — | ✔ | ✔ | ✔ | — | — | Raise and edit own requisitions |
+| `recruit:manage` | — | — | ✔ | ✔ | — | — | Approve requisitions, candidates, stages, interviews |
+| `recruit:interview` | ✔ | ✔ | ✔ | ✔ | — | — | Own panels and feedback |
+| `recruit:decide` | — | ✔ | — | ✔ | — | — | Hire or reject (hiring manager or HR admin) |
+| `lifecycle:read` | ✔ | ✔ | ✔ | ✔ | — | — | Cases (own, team, all) |
+| `lifecycle:task` | ✔ | ✔ | ✔ | ✔ | — | — | My tasks and their status |
+| `lifecycle:manage` | — | — | ✔ | ✔ | — | — | Templates, cases, documents |
+| `performance:use` | ✔ | ✔ | ✔ | ✔ | — | — | Own goals, self review, 360, notes |
+| `performance:review:team` | — | ✔ | — | — | — | — | Manager reviews for reports |
+| `performance:manage` | — | — | ✔ | ✔ | — | — | Cycles, company goals, release |
+| `learning:use` | ✔ | ✔ | ✔ | ✔ | — | — | Catalogue, own learning, own skills |
+| `learning:team` | — | ✔ | ✔ | ✔ | — | — | Enrol, assess and complete for others (scoped) |
+| `learning:manage` | — | — | ✔ | ✔ | — | — | Catalogue, programs, certifications |
+| `career:use` | ✔ | ✔ | ✔ | ✔ | — | — | Paths, own target, internal openings |
+| `career:team` | — | ✔ | ✔ | ✔ | — | — | Potential suggestions and nominations (scoped) |
+| `career:manage` | — | — | ✔ | ✔ | — | — | Paths, nomination decisions, succession plans |
+
+17 permissions. System admin and auditor get none, in line with least privilege today.
+`tests/security/` gets a parametrised matrix test: `test_module2_role_permission_matrix_matches_doc`.
+Every route in sections 3.1–3.5 also gets one 403 test per role that lacks the permission.
+
+## 5. Alembic migrations
+
+The current head is `e0cb7010ca5e` (`20261127_workflow_instance_request_hash`).
+If Module 1 migrations merge first, M2-0 chains after their head instead. There is exactly one head at all times.
+
+| Order | Revision name | Work package | Tables |
+|---|---|---|---|
+| M2-0 | `talent_foundation` | WP-2.0 | alter `ta_skill` (+keywords), alter `ta_employee_skill` (+source, assessed_at), alter `ta_course` (+active, provider, delivery, capacity); create `ta_career_path`, `ta_career_step`, `ta_career_step_skill`, `ta_career_target`; create `ta_position_ref` only if Module 1 has no position table yet |
+| M2-1 | `talent_recruiting` | WP-2a | `ta_requisition` (with `visibility`), `ta_requisition_skill`, `ta_requisition_keyword`, `ta_candidate`, `ta_application` (with nullable `employee_id`, exactly-one check), `ta_application_event`, `ta_screening_result`, `ta_interview`, `ta_interview_panelist`, `ta_interview_feedback`, `ta_hire_decision` |
+| M2-2 | `talent_lifecycle` | WP-2b | `ta_checklist_template`, `ta_checklist_template_item`, `ta_access_system`, `ta_lifecycle_case`, `ta_lifecycle_task`, `ta_lifecycle_document`, `ta_access_grant` |
+| M2-3 | `talent_performance` | WP-2c | `ta_review_cycle`, `ta_goal`, `ta_goal_checkin`, `ta_review`, `ta_feedback_request`, `ta_feedback_response`, `ta_feedback_note` |
+| M2-4 | `talent_learning` | WP-2d | `ta_training_program`, `ta_program_course`, `ta_enrolment`, `ta_competency_assessment`, `ta_certification_type`, `ta_employee_certification`, `ta_certification_reminder` |
+| M2-5 | `talent_career` | WP-2e | `ta_potential_nomination`, `ta_succession_plan`, `ta_successor` |
+
+Rules:
+
+- Career path tables sit in M2-0 because learning (gaps) and career both read them.
+- Internal mobility columns sit in M2-1 so WP-2e never alters a recruiting table.
+- Each work package merges `main` into its branch before generating its revision. `down_revision` is then the real head.
+- Each revision runs `alembic upgrade head`, `alembic downgrade -1`, `alembic upgrade head` and `alembic check` on SQLite and PostgreSQL.
+- Every new column on an existing table has a server default or is nullable. Existing rows stay valid.
+- Every foreign key stays inside `ta_`. References to employees, departments, positions and users are plain integers.
