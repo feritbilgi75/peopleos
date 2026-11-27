@@ -799,6 +799,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Indicators */
+        get: operations["indicators_api_v1_analytics_indicators_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/indicators/{key}/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Breakdown */
+        get: operations["breakdown_api_v1_analytics_indicators__key__breakdown_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Snapshot */
+        post: operations["create_snapshot_api_v1_analytics_snapshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -874,10 +925,43 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** BreakdownOut */
+        BreakdownOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Unit */
+            unit: string;
+            /** Formula */
+            formula: string;
+            /** By */
+            by: string;
+            /** Month */
+            month: string;
+            /** Min Group Size */
+            min_group_size: number;
+            total: components["schemas"]["CellOut"];
+            /** Cells */
+            cells: components["schemas"]["CellOut"][];
+        };
         /** CancelIn */
         CancelIn: {
             /** Reason */
             reason?: string | null;
+        };
+        /** CellOut */
+        CellOut: {
+            /** Department Id */
+            department_id: number | null;
+            /** Label */
+            label: string;
+            /** Value */
+            value: number | null;
+            /** N */
+            n: number | null;
+            /** Suppressed */
+            suppressed: boolean;
         };
         /** ChainVerificationOut */
         ChainVerificationOut: {
@@ -1216,6 +1300,40 @@ export interface components {
              */
             waiting_since: string;
         };
+        /** IndicatorOut */
+        IndicatorOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Unit */
+            unit: string;
+            /** Formula */
+            formula: string;
+            /** Proxy */
+            proxy: boolean;
+            /** Value */
+            value: number | null;
+            /** N */
+            n: number | null;
+            /** Suppressed */
+            suppressed: boolean;
+            previous_year: components["schemas"]["PointOut"];
+            /** Change */
+            change: number | null;
+            /** Trend */
+            trend: components["schemas"]["PointOut"][];
+        };
+        /** IndicatorsOut */
+        IndicatorsOut: {
+            /** Month */
+            month: string;
+            scope: components["schemas"]["ScopeOut"];
+            /** Min Group Size */
+            min_group_size: number;
+            /** Indicators */
+            indicators: components["schemas"]["IndicatorOut"][];
+        };
         /** InstanceDetailOut */
         InstanceDetailOut: {
             instance: components["schemas"]["InstanceOut"];
@@ -1377,6 +1495,15 @@ export interface components {
             created_at: string;
             /** Read */
             read: boolean;
+        };
+        /** PointOut */
+        PointOut: {
+            /** Month */
+            month: string;
+            /** Value */
+            value: number | null;
+            /** Suppressed */
+            suppressed: boolean;
         };
         /** PolicyIn */
         PolicyIn: {
@@ -1583,12 +1710,36 @@ export interface components {
             /** Weight */
             weight: number;
         };
+        /** ScopeOut */
+        ScopeOut: {
+            /** Kind */
+            kind: string;
+            /** Department Id */
+            department_id: number | null;
+        };
         /** SkillOut */
         SkillOut: {
             /** Key */
             key: string;
             /** Name */
             name: string;
+        };
+        /** SnapshotIn */
+        SnapshotIn: {
+            /**
+             * Month
+             * @description Finished month, YYYY-MM
+             */
+            month: string;
+        };
+        /** SnapshotOut */
+        SnapshotOut: {
+            /** Month */
+            month: string;
+            /** Rows */
+            rows: number;
+            /** Created */
+            created: boolean;
         };
         /** StatusIn */
         StatusIn: {
@@ -3199,6 +3350,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExperienceSummary"];
+                };
+            };
+        };
+    };
+    indicators_api_v1_analytics_indicators_get: {
+        parameters: {
+            query?: {
+                department_id?: number | null;
+                /** @description YYYY-MM; default now */
+                month?: string | null;
+                trend_months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndicatorsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    breakdown_api_v1_analytics_indicators__key__breakdown_get: {
+        parameters: {
+            query?: {
+                by?: string;
+                month?: string | null;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BreakdownOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_snapshot_api_v1_analytics_snapshots_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnapshotIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SnapshotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
