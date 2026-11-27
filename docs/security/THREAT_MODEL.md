@@ -1,6 +1,11 @@
 # Threat Model (STRIDE)
 
-Scope: implemented prototype including Module 4 (confirmed RC-001). Status column: **M** mitigated and tested, **P** partially, **D** designed (not implemented), **R** residual risk accepted for the prototype.
+Scope: the implemented prototype, including Module 4 (RC-001 was resolved on 2026-11-24). Status column:
+
+- **M**: mitigated and tested.
+- **P**: partly mitigated.
+- **D**: designed, not implemented.
+- **R**: residual risk, accepted for the prototype.
 
 ## Assets
 | Asset | Classification | Where |
@@ -13,45 +18,81 @@ Scope: implemented prototype including Module 4 (confirmed RC-001). Status colum
 | Conversations with Copilot (Module 4) | Restricted | `xp_message` |
 
 ## Actors
-Anonymous internet user · authenticated employee (curious or malicious) · manager · HR staff (over-reaching) · system administrator (insider with infra access) · compromised browser (XSS) · LLM provider (third party) · malicious content inside policy documents (prompt injection).
+- Anonymous internet user.
+- Authenticated employee (curious or malicious).
+- Manager.
+- HR staff who go beyond their duties.
+- System administrator (insider with infrastructure access).
+- Compromised browser (XSS).
+- LLM provider (third party).
+- Malicious content inside policy documents (prompt injection).
 
-## Trust boundaries & entry points
-1. Browser ↔ edge (internet). Entry points: `/api/v1/auth/login` (unauthenticated), all other `/api/v1/*` (authenticated), static assets.
+## Trust boundaries and entry points
+1. Browser ↔ edge (internet). Entry points: `/api/v1/auth/login` (no sign-in needed), all other `/api/v1/*` (sign-in needed) and static assets.
 2. API ↔ database (private network).
-3. Worker ↔ LLM provider (egress to third party) — proposed.
-4. Retrieved documents → LLM prompt (data/instruction boundary) — proposed.
+3. API ↔ LLM provider (traffic to a third party). The optional `openai_compatible` adapter exists and is off by default. It is tested only with a fake transport. The API makes this call during the request. The worker does not.
+4. Retrieved documents → LLM prompt (the boundary between data and instructions). It is implemented in the Copilot service. The tests use the default deterministic provider and a fake transport.
 
 ## STRIDE analysis
 | # | Threat | Category | Mitigation | Evidence | Status |
 |---|---|---|---|---|---|
-| T1 | Password guessing / credential stuffing | Spoofing | scrypt; lockout 5/15 min under row lock; per-IP 20/min (per process); identical 401 for unknown/wrong/locked; timing equalisation; nginx overwrites X-Forwarded-For so the IP cannot be forged | `test_lockout_after_failures`, `test_lockout_concurrency.py`, `test_login_rate_limit`, `test_client_ip.py` | M (independent audit #1, #3, #4 fixed) |
-| T2 | Session theft via XSS | Spoofing | HttpOnly + SameSite=Strict cookie; CSP in nginx; React escaping; no token in JS | e2e `session cookie is HttpOnly…`, `test_cookie_flags` | M |
-| T3 | Stolen session reused after logout | Spoofing | Server-side revocation; idle + absolute expiry | `test_logout_revokes_session`, `test_idle_timeout_expires_session` | M |
-| T4 | CSRF on state-changing endpoints | Tampering | SameSite=Strict + double-submit header | `test_csrf_required_for_mutations` | M |
-| T5 | Employee reads peer's pay | Information disclosure / EoP | Policy layer (self/HR only); denial audited; generic body | `test_employee_cannot_read_peer_compensation` | M |
-| T6 | Manager over-reach outside reporting line | Information disclosure | Relationship-based view (transitive reports only) | `test_manager_sees_full_profile_of_report_only` | M |
-| T7 | Role escalation by tampering with request | EoP | Role only from DB; payload extra fields ignored | `test_role_cannot_be_escalated_via_login_payload` | M |
-| T8 | New endpoint shipped without auth | EoP | OpenAPI-enumerating auth test | `test_all_routes_require_auth` | M |
-| T9 | Insider edits/deletes audit rows | Repudiation / Tampering | Hash chain + head; verification endpoint | `test_audit_chain.py` | P (detects, does not prevent; external anchoring proposed) |
-| T10 | Stack traces / SQL in errors | Information disclosure | Sanitised error handler with request id | `test_unhandled_error_is_sanitized`, outage test | M |
-| T11 | Secrets/PII in logs | Information disclosure | Allow-listed log fields; route templates instead of raw paths | `test_logging_privacy.py` | M |
-| T12 | SQL injection / LIKE wildcard abuse | Tampering | ORM parameters; LIKE escaping; input length limits | `test_search_filters_by_name_and_escapes_wildcards` | M |
-| T13 | Unbounded queries (DoS) | DoS | `limit ≤ 100`; pool timeouts | `test_page_size_capped` | M |
-| T14 | Login endpoint flooding; audit-table growth from failed logins | DoS | Per-IP limiter (in-process, per worker: effective limit = 20 × workers) | `test_login_rate_limit` | P (Redis limiter, per-account throttle, failure-event aggregation and WAF proposed) |
-| T24 | Targeted lockout of a victim's account | DoS | Per-IP limiter slows it | — | R (accepted trade-off of account lockout; production: progressive delays + CAPTCHA at edge + IdP MFA) |
-| T25 | Login CSRF / CSRF token not bound to session | Spoofing | SameSite=Strict cookies; only logout is a mutation today | `test_csrf_required_for_mutations` | R (bind token to session when Module 4 adds mutations) |
+| T1 | Password guessing or credential stuffing | Spoofing | scrypt. Lockout after 5 failures for 15 minutes, counted under a row lock. Per-IP limit of 20 per minute (per process). Identical 401 for unknown, wrong and locked accounts. Timing equalisation. nginx overwrites X-Forwarded-For, so the IP cannot be forged. | `test_lockout_after_failures`, `test_lockout_concurrency.py`, `test_login_rate_limit`, `test_client_ip.py` | M (independent audit #1, #3, #4 fixed) |
+| T2 | Session theft through XSS | Spoofing | HttpOnly + SameSite=Strict cookie. CSP in nginx. React escaping. No token in JavaScript. | e2e `session cookie is HttpOnly…`, `test_cookie_flags` | M |
+| T3 | Stolen session reused after logout | Spoofing | Server-side revocation. Idle and absolute expiry. | `test_logout_revokes_session`, `test_idle_timeout_expires_session` | M |
+| T4 | CSRF on state-changing endpoints | Tampering | SameSite=Strict on both cookies. Double-submit header: the `X-PeopleOS-CSRF` header must equal the CSRF cookie. The `csrf_protect` dependency is on every state-changing route except sign-in (see T25). | `test_csrf_required_for_mutations` (checks logout only) | M for logout. P for the 14 Module 4 routes: no test sends a bad token to them (see T25). |
+| T5 | Employee reads a peer's pay | Information disclosure / EoP | Policy layer (self or HR only). Denial is audited. Generic response body. | `test_employee_cannot_read_peer_compensation` | M |
+| T6 | Manager reaches outside the reporting line | Information disclosure | Relationship-based view (transitive reports only). | `test_manager_sees_full_profile_of_report_only` | M |
+| T7 | Role escalation by changing the request | EoP | The role comes only from the database. Extra payload fields are ignored. | `test_role_cannot_be_escalated_via_login_payload` | M |
+| T8 | New endpoint shipped without auth | EoP | A test lists all routes from OpenAPI and checks auth. | `test_all_routes_require_auth` | M |
+| T9 | Insider edits or deletes audit rows | Repudiation / Tampering | Hash chain with a chain head. Verification endpoint. | `test_audit_chain.py` | P (detects, does not prevent; external anchoring is proposed) |
+| T10 | Stack traces or SQL in errors | Information disclosure | Sanitised error handler with a request id. | `test_unhandled_error_is_sanitized`, outage test | M |
+| T11 | Secrets or personal data in logs | Information disclosure | Allow-listed log fields. Route templates instead of raw paths. | `test_logging_privacy.py` | M |
+| T12 | SQL injection or LIKE wildcard abuse | Tampering | ORM parameters. LIKE escaping. Input length limits. | `test_search_filters_by_name_and_escapes_wildcards` | M |
+| T13 | Unbounded queries (DoS) | DoS | `limit ≤ 100`. Pool timeouts. | `test_page_size_capped` | M |
+| T14 | Login endpoint flooding. Audit table growth from failed logins. | DoS | Per-IP limiter. It runs inside each process, so the effective limit is 20 × workers. | `test_login_rate_limit` | P (proposed: Redis limiter, per-account throttle, failure-event aggregation, WAF) |
+| T24 | Targeted lockout of a victim's account | DoS | The per-IP limiter slows it down. | — | R (accepted trade-off of account lockout; production: progressive delays, CAPTCHA at the edge, IdP MFA) |
+| T25 | Login CSRF. CSRF token not bound to the session. | Spoofing | Both cookies use SameSite=Strict. `csrf_protect` (cookie must equal header, compared with `hmac.compare_digest`) is on all 14 Module 4 mutation routes, on `/notifications/read` and on logout. | `test_csrf_required_for_mutations` (logout only) | R (see below) |
 | T15 | Clickjacking | Tampering | `X-Frame-Options: DENY`, `frame-ancestors 'none'` | `test_security_headers_on_every_response` | M |
-| T16 | Prompt injection (question or policy text) makes Copilot reveal others' data | EoP / Disclosure | Facts fetched in code for the session's own employee only; policy chunks filtered by role in SQL; provider has no tools or DB access; unknown citation markers stripped | `test_copilot_api.py::test_prompt_injection_cannot_widen_scope` (4 injection prompts) | M |
-| T17 | Cross-user conversation access | Disclosure | Conversation owner check → 404 (read and append) | `test_conversation_history_is_private` | M |
-| T18 | Re-identification of anonymous feedback | Disclosure | No user id on anonymous responses; participation in a separate table with no key to responses; UUIDs and date-only timestamps; k ≥ 5 suppression in results and feedback inbox | `test_engagement_api.py` | M (see T27) |
-| T19 | Data sent to LLM vendor | Disclosure | Deterministic default (no network); optional adapter sends only question, own facts and excerpts; DPA required before enabling | `test_copilot_domain.py::test_llm_adapter_sends_only_authorised_context_and_falls_back` (fake transport) | P (no real provider assessed) |
-| T20 | Unauthorized or duplicate workflow approval | EoP / Tampering | Permission + assignee + not-own-request check, audited denials; row lock so a step is decided once | `test_only_the_assignee_can_decide_and_denials_are_audited`, `test_nobody_approves_their_own_request`, `test_workflow_concurrency.py` | M |
-| T21 | No MFA | Spoofing | TOTP from Project #1 recommended for production | — | R |
-| T22 | No TLS in local prototype | Disclosure | Production config refuses insecure cookies | `Settings._production_guards` | R (local only) |
-| T23 | Vulnerable dependencies | Various | Pinned lockfiles; `pip-audit`, `npm audit` in CI | `.github/workflows/ci.yml` | P (see TEST_REPORT for latest local run) |
-| T26 | Notification flood or stuck outbox (worker down) | DoS | Bounded attempts (5) with back-off; worker restart policy in Compose; events wait, nothing is lost | `test_outbox_relay.py` | P (no alert on outbox age yet) |
-| T27 | Database insider correlates participation and response rows by physical order or WAL | Disclosure | Separate tables, UUIDs, date only; DB access limited to operators | — | R |
-| T28 | Copilot rate limit bypassed across worker processes | DoS | In-process limiter (20/min/user per process), same limitation as T14 | `test_rate_limit` | R (Redis limiter proposed) |
+| T16 | Prompt injection (in the question or in policy text) makes Copilot reveal other people's data | EoP / Disclosure | Facts are fetched in code, only for the signed-in employee. Policy chunks are filtered by role in SQL. The provider gets no tools and no database access. Unknown citation markers are removed. | `test_copilot_api.py::test_prompt_injection_cannot_widen_scope` (4 injection prompts) | M |
+| T17 | One user reads another user's conversation | Disclosure | Owner check. A foreign conversation returns 404 on read and on append. | `test_conversation_history_is_private` | M |
+| T18 | Re-identification of anonymous feedback | Disclosure | No user id on anonymous responses. Participation is in a separate table with no key to responses. UUID ids and date-only timestamps. Groups under k = 5 are suppressed in results. The feedback inbox shows text only when the whole survey has at least 5 responses. | `test_engagement_api.py` | M (see T27) |
+| T19 | Data sent to the LLM vendor | Disclosure | The default provider is deterministic and makes no network call. The optional adapter sends only the question, the user's own facts and the policy excerpts. Design rule: a data processing agreement is required before enabling it (not enforced in code). | `test_copilot_domain.py::test_llm_adapter_sends_only_authorised_context_and_falls_back` (fake transport) | P (no real provider assessed) |
+| T20 | Unauthorized or duplicate workflow approval | EoP / Tampering | Permission check, assignee check and a not-own-request check. Denials are audited. A row lock means a step is decided only once. | `test_only_the_assignee_can_decide_and_denials_are_audited`, `test_nobody_approves_their_own_request`, `test_workflow_concurrency.py` | M |
+| T21 | No MFA | Spoofing | TOTP from Project #1 is recommended for production. | — | R |
+| T22 | No TLS in the local prototype | Disclosure | Production config refuses insecure cookies. | `Settings._production_guards` | R (local use only) |
+| T23 | Vulnerable dependencies | Various | Pinned lockfiles. `pip-audit` and `npm audit` in CI. | `.github/workflows/ci.yml` | P (see TEST_REPORT for the latest local run) |
+| T26 | Notification flood, or a stuck outbox when the worker is down | DoS | The relay makes at most 5 attempts per event, with exponential back-off. The Compose worker has `restart: unless-stopped`. Events stay in the outbox and are not deleted. After 5 failed attempts the relay does not retry them. | `test_outbox_relay.py` (`test_gives_up_after_max_attempts`) | P (no alert on outbox age; no automatic retry after 5 attempts) |
+| T27 | A database insider links participation rows to response rows by physical order or WAL | Disclosure | Separate tables, UUID ids, date only, no timestamp on participation. Database access is limited to operators. | — | R |
+| T28 | Copilot rate limit bypassed across worker processes | DoS | In-process limiter (20 per minute per user, per process). Same limit as T14. | `test_rate_limit` | R (Redis limiter proposed) |
+
+### T25: current reasoning
+
+The original reason for accepting T25 was that logout was the only mutation. That is no longer true. Module 4 added 14 mutation routes (Copilot, workflows, surveys, decision support), and `/notifications/read` is another one.
+
+What the code does today:
+
+- Every one of these routes has the `csrf_protect` dependency.
+- Sign-in has no CSRF check.
+- The server creates the CSRF token at sign-in as a random value (`secrets.token_urlsafe(32)`). It does not store the token and does not tie it to the session. `csrf_protect` only checks that the cookie and the header are equal.
+- Both cookies use SameSite=Strict. This is the main defence against cross-site requests.
+
+Why the risk stays accepted:
+
+- To forge a request, an attacker needs to set a cookie on the same site. For example, the attacker would need another sub-domain or an XSS flaw. Then the attacker can send a cookie and a header with the same chosen value.
+- The session cookie is HttpOnly, so the attacker still cannot read it.
+
+What we would do for production:
+
+- Store a hash of the token in `identity_session` and compare it on every request.
+- Add a test that goes through all mutating routes and sends a bad token.
 
 ## Residual risks
-R-1 single DB (prototype) · R-2 in-process rate limiter/metrics · T9 tamper prevention · T21 no MFA · Module 4 threats designed only.
+- R-1: single database (prototype).
+- R-2: in-process rate limiter and metrics.
+- T9: the audit chain detects tampering but does not prevent it.
+- T21: no MFA.
+- T25: CSRF token is not bound to the session; no CSRF check on sign-in.
+- T27: a database insider could link participation and response rows.
+- T28: the Copilot rate limit is per process.
+
+Module 4 threats are not only designed. T16–T20 and T26 are covered by the controls in the table, with tests. T25, T27 and T28 are accepted as residual risks.

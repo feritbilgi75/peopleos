@@ -2,9 +2,9 @@
 
 PDF p.3: "Compare (benchmark) your product with the examples in the market." Interpretation: RC-004.
 
-**Method.** Vendor capabilities are taken only from the vendors' own public pages (all accessed **2026-11-24**). They are vendor claims, not independently verified, and several announced features may still be rolling out. No competitor performance, latency or internal architecture is stated, because none is published. Oracle Fusion Cloud HCM was not researched in this pass and is omitted rather than described from memory.
+**Method.** We took vendor capabilities only from the vendors' own public pages. We accessed all of them on **2026-11-24**. These are vendor claims. We did not verify them independently. Some announced features may still be rolling out. We state no competitor performance, latency or internal architecture, because vendors do not publish them. We did not research Oracle Fusion Cloud HCM in this pass. We leave it out instead of describing it from memory.
 
-The comparison is kept in four separate parts so that proposed design, implemented prototype and measured results are never mixed.
+The comparison has four separate parts. This keeps proposed design, implemented prototype and measured results apart.
 
 ## 1. Commercial products — published capabilities
 
@@ -17,32 +17,70 @@ The comparison is kept in four separate parts so that proposed design, implement
 | Decision support | Performance/talent agents (announced) [W2] | Performance & Goals agent for managers [S3] | — | AI-drafted review summaries [H1] | — |
 | Deployment | SaaS | SaaS | SaaS | SaaS | SaaS |
 
-## 2. PeopleOS — proposed architecture (not all implemented)
+## 2. PeopleOS — design and implementation status
 
-| Area | Design | Where |
-|---|---|---|
-| AI assistant | Copilot behind an `LLMProvider` port; deterministic provider default; authorization **before** retrieval, answers cite policy chunks | MODULE4_IMPLEMENTATION_PLAN.md |
-| AI permissions | Same principle the vendors describe (assistant inherits user permissions), enforced in deterministic code outside the model | ADR-011 |
-| Workflows | Data-defined state machine, outbox, idempotency, optimistic concurrency | ADR-006, BEHAVIOR_VIEWS §4–6 |
-| Engagement | Anonymous responses without user link, k ≥ 5 aggregation | QAS-PRIV-2 |
-| Decision support | Deterministic, explainable weighted scoring, mandatory human review | ADR-007 |
-| Deployment | Self-hostable (Compose / Kubernetes) as well as SaaS | ALLOCATION_VIEWS |
+Module 4 is implemented since RC-001 was resolved. The table shows the design idea and what the code does today.
 
-**Differentiators we can argue on design grounds (not superiority claims):** self-hostable deployment with a provider-independent AI layer (customer chooses or disables the LLM); a tamper-evident audit chain that auditors can verify from the UI; explicit, test-enforced module boundaries.
+| Area | Design | Status in the prototype | Where |
+|---|---|---|---|
+| AI assistant | Copilot behind an `LLMProvider` port. The default provider is deterministic. Authorization comes **before** retrieval. Answers cite policy chunks. | Implemented. The optional LLM adapter is off by default and tested only with a fake transport. | MODULE4_IMPLEMENTATION_PLAN.md |
+| AI permissions | The same idea the vendors describe: the assistant inherits the user's permissions. We enforce it in plain code outside the model. | Implemented. | ADR-011 |
+| Workflows | Data-defined state machine, outbox, idempotency and a **pessimistic row lock**. The lock makes concurrent decisions wait. A second approval gets 409. | Implemented. `instance(for_update=True)` in `workflows/repository.py`. Test: `test_workflow_concurrency.py`. | ADR-006, BEHAVIOR_VIEWS §4–6 |
+| Engagement | Anonymous responses with no link to the user. Results for groups under 5 respondents are suppressed (k ≥ 5). | Implemented. | QAS-PRIV-2 |
+| Decision support | Simple, explainable weighted scoring. A human must review every recommendation. | Implemented. Recommendations stay proposals until a person accepts or dismisses them. | ADR-007 |
+| Deployment | Self-hostable (Compose or Kubernetes) as well as SaaS. | Compose file exists. We did not run it in the session that wrote it. Kubernetes is design only. | ALLOCATION_VIEWS |
 
-**Where commercial products are far ahead:** breadth (payroll in many countries, ATS, learning, analytics), certifications, scale, mobile apps, integrations ecosystem, actual AI agents in production.
+**Differentiators we can argue from the design.** These are not claims of superiority.
+
+- Self-hostable deployment with an AI layer that does not depend on one provider. The customer chooses or disables the LLM.
+- A tamper-evident audit chain that auditors can verify from the UI.
+- Module boundaries that are clear and enforced by tests.
+
+**Where commercial products are far ahead:**
+
+- breadth (payroll in many countries, ATS, learning, analytics);
+- certifications;
+- scale;
+- mobile apps;
+- the integration ecosystem;
+- AI agents that run in production.
 
 ## 3. PeopleOS — actually implemented (this prototype)
 
-Shared platform: sign-in with lockout/rate limiting, server-side sessions, role + relationship-based access control, hash-chained audit with verification UI, directory over a synthetic Core HR adapter, module catalogue, health/metrics.
+**Shared platform:**
 
-Module 4 (confirmed RC-001): an HR assistant that answers from the asker's own record and a versioned handbook with citations, and refuses questions about other people; a configurable approval-workflow engine with an outbox-backed notification inbox; explainable skill matching with mandatory human review; anonymous surveys with k = 5 suppression, recognition and lexicon sentiment.
+- sign-in with lockout and rate limiting;
+- server-side sessions;
+- access control based on role and relationship;
+- hash-chained audit with a verification page in the UI;
+- a directory over a synthetic Core HR adapter;
+- a module catalogue;
+- health checks and metrics.
 
-Compared with the products above, these are small versions of the same feature families (Workday/SAP/Rippling assistants, approval flows, engagement surveys). PeopleOS's assistant is rule-based by default rather than a generative model, its skills data is synthetic, and it has no integrations. The differences we can show are in the controls: authorization happens before retrieval, every answer cites its sources, and recommendations cannot change HR records on their own.
+**Module 4** (RC-001 resolved):
+
+- An HR assistant. It answers from the asker's own record and a versioned handbook, with citations. It refuses questions about other people.
+- A configurable approval-workflow engine with a notification inbox that uses the outbox.
+- Explainable skill matching with mandatory human review.
+- Anonymous surveys with k = 5 suppression, recognition and lexicon-based sentiment.
+
+These are small versions of the same feature families that the products above offer. The comparable families are the Workday, SAP and Rippling assistants, approval flows and engagement surveys.
+
+The differences are as follows:
+
+- The PeopleOS assistant is rule-based by default, not a generative model.
+- Its skills data is synthetic.
+- It has no integrations.
+
+The differences we can show are in the controls:
+
+- Authorization happens before retrieval.
+- Every answer cites its sources.
+- Recommendations cannot change HR records on their own.
 
 ## 4. PeopleOS — measured performance
 
-See [PERFORMANCE_RESULTS.md](PERFORMANCE_RESULTS.md). These numbers describe only our prototype on one laptop and are **not comparable** to any vendor (no vendor publishes equivalent figures, and workloads differ).
+See [PERFORMANCE_RESULTS.md](PERFORMANCE_RESULTS.md). These numbers describe only our prototype on one laptop. They are **not comparable** to any vendor. No vendor publishes equivalent figures, and the workloads differ.
 
 ## Sources (accessed 2026-11-24)
 
