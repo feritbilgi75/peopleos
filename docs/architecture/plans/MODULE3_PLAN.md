@@ -34,23 +34,25 @@ Modules 1 and 2 must add these data. Section 8 lists the ports Module 3 needs fr
 
 ### 2.1 Package layout
 
-New package `backend/app/modules/analytics`. It follows the existing layer rules.
+New package `backend/app/modules/analytics`. It copies the Module 4 shape: one sub-package per slice,
+so work packages do not share files.
 
-| File | Layer | Content |
+| Path | Layer | Content |
 |---|---|---|
-| `api.py` | Presentation | FastAPI routers under `/api/v1/analytics/...` |
-| `service.py` | Application | Use cases. Reads ports, calls domain functions, writes `pa_` tables, writes audit |
-| `domain.py` | Domain | Metric formulas, k = 5 suppression. Pure functions |
-| `forecast.py` | Domain | Moving average, Holt linear, MAPE, intervals. Pure functions |
-| `ml.py` | Domain | Logistic regression, standardisation, split, AUC. Pure Python |
-| `scenario.py` | Domain | Scenario simulation. Pure functions |
-| `skills.py` | Domain | Supply, demand, gaps, role coverage. Pure functions |
-| `policy.py` | Domain | Resource policy: who sees which scope |
-| `ports.py` | Domain | Module 3's own DTOs and its public read port |
-| `models.py`, `repository.py` | Infrastructure | `pa_` ORM models and queries |
+| `analytics/api.py` | Presentation | Mounts the sub-routers under `/api/v1/analytics` |
+| `analytics/deps.py` | Presentation | Builds services from the container ports |
+| `analytics/domain.py` | Domain | Shared: k = 5 suppression, month helpers, protected attribute list |
+| `analytics/policy.py` | Domain | Scope rules: team, all, cost |
+| `analytics/ports.py` | Domain | DTOs Module 3 exposes (none needed by others yet) |
+| `analytics/models.py` | Infrastructure | All `pa_` ORM models, so one migration covers them |
+| `analytics/dashboard/` | all layers | `api.py`, `service.py`, `metrics.py` (formulas) |
+| `analytics/planning/` | all layers | `api.py`, `service.py`, `forecast.py`, `scenario.py`, `repository.py` |
+| `analytics/attrition/` | all layers | `api.py`, `service.py`, `ml.py`, `features.py`, `repository.py` |
+| `analytics/skills/` | all layers | `api.py`, `service.py`, `gaps.py`, `repository.py` |
 
-Domain files import no FastAPI, SQLAlchemy or Pydantic. The existing test
-`test_domain_has_no_framework_imports` must cover the new domain files.
+`metrics.py`, `forecast.py`, `scenario.py`, `ml.py`, `features.py` and `gaps.py` are domain files.
+They import no FastAPI, SQLAlchemy or Pydantic. Each one, plus `analytics.domain`, `analytics.policy`
+and `analytics.ports`, is added to `DOMAIN_FILES` in `backend/tests/architecture/test_module_boundaries.py`.
 
 ### 2.2 How data flows in
 
@@ -639,3 +641,32 @@ Review at 1440, 1280, 768 and 390 px. At 390 px charts take full width and table
 - `attrition.test.tsx`: synthetic notice always shown; review form needs decision and note.
 - `scenarios.test.tsx`: compare picker allows 2 to 4; summary sentence matches totals.
 - Playwright `analytics.spec.ts`: HR admin trains, activates, reviews; manager sees only own tree.
+
+## 7. Work packages and file ownership
+
+One file has one owner at a time. Hot shared files belong to WP-3a only.
+Other packages ask WP-3a for changes there, or wait until WP-3a merges.
+
+| WP | Scope | Owns | Depends on |
+|---|---|---|---|
+| WP-3a Foundation and dashboard | Package skeleton, permissions, migration, all `pa_` models, shared policy and suppression, slice 3.1 | `analytics/__init__.py`, `api.py`, `deps.py`, `domain.py`, `policy.py`, `ports.py`, `models.py`, `analytics/dashboard/**`; `platform/identity/permissions.py`; `container.py`; `app/api.py`; the new migration; `docs/security/PERMISSION_MATRIX.md`; `tests/architecture/test_module_boundaries.py`; `tests/analytics/test_dashboard_*.py`, `tests/analytics/fakes.py` | Port contracts in section 8 (not their real adapters) |
+| WP-3b Planning | Slices 3.2 and 3.5 | `analytics/planning/**`; `tests/analytics/test_forecast*.py`, `test_scenario*.py` | WP-3a merged |
+| WP-3c Attrition | Slice 3.3 | `analytics/attrition/**`; `tests/analytics/test_attrition*.py`, `test_ml.py` | WP-3a merged; Module 1 history seed for the real run |
+| WP-3d Skills | Slice 3.4, plus the Module 4 `RoleMatcher` port and adapter | `analytics/skills/**`; `experience/ports.py` (add only); new `experience/decision/adapters.py`; `tests/analytics/test_skills*.py` | WP-3a merged; lead's approval to touch Module 4 files |
+| WP-3e Frontend | Charts and all analytics pages | `frontend/src/components/charts/**`, `frontend/src/features/analytics/**`, `app/router.tsx`, `app/navigation.ts`, `types/api.gen.ts` (regenerated), `frontend/e2e/analytics.spec.ts` | Charts: none. Pages: OpenAPI from 3a–3d |
+
+Fakes: `tests/analytics/fakes.py` holds in-memory versions of every port in section 8.
+WP-3b, 3c and 3d build and test against these fakes before Modules 1 and 2 deliver.
+
+Order over the 14 days (28 Nov to 11 Dec):
+
+1. Days 1–3: WP-3a. WP-3e builds the chart components and their tests in parallel.
+2. Days 3–8: WP-3b, WP-3c, WP-3d in parallel. WP-3e builds pages as each API lands.
+3. Days 9–10: switch from fakes to real Module 1 and 2 adapters. Run the 5,000-employee timing checks.
+4. Days 11–12: Playwright run, screenshots at 390 and 1280 px, review by the checker agent.
+5. Days 12–13: documents. `REQUIREMENTS.md` rows 301–305, `TEST_REPORT.md`, `MODULE_CATALOGUE.md`,
+   `DATA_DICTIONARY.md` (`pa_` tables), ADR-012, `PROJECT_STATUS.md`. Owner: the lead assigns one agent.
+6. Day 14: buffer.
+
+The seed history generator is not in these packages. It belongs to the Module 1 seed work.
+WP-3c needs it by day 8. If it is late, WP-3c ships against fakes and says so in the report.
