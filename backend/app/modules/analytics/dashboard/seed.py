@@ -1,19 +1,60 @@
-"""Module 3 HR analytics dashboard: fictional demo data. Skeleton: WP-3a fills it.
+"""Module 3 dashboard: demo snapshots in ``pa_metric_snapshot``.
 
-Rules: own tables only, other modules through ``ports``; use ``rng`` only, so the
-existing seed values stay the same.
+The dashboard computes live, so it needs no seed rows. The forecast slice reads frozen
+month-end values when they exist, so the seed freezes the 12 finished months before
+today. Rules: own tables only, other modules through ``ports``.
+
+While the Module 1 and 2 adapters are still stubs they raise ``NotImplementedError``;
+then there is nothing to freeze and the seed does nothing. ``rng`` is unused: snapshot
+values come from the other modules' data, not from chance.
 """
 
 from __future__ import annotations
 
 import random
+from datetime import UTC, date, datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy.orm import Session
 
+from app.modules.analytics.dashboard.repository import SnapshotRepository
+from app.modules.analytics.dashboard.service import (
+    Sources,
+    history_start,
+    load_facts,
+    snapshot_rows,
+)
+from app.modules.analytics.domain import add_months, month_end, month_start
+
 if TYPE_CHECKING:
     from app.container import Ports
 
+SEED_MONTHS = 12
+MIN_GROUP_SIZE = 5  # same as the default survey_min_group_size
 
-def seed_dashboard(db: Session, rng: random.Random, ports: Ports) -> None:
-    """Called once by the module seed entry point. Empty until WP-3a fills it."""
+
+def seed_dashboard(
+    db: Session, rng: random.Random, ports: Ports, *, today: date | None = None
+) -> int:
+    """Freeze the finished months before ``today``. Returns the number of rows written."""
+    today = today or datetime.now(UTC).date()
+    src = Sources.from_ports(ports, db)
+    repo = SnapshotRepository(db)
+    try:
+        departments = sorted(d.id for d in src.directory.departments())
+        written = 0
+        for i in range(SEED_MONTHS, 0, -1):
+            month = add_months(month_start(today), -i)
+            if repo.count(month):
+                continue
+            end = month_end(month)
+            facts = load_facts(src, history_start(month, 1), end, [end], cost=True)
+            written += repo.add_all(
+                month,
+                snapshot_rows(facts, departments, month, MIN_GROUP_SIZE),
+                created_at=datetime.now(UTC),
+                created_by_user_id=None,
+            )
+        return written
+    except NotImplementedError:
+        return 0  # Module 1 or 2 adapters not built yet

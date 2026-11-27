@@ -41,18 +41,6 @@ def require_any(*permissions: Permission) -> Callable[..., Principal]:
     return _dep
 
 
-def sources(db: Session, c: Container) -> Sources:
-    return Sources(
-        directory=c.ports.core_hr(db),
-        history=c.ports.employment_history(db),
-        absence=c.ports.absence(db),
-        payroll=c.ports.payroll_aggregates(db),
-        recruiting=c.ports.recruiting_pipeline(db),
-        goals=c.ports.performance_records(db),
-        reviews=c.ports.performance_facts(db),
-    )
-
-
 def get_dashboard(
     db: Session = DB,
     audit: AuditService = Depends(get_audit),
@@ -60,5 +48,5 @@ def get_dashboard(
     meta: RequestMeta = Depends(request_meta),
 ) -> DashboardService:
     return DashboardService(
-        db, sources(db, c), audit, c.clock, meta, c.settings.survey_min_group_size
+        db, Sources.from_ports(c.ports, db), audit, c.clock, meta, c.settings.survey_min_group_size
     )

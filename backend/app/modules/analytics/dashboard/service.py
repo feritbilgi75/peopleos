@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
+from typing import TYPE_CHECKING
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -61,6 +62,9 @@ from app.modules.talent.ports import PerformanceFacts, PerformanceRecords, Recru
 from app.platform.audit.service import AuditService, RequestMeta
 from app.platform.identity.permissions import Principal
 
+if TYPE_CHECKING:
+    from app.container import Ports
+
 LOOKBACK_MONTHS = 24  # earliest month a caller may ask for: 24 months before the current one
 TREND_MONTHS_MIN = 12
 TREND_MONTHS_MAX = 24
@@ -82,6 +86,18 @@ class Sources:
     recruiting: RecruitingPipeline
     goals: PerformanceRecords
     reviews: PerformanceFacts
+
+    @classmethod
+    def from_ports(cls, ports: Ports, db: Session) -> Sources:
+        return cls(
+            directory=ports.core_hr(db),
+            history=ports.employment_history(db),
+            absence=ports.absence(db),
+            payroll=ports.payroll_aggregates(db),
+            recruiting=ports.recruiting_pipeline(db),
+            goals=ports.performance_records(db),
+            reviews=ports.performance_facts(db),
+        )
 
 
 @dataclass(frozen=True)
