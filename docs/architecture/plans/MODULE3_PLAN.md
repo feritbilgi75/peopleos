@@ -103,3 +103,83 @@ So this plan drops that table. The catalogue gets updated.
 | HR specialist | Whole company, k = 5 | Yes | No (department aggregates only) |
 | HR admin | Whole company, k = 5 | Yes | Yes, with review note |
 | System admin, auditor | None | No | No |
+
+## 3. Vertical slices
+
+Each slice ends with a working screen, tests and a passing acceptance check.
+"Real data" means values computed from the seeded rows through ports. No hard-coded numbers.
+
+### 3.1 HR analytics dashboard (PDF §3.2.1, FR-ANALYTICS-301)
+
+**User story.** As an HR specialist, I see the main workforce indicators for the company or one department.
+I see how each one moved over 12 months, so I can spot problems early.
+As a manager, I see the same for my own reporting tree.
+
+**Indicators and formulas.** Period P is a calendar month unless stated. `n` is the people count behind the value.
+
+| Key | Formula | Source port |
+|---|---|---|
+| `headcount` | People employed on the last day of P: `hire_date ≤ d` and (`termination_date` is null or `> d`) | `EmploymentHistory` |
+| `fte` | Sum of FTE on the last day of P. `full_time` = 1.0, `part_time` = 0.5. Contractors are excluded | `EmploymentHistory` |
+| `turnover_rate` | Leavers in last 12 months ÷ average headcount × 100. Average = mean of 13 month-end headcounts | `EmploymentHistory` |
+| `voluntary_turnover_rate` | Same, voluntary leavers only | `EmploymentHistory` |
+| `absenteeism_rate` | Unplanned absence days ÷ scheduled working days × 100. Scheduled days = working days employed × FTE. Planned annual leave is not absence | `AbsenceRecords` |
+| `time_to_fill_days` | Median days from requisition opened to filled, for requisitions filled in P | `RecruitingPipeline` |
+| `offer_acceptance_rate` | Offers accepted ÷ offers made in P × 100 | `RecruitingPipeline` |
+| `requisitions_open` | Open requisitions on the last day of P | `RecruitingPipeline` |
+| `labour_cost_month` | Sum over employed people of `annual_base ÷ 12 × (1 + bonus_target_pct ÷ 100)`, using pay valid in P. Computed inside Core HR | `PayrollAggregates` |
+| `labour_cost_per_fte` | `labour_cost_month ÷ fte` | derived |
+| `goal_attainment_rate` | Goals completed ÷ goals due in P × 100. Shown as a productivity proxy, and labelled so | `PerformanceRecords` |
+| `average_rating` | Mean of final review ratings (1–5) in the latest closed cycle | `PerformanceRecords` |
+
+There is no revenue or output data in the system. So "productivity" is goal attainment and ratings.
+The screen says this in plain words. No revenue-per-employee figure is invented.
+
+**Tables.** `pa_metric_snapshot` (frozen month-end values). The dashboard itself computes live.
+
+**API.**
+
+| Method and path | Permission | Notes |
+|---|---|---|
+| `GET /api/v1/analytics/indicators?department_id=&month=` | `analytics:read:team` or `analytics:read:all` | All indicators for one month, each with value, unit, `n`, `suppressed`, 12-point trend |
+| `GET /api/v1/analytics/indicators/{key}/breakdown?by=department&month=` | same | One indicator per department, with complementary suppression |
+| `POST /api/v1/analytics/snapshots` body `{month}` | `analytics:plan` | Freezes month-end values into `pa_metric_snapshot`. Idempotent per month |
+
+**Policy.**
+
+- `analytics:read:team`: scope is the caller's `reports_of(employee_id)`. Asking for any other department returns 403.
+- `analytics:read:all`: any department or the whole company.
+- Pay-based keys (`labour_cost_*`) need `analytics:cost:read` too. Without it they are left out, not zeroed.
+- k = 5 applies to every value and every trend point.
+
+**Audit events.** `analytics.cost_viewed` (scope, month; no values). `analytics.snapshot_created`. `access.denied`.
+
+**Screens.** `/analytics` titled "Workforce indicators".
+A filter row (department, month) sits above an indicator list. No KPI card grid.
+Each row: name, value with unit, change against 12 months ago, a small SVG trend line, and `n`.
+A suppressed value shows the text "Fewer than 5 people". The row links to `/analytics/indicators/:key`.
+That page shows a 24-month line chart and a department bar chart.
+Each chart has a caption, a one-sentence text summary and a "Show as table" switch.
+The formula is shown under the chart in plain words.
+
+**Validation and errors.** Unknown `key` → 404. Month in the future or before the first data month → 422.
+Department outside scope → 403 plus audit. Empty scope → 200 with all cells suppressed.
+
+**Acceptance.** With the 240-person seed, headcount for the current month equals the count of active rows.
+Turnover equals a hand count from the seeded leavers. A manager with 3 reports sees only suppressed cells.
+
+**Tests.**
+
+- `test_headcount_counts_people_active_on_month_end`
+- `test_turnover_rate_uses_average_of_13_month_end_headcounts`
+- `test_absenteeism_excludes_planned_annual_leave`
+- `test_time_to_fill_is_median_of_filled_requisitions`
+- `test_labour_cost_matches_sum_from_core_hr_aggregate`
+- `test_cells_below_five_people_are_suppressed`
+- `test_complementary_suppression_hides_second_smallest_cell`
+- `test_manager_sees_only_own_reporting_tree`
+- `test_manager_asking_for_other_department_gets_403_and_audit`
+- `test_cost_indicators_hidden_without_cost_permission`
+- `test_employee_cannot_read_indicators`
+- `test_snapshot_is_idempotent_per_month`
+- Frontend: `IndicatorList shows suppressed text`, `chart has text summary and table view`
