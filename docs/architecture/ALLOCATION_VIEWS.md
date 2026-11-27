@@ -47,16 +47,15 @@ Dependencies are pinned: `backend/uv.lock`, `frontend/package-lock.json` (exact 
 
 ## 3. Work assignment style
 
-Real team members and their contributions are **not known to the development session** and are not invented. Fill in this table with actual names; each row is an architectural unit with clear interfaces, so ownership can be split along it.
+The team members are named. We split the eight units evenly: each of the four members owns two units and reviews two others. The split was drawn at random with `docs/report/assign_work.py` (seed 20261127), which also prints it. Ferit Bilgi's student ID is still missing. The table shows first names. Each row is an architectural unit with clear interfaces, so ownership can be split along it.
 
-| Architectural unit | Interfaces owned | Owner (fill in) | Reviewer (fill in) |
+| Architectural unit | Interfaces owned | Owner | Reviewer |
 |---|---|---|---|
-| Kernel + deployment (Compose, CI) | `app/core`, Dockerfiles, `.github/workflows` | _____ | _____ |
-| Identity & Access + security tests | `/auth/*`, `/me`, `Principal`, `require()` | _____ | _____ |
-| Audit + governance UI | `/audit/*`, `AuditService` | _____ | _____ |
-| Core HR fixture adapter + directory UI | `CoreHRDirectory` port, `/directory/*` | _____ | _____ |
-| Web client shell + design system | `frontend/src/layouts`, `components/ui`, tokens | _____ | _____ |
-| Module 4 — Copilot | `LLMProvider`, `/copilot/*` | _____ | _____ |
-| Module 4 — Workflow engine | state machine, outbox, `/workflows/*` | _____ | _____ |
-| Module 4 — Decision support & engagement | `/decision/*`, `/engagement/*` | _____ | _____ |
-| Architecture documentation, report, benchmark | `docs/` | _____ | _____ |
+| Kernel + deployment (Compose, CI) | `app/core`, Dockerfiles, `.github/workflows` | Ferit | Deniz |
+| Identity, audit and security tests | `/auth/*`, `/me`, `Principal`, `require()`, `/audit/*`, `AuditService` | Deniz | Mert |
+| Core HR fixture adapter + directory UI | `CoreHRDirectory` port, `/directory/*` | Burakhan | Ferit |
+| Web client shell + design system | `frontend/src/layouts`, `components/ui`, tokens | Mert | Deniz |
+| Module 4 — Copilot | `LLMProvider`, `/copilot/*` | Ferit | Burakhan |
+| Module 4 — Workflow engine | state machine, outbox, `/workflows/*` | Deniz | Mert |
+| Module 4 — Decision support & engagement | `/decision/*`, `/engagement/*` | Burakhan | Ferit |
+| Architecture documentation, report, benchmark | `docs/` | Mert | Burakhan |

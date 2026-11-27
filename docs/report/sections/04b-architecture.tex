@@ -113,32 +113,30 @@ Database & One container with a volume & Managed, with a standby and point-in-ti
 The backend image holds the Python package and its pinned dependencies and runs as a user without root rights. The web image holds the built browser app and the nginx configuration, including the content security policy. The migrations run against the database with \code{alembic upgrade head}. Settings come from \code{PEOPLEOS\_\allowbreak{}*} environment variables. Lock files pin all dependencies.
 
 \subsubsection*{Work assignment}
-Each architectural unit has clear interfaces, so ownership can follow the units. \autoref{t-work} lists the units. The team fills in the owner and reviewer columns.
+Each architectural unit has clear interfaces, so ownership can follow the units. \autoref{t-work} lists the units. We split the eight units evenly: each of the four members owns two units and reviews two others. The split was drawn at random (script \code{docs/\allowbreak{}assign\_work.py}). The table shows first names.
 
 \begin{table}[!htbp]
 \centering\tablefont
-\caption{Work assignment by architectural unit. The owner and reviewer columns are placeholders.}\label{t-work}
+\caption{Work assignment by architectural unit. Each member owns two units and reviews two others.}\label{t-work}
 \begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.3284\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2885\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1890\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1890\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{Architectural unit} & \textbf{Interfaces it owns} & \textbf{Owner} & \textbf{Reviewer} \\
 \midrule
-Kernel, deployment and CI & \code{app/\allowbreak{}core}, Dockerfiles, workflows & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+Kernel, deployment and CI & \code{app/\allowbreak{}core}, Dockerfiles, workflows & Ferit & Deniz \\
 \arrayrulecolor{linec}\hline
-Identity and access, security tests & \code{/\allowbreak{}auth/\allowbreak{}*}, \code{/\allowbreak{}me}, \code{require()} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+Identity, audit and security tests & \code{/\allowbreak{}auth/\allowbreak{}*}, \code{/\allowbreak{}me}, \code{require()}, \code{/\allowbreak{}audit/\allowbreak{}*} & Deniz & Mert \\
 \arrayrulecolor{linec}\hline
-Audit and governance screens & \code{/\allowbreak{}audit/\allowbreak{}*} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+Core HR fixture adapter and directory & \code{CoreHRDirectory}, \code{/\allowbreak{}directory/\allowbreak{}*} & Burakhan & Ferit \\
 \arrayrulecolor{linec}\hline
-Core HR fixture adapter and directory & \code{CoreHRDirectory}, \code{/\allowbreak{}directory/\allowbreak{}*} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+Web client shell and design system & \code{layouts}, \code{components/\allowbreak{}ui}, tokens & Mert & Deniz \\
 \arrayrulecolor{linec}\hline
-Web client shell and design system & \code{layouts}, \code{components/\allowbreak{}ui}, tokens & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+Module 4: HR Copilot & \code{LLMProvider}, \code{/\allowbreak{}copilot/\allowbreak{}*} & Ferit & Burakhan \\
 \arrayrulecolor{linec}\hline
-Module 4: HR Copilot & \code{LLMProvider}, \code{/\allowbreak{}copilot/\allowbreak{}*} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+Module 4: workflow engine & State machine, outbox, \code{/\allowbreak{}workflows/\allowbreak{}*} & Deniz & Mert \\
 \arrayrulecolor{linec}\hline
-Module 4: workflow engine & State machine, outbox, \code{/\allowbreak{}workflows/\allowbreak{}*} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+Module 4: decision support and engagement & \code{/\allowbreak{}decision/\allowbreak{}*}, \code{/\allowbreak{}engagement/\allowbreak{}*} & Burakhan & Ferit \\
 \arrayrulecolor{linec}\hline
-Module 4: decision support and engagement & \code{/\allowbreak{}decision/\allowbreak{}*}, \code{/\allowbreak{}engagement/\allowbreak{}*} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
-\arrayrulecolor{linec}\hline
-Architecture documents, report, benchmark & \code{docs/\allowbreak{}} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+Architecture documents, report, benchmark & \code{docs/\allowbreak{}} & Mert & Burakhan \\
 \bottomrule
 \end{tabular}
 \end{table}

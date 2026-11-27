@@ -64,7 +64,7 @@ Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPO
 3. Run `docker compose up --build` once with Docker Desktop running. It is written but **not verified**. It includes the `worker` service.
 4. Write the report (30 pages at most) in `docs/report/`. It is in progress. Material is ready: diagrams, 26 screenshots, test and benchmark reports, ADRs.
 5. Write the slides (15 minutes at most) in `docs/presentation/`. Not started.
-6. Fill the work-assignment table with real team members ([ALLOCATION_VIEWS.md](docs/architecture/ALLOCATION_VIEWS.md) §3). Names are not invented.
+6. The work-assignment table is filled and the cover lists the team ([ALLOCATION_VIEWS.md](docs/architecture/ALLOCATION_VIEWS.md) §3). Only Ferit Bilgi's student ID is missing (`[Student ID]` on the cover of `docs/report/main.tex`).
 7. Automated accessibility audit (axe). Not done.
 8. Optional: try the OpenAI-compatible adapter against a real or local model. This needs a decision on provider and data agreement. Only a fake transport has been tested.
 
