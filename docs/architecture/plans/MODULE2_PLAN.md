@@ -67,7 +67,7 @@ Today only the seed writes `ta_employee_skill`. After Module 2 it holds each per
 Learning & development (2.2.4) writes it. Every write also adds a row to a new history table, `ta_competency_assessment`.
 
 - `ta_employee_skill` gains `assessed_at` (nullable) and `source` (default `seed`).
-- `source` values: `seed`, `assessment`, `certification`.
+- `source` values: `seed`, `manager`, `course`, `certification` (rules in 3.4).
 - `SqlSkillsDirectory.profile()` keeps reading `ta_employee_skill`. Module 4 sees new levels at once.
 - `ta_course` gains `active` (default true), `provider`, `delivery` and `capacity` (nullable).
 - `SqlSkillsDirectory.courses()` adds `WHERE active`. Seeded courses are active, so Module 4 output is the same.
@@ -86,14 +86,14 @@ app/modules/talent/
   support.py           deny/record helpers, same shape as experience/support.py
   api.py               includes the five sub-routers under /talent
   deps.py              builds services from the container
-  recruiting/          2.2.1  api, service, policy, screening (pure), models, repository
-  lifecycle/           2.2.2  api, service, policy, models, repository
+  recruiting/          2.2.1  api, service, policy, screening + pipeline (pure), models, repository
+  lifecycle/           2.2.2  api, service, policy, checklist (pure), models, repository
   performance/         2.2.3  api, service, policy, goals (pure), models, repository
-  learning/            2.2.4  api, service, policy, recommend (pure), models, repository
+  learning/            2.2.4  api, service, policy, levels + recommend (pure), models, repository
   career/              2.2.5  api, service, policy, potential (pure), models, repository
 ```
 
-Pure files (`screening.py`, `goals.py`, `recommend.py`, `potential.py`, every `policy.py`, `requires.py`) join `DOMAIN_FILES` in `tests/architecture/test_module_boundaries.py`.
+Pure files (`screening.py`, `pipeline.py`, `checklist.py`, `goals.py`, `levels.py`, `recommend.py`, `potential.py`, every `policy.py`, `requires.py`) join `DOMAIN_FILES` in `tests/architecture/test_module_boundaries.py`.
 
 ### 2.4 Dependency direction
 
@@ -512,3 +512,128 @@ Task assignee resolution, done once on activation:
 - Unit (`tests/unit/test_talent_goals.py`): `test_kpi_progress_rising_target`, `test_kpi_progress_falling_target`, `test_progress_is_clamped`, `test_objective_progress_is_weighted_mean`, `test_objective_without_children_has_no_progress`, `test_goal_cycle_detected`, `test_depth_limit`, `test_equal_baseline_and_target_rejected`.
 - Integration (`tests/talent/test_performance_api.py`): `test_employee_creates_own_okr_under_department_objective`, `test_employee_cannot_create_goal_for_peer`, `test_manager_checkin_on_report_goal`, `test_goal_locked_after_cycle_close`, `test_self_review_only_in_review_phase`, `test_manager_reviews_only_reports`, `test_manager_cannot_review_self`, `test_employee_sees_review_only_after_release`, `test_360_response_has_no_provider_column`, `test_360_summary_suppressed_below_three`, `test_provider_responds_once`, `test_private_note_visible_to_receiver_and_manager_only`, `test_release_emits_review_completed`.
 - E2E (`frontend/e2e/performance.spec.ts`): employee sets a key result and checks in, manager submits a review, HR releases, employee reads it.
+
+### 3.4 Slice 2.2.4 — Learning & development (WP-2d)
+
+This slice turns the fixture into real data. It must keep `SkillsDirectory` output stable for Module 4.
+
+**User stories**
+
+- As HR, I manage the course catalogue and group courses into training programs.
+- As an employee, I enrol in a course or program. As a manager, I enrol my reports.
+- As HR or the manager, I mark a course completed with pass or fail.
+- As an employee, I rate my own skills. As a manager, I assess my reports' skills.
+- As an employee, I see my skill gaps against a target career step.
+- As an employee, I see course suggestions with the reason for each one.
+- As HR, I record certifications with expiry dates. People get reminders before expiry.
+
+**Tables**
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `ta_course` (existing) | + active, provider, delivery, capacity | additive; existing keys unchanged |
+| `ta_training_program` | key, title, description, active | |
+| `ta_program_course` | program_key (FK), course_key (FK), position | ordered courses |
+| `ta_enrolment` | id, employee_id, course_key (FK), program_key (nullable), status, enrolled_by_user_id, enrolled_at, completed_at, outcome | status: enrolled, completed, withdrawn. outcome: pass, fail. unique open enrolment per (employee, course) |
+| `ta_competency_assessment` | id, employee_id, skill_key (FK), level, source, assessor_user_id, note, assessed_at | append-only history. source: self, manager, course, certification |
+| `ta_employee_skill` (existing) | + assessed_at, source | current level; see rules below |
+| `ta_certification_type` | key, name, skill_key (nullable FK), grants_level, validity_months | |
+| `ta_employee_certification` | id, employee_id, type_key (FK), issued_on, expires_on, evidence_ref, verified_by_user_id, revoked_at | expires_on = issued_on + validity |
+| `ta_certification_reminder` | certification_id (FK), threshold_days | unique pair; makes reminders exactly-once |
+
+**Current-level rules** (`learning/levels.py`, pure)
+
+- A manager assessment sets the current level, up or down.
+- A self assessment is stored but never changes the current level. Screens show both.
+- A passed course sets the level to `max(current, course.target_level)`.
+- A verified certification with `grants_level` does the same, while it is valid.
+- Each change writes `ta_competency_assessment` and updates `ta_employee_skill` in one transaction.
+- Module 4 reads the new level through the unchanged `SkillsDirectory.profile()`.
+
+
+**Skill gap**
+
+The gap is computed against a career step (3.5). Each step lists skills with a required level and weight.
+`gap = max(0, required − current)`. Missing skills count as level 0.
+If the person has no target step, the screen asks them to choose one. It does not guess.
+
+**Recommendations** (`learning/recommend.py`, pure)
+
+- Input: current levels, gap list with weights, active courses, open and completed enrolments, certifications.
+- Rule 1: for each gap skill, take active courses on that skill with `target_level > current`.
+- Rule 2: drop courses the person completed with pass or is enrolled in.
+- Rule 3: rank by `gap × weight` descending, then by fewer hours, then by course key.
+- Rule 4: add a renewal item for each certification that expires within 60 days.
+- At most 5 items. Each item carries a plain reason, for example:
+  "Data analysis: you are at level 2, Senior analyst needs 4. This course targets level 4 (12 h)."
+- No item uses age, gender or any personal field. The function signature makes this impossible.
+- Suggestions are advice. Enrolling is a separate, human action.
+
+Module 4 has a similar `suggest_courses()` in `decision/scoring.py`. Module 2 cannot import it. Both stay for now (risk R5).
+
+**API** (prefix `/api/v1/talent/learning`)
+
+| Method | Path | Permission | Resource rule |
+|---|---|---|---|
+| GET | `/courses`, `/programs` | `learning:use` | active only; HR sees inactive too |
+| POST/PUT | `/courses`, `/programs` | `learning:manage` | course key immutable |
+| POST | `/enrolments` | `learning:use` | self; manager for reports (`learning:team`); HR anyone; capacity respected |
+| GET | `/enrolments?employee_id=` | `learning:use` | self; manager chain; HR |
+| POST | `/enrolments/{id}/complete` | `learning:team` | manager chain or HR; not self (`self_completion`) |
+| POST | `/enrolments/{id}/withdraw` | `learning:use` | the learner, manager chain or HR |
+| POST | `/assessments` | `learning:use` | `source=self` for self; `source=manager` needs `learning:team` and a report |
+| GET | `/employees/{eid}/skills` | `learning:use` | self; manager chain; HR. Returns current and self levels |
+| GET | `/employees/{eid}/gaps?step_id=` | `learning:use` | same scope |
+| GET | `/employees/{eid}/recommendations` | `learning:use` | same scope |
+| GET/POST | `/certifications` | read `learning:use`; write `learning:manage` | read: self, manager chain, HR |
+| POST | `/certifications/{id}/revoke` | `learning:manage` | |
+
+**Roles and resource policy**
+
+| Role | Can do |
+|---|---|
+| employee | Catalogue, own enrolments, self assessment, own skills, gaps, suggestions and certifications. |
+| manager | Above, plus enrol, assess and complete for reports. |
+| hr_specialist, hr_admin | Catalogue and programs, all records, certifications. |
+| system_admin, auditor | Nothing. |
+
+**Audit events**
+
+`course.saved`, `program.saved`, `enrolment.created`, `enrolment.completed`, `enrolment.withdrawn`, `competency.assessed`, `certification.recorded`, `certification.revoked`, `access.denied`.
+
+**Events and notifications**
+
+- `certification.earned` and `skill.level_changed` go to the outbox for Module 3.
+- The worker gets a daily `certification_expiry_scan`. It notifies at 60, 30 and 0 days.
+  The unique `ta_certification_reminder` row makes each reminder exactly-once, even with two workers.
+
+**Screens**
+
+- `/learning` — catalogue with search and skill filter, my enrolments.
+- `/learning/me` — my skills (current and self level), gaps against a chosen step, suggestions with reasons.
+- `/learning/team` — reports' skills, enrolments and expiring certifications (manager).
+- `/learning/certifications` — list with status text: valid, expiring in N days, expired.
+- `/admin/courses` — catalogue and programs (HR).
+
+**Validation and failure cases**
+
+- Level outside 1–5 → 422. Unknown skill or course → 404.
+- Enrol when full → 409 `course_full`. Duplicate open enrolment → 409.
+- Completing your own enrolment → 403 + `access.denied` (`self_completion`).
+- Certification with `expires_on` before `issued_on` → 422.
+- A recommendation request with no target step → 200 with `needs_target: true` and no items.
+
+**Acceptance criteria**
+
+1. Module 4 decision tests pass with no change after the migration and seed update.
+2. A manager assessment changes the level Module 4 sees in the same request cycle.
+3. A self assessment never changes that level.
+4. Suggestions are deterministic and each has a reason naming skill, levels and course.
+5. Expiry status is correct on the clock's date. A reminder is sent once per threshold.
+
+**Tests**
+
+- Unit (`tests/unit/test_talent_learning.py`): `test_manager_assessment_sets_level`, `test_self_assessment_does_not_change_level`, `test_passed_course_raises_level_never_lowers`, `test_expired_certification_does_not_grant_level`, `test_gap_counts_missing_skill_as_zero`, `test_recommend_ranks_by_weighted_gap_then_hours`, `test_recommend_skips_completed_and_enrolled`, `test_recommend_adds_renewal_for_expiring_certification`, `test_recommend_reason_names_skill_levels_and_course`, `test_recommend_signature_has_no_personal_fields`, `test_recommend_is_deterministic`.
+- Integration (`tests/talent/test_learning_api.py`): `test_skills_directory_contract_unchanged`, `test_inactive_course_hidden_from_skills_directory`, `test_manager_assessment_visible_to_module4_analysis`, `test_employee_cannot_assess_peer`, `test_enrol_respects_capacity`, `test_duplicate_open_enrolment_is_409`, `test_cannot_complete_own_enrolment`, `test_peer_cannot_read_skills_404`, `test_expiry_scan_sends_each_reminder_once`, `test_two_workers_do_not_duplicate_reminders` (PostgreSQL only).
+- Contract (`tests/architecture/test_skills_port_contract.py`): `test_skills_directory_signatures_frozen` compares the Protocol's method names and DTO fields to a fixed list.
+- E2E (`frontend/e2e/learning.spec.ts`): employee picks a target step, sees a gap and a suggestion, enrols; manager completes it; the level rises on `/growth`.
