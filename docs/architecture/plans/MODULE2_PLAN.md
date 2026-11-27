@@ -637,3 +637,117 @@ Module 4 has a similar `suggest_courses()` in `decision/scoring.py`. Module 2 ca
 - Integration (`tests/talent/test_learning_api.py`): `test_skills_directory_contract_unchanged`, `test_inactive_course_hidden_from_skills_directory`, `test_manager_assessment_visible_to_module4_analysis`, `test_employee_cannot_assess_peer`, `test_enrol_respects_capacity`, `test_duplicate_open_enrolment_is_409`, `test_cannot_complete_own_enrolment`, `test_peer_cannot_read_skills_404`, `test_expiry_scan_sends_each_reminder_once`, `test_two_workers_do_not_duplicate_reminders` (PostgreSQL only).
 - Contract (`tests/architecture/test_skills_port_contract.py`): `test_skills_directory_signatures_frozen` compares the Protocol's method names and DTO fields to a fixed list.
 - E2E (`frontend/e2e/learning.spec.ts`): employee picks a target step, sees a gap and a suggestion, enrols; manager completes it; the level rises on `/growth`.
+
+### 3.5 Slice 2.2.5 — Career & succession planning (WP-2e)
+
+**User stories**
+
+- As HR, I define career paths as ordered steps. Each step lists required skills and levels.
+- As an employee, I browse paths and set one step as my target. Learning uses it for gaps.
+- As an employee, I apply for an internal opening. My manager learns only when I reach interview.
+- As a manager, I see a rule-based "potential" suggestion list for my reports, with reasons.
+- As a manager, I nominate a report as high potential. HR confirms or declines. The rule never decides.
+- As HR, I keep a succession plan for each critical position, with ranked successors and readiness.
+
+**Tables**
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `ta_career_path` | key, name, description, active | |
+| `ta_career_step` | id, path_key (FK), position, title, summary | ordered; unique (path_key, position) |
+| `ta_career_step_skill` | step_id (FK), skill_key (FK), required_level, weight | 1–12 rows, same limits as role profiles |
+| `ta_career_target` | employee_id (PK), step_id (FK), set_at | one target per person |
+| `ta_potential_nomination` | id, employee_id, cycle_id, rule_snapshot JSON, rule_version, status, nominated_by_user_id, reason, decided_by_user_id, decided_at, decision_note | status: nominated, confirmed, declined, withdrawn |
+| `ta_succession_plan` | id, position_id, incumbent_employee_id, target_step_id (FK), risk_of_loss, owner_user_id, updated_at | one plan per position |
+| `ta_successor` | plan_id (FK), employee_id, readiness, rank, note | readiness: ready_now, one_to_two_years, later. unique (plan, employee) |
+
+Internal mobility reuses recruiting tables (added in WP-2a's migration):
+- `ta_requisition.visibility`: `external`, `internal`, `both` (default `external`).
+- `ta_application.employee_id` (nullable) and `candidate_id` become exactly-one-of, by a check constraint.
+
+**Potential rule** (`career/potential.py`, pure)
+
+Three criteria, each reported as met or not met, with the value used:
+
+1. Latest released overall review rating ≥ 4 (from 3.3).
+2. Goal progress in that cycle ≥ 80 %, weighted over the person's own goals.
+3. Readiness for the next step on their path ≥ 70 %, or two passed courses in the last 12 months.
+
+- Suggested when at least two of three are met. Missing data counts as not met and says "no data".
+- Inputs are performance, goals, skills and learning facts only. No tenure, age or personal field.
+- The suggestion list is advice. Only a nomination plus an HR confirmation sets the flag.
+- The confirmer cannot be the nominator (`self_review` denial, same as Module 4 recommendations).
+- `rule_snapshot` stores the three results at nomination time, so the reason stays readable later.
+
+**Readiness score** (same file): weighted share of step skills where current level ≥ required level, 0–100.
+It uses `SkillsDirectory.profiles()`, so it reads the same data Module 4 reads.
+
+**API** (prefix `/api/v1/talent/career`)
+
+| Method | Path | Permission | Resource rule |
+|---|---|---|---|
+| GET | `/paths`, `/paths/{key}` | `career:use` | active paths |
+| POST/PUT | `/paths` | `career:manage` | |
+| GET/PUT | `/me/target` | `career:use` | self only |
+| GET | `/openings` | `career:use` | requisitions with visibility `internal` or `both` and status `open` |
+| POST | `/openings/{req_id}/apply` | `career:use` | self; not for a requisition where you are hiring manager; once |
+| GET | `/me/applications` | `career:use` | self only |
+| GET | `/potential/suggestions` | `career:team` | reports only (manager); all (HR) |
+| POST | `/potential/nominations` | `career:team` | a report, or anyone for HR; reason 10–500 chars |
+| POST | `/potential/nominations/{id}/decide` | `career:manage` | not the nominator |
+| GET | `/potential/nominations` | `career:team` | manager: reports; HR: all |
+| GET/POST | `/succession/plans` | `career:manage` | positions from `PositionDirectory.list(critical_only=True)` |
+| PUT | `/succession/plans/{id}/successors` | `career:manage` | 0–5 successors; not the incumbent; active employees only |
+
+**Roles and resource policy**
+
+| Role | Can do |
+|---|---|
+| employee | Paths, own target, internal openings, own applications. Never sees potential flags or succession plans. |
+| manager | Above, plus suggestions and nominations for reports. No succession plans. |
+| hr_specialist, hr_admin | Paths, decisions on nominations, succession plans. |
+| system_admin, auditor | Nothing. |
+
+Internal application privacy: the applicant's current manager is not told while the stage is `applied` or `screening`.
+At `interview` the manager gets a notification. HR and the hiring manager see the application from the start.
+
+**Audit events**
+
+`career.path_saved`, `career.target_set`, `internal.applied`, `potential.nominated`, `potential.decided`, `succession.plan_saved`, `succession.successors_changed`, `access.denied`.
+Every read of a succession plan is audited as `data.sensitive_read`, like compensation reads.
+
+**Events and notifications**
+
+- `employee.promoted` and `employee.moved` go to the outbox when an internal application is hired. Module 3 reads them.
+- Notifications: nomination decided (to the nominator), internal application stage changes (to the applicant).
+
+**Screens**
+
+- `/careers` — paths and steps, my target, readiness bar with numbers.
+- `/careers/openings` — internal openings and my applications.
+- `/careers/potential` — suggestions with three criteria per person, nomination dialog, HR decisions.
+- `/careers/succession` — critical positions, incumbent, risk, successor list with readiness (HR).
+
+**Validation and failure cases**
+
+- Step skill level outside 1–5 or more than 12 skills → 422.
+- Applying twice → 409. Applying to a non-internal requisition → 404.
+- Nominating someone outside your reports → 403 + `access.denied` (`out_of_scope`).
+- Deciding your own nomination → 403 + `access.denied` (`self_review`).
+- Successor equal to incumbent → 422. More than 5 successors → 422.
+- Plan for a non-critical position → 422 `not_critical`.
+
+**Acceptance criteria**
+
+1. An employee sets a target step. The learning gap screen uses it.
+2. The suggestion list shows all three criteria with values for each report.
+3. A nomination counts only after HR confirms it. The nominator cannot confirm.
+4. Employees never receive potential or succession data from any route.
+5. A succession plan lists ranked successors with readiness scores. Every read is audited.
+6. An internal hire emits `employee.moved` once.
+
+**Tests**
+
+- Unit (`tests/unit/test_talent_career.py`): `test_suggested_when_two_of_three_met`, `test_missing_data_counts_as_not_met`, `test_potential_signature_has_no_personal_fields`, `test_readiness_is_weighted_share_of_met_skills`, `test_readiness_zero_for_empty_profile`.
+- Integration (`tests/talent/test_career_api.py`): `test_employee_sets_own_target_only`, `test_internal_openings_hide_external_requisitions`, `test_internal_apply_once`, `test_hiring_manager_cannot_apply_to_own_requisition`, `test_manager_not_notified_before_interview_stage`, `test_manager_notified_at_interview_stage`, `test_manager_sees_suggestions_for_reports_only`, `test_nominator_cannot_decide_own_nomination`, `test_employee_gets_403_on_potential_and_succession`, `test_successor_cannot_be_incumbent`, `test_plan_requires_critical_position`, `test_succession_read_is_audited`, `test_internal_hire_emits_employee_moved_once`.
+- E2E (`frontend/e2e/career.spec.ts`): HR defines a path; employee sets a target; manager nominates; another HR user confirms; HR adds successors to a critical position.
