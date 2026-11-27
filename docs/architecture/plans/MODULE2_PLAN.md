@@ -294,3 +294,116 @@ Feedback is blind until submitted: a panelist cannot read other panelists' feedb
 - Integration (`tests/talent/test_recruiting_api.py`): `test_manager_raises_requisition_for_own_team`, `test_manager_cannot_raise_for_other_department`, `test_creator_cannot_approve_own_requisition`, `test_hr_approves_and_requisition_opens`, `test_duplicate_candidate_email_is_409`, `test_duplicate_application_is_409`, `test_screen_returns_explained_score`, `test_name_change_does_not_change_score`, `test_stage_move_writes_history_and_audit`, `test_invalid_stage_move_is_409`, `test_only_panelist_can_submit_feedback`, `test_feedback_once_per_panelist`, `test_panelist_cannot_read_others_feedback_before_submitting`, `test_hire_decision_requires_offer_stage`, `test_hire_decision_emits_candidate_hired_once`, `test_requisition_closes_when_headcount_filled`, `test_employee_cannot_list_requisitions`, `test_out_of_scope_application_is_404_and_audited`.
 - Frontend (`frontend/src/features/recruiting/recruiting.test.tsx`): requisition list renders status text, screening explanation renders matched and missing terms, decision button hidden without `recruit:decide` (server test still covers the rule).
 - E2E (`frontend/e2e/recruiting.spec.ts`): manager raises, HR approves, HR screens and moves a candidate to offer, manager hires.
+
+### 3.2 Slice 2.2.2 — Onboarding & offboarding (WP-2b)
+
+**User stories**
+
+- As HR, I keep checklist templates for onboarding and offboarding, per department if needed.
+- When a hire is decided, an onboarding case starts in draft for the new starter.
+- As HR, I start an offboarding case for a leaver with a last working day.
+- As HR, I send the case for approval. Module 4's workflow engine runs the approval.
+- After approval, tasks appear for HR, the manager, other departments and the person.
+- As any assignee, I see my tasks and mark them done or blocked, with a note.
+- As HR, I track required documents: missing, received, verified or waived.
+- As the IT owner, I get "grant access" tasks for joiners and "revoke access" tasks for leavers.
+- An offboarding case cannot close while any access grant is still active.
+
+**Integration with Module 4 (recommended option)**
+
+Module 2 owns checklists, tasks, documents and access grants. Module 4 owns only the approval.
+This follows the existing `LeaveLedger` pattern: Module 4 calls a write port of the owning module.
+
+1. `talent/ports.py` defines `ApprovalGateway.request(case_kind, case_id, requester, title, payload) -> int`.
+   An adapter in `experience/workflows/` implements it by calling `WorkflowService.submit()` for the `onboarding` or new `offboarding` definition.
+   It stores the case reference in the instance payload.
+2. `talent/ports.py` also defines `LifecycleActivation.activate(case_kind, case_id)`.
+   `experience/workflows/service.py` calls it on final approval, in the same transaction, like `LeaveLedger.book()`.
+   On rejection it calls `LifecycleActivation.reject(case_kind, case_id, reason)`.
+3. `reference_data.py` gets one new definition, `offboarding`, with one HR approval step.
+   The existing `onboarding` definition is reused. Its current form fields stay valid for manual requests.
+
+Fallback if the chief rejects this coupling: Module 2 runs its own single HR approval step. The rest of the slice is the same.
+This is a design decision. See risk R2.
+
+**Tables**
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `ta_checklist_template` | id, kind, name, department_id (nullable), active, version | kind: onboarding, offboarding |
+| `ta_checklist_template_item` | id, template_id (FK), title, category, owner_kind, owner_department_id, offset_days, system_key, document_type | category: task, document, access_grant, access_revoke |
+| `ta_access_system` | key, name, owner_department_id | demo systems: email, vpn, hris, code repo, finance tool |
+| `ta_lifecycle_case` | id, kind, employee_id (nullable until hired), candidate_ref, application_id, start_or_exit_date, status, template_id, template_version, workflow_instance_id, created_by_user_id, created_at, closed_at | status: draft, pending_approval, active, completed, cancelled, rejected |
+| `ta_lifecycle_task` | id, case_id (FK), title, category, assignee_employee_id, assignee_role (`hr`), due_date, status, note, done_by_user_id, done_at | status: open, done, blocked, skipped |
+| `ta_lifecycle_document` | id, case_id (FK), document_type, status, due_date, checked_by_user_id, checked_at | metadata only; files stay in Module 1 `hr_document` |
+| `ta_access_grant` | id, employee_id, system_key (FK), status, granted_task_id, revoked_task_id, granted_at, revoked_at | status: requested, active, revoked |
+
+Task assignee resolution, done once on activation:
+`owner_kind=hr` → HR group. `manager` → the person's manager from `WorkforceDirectory`. `self` → the person.
+`department` → the department head from Module 1. If none exists, the task goes to the HR group.
+
+**API** (prefix `/api/v1/talent/lifecycle`)
+
+| Method | Path | Permission | Resource rule |
+|---|---|---|---|
+| GET/POST | `/templates` | `lifecycle:manage` | HR |
+| PUT | `/templates/{id}` | `lifecycle:manage` | creates a new version; open cases keep theirs |
+| GET | `/cases` | `lifecycle:read` | HR: all. Manager: team cases. |
+| POST | `/cases` | `lifecycle:manage` | offboarding needs an active employee; one open case per person and kind |
+| GET | `/cases/{id}` | `lifecycle:read` | HR; the person's manager; the person (own case, own tasks) |
+| POST | `/cases/{id}/submit` | `lifecycle:manage` | draft only; calls `ApprovalGateway` |
+| POST | `/cases/{id}/cancel` | `lifecycle:manage` | not completed |
+| GET | `/tasks/mine` | `lifecycle:task` | assigned to me or to my HR group |
+| POST | `/tasks/{id}/status` | `lifecycle:task` | assignee or HR; case must be active |
+| POST | `/documents/{id}/status` | `lifecycle:manage` | HR |
+| GET | `/access?employee_id=` | `lifecycle:read` | HR; the person's manager |
+
+**Roles and resource policy**
+
+| Role | Can do |
+|---|---|
+| employee | See own onboarding case and own tasks. Complete tasks assigned to them. |
+| manager | See team cases. Complete own tasks. |
+| hr_specialist, hr_admin | Templates, cases, documents, all tasks. HR cannot approve a case they created (Module 4 already forbids acting on your own request). |
+| system_admin, auditor | Nothing. |
+
+**Audit events**
+
+`lifecycle.template_saved`, `lifecycle.case_created`, `lifecycle.case_submitted`, `lifecycle.case_activated`, `lifecycle.case_rejected`, `lifecycle.task_updated`, `lifecycle.document_checked`, `access.granted`, `access.revoked`, `lifecycle.case_completed`, `access.denied`.
+
+**Events and notifications**
+
+- On activation each assignee gets one notification. Tasks due tomorrow are not reminded in v1.
+- `onboarding.completed` and `offboarding.completed` go to the outbox for Module 3.
+
+**Screens**
+
+- `/lifecycle` — case list with kind, person, date, progress text ("7 of 12 done").
+- `/lifecycle/:id` — tasks grouped by owner, documents, access grants, approval status link to `/requests/:id`.
+- `/lifecycle/tasks` — my tasks.
+- `/admin/checklists` — template editor (HR).
+
+**Validation and failure cases**
+
+- Second open case of the same kind for the same person → 409 `case_exists`.
+- Offboarding exit date in the past → 422.
+- Task update on a draft or closed case → 409.
+- Completing an offboarding case with active grants → 409 `access_still_active`, with the list of systems.
+- Workflow submit failure (for example `no_approver`) rolls back the case submit. The case stays draft.
+- Template with zero items → 422.
+
+**Acceptance criteria**
+
+1. A hire decision creates a draft onboarding case linked to the application.
+2. Submitting creates a Module 4 request. Approving it activates the case and creates tasks in one transaction.
+3. Rejecting it marks the case rejected. No tasks exist.
+4. Each task lands with the right assignee. Only that assignee or HR can update it.
+5. Offboarding creates one revoke task per active grant. The case cannot close until all are revoked.
+6. The person sees only their own case and tasks.
+
+**Tests**
+
+- Unit (`tests/unit/test_talent_lifecycle.py`): `test_assignee_resolution_by_owner_kind`, `test_missing_department_head_falls_back_to_hr`, `test_offboarding_generates_revoke_task_per_active_grant`, `test_due_date_from_offset`.
+- Integration (`tests/talent/test_lifecycle_api.py`): `test_hire_creates_draft_onboarding_case`, `test_submit_creates_workflow_request`, `test_workflow_approval_activates_case_atomically`, `test_workflow_rejection_marks_case_rejected`, `test_activation_rollback_leaves_no_tasks`, `test_only_assignee_or_hr_updates_task`, `test_employee_sees_only_own_case`, `test_manager_sees_team_cases_only`, `test_duplicate_open_case_is_409`, `test_offboarding_cannot_close_with_active_access`, `test_template_change_does_not_alter_open_case`, `test_document_status_changes_are_audited`.
+- Module 4 regression: `tests/module4/test_workflow_lifecycle_callback.py`: `test_leave_and_document_requests_do_not_call_lifecycle`, `test_offboarding_definition_seeded`.
+- E2E (`frontend/e2e/lifecycle.spec.ts`): HR starts offboarding, approves through `/approvals` as another HR user, IT owner revokes access, HR closes the case.
