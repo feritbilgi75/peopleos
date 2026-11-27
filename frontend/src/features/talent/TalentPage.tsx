@@ -103,6 +103,7 @@ function ReviewDialog({ rec, onClose }: { rec: Recommendation; onClose: () => vo
 }
 
 function Recommendations() {
+  const { user } = useAuth();
   const [status, setStatus] = useState("proposed");
   const [reviewing, setReviewing] = useState<Recommendation | null>(null);
   const q = useQuery({ queryKey: ["recommendations", status], queryFn: () => api.recommendations(status || undefined) });
@@ -126,7 +127,10 @@ function Recommendations() {
                 {r.reviewed_by && `. ${r.status === "accepted" ? "Accepted" : "Dismissed"} by ${r.reviewed_by}${r.review_note ? `: “${r.review_note}”` : ""}`}
               </p>
             </div>
-            {r.status === "proposed" && <Button size="sm" onClick={() => setReviewing(r)}>Review</Button>}
+            {r.status === "proposed" && (r.created_by === user?.display_name
+              // The server refuses a review by the proposer (four-eyes), so do not offer one.
+              ? <p className="enter t-small text-muted">Another reviewer must decide</p>
+              : <Button size="sm" onClick={() => setReviewing(r)}>Review</Button>)}
           </li>
         ))}
       </ul>

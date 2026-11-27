@@ -199,14 +199,10 @@ test.describe("Module 4: HR experience and automation", () => {
     await shot(page, "18-talent-role-match");
     await first.getByRole("button", { name: "Propose" }).click();
     await page.getByRole("tab", { name: "Recommendations" }).click();
-    await page.getByRole("button", { name: "Review" }).first().click();
-    // Four-eyes: the person who proposed it cannot also be the human check.
-    let dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Note", { exact: true }).fill(`Own proposal (${run})`);
-    await dialog.getByRole("button", { name: "Accept" }).click();
-    await expect(dialog.getByRole("alert")).toContainText("You do not have access");
-    await dialog.getByRole("button", { name: "Close" }).click();
-    await expect(dialog).toHaveCount(0);
+    // Four-eyes: the person who proposed it is not offered a review. The server refuses it too (backend tests).
+    const own = page.getByRole("listitem").filter({ hasText: "Another reviewer must decide" }).first();
+    await expect(own).toBeVisible();
+    await expect(own.getByRole("button", { name: "Review" })).toHaveCount(0);
     await signOut(page);
 
     // A second person (the People team) reviews it.
@@ -214,7 +210,7 @@ test.describe("Module 4: HR experience and automation", () => {
     await nav(page, "Talent decisions").click();
     await page.getByRole("tab", { name: "Recommendations" }).click();
     await page.getByRole("button", { name: "Review" }).first().click();
-    dialog = page.getByRole("dialog");
+    const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Dismiss" }).click();
     await expect(dialog.getByRole("alert")).toContainText("Say why");
     await dialog.getByLabel("Note", { exact: true }).fill(`Discussed in 1:1 (${run})`);

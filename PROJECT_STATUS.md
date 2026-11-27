@@ -34,7 +34,7 @@ None. RC-001 is resolved. Attach the instructor's original confirmation (e-mail 
 - Decision support: weighted and explainable skill scoring, training suggestions, role matching, human review. Skills come from a synthetic Module 2 fixture.
 - Engagement: anonymous surveys with k = 5 suppression, feedback inbox, recognition, lexicon sentiment.
 - 13 new frontend screens and a notification bell.
-- 23 screenshots in `docs/screenshots`.
+- 26 screenshots in `docs/screenshots`.
 
 ### Fixes of 2026-11-27 (in the code, with tests)
 
@@ -52,8 +52,8 @@ Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPO
 - Backend on SQLite, run 2026-11-27: 390 tests collected, **387 passed, 3 skipped, 0 failed**. The three skipped tests need PostgreSQL.
 - Backend coverage, run 2026-11-27 on SQLite: **97 %** of 4,199 statements.
 - Lint, format and type checks of the backend are clean (`ruff`, `mypy`). Frontend lint, typecheck and build are clean.
-- Frontend unit tests: **28 passed** in 4 files.
-- End-to-end: 22 end-to-end tests (three consecutive green runs).
+- Frontend unit tests: **35 passed** in 6 files.
+- End-to-end: 26 end-to-end tests, four consecutive green runs on SQLite 2026-11-27. The Talent self-review step changed after those runs and was not re-run.
 - **PostgreSQL was not run on 2026-11-27.** This machine has no PostgreSQL and no Docker. The last PostgreSQL run was on 2026-11-24 (331 passed), before the new tests and the new migration.
 - **CI:** it ran on 2026-11-24. The backend, frontend and API-contract jobs were green. The end-to-end job was red because `wait-on` sent a HEAD request and the health endpoint returned 405. The fix is made. **No CI run after the fix exists yet.**
 
@@ -62,7 +62,7 @@ Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPO
 1. Push to GitHub and get a CI run after the end-to-end fix. Confirm that all jobs are green.
 2. Run the PostgreSQL suite on a machine that has PostgreSQL. This includes the three skipped concurrency tests and `alembic upgrade head` with `alembic check` for migration `e0cb7010ca5e`.
 3. Run `docker compose up --build` once with Docker Desktop running. It is written but **not verified**. It includes the `worker` service.
-4. Write the report (30 pages at most) in `docs/report/`. It is in progress. Material is ready: diagrams, 23 screenshots, test and benchmark reports, ADRs.
+4. Write the report (30 pages at most) in `docs/report/`. It is in progress. Material is ready: diagrams, 26 screenshots, test and benchmark reports, ADRs.
 5. Write the slides (15 minutes at most) in `docs/presentation/`. Not started.
 6. Fill the work-assignment table with real team members ([ALLOCATION_VIEWS.md](docs/architecture/ALLOCATION_VIEWS.md) §3). Names are not invented.
 7. Automated accessibility audit (axe). Not done.

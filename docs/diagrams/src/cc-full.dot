@@ -16,13 +16,12 @@ digraph cc_full {
     m1c [label="Core HR", fillcolor="#E8EEFD", color="#2F5BEA"];
     m2c [label="Talent", fillcolor="#EDEFF2"];
     m3c [label="Analytics\n(query side)", fillcolor="#EDEFF2"];
-    m4c [label="HR Experience\n& Automation", fillcolor="#E5F3EC", color="#1F7A4D"];
+    m4c [label="HR Experience\n& Automation\n(workflow engine\nin-process)",fillcolor="#E5F3EC", color="#1F7A4D"];
     gw -> {idc m1c m2c m3c m4c} [label="in-process call", arrowhead=vee];
   }
 
   subgraph cluster_workers { label="Worker processes [1..n]"; style="rounded,dashed"; color="#5A6576"; fontsize=10;
     relay [label="Outbox relay", fillcolor="#EDEFF2"];
-    wf [label="Workflow executor", fillcolor="#EDEFF2"];
     notif [label="Notification sender", fillcolor="#EDEFF2"];
     proj [label="Analytics projector", fillcolor="#EDEFF2"];
   }
@@ -42,8 +41,8 @@ digraph cc_full {
   gw -> cache [label="RESP"];
   relay -> db [label="poll outbox\nSKIP LOCKED"];
   relay -> bus [label="publish"];
-  bus -> wf [label="subscribe"]; bus -> notif [label="subscribe"]; bus -> proj [label="subscribe"];
-  wf -> db [label="SQL"]; proj -> db [label="write read models"];
+  bus -> notif [label="subscribe"]; bus -> proj [label="subscribe"];
+  proj -> db [label="write read models"];
   m4c -> llm [label="HTTPS, timeout 8 s,\ntemplate fallback", color="#B42318"];
   notif -> ext [label="SMTP / webhook"];
   m1c -> ext [label="payroll export\n(batch)", style=dashed];
