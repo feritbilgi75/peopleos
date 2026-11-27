@@ -208,6 +208,7 @@ function EmployeeAnalysis() {
   const [search, setSearch] = useState("");
   const [person, setPerson] = useState<EmployeeSummary | null>(null);
   const people = useQuery({ queryKey: ["employees", "pick", search], queryFn: () => api.employees({ q: search.trim(), limit: 6, offset: 0 }), enabled: !person && search.trim().length >= 2 });
+  const choosing = !person && !!people.data; // the matches are shown until one is picked
   const analysis = useQuery({ queryKey: ["employee-analysis", person?.id, role], queryFn: () => api.employeeAnalysis(person!.id, role), enabled: !!person && !!role });
   return (
     <div className="flex flex-col gap-5">
@@ -218,7 +219,7 @@ function EmployeeAnalysis() {
           options={(roles.data ?? []).map((r) => ({ value: r.key, label: r.title }))} />
       </div>
       {people.isError && <ErrorState error={people.error} />}
-      {people.data && (
+      {choosing && people.data && (
         <ul className="enter flex max-w-xl flex-col divide-y divide-line rounded-md border border-line bg-surface" aria-label="People found">
           {people.data.items.length === 0 && <li className="px-4 py-3 t-small text-muted">Nobody matches “{search.trim()}”.</li>}
           {people.data.items.map((e) => (
@@ -231,7 +232,7 @@ function EmployeeAnalysis() {
           ))}
         </ul>
       )}
-      {(!person || !role) && !people.data && <EmptyState title="Choose a person and a role">You'll see the score, the points behind it and the training that would close each gap.</EmptyState>}
+      {(!person || !role) && !choosing && <EmptyState title="Choose a person and a role">You'll see the score, the points behind it and the training that would close each gap.</EmptyState>}
       {person && role && analysis.isPending && <Skeleton className="h-48 w-full" />}
       {analysis.isError && <ErrorState error={analysis.error} onRetry={() => analysis.refetch()} />}
       {person && role && analysis.data && <div className="enter"><Panel title={`${analysis.data.employee_name}, ${analysis.data.job_title}`}><ScoreBreakdown a={analysis.data} /></Panel></div>}

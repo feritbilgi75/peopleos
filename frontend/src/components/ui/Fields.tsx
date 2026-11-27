@@ -86,7 +86,7 @@ export const TextAreaField = forwardRef<HTMLTextAreaElement, TextAreaFieldProps>
 /** Segmented navigation between sibling views (not a replacement for page navigation). */
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: { value: T; label: string; count?: number }[]; label: string }) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex rounded-md border border-line bg-sunken p-0.5">
+    <div role="tablist" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-md border border-line bg-sunken p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -94,7 +94,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "inline-flex h-8 items-center gap-1.5 rounded-sm px-3 t-small font-[550] transition-colors duration-[var(--dur-fast)]",
+            "inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 sm:px-3 t-small font-[550] transition-colors duration-[var(--dur-fast)]",
             value === o.value ? "bg-surface text-ink shadow-[0_0_0_1px_var(--color-line)]" : "text-muted hover:text-ink",
           )}
         >

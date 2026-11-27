@@ -197,6 +197,7 @@ describe("8. employee analysis in Talent decisions", () => {
     await user.click(await screen.findByRole("tab", { name: "Employee analysis" }));
     await user.type(screen.getByLabelText("Employee"), "ayl");
     await user.click(await screen.findByRole("button", { name: /Ayla Demir/ }));
+    expect(screen.queryByRole("list", { name: "People found" })).toBeNull(); // the matches step aside once one is picked
     await user.selectOptions(await screen.findByLabelText("Role profile"), "senior");
     expect(await screen.findByText("75.0")).toBeInTheDocument();
     expect(screen.getByText("2 below")).toBeInTheDocument();
