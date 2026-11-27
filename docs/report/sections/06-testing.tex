@@ -27,7 +27,7 @@ Module 4 & 110 & Workflows from end to end, including leave booking, approver ro
 \arrayrulecolor{linec}\hline
 Security & 12 & Authentication on every route, peer pay denied, CSRF, role escalation, headers, log privacy. \\
 \arrayrulecolor{linec}\hline
-Reliability & 9 & Commit before response, parallel audit appends, parallel wrong passwords, outbox crash and redelivery, parallel approvals. Three of these need PostgreSQL. \\
+Reliability & 9 & Commit before response, parallel audit appends, parallel wrong passwords, outbox crash and redelivery, parallel approvals. Three of these need PostgreSQL, and they passed there on 27 November. \\
 \arrayrulecolor{linec}\hline
 Architecture & 25 & Layer rules, module boundaries, data ownership, no package cycles. \\
 \arrayrulecolor{linec}\hline
@@ -36,7 +36,7 @@ Architecture & 25 & Layer rules, module boundaries, data ownership, no package c
 \endgroup
 \needspace{9\baselineskip}\begingroup\tablefont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.2388\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7562\linewidth-2\tabcolsep\relax}}
-\caption{Test results. The first group was run on a Windows machine without PostgreSQL and without Docker. The second group comes from the run of 24 November on a Mac with PostgreSQL 16.}\label{t-results}\\
+\caption{Test results. The first group was run on 27 November on a Windows machine without Docker. The second group comes from the runs of 24 November.}\label{t-results}\\
 \toprule
 \rowcolor{sunken} \textbf{Suite} & \textbf{Result} \\
 \midrule
@@ -49,7 +49,7 @@ Architecture & 25 & Layer rules, module boundaries, data ownership, no package c
 \endfoot
 \bottomrule
 \endlastfoot
-Backend on SQLite (27 Nov) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{BACKENDPASSED}{} passed}, \var{BACKENDSKIPPED}{} skipped (they need PostgreSQL), 0 failed \\
+Backend on SQLite (27 Nov) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{BACKENDPASSED}{} passed}, \var{BACKENDSKIPPED}{} skipped (they need PostgreSQL, and passed there), 0 failed \\
 \arrayrulecolor{linec}\hline
 Backend coverage (27 Nov) & \var{COVERAGE}{} \% of \var{STATEMENTS}{} statements, measured on SQLite. The worker file is at 0 \%. \\
 \arrayrulecolor{linec}\hline
@@ -57,9 +57,9 @@ Lint, format, types (27 Nov) & Ruff and mypy clean for the backend. Lint, type c
 \arrayrulecolor{linec}\hline
 Frontend unit tests & \textcolor{okc}{\var{VITEST}{} passed} with Vitest \\
 \arrayrulecolor{linec}\hline
-End-to-end tests & \textcolor{okc}{\var{E2E}{} passed} with Playwright on SQLite (Chromium, UTC). The suite passed \var{E2E}{} of \var{E2E}{} in \var{E2ERUNS}{} runs in a row, and the last \var{E2ERUNSFINAL}{} runs used the final merged code. We never ran it on PostgreSQL. \\
+End-to-end tests & \textcolor{okc}{\var{E2E}{} passed} with Playwright on SQLite (Chromium, UTC). The suite passed \var{E2E}{} of \var{E2E}{} in \var{E2ERUNS}{} runs in a row, and the last \var{E2ERUNSFINAL}{} runs used the final merged code. It also passed \var{E2E}{} of \var{E2E}{} in \var{E2ERUNSPG}{} runs in a row on PostgreSQL. \\
 \arrayrulecolor{linec}\hline
-Backend on PostgreSQL 16 (24 Nov) & 331 passed. This run is older than the late fixes and the newest migration. \textcolor{warnc}{\textbf{We did not run PostgreSQL on 27 November.}} \\
+Backend on PostgreSQL 16.2 (27 Nov) & \textcolor{okc}{\var{BACKENDPGPASSED}{} passed}, 0 skipped, 0 failed, on an embedded PostgreSQL build (not the Docker image). The three concurrency tests passed, and the drift check was clean. A Mac run on 24 November gave 331 passed. \\
 \arrayrulecolor{linec}\hline
 Dependency audits (24 Nov) & No known vulnerabilities in Python packages. No high or critical ones in the frontend. We did not repeat the audits. \\
 \arrayrulecolor{linec}\hline

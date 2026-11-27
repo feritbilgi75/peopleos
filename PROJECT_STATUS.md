@@ -50,21 +50,22 @@ None. RC-001 is resolved. Attach the instructor's original confirmation (e-mail 
 Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md).
 
 - Backend on SQLite, run 2026-11-27: 390 tests collected, **387 passed, 3 skipped, 0 failed**. The three skipped tests need PostgreSQL.
+- **Backend on PostgreSQL, run 2026-11-27:** the full suite on an embedded PostgreSQL 16.2 (Windows, from a PyPI package, not the Docker image): **390 passed, 0 skipped, 0 failed**. The three concurrency tests passed there. `alembic upgrade head` reached `e0cb7010ca5e` and `alembic check` was clean.
 - Backend coverage, run 2026-11-27 on SQLite: **97 %** of 4,199 statements.
 - Lint, format and type checks of the backend are clean (`ruff`, `mypy`). Frontend lint, typecheck and build are clean.
 - Frontend unit tests: **35 passed** in 6 files.
-- End-to-end: 26 end-to-end tests, six consecutive green runs on SQLite on 2026-11-27 (all 26 of 26). The last two runs used the final merged code, including the Talent Review button fix. The suite never ran on PostgreSQL.
-- **PostgreSQL was not run on 2026-11-27.** This machine has no PostgreSQL and no Docker. The last PostgreSQL run was on 2026-11-24 (331 passed), before the new tests and the new migration.
+- End-to-end: 26 end-to-end tests, six consecutive green runs on SQLite on 2026-11-27 (all 26 of 26). The last two runs used the final merged code, including the Talent Review button fix. On the same day the suite also ran twice in a row on the embedded PostgreSQL 16.2, and both runs passed 26 of 26.
+- The three PostgreSQL-only tests are guarded by `skipif`. The `postgres` pytest marker is defined but no test uses it. This machine has no Docker, so the Compose stack and the PostgreSQL image were not run.
 - **CI:** it ran on 2026-11-24. The backend, frontend and API-contract jobs were green. The end-to-end job was red because `wait-on` sent a HEAD request and the health endpoint returned 405. The fix is made. **No CI run after the fix exists yet.**
 
 ## Pending
 
 1. Push to GitHub and get a CI run after the end-to-end fix. Confirm that all jobs are green.
-2. Run the PostgreSQL suite on a machine that has PostgreSQL. This includes the three skipped concurrency tests and `alembic upgrade head` with `alembic check` for migration `e0cb7010ca5e`.
+2. Optional: repeat the PostgreSQL suite on a standard PostgreSQL 16 install or the Docker image. The embedded 16.2 build passed on 2026-11-27.
 3. Run `docker compose up --build` once with Docker Desktop running. It is written but **not verified**. It includes the `worker` service.
 4. Write the report (30 pages at most) in `docs/report/`. It is in progress. Material is ready: diagrams, 26 screenshots, test and benchmark reports, ADRs.
 5. Write the slides (15 minutes at most) in `docs/presentation/`. Not started.
-6. The work-assignment table is filled and the cover lists the team ([ALLOCATION_VIEWS.md](docs/architecture/ALLOCATION_VIEWS.md) §3). Only Ferit Bilgi's student ID is missing (`[Student ID]` on the cover of `docs/report/main.tex`).
+6. The work-assignment table is filled and the cover lists the team with all student IDs ([ALLOCATION_VIEWS.md](docs/architecture/ALLOCATION_VIEWS.md) §3). No placeholder is left.
 7. Automated accessibility audit (axe). Not done.
 8. Optional: try the OpenAI-compatible adapter against a real or local model. This needs a decision on provider and data agreement. Only a fake transport has been tested.
 
@@ -115,11 +116,11 @@ These are open. None of them is fixed.
 
 ## Skills / tools
 
-Used: the `frontend-design` skill, the built-in browser, Playwright, Graphviz, PostgreSQL (2026-11-24 only), Locust, web search and one independent reviewer subagent. The skill guided the Module 4 screens. Available but not installed: the `feature-dev`, `security-guidance` and `code-review` plugins. The user must install them. Details: [docs/DEVELOPMENT_CAPABILITIES.md](docs/DEVELOPMENT_CAPABILITIES.md).
+Used: the `frontend-design` skill, the built-in browser, Playwright, Graphviz, PostgreSQL (2026-11-24 on macOS, 2026-11-27 an embedded build on Windows), Locust, web search and one independent reviewer subagent. The skill guided the Module 4 screens. Available but not installed: the `feature-dev`, `security-guidance` and `code-review` plugins. The user must install them. Details: [docs/DEVELOPMENT_CAPABILITIES.md](docs/DEVELOPMENT_CAPABILITIES.md).
 
 ## Next actions
 
 1. Store the instructor's RC-001 confirmation in the repository.
 2. Push and read the CI result. Fix the end-to-end job again if it is still red.
-3. On a machine with PostgreSQL and Docker, run the PostgreSQL suite and `docker compose up --build`. Record the results here and in the test report.
+3. On a machine with Docker, run `docker compose up --build`. Record the result here and in the test report.
 4. Draft the report and the slides from `docs/`. Use the `peopleos-release-audit` skill before submitting.
