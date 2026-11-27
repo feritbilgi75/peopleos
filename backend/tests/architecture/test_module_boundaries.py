@@ -45,6 +45,58 @@ DOMAIN_FILES = {
     "app.modules.experience.engagement.aggregation",
     "app.core.clock",
     "app.core.exceptions",
+    # Module 1 (MODULE1_PLAN.md section 2.2)
+    "app.modules.core_hr.events",
+    "app.modules.core_hr.hris.domain",
+    "app.modules.core_hr.org.domain",
+    "app.modules.core_hr.attendance.domain",
+    "app.modules.core_hr.payroll.domain",
+    "app.modules.core_hr.payroll.calc",
+    # Module 2 (MODULE2_PLAN.md section 2.3)
+    "app.modules.talent.hooks",
+    "app.modules.talent.recruiting.policy",
+    "app.modules.talent.recruiting.screening",
+    "app.modules.talent.recruiting.pipeline",
+    "app.modules.talent.lifecycle.policy",
+    "app.modules.talent.lifecycle.checklist",
+    "app.modules.talent.performance.policy",
+    "app.modules.talent.performance.goals",
+    "app.modules.talent.learning.policy",
+    "app.modules.talent.learning.levels",
+    "app.modules.talent.learning.recommend",
+    "app.modules.talent.career.policy",
+    "app.modules.talent.career.potential",
+    # Module 3 (MODULE3_PLAN.md section 2.1)
+    "app.modules.analytics.domain",
+    "app.modules.analytics.policy",
+    "app.modules.analytics.ports",
+    "app.modules.analytics.dashboard.metrics",
+    "app.modules.analytics.planning.forecast",
+    "app.modules.analytics.planning.scenario",
+    "app.modules.analytics.attrition.ml",
+    "app.modules.analytics.attrition.features",
+    "app.modules.analytics.skills.gaps",
+}
+
+# Uses view: which business module may import which (always through `ports`).
+# Edges point down this order only: core_hr <- talent <- experience <- analytics.
+MODULE_DEPENDENCIES = {
+    "app.modules.core_hr": set(),
+    "app.modules.talent": {"app.modules.core_hr"},
+    "app.modules.experience": {"app.modules.core_hr", "app.modules.talent"},
+    "app.modules.analytics": {
+        "app.modules.core_hr",
+        "app.modules.talent",
+        "app.modules.experience",
+    },
+}
+
+# Table prefix per business module (ADR-004).
+TABLE_PREFIXES = {
+    "app.modules.core_hr": "hr_",
+    "app.modules.talent": "ta_",
+    "app.modules.experience": "xp_",
+    "app.modules.analytics": "pa_",
 }
 FRAMEWORK_PREFIXES = ("fastapi", "starlette", "sqlalchemy", "pydantic", "httpx", "uvicorn")
 
@@ -155,6 +207,52 @@ def test_only_adapters_and_repositories_touch_other_modules_tables() -> None:
                 assert owner == _package(mod) or owner == "app.core", (
                     f"{mod} reads tables owned by {owner}"
                 )
+
+
+def test_every_domain_file_exists() -> None:
+    missing = sorted(m for m in DOMAIN_FILES if m not in GRAPH)
+    assert not missing, f"DOMAIN_FILES lists modules that do not exist: {missing}"
+
+
+def test_business_modules_follow_the_dependency_matrix() -> None:
+    modules = {_package(m) for m in GRAPH if m.startswith("app.modules.")}
+    assert modules == set(MODULE_DEPENDENCIES), "add the new module to MODULE_DEPENDENCIES"
+    violations = []
+    for mod, deps in GRAPH.items():
+        if not mod.startswith("app.modules."):
+            continue
+        src = _package(mod)
+        for dep in deps:
+            if not dep.startswith("app.modules."):
+                continue
+            dst = _package(dep)
+            if dst != src and dst not in MODULE_DEPENDENCIES[src]:
+                violations.append(f"{mod} -> {dep}")
+    assert not violations, "Imports outside the dependency matrix:\n" + "\n".join(violations)
+
+
+def test_tables_use_their_module_prefix() -> None:
+    from app.models_registry import Base
+
+    wrong = []
+    for mapper in Base.registry.mappers:
+        pkg = _package(mapper.class_.__module__)
+        table = str(mapper.local_table.name)
+        prefix = TABLE_PREFIXES.get(pkg)
+        if prefix is not None and not table.startswith(prefix):
+            wrong.append(f"{table} (owned by {pkg}, expected {prefix})")
+    assert not wrong, "Tables with the wrong prefix:\n" + "\n".join(wrong)
+
+
+def test_alembic_has_a_single_head() -> None:
+    """Parallel work packages each add a revision; the lead merges heads before release."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    cfg = Config(str(APP.parent / "alembic.ini"))
+    cfg.set_main_option("script_location", str(APP.parent / "migrations"))
+    heads = ScriptDirectory.from_config(cfg).get_heads()
+    assert len(heads) == 1, f"More than one Alembic head: {heads}. Run `alembic merge heads`."
 
 
 def test_no_cycles_between_packages() -> None:
