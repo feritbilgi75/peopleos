@@ -44,7 +44,7 @@ from app.platform.identity.permissions import Permission, Principal, permissions
 from app.platform.notifications.service import EventPublisher
 
 CATEGORIES = frozenset({"leave", "document", "onboarding", "general"})
-LEAVE_FIELDS = {"leave_type", "start_date", "end_date"}
+LEAVE_FIELDS = {"leave_type": "select", "start_date": "date", "end_date": "date"}
 MAX_STEPS = 6
 
 
@@ -216,9 +216,10 @@ class WorkflowService:
             raise InvalidRequest("Every field needs a name, label and type.") from exc
         except FormError as exc:
             raise InvalidRequest(exc.message, field=exc.field) from exc
-        if data.category == "leave" and not {s.name for s in specs} >= LEAVE_FIELDS:
+        if data.category == "leave" and _bad_leave_schema(specs):
             raise InvalidRequest(
-                "Leave requests need leave_type, start_date and end_date fields.",
+                "Leave requests need a required choice field leave_type and required date "
+                "fields start_date and end_date.",
                 field="fields",
             )
         if not 1 <= len(data.steps) <= MAX_STEPS:
@@ -303,6 +304,11 @@ class WorkflowService:
             raise NotFound("This request type does not exist or has been retired.")
         steps = self._repo.steps(d.id)
         specs = [FieldSpec.from_dict(f) for f in d.fields]
+        if d.category == "leave" and _bad_leave_schema(specs):
+            # Defensive: a definition stored outside the builder's checks.
+            raise InvalidRequest(
+                "This leave request type is misconfigured. Ask the People team to fix it."
+            )
         try:
             cleaned = validate_payload(specs, payload)
         except FormError as exc:
@@ -800,6 +806,15 @@ class WorkflowService:
                 )
             )
         return out
+
+
+def _bad_leave_schema(specs: list[FieldSpec]) -> bool:
+    """True unless every leave field exists, is required and has the expected type."""
+    by_name = {s.name: s for s in specs}
+    return any(
+        (s := by_name.get(name)) is None or s.type != kind or not s.required
+        for name, kind in LEAVE_FIELDS.items()
+    )
 
 
 def _slug(name: str) -> str:
