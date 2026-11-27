@@ -1,4 +1,7 @@
-"""Module 2 recruitment and applicant tracking: HTTP API (presentation). Skeleton: WP-2a adds the routes."""
+"""Module 2 recruitment and applicant tracking: HTTP API (presentation).
+
+Skeleton: WP-2a adds the routes.
+"""
 
 from __future__ import annotations
 
