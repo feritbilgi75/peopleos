@@ -107,21 +107,25 @@ def visible(n: int, k: int) -> bool:
     return n >= k
 
 
-def suppress_cells[K: Hashable](cells: Mapping[K, int], k: int, *, total_shown: bool) -> set[K]:
-    """Keys of the cells to hide in one breakdown.
+def suppress_cells[K: Hashable](
+    cells: Mapping[K, int], k: int, *, total_shown: bool
+) -> tuple[set[K], bool]:
+    """Cells to hide in one breakdown, and whether the total may still be shown.
 
     ``cells`` maps each cell to the number of people behind it. Cells with
     ``0 < n < k`` are hidden first. If a total is shown and the hidden cells together
     cover fewer than ``k`` people, the smallest visible cells are hidden as well, one by
     one, until the hidden part covers at least ``k`` people. Then
-    ``total - sum(visible)`` describes a group of at least ``k`` people.
+    ``total - sum(visible)`` describes a group of at least ``k`` people. If no cell is
+    left to add (for example a single small cell), the total must be hidden too: the
+    second value is then ``False``.
 
     Empty cells (``n == 0``) hold no person and are not hidden; they never help to
     re-identify anyone.
     """
     hidden = {key for key, n in cells.items() if 0 < n < k}
     if not total_shown or not hidden:
-        return hidden
+        return hidden, total_shown
     hidden_people = sum(cells[key] for key in hidden)
     candidates = sorted(
         (key for key, n in cells.items() if key not in hidden and n > 0),
@@ -132,4 +136,4 @@ def suppress_cells[K: Hashable](cells: Mapping[K, int], k: int, *, total_shown: 
             break
         hidden.add(key)
         hidden_people += cells[key]
-    return hidden
+    return hidden, hidden_people >= k

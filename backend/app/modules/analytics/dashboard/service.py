@@ -184,12 +184,12 @@ def evaluate_breakdown(
     """Gate 1 for every group, then gate 2 (complementary suppression) across groups."""
     total_cell = evaluate(total, key, period_end, k)
     cells = {gid: evaluate(f, key, period_end, k) for gid, f in groups.items()}
-    hidden = suppress_cells(
+    hidden, total_ok = suppress_cells(
         {gid: c.raw.n if c.raw.value is not None else 0 for gid, c in cells.items()},
         k,
         total_shown=total_cell.shown,
     )
-    return total_cell, {
+    return Shown(total_cell.raw, total_cell.shown and total_ok), {
         gid: Shown(c.raw, c.shown and gid not in hidden) for gid, c in cells.items()
     }
 
