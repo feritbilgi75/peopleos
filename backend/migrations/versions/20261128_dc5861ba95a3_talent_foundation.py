@@ -1,7 +1,7 @@
 """talent foundation
 
 Revision ID: dc5861ba95a3
-Revises: e0cb7010ca5e
+Revises: m1_core_columns
 Create Date: 2026-11-28 02:43:44.561325
 """
 from collections.abc import Sequence
@@ -11,7 +11,7 @@ from alembic import op
 
 
 revision: str = 'dc5861ba95a3'
-down_revision: str | None = 'e0cb7010ca5e'
+down_revision: str | None = 'm1_core_columns'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
