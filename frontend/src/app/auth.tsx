@@ -21,7 +21,47 @@ export type Permission =
   | "talent:recommend"
   | "talent:configure"
   | "engagement:report"
-  | "engagement:manage";
+  | "engagement:manage"
+  // Module 1 — Core HR
+  | "employee:write"
+  | "employee:terminate"
+  | "document:manage"
+  | "org:read"
+  | "org:manage"
+  | "headcount:read"
+  | "time:record"
+  | "time:approve"
+  | "time:manage"
+  | "payroll:read"
+  | "payroll:manage"
+  | "payroll:approve"
+  | "payroll:report"
+  | "ess:use"
+  // Module 2 — Talent
+  | "recruit:read"
+  | "recruit:requisition:create"
+  | "recruit:manage"
+  | "recruit:interview"
+  | "recruit:decide"
+  | "lifecycle:read"
+  | "lifecycle:task"
+  | "lifecycle:manage"
+  | "performance:use"
+  | "performance:review:team"
+  | "performance:manage"
+  | "learning:use"
+  | "learning:team"
+  | "learning:manage"
+  | "career:use"
+  | "career:team"
+  | "career:manage"
+  // Module 3 — People analytics
+  | "analytics:read:team"
+  | "analytics:read:all"
+  | "analytics:cost:read"
+  | "analytics:plan"
+  | "attrition:read"
+  | "attrition:model:manage";
 
 interface AuthState {
   user: Me | null;

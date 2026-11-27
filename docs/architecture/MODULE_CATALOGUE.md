@@ -43,14 +43,14 @@ Status codes: I = implemented, S = synthetic read-only adapter, P = proposed (RC
 
 ## Module 3 — People Analytics & Workforce Intelligence (PDF §3)
 
-Module 3 only reads from other modules. It builds read models by subscribing to events (a CQRS-style projection). It never queries other modules' tables. Aggregates below a minimum group size (k = 5) are suppressed.
+Module 3 only reads from other modules. The prototype reads through the other modules' ports; event projections stay the target design (ADR-012). It never queries other modules' tables. Aggregates below a minimum group size (k = 5) are suppressed.
 
 | Sub-module | Responsibilities | Inputs | Data | Status |
 |---|---|---|---|---|
 | HR analytics dashboard | Headcount, turnover, absenteeism, recruiting, labour cost | `employee.*`, `leave.*`, `payroll.*`, `candidate.*` events | `pa_fact_*` (star schema) | A |
 | Workforce planning | Staffing and cost forecasts | read models + plans | `pa_forecast` | A |
 | Attrition prediction | Interpretable risk model, human-reviewed | read models; **no protected attributes** | `pa_model_run` | A |
-| Skills intelligence | Org-level skill gaps and matching | Module 2 skills events | `pa_skill_supply` | A |
+| Skills intelligence | Org-level skill gaps and matching | Module 2 skills port; Module 4 `RoleMatcher` port | `pa_skill_target` (supply is computed live) | A |
 | Scenario analysis | What-if simulations | read models | `pa_scenario` | A |
 
 ## Module 4 — AI-Powered HR Experience & Process Automation (PDF §4) — implemented (RC-001 confirmed)

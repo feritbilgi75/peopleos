@@ -40,6 +40,7 @@ Privacy classes: **P** is public-internal (any employee). **R** is restricted pe
 | xp_survey_response / xp_survey_answer | UUID PK | Module 4 | R (aggregate-only) | `respondent_user_id` NULL when anonymous; `submitted_on` date only; reported only for groups ≥ 5 |
 | xp_recognition.* | | Module 4 | P | visible to all employees by design |
 | ta_skill / ta_course / ta_employee_skill | | Talent (synthetic) | R (levels) | fictional skills fixture for decision support |
+| pa_skill_target | PK (department_id, skill_key) | Module 3 (planned) | P | HR's target level and share per department; replaces the planned `pa_skill_supply`, which is computed live from the skills port |
 
 **Migration strategy.** Alembic keeps one linear history. Every schema change is a reviewed revision. CI runs `alembic upgrade head` and `alembic check` on PostgreSQL to find drift between models and migrations. Breaking changes in production use expand-then-contract: add the column, backfill it, switch reads, then drop the old one.
 

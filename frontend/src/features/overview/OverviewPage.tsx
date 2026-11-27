@@ -7,7 +7,7 @@ import { ErrorState, Skeleton } from "@/components/ui/States";
 import { StatusPill, scopeLabel, scopeTone } from "@/components/ui/StatusPill";
 import { PageHeader, Panel } from "@/components/ui/Page";
 
-const ACCESS_TEXT: Record<Permission, string> = {
+const ACCESS_TEXT: Partial<Record<Permission, string>> = {
   "directory:read": "Look up colleagues in the people directory",
   "employee:read:team": "See full profiles and leave of the people who report to you",
   "employee:read:all": "See full employee profiles across the company",
@@ -81,7 +81,8 @@ export function OverviewPage() {
   const modules = useQuery({ queryKey: ["modules"], queryFn: api.modules, staleTime: 5 * 60_000 });
   if (!user) return null;
   const first = user.display_name.split(" ")[0];
-  const perms = user.permissions as Permission[];
+  // Module 1–3 permissions get their line when their screens ship (see ACCESS_TEXT).
+  const perms = (user.permissions as Permission[]).filter((p) => ACCESS_TEXT[p]);
 
   return (
     <div className="flex flex-col gap-8">

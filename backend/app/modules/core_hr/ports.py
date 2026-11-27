@@ -6,6 +6,7 @@ adapter can be replaced by a real HRIS integration without changing them (QAS-MO
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -95,3 +96,223 @@ class LeaveLedger(Protocol):
     def book(
         self, employee_id: int, leave_type: str, year: int, days: Decimal
     ) -> LeaveBalanceDTO: ...
+
+
+# --- Module 1 ports offered to other modules (MODULE1_PLAN.md section 8) ---
+# Contracts only. Each owning work package writes the SQL adapter in its sub-package.
+# Ports carry no authorization: the consuming module applies its own permission and policy.
+
+
+@dataclass(frozen=True)
+class DepartmentNodeDTO:
+    id: int
+    code: str
+    name: str
+    parent_id: int | None
+    head_employee_id: int | None
+
+
+@dataclass(frozen=True)
+class PositionDTO:
+    id: int
+    code: str
+    title: str
+    department_id: int
+    pay_grade: str
+    budgeted_fte: Decimal
+    status: str  # active | frozen | closed
+
+
+@dataclass(frozen=True)
+class HeadcountDTO:
+    department_id: int
+    budgeted_fte: Decimal
+    filled_fte: Decimal
+    open_fte: Decimal
+
+
+@dataclass(frozen=True)
+class EmployeeFactDTO:
+    """Analytics-safe fields only: no names, birth date, phone or city."""
+
+    employee_id: int
+    department_id: int
+    position_id: int | None
+    pay_grade: str | None
+    employment_type: str
+    hire_date: date
+    termination_date: date | None
+    status: str
+
+
+@dataclass(frozen=True)
+class JobEventDTO:
+    employee_id: int
+    effective_date: date
+    change_type: str  # hire | promotion | transfer | title_change | manager_change | termination
+    department_id: int
+
+
+@dataclass(frozen=True)
+class QualificationDTO:
+    employee_id: int
+    kind: str
+    title: str
+    awarded_on: date
+    expires_on: date | None
+
+
+@dataclass(frozen=True)
+class AbsenceFactDTO:
+    employee_id: int
+    department_id: int
+    kind: str
+    start_date: date
+    end_date: date
+    days: Decimal
+
+
+@dataclass(frozen=True)
+class OvertimeFactDTO:
+    employee_id: int
+    department_id: int
+    iso_year: int
+    iso_week: int
+    overtime_minutes: int
+
+
+@dataclass(frozen=True)
+class DepartmentPayTotalsDTO:
+    """Aggregates of one approved run. Never per-employee pay."""
+
+    period: str
+    department_id: int
+    headcount: int
+    total_gross: Decimal
+    total_net: Decimal
+    total_employer_cost: Decimal
+
+
+@dataclass(frozen=True)
+class HireCommand:
+    first_name: str
+    last_name: str
+    work_email: str
+    job_title: str
+    department_id: int
+    manager_id: int | None
+    position_id: int | None
+    location: str
+    employment_type: str
+    contract_type: str
+    start_date: date
+    end_date: date | None
+
+
+class OrgDirectory(Protocol):
+    def department_tree(self) -> list[DepartmentNodeDTO]: ...
+
+    def positions(self, *, department_id: int | None, status: str | None) -> list[PositionDTO]: ...
+
+    def manager_chain(self, employee_id: int) -> list[int]:
+        """Manager ids, nearest manager first."""
+        ...
+
+    def headcount(self, as_of: date) -> list[HeadcountDTO]: ...
+
+
+class EmployeeLifecycle(Protocol):
+    """Write port for Module 2 (hire from recruiting, offboarding).
+
+    Runs the same service code as the HR endpoints and writes the same audit events.
+    """
+
+    def hire(self, cmd: HireCommand, *, actor_user_id: int) -> EmployeeDTO: ...
+
+    def terminate(self, employee_id: int, on: date, reason: str, *, actor_user_id: int) -> None: ...
+
+
+class QualificationDirectory(Protocol):
+    def qualifications(self, employee_id: int) -> list[QualificationDTO]: ...
+
+
+class WorkforceFacts(Protocol):
+    """Read port for Module 3 analytics."""
+
+    def employees_as_of(self, as_of: date) -> list[EmployeeFactDTO]: ...
+
+    def job_events(self, start: date, end: date) -> list[JobEventDTO]: ...
+
+
+class TimeFacts(Protocol):
+    def absences(self, start: date, end: date) -> list[AbsenceFactDTO]: ...
+
+    def overtime(self, start: date, end: date) -> list[OvertimeFactDTO]: ...
+
+    def leave_usage(self, year: int) -> list[LeaveBalanceDTO]: ...
+
+
+class PayrollTotals(Protocol):
+    def department_totals(self, period: str) -> list[DepartmentPayTotalsDTO]:
+        """Returns [] when the period has no approved run."""
+        ...
+
+
+# --- Ports Module 3 needs from Module 1 (MODULE3_PLAN.md section 8.2) ---
+# Bulk reads only. No names, birth dates, home city or raw salary (ADR-012).
+
+
+@dataclass(frozen=True)
+class EmploymentSpellDTO:
+    employee_id: int
+    department_id: int
+    manager_id: int | None
+    hire_date: date
+    termination_date: date | None
+    termination_type: str | None  # voluntary | involuntary
+    fte: Decimal  # 1.0 full time, 0.5 part time, 0 contractor
+    pay_grade: str
+
+
+class EmploymentHistory(Protocol):
+    def spells(self, *, start: date, end: date) -> list[EmploymentSpellDTO]:
+        """Every spell that overlaps [start, end], leavers included."""
+        ...
+
+
+@dataclass(frozen=True)
+class MonthlyAbsenceDTO:
+    employee_id: int
+    month: date  # first day of the month
+    planned_days: Decimal  # annual leave and other booked leave
+    unplanned_days: Decimal  # sickness and other unplanned absence
+
+
+class AbsenceRecords(Protocol):
+    def monthly_absence(self, *, start: date, end: date) -> list[MonthlyAbsenceDTO]: ...
+
+
+@dataclass(frozen=True)
+class CostCellDTO:
+    month: date
+    department_id: int
+    pay_grade: str
+    headcount: int
+    monthly_cost: Decimal  # sum of annual_base / 12 * (1 + bonus_target_pct / 100)
+
+
+@dataclass(frozen=True)
+class PayFeatureDTO:
+    employee_id: int
+    compa_ratio: float  # pay / grade midpoint
+    months_since_pay_change: int
+
+
+class PayrollAggregates(Protocol):
+    """Keeps raw pay inside Core HR. Module 3 receives sums and ratios only."""
+
+    def monthly_cost(self, *, start: date, end: date) -> list[CostCellDTO]: ...
+
+    def pay_features(
+        self, *, as_of: date, employee_ids: Iterable[int]
+    ) -> dict[int, PayFeatureDTO]: ...

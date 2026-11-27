@@ -20,11 +20,14 @@ from decimal import Decimal
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
+from app.container import Ports
 from app.core.clock import Clock, SystemClock
 from app.core.config import get_settings
 from app.core.db import Base, build_engine, build_session_factory
+from app.modules.analytics.seed_m3 import seed_analytics
 from app.modules.core_hr.adapters import SqlCoreHRDirectory, SqlLeaveLedger
 from app.modules.core_hr.models import HrCompensation, HrDepartment, HrEmployee, HrLeaveBalance
+from app.modules.core_hr.seed_m1 import seed_core_hr
 from app.modules.experience import reference_data as ref
 from app.modules.experience.copilot.models import XpPolicyChunk, XpPolicyDocument
 from app.modules.experience.copilot.text import chunk_markdown
@@ -40,6 +43,7 @@ from app.modules.experience.workflows.models import XpWorkflowDefinition, XpWork
 from app.modules.experience.workflows.repository import WorkflowRepository
 from app.modules.experience.workflows.service import WorkflowService
 from app.modules.talent.models import TaCourse, TaEmployeeSkill, TaSkill
+from app.modules.talent.seed_m2 import seed_talent
 from app.platform.audit.models import AuditChainHead, AuditEventRow
 from app.platform.audit.service import AuditService, RequestMeta
 from app.platform.identity.accounts import AccountDirectory
@@ -180,7 +184,7 @@ def _reset(db: Session) -> None:
     module_tables = [
         t
         for t in reversed(Base.metadata.sorted_tables)
-        if t.name.startswith(("xp_", "ntf_", "ta_"))
+        if t.name.startswith(("xp_", "ntf_", "ta_", "pa_"))
     ]
     for table in module_tables:
         db.execute(table.delete())
@@ -189,14 +193,14 @@ def _reset(db: Session) -> None:
         UserAccount,
         AuditEventRow,
         AuditChainHead,
-        HrLeaveBalance,
-        HrCompensation,
     ):
         db.execute(delete(model))
     db.execute(update(HrEmployee).values(manager_id=None))
     db.execute(update(HrDepartment).values(head_employee_id=None))
-    db.execute(delete(HrEmployee))
-    db.execute(delete(HrDepartment))
+    # Every hr_ table, children first, so new Module 1 tables need no edit here.
+    for table in reversed(Base.metadata.sorted_tables):
+        if table.name.startswith("hr_"):
+            db.execute(table.delete())
 
 
 def seed(
@@ -387,7 +391,10 @@ def seed(
             )
         )
     db.flush()
+    seed_core_hr(db, Ports())  # Module 1 hook: own generators, existing values unchanged
     seed_experience(db, rng, now, list(all_emps), {c: d for c, d in depts.items()})
+    seed_talent(db, Ports())  # Module 2 hook: after skills and courses exist
+    seed_analytics(db, Ports())  # Module 3 hook: after Modules 1, 2 and 4
     if demo_activity:
         seed_demo_activity(db, rng, clock or SystemClock(), demo_by_email)
     return {

@@ -50,3 +50,59 @@ Resource rules apply on top of the role permission. They live in the owning modu
 | Skill analysis / recommendation | self (own analysis only), reporting line (manager), anyone (HR) | `decision/service.py: _in_scope` |
 | Recommendation review | in scope (see above) **and** the reviewer is not the person who created the recommendation. A creator's attempt gets 403 and an `access.denied` event with reason `self_review`. This holds for managers and for HR. Tests: `test_proposer_cannot_review_their_own_recommendation`, `test_hr_proposer_cannot_review_own_recommendation_either`. | `decision/service.py: review` |
 | Survey results | Groups below k = 5 are pooled in "Other departments", and the smallest visible department joins the pool if it is still below 5. Without `engagement:manage`, you see only your own department, only after the survey closes. A draft survey returns 404 for you. Known limit: HR sees live results while the survey is open. | `engagement/service.py: results` |
+
+## Module 1–3 permissions (defined in code; routes are being built)
+
+These 37 permissions exist in `ROLE_PERMISSIONS` since 28 Nov 2026. The screens and endpoints that use them are under construction. Resource rules for each slice are in the module plans under `docs/architecture/plans/`. System admins and auditors get none of them.
+
+### Module 1 — Core HR (14)
+
+| Permission | Employee | Manager | HR spec. | HR admin | Sys admin | Auditor | Used for |
+|---|---|---|---|---|---|---|---|
+| `employee:write` | — | — | ✔ | ✔ | — | — | Hire, edit, contracts, qualifications |
+| `employee:terminate` | — | — | — | ✔ | — | — | Terminate employment |
+| `document:manage` | — | — | ✔ | ✔ | — | — | Upload or delete in any employee file |
+| `org:read` | — | ✔ | ✔ | ✔ | — | — | Positions list |
+| `org:manage` | — | — | — | ✔ | — | — | Departments, positions, reporting lines |
+| `headcount:read` | — | ✔ (departments they head) | ✔ | ✔ | — | — | Headcount |
+| `time:record` | ✔ | ✔ | ✔ | ✔ | — | — | Own time, timesheet, flex request |
+| `time:approve` | — | ✔ (reports) | ✔ | ✔ | — | — | Timesheet and flex decisions, team week |
+| `time:manage` | — | — | ✔ | ✔ | — | — | Absences, leave adjustments, entitlement run |
+| `payroll:read` | — | — | ✔ | ✔ | — | — | Runs, payslips, plans |
+| `payroll:manage` | — | — | ✔ | ✔ | — | — | Pay changes, bonuses, deductions, benefits, runs, bank changes |
+| `payroll:approve` | — | — | — | ✔ | — | — | Approve a run (four eyes) |
+| `payroll:report` | — | — | — | ✔ | — | — | Statutory summary |
+| `ess:use` | ✔ | ✔ | ✔ | ✔ | — | — | Self-service pages under `/hr/me` |
+
+### Module 2 — Talent (17)
+
+| Permission | Employee | Manager | HR spec. | HR admin | Sys admin | Auditor | Used for |
+|---|---|---|---|---|---|---|---|
+| `recruit:read` | — | ✔ | ✔ | ✔ | — | — | Requisitions, applications, pipeline (scoped) |
+| `recruit:requisition:create` | — | ✔ | ✔ | ✔ | — | — | Raise and edit own requisitions |
+| `recruit:manage` | — | — | ✔ | ✔ | — | — | Approve requisitions, candidates, stages, interviews |
+| `recruit:interview` | ✔ | ✔ | ✔ | ✔ | — | — | Own panels and feedback |
+| `recruit:decide` | — | ✔ | — | ✔ | — | — | Hire or reject (hiring manager or HR admin) |
+| `lifecycle:read` | ✔ | ✔ | ✔ | ✔ | — | — | Joiner and leaver cases (own, team, all) |
+| `lifecycle:task` | ✔ | ✔ | ✔ | ✔ | — | — | My tasks and their status |
+| `lifecycle:manage` | — | — | ✔ | ✔ | — | — | Templates, cases, documents, single HR approval step |
+| `performance:use` | ✔ | ✔ | ✔ | ✔ | — | — | Own goals, self review, 360, notes |
+| `performance:review:team` | — | ✔ | — | — | — | — | Manager reviews for reports |
+| `performance:manage` | — | — | ✔ | ✔ | — | — | Cycles, company goals, release |
+| `learning:use` | ✔ | ✔ | ✔ | ✔ | — | — | Catalogue, own learning, own skills |
+| `learning:team` | — | ✔ | ✔ | ✔ | — | — | Enrol, assess and complete for others (scoped) |
+| `learning:manage` | — | — | ✔ | ✔ | — | — | Catalogue, programs, certifications |
+| `career:use` | ✔ | ✔ | ✔ | ✔ | — | — | Paths, own target, internal openings |
+| `career:team` | — | ✔ | ✔ | ✔ | — | — | Potential suggestions and nominations (scoped) |
+| `career:manage` | — | — | ✔ | ✔ | — | — | Paths, nomination decisions, succession plans |
+
+### Module 3 — People analytics (6)
+
+| Permission | Employee | Manager | HR spec. | HR admin | Sys admin | Auditor | Used for |
+|---|---|---|---|---|---|---|---|
+| `analytics:read:team` | — | ✔ (own reporting tree, k ≥ 5) | — | — | — | — | Indicators and skill supply for the team |
+| `analytics:read:all` | — | — | ✔ | ✔ | — | — | Any scope, forecasts, attrition summary, role coverage |
+| `analytics:cost:read` | — | — | ✔ | ✔ | — | — | Any number derived from pay |
+| `analytics:plan` | — | — | ✔ | ✔ | — | — | Save forecasts, scenarios, skill targets, snapshots |
+| `attrition:read` | — | — | — | ✔ | — | — | Individual risk scores and review notes (each view audited) |
+| `attrition:model:manage` | — | — | — | ✔ | — | — | Train, list and activate attrition models |

@@ -100,11 +100,7 @@ Pure files (`screening.py`, `pipeline.py`, `checklist.py`, `goals.py`, `levels.p
 New allowed edges: `talent → audit`, `talent → identity`, `talent → notifications`, `talent → core_hr (ports)`.
 All point down the matrix order, so it stays lower-triangular. `MODULE_VIEWS.md` gets the new row.
 
-`talent → experience` stays forbidden. Onboarding uses Module 4's workflow engine through dependency inversion:
-
-- `talent/ports.py` defines `ApprovalGateway` (see 3.2).
-- `experience/workflows/` gets a small adapter that implements it. `experience` already depends on `talent`, so this is legal.
-- `app/container.py` wires the adapter into `Ports`.
+`talent → experience` stays forbidden. Lead decision (28 Nov 2026): Module 2 runs its own single HR approval step for onboarding and offboarding. It does not use Module 4's workflow engine, so no Module 4 file changes (see 3.2).
 
 ### 2.5 Dependency on Module 1
 
@@ -302,29 +298,22 @@ Feedback is blind until submitted: a panelist cannot read other panelists' feedb
 - As HR, I keep checklist templates for onboarding and offboarding, per department if needed.
 - When a hire is decided, an onboarding case starts in draft for the new starter.
 - As HR, I start an offboarding case for a leaver with a last working day.
-- As HR, I send the case for approval. Module 4's workflow engine runs the approval.
+- As HR, I send the case for approval. A second HR user approves or rejects it inside Module 2.
 - After approval, tasks appear for HR, the manager, other departments and the person.
 - As any assignee, I see my tasks and mark them done or blocked, with a note.
 - As HR, I track required documents: missing, received, verified or waived.
 - As the IT owner, I get "grant access" tasks for joiners and "revoke access" tasks for leavers.
 - An offboarding case cannot close while any access grant is still active.
 
-**Integration with Module 4 (recommended option)**
+**Approval (lead decision, 28 Nov 2026)**
 
-Module 2 owns checklists, tasks, documents and access grants. Module 4 owns only the approval.
-This follows the existing `LeaveLedger` pattern: Module 4 calls a write port of the owning module.
+Module 2 owns checklists, tasks, documents, access grants and the approval.
+The approval is one step inside Module 2. It does not use Module 4's workflow engine.
 
-1. `talent/ports.py` defines `ApprovalGateway.request(case_kind, case_id, requester, title, payload) -> int`.
-   An adapter in `experience/workflows/` implements it by calling `WorkflowService.submit()` for the `onboarding` or new `offboarding` definition.
-   It stores the case reference in the instance payload.
-2. `talent/ports.py` also defines `LifecycleActivation.activate(case_kind, case_id)`.
-   `experience/workflows/service.py` calls it on final approval, in the same transaction, like `LeaveLedger.book()`.
-   On rejection it calls `LifecycleActivation.reject(case_kind, case_id, reason)`.
-3. `reference_data.py` gets one new definition, `offboarding`, with one HR approval step.
-   The existing `onboarding` definition is reused. Its current form fields stay valid for manual requests.
-
-Fallback if the chief rejects this coupling: Module 2 runs its own single HR approval step. The rest of the slice is the same.
-This is a design decision. See risk R2.
+1. `POST /cases/{id}/submit` moves a draft case to `pending_approval`.
+2. `POST /cases/{id}/approve` or `/reject` needs `lifecycle:manage`. The approver must not be the user who created the case (403 and `access.denied`, reason `self_approval`).
+3. Approval activates the case and creates its tasks in the same transaction. Rejection stores the reason.
+4. No Module 4 file changes. `ApprovalGateway` and `LifecycleActivation` are not built. The existing Module 4 `onboarding` request type stays as it is.
 
 **Tables**
 
@@ -351,7 +340,8 @@ Task assignee resolution, done once on activation:
 | GET | `/cases` | `lifecycle:read` | HR: all. Manager: team cases. Employee: own cases. |
 | POST | `/cases` | `lifecycle:manage` | offboarding needs an active employee; one open case per person and kind |
 | GET | `/cases/{id}` | `lifecycle:read` | HR; the person's manager; the person (own case, own tasks) |
-| POST | `/cases/{id}/submit` | `lifecycle:manage` | draft only; calls `ApprovalGateway` |
+| POST | `/cases/{id}/submit` | `lifecycle:manage` | draft only; moves to `pending_approval` |
+| POST | `/cases/{id}/approve`, `/cases/{id}/reject` | `lifecycle:manage` | pending only; not the case creator |
 | POST | `/cases/{id}/cancel` | `lifecycle:manage` | not completed |
 | GET | `/tasks/mine` | `lifecycle:task` | assigned to me or to my HR group |
 | POST | `/tasks/{id}/status` | `lifecycle:task` | assignee or HR; case must be active |
@@ -364,7 +354,7 @@ Task assignee resolution, done once on activation:
 |---|---|
 | employee | See own onboarding case and own tasks. Complete tasks assigned to them. |
 | manager | See team cases. Complete own tasks. |
-| hr_specialist, hr_admin | Templates, cases, documents, all tasks. HR cannot approve a case they created (Module 4 already forbids acting on your own request). |
+| hr_specialist, hr_admin | Templates, cases, documents, all tasks. HR cannot approve a case they created (checked in `lifecycle/policy.py`). |
 | system_admin, auditor | Nothing. |
 
 **Audit events**
@@ -858,7 +848,7 @@ UI rules for every page:
 |---|---|---|---|
 | WP-2.0 Foundation | permissions, ports, stubs, M2-0, nav group, architecture tests | `platform/identity/permissions.py`, `talent/__init__.py`, `talent/ports.py`, `talent/requires.py`, `talent/adapters.py`, `talent/models.py`, `talent/support.py`, `talent/api.py`, `talent/deps.py`, `talent/hooks.py`, `talent/career/models.py` (path tables only), empty `api.py` in each sub-package, `app/api.py`, `app/container.py`, `tests/architecture/*`, `frontend/src/app/navigation.ts`, `frontend/src/app/router.tsx`, `docs/security/PERMISSION_MATRIX.md`, `docs/architecture/MODULE_VIEWS.md`, M2-0 | Module 4 code |
 | WP-2a Recruiting | 2.2.1 | `talent/recruiting/**`, `tests/unit/test_talent_screening.py`, `tests/unit/test_talent_pipeline.py`, `tests/talent/test_recruiting_api.py`, `frontend/src/features/recruiting/**`, `frontend/e2e/recruiting.spec.ts`, M2-1 | other sub-packages |
-| WP-2b Lifecycle | 2.2.2 + Module 4 bridge | `talent/lifecycle/**`, one line in `talent/deps.py` (hire listener), `experience/workflows/lifecycle_bridge.py` (new), `experience/workflows/service.py` (callback call only), `experience/reference_data.py` (offboarding definition only), `app/container.py` (one port line), `tests/talent/test_lifecycle_api.py`, `tests/unit/test_talent_lifecycle.py`, `tests/module4/test_workflow_lifecycle_callback.py`, `frontend/src/features/lifecycle/**`, `frontend/e2e/lifecycle.spec.ts`, M2-2 | other sub-packages |
+| WP-2b Lifecycle | 2.2.2 with its own HR approval | `talent/lifecycle/**`, `talent/hooks.py` (implements `HireListener`), `tests/talent/test_lifecycle_api.py`, `tests/unit/test_talent_lifecycle.py`, `frontend/src/features/lifecycle/**`, `frontend/e2e/lifecycle.spec.ts`, M2-2 | other sub-packages; all Module 4 files |
 | WP-2c Performance | 2.2.3 | `talent/performance/**`, its tests, `frontend/src/features/performance/**`, `frontend/e2e/performance.spec.ts`, M2-3 | other sub-packages |
 | WP-2d Learning | 2.2.4 | `talent/learning/**`, `talent/adapters.py` (`courses()` filter only), its tests, `tests/architecture/test_skills_port_contract.py`, `frontend/src/features/learning/**`, `frontend/e2e/learning.spec.ts`, M2-4 | `talent/ports.py` (frozen) |
 | WP-2e Career | 2.2.5 | `talent/career/**` except path tables, its tests, `frontend/src/features/careers/**`, `frontend/e2e/career.spec.ts`, M2-5 | recruiting tables |
@@ -1002,17 +992,16 @@ Outbox events published by Module 2, for Module 3 projections:
 `candidate.hired`, `onboarding.completed`, `offboarding.completed`, `review.completed`, `certification.earned`, `skill.level_changed`, `employee.promoted`, `employee.moved`.
 Payloads carry ids, dates and codes only. No names or free text.
 
-Ports Module 2 offers to Module 4 (already consumed or new in WP-2b): `SkillsDirectory` (frozen), `LifecycleActivation` (called by the workflow engine).
-Port Module 2 consumes from Module 4: `ApprovalGateway`, defined in `talent/ports.py` and implemented in `experience/workflows/lifecycle_bridge.py`.
+Port Module 2 offers to Module 4: `SkillsDirectory` (frozen). Module 2 consumes no Module 4 port (approval decision in 3.2).
 
-Ports Module 2 consumes from Module 1: `WorkforceDirectory`, `PositionDirectory`, `EmploymentRegistry` (section 2.5).
+Ports Module 2 consumes from Module 1: the Module 1 ports in `core_hr/ports.py` (`CoreHRDirectory`, `OrgDirectory`, `EmployeeLifecycle`, `QualificationDirectory`). Section 2.5 described the needs before those names were fixed; see `OWNERSHIP.md`.
 
 ## 9. Risks
 
 | ID | Risk | Effect | Mitigation |
 |---|---|---|---|
 | R1 | Scope: five slices, about 40 tables and 80 routes in 14 days | Unfinished slices | Each slice is cut to the acceptance criteria above. Merge order puts the Module 4 risk first. If time runs short, drop extras (reminders, program bundles), never tests. |
-| R2 | The `ApprovalGateway` / `LifecycleActivation` coupling adds a call from Module 4 into Module 2 | A workflow bug could break onboarding, or the reverse | Same pattern as `LeaveLedger`, already in use for leave approvals. Callback runs in the same transaction. Fallback: Module 2 runs its own HR approval. **The chief decides before WP-2b starts.** |
+| R2 | Coupling onboarding approval to Module 4 | A workflow bug could break onboarding, or the reverse | Decided 28 Nov 2026: Module 2 runs its own single HR approval step. No Module 4 coupling. |
 | R3 | Module 1 port names change after Module 2 codes against them | Rework | Ports in `talent/requires.py` only. One adapter file changes, not the services. Confirm names on day 1. |
 | R4 | Migration chain forks when Module 1 and Module 2 merge in parallel | `alembic upgrade head` fails | Each branch merges `main` before generating its revision. WP-2.0 adds `tests/architecture/test_single_alembic_head.py`, which fails on more than one head. |
 | R5 | Course logic exists twice: Module 4 `suggest_courses()` and Module 2 `recommend.py` | Two answers for one question | Keep both for the deadline. Document it as technical debt. Later Module 4 can call a Module 2 port. |
