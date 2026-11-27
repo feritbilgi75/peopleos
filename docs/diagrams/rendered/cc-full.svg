@@ -19,7 +19,7 @@
 </g>
 <g id="clust3" class="cluster">
 <title>cluster_workers</title>
-<path fill="none" stroke="#5a6576" stroke-dasharray="5,2" d="M749,-460C749,-460 845.25,-460 845.25,-460 851.25,-460 857.25,-466 857.25,-472 857.25,-472 857.25,-702 857.25,-702 857.25,-708 851.25,-714 845.25,-714 845.25,-714 749,-714 749,-714 743,-714 737,-708 737,-702 737,-702 737,-472 737,-472 737,-466 743,-460 749,-460"/>
+<path fill="none" stroke="#5a6576" stroke-dasharray="5,2" d="M749,-520C749,-520 845.25,-520 845.25,-520 851.25,-520 857.25,-526 857.25,-532 857.25,-532 857.25,-702 857.25,-702 857.25,-708 851.25,-714 845.25,-714 845.25,-714 749,-714 749,-714 743,-714 737,-708 737,-702 737,-702 737,-532 737,-532 737,-526 743,-520 749,-520"/>
 <text xml:space="preserve" text-anchor="middle" x="797.12" y="-700.5" font-family="Helvetica,sans-Serif" font-size="10.00">Worker processes [1..n]</text>
 </g>
 <g id="clust5" class="cluster">
@@ -136,9 +136,11 @@
 <!-- m4c -->
 <g id="node10" class="node">
 <title>m4c</title>
-<path fill="#e5f3ec" stroke="#1f7a4d" d="M826,-174C826,-174 767.25,-174 767.25,-174 761.25,-174 755.25,-168 755.25,-162 755.25,-162 755.25,-150 755.25,-150 755.25,-144 761.25,-138 767.25,-138 767.25,-138 826,-138 826,-138 832,-138 838,-144 838,-150 838,-150 838,-162 838,-162 838,-168 832,-174 826,-174"/>
-<text xml:space="preserve" text-anchor="middle" x="796.62" y="-157.75" font-family="Helvetica,sans-Serif" font-size="10.00">HR Experience</text>
-<text xml:space="preserve" text-anchor="middle" x="796.62" y="-146.5" font-family="Helvetica,sans-Serif" font-size="10.00">&amp; Automation</text>
+<path fill="#e5f3ec" stroke="#1f7a4d" d="M826,-184C826,-184 767.25,-184 767.25,-184 761.25,-184 755.25,-178 755.25,-172 755.25,-172 755.25,-140 755.25,-140 755.25,-134 761.25,-128 767.25,-128 767.25,-128 826,-128 826,-128 832,-128 838,-134 838,-140 838,-140 838,-172 838,-172 838,-178 832,-184 826,-184"/>
+<text xml:space="preserve" text-anchor="middle" x="796.62" y="-169" font-family="Helvetica,sans-Serif" font-size="10.00">HR Experience</text>
+<text xml:space="preserve" text-anchor="middle" x="796.62" y="-157.75" font-family="Helvetica,sans-Serif" font-size="10.00">&amp; Automation</text>
+<text xml:space="preserve" text-anchor="middle" x="796.62" y="-146.5" font-family="Helvetica,sans-Serif" font-size="10.00">(workflow engine</text>
+<text xml:space="preserve" text-anchor="middle" x="796.62" y="-135.25" font-family="Helvetica,sans-Serif" font-size="10.00">in-process)</text>
 </g>
 <!-- gw&#45;&gt;m4c -->
 <g id="edge5" class="edge">
@@ -300,19 +302,6 @@
 <polygon fill="#4d5869" stroke="#4d5869" points="641.76,-560.78 632.53,-565.99 642.99,-567.67 641.76,-560.78"/>
 <text xml:space="preserve" text-anchor="middle" x="690.38" y="-562.45" font-family="Helvetica,sans-Serif" font-size="9.00">publish</text>
 </g>
-<!-- wf -->
-<g id="node12" class="node">
-<title>wf</title>
-<path fill="#edeff2" stroke="#5a6576" d="M833.12,-504C833.12,-504 760.12,-504 760.12,-504 754.12,-504 748.12,-498 748.12,-492 748.12,-492 748.12,-480 748.12,-480 748.12,-474 754.12,-468 760.12,-468 760.12,-468 833.12,-468 833.12,-468 839.12,-468 845.12,-474 845.12,-480 845.12,-480 845.12,-492 845.12,-492 845.12,-498 839.12,-504 833.12,-504"/>
-<text xml:space="preserve" text-anchor="middle" x="796.62" y="-482.12" font-family="Helvetica,sans-Serif" font-size="10.00">Workflow executor</text>
-</g>
-<!-- wf&#45;&gt;db -->
-<g id="edge21" class="edge">
-<title>wf&#45;&gt;db</title>
-<path fill="none" stroke="#4d5869" d="M845.53,-476.45C878.39,-469.07 922.6,-457.49 959.75,-442 974.85,-435.7 990.48,-427.51 1004.72,-419.31"/>
-<polygon fill="#4d5869" stroke="#4d5869" points="1006.18,-422.51 1013.03,-414.42 1002.63,-416.48 1006.18,-422.51"/>
-<text xml:space="preserve" text-anchor="middle" x="917" y="-470.02" font-family="Helvetica,sans-Serif" font-size="9.00">SQL</text>
-</g>
 <!-- notif -->
 <g id="node13" class="node">
 <title>notif</title>
@@ -338,13 +327,6 @@
 <path fill="none" stroke="#4d5869" d="M845.45,-595.67C886.86,-584.21 942.69,-566.61 959.75,-551 979.56,-532.87 971.75,-519.49 984.75,-496 998.62,-470.93 1016.27,-444.11 1030.78,-423.11"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="1033.49,-425.34 1036.34,-415.14 1027.75,-421.34 1033.49,-425.34"/>
 <text xml:space="preserve" text-anchor="middle" x="917" y="-587.66" font-family="Helvetica,sans-Serif" font-size="9.00">write read models</text>
-</g>
-<!-- bus&#45;&gt;wf -->
-<g id="edge18" class="edge">
-<title>bus&#45;&gt;wf</title>
-<path fill="none" stroke="#4d5869" d="M622.21,-555.71C634.59,-549.87 648.13,-543.66 660.75,-538.25 685.57,-527.61 713.33,-516.69 737.19,-507.6"/>
-<polygon fill="#4d5869" stroke="#4d5869" points="738.33,-510.92 746.44,-504.1 735.85,-504.37 738.33,-510.92"/>
-<text xml:space="preserve" text-anchor="middle" x="690.38" y="-539.45" font-family="Helvetica,sans-Serif" font-size="9.00">subscribe</text>
 </g>
 <!-- bus&#45;&gt;notif -->
 <g id="edge19" class="edge">
