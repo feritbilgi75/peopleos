@@ -711,7 +711,9 @@ class WorkflowService:
         employee_id: int | None = None
         group: str | None = None
         if step.assignee == "manager":
-            emp = self._dir.get(requester_employee_id) if requester_employee_id is not None else None
+            emp = (
+                self._dir.get(requester_employee_id) if requester_employee_id is not None else None
+            )
             manager_id = emp.manager_id if emp else None
             if manager_id is not None and self._can_approve(manager_id, requester_user_id):
                 employee_id = manager_id
