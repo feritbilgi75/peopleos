@@ -4,20 +4,34 @@ RC-001 was resolved on 2026-11-24: Module 4 is confirmed. REQUIREMENTS.md and PR
 
 ## 0. Package layout
 
+This is the layout in the code on 2026-11-27. The first plan listed more files, for example `domain.py`, `knowledge/`, `outbox.py` and `local.py`. They do not exist. The notes after the block say where that work went.
+
 ```
 backend/app/modules/experience/
-  ports.py            LLMProvider, PolicyRetriever, SkillsPort, NotificationSender (Protocols + DTOs)
-  copilot/            domain.py (intent, answer, citation), service.py, api.py, models.py
-  knowledge/          policy documents, chunking, retrieval (PostgreSQL full-text + trigram)
-  workflows/          state_machine.py (pure), service.py, api.py, models.py, outbox.py
-  decision/           scoring.py (pure, weighted), service.py, api.py, models.py
-  engagement/         surveys, responses, recognition, sentiment.py (lexicon), api.py
-  providers/          deterministic.py (default), openai_compatible.py (optional), local.py (optional)
-backend/app/worker.py  outbox relay + job loop (same image, `python -m app.worker`)
-frontend/src/features/{copilot,workflows,decision,engagement}/
+  api.py              mounts the four sub-package routers and the personal summary
+  deps.py             builds the Module 4 services for each request
+  support.py          helpers shared by the sub-packages: audited denials, audit records
+  ports.py            LLMProvider (Protocol) and its DTOs: Fact, Excerpt, CompositionRequest, Composition
+  reference_data.py   fictional workflow definitions and policy handbook, loaded by the seed
+  copilot/            intents.py, knowledge.py, text.py (pure); service.py, api.py, models.py
+  workflows/          state_machine.py, forms.py, policy.py (pure); service.py, repository.py, api.py, models.py
+  decision/           scoring.py (pure); service.py, api.py, models.py
+  engagement/         aggregation.py, sentiment.py (pure); service.py, api.py, models.py
+  providers/          deterministic.py (default), openai_compatible.py (optional), factory.py
+backend/app/platform/notifications/   service.py (EventPublisher), relay.py (OutboxRelay), models.py, api.py
+backend/app/modules/talent/           ports.py (SkillsDirectory), adapters.py, models.py (synthetic skills)
+backend/app/worker.py                 runs the outbox relay only (same image, `python -m app.worker`)
+frontend/src/features/{copilot,requests,admin,policies,growth,talent,engagement}/
 ```
 
-The boundary tests extend automatically. `experience` may import `core_hr.ports` and public platform interfaces only.
+- There is no `domain.py` in `copilot/`. Its pure code is in `intents.py`, `knowledge.py` and `text.py`.
+- Policy retrieval is in `copilot/text.py` (BM25), not in a `knowledge/` package.
+- There is no `outbox.py` in `workflows/`. The outbox is a platform part (`platform/notifications`). The workflow service writes to it through `EventPublisher`.
+- The ports `SkillsDirectory` and `LeaveLedger` live in `modules/talent/ports.py` and `modules/core_hr/ports.py`. There is no `PolicyRetriever` or `NotificationSender` port in `experience/ports.py`. The relay has an `ExternalSender` protocol.
+- There is no `providers/local.py`.
+- The worker runs the outbox relay and nothing else. The workflow engine runs in the API process.
+
+The boundary tests extend automatically. `experience` imports `core_hr.ports`, `talent.ports` and public platform interfaces only.
 
 ## Outcome (2026-11-24)
 
@@ -31,6 +45,10 @@ The boundary tests extend automatically. `experience` may import `core_hr.ports`
 | M6 | Done (skills from a synthetic Module 2 fixture) | `decision/`, `modules/talent/`, `tests/module4/test_decision_api.py` |
 | M7 | Done | `engagement/`, `tests/module4/test_engagement_api.py` |
 | M8 | Done: overview "Waiting for you" uses real counts; Locust `ExperienceUser` scenario with Copilot as its own row | `benchmarks/`, `docs/benchmarking/PERFORMANCE_RESULTS.md` |
+
+On 2026-11-27 the code got more fixes: approver routing, leave-form validation, idempotency-key reuse, no self-review of recommendations, survey privacy and the Copilot scope guard. They are listed in `PROJECT_STATUS.md` and `REQUIREMENTS.md`.
+
+Four PDF items were not built: document processing and cross-departmental processes (§4.2.2), and recruitment and workforce-allocation recommendations (§4.2.3). `REQUIREMENTS.md` explains each one.
 
 The `failed` state of the draft below was not implemented. The only side effect that can fail after approval is leave booking. It is checked in the same transaction, so a failure returns 409 and nothing changes.
 
