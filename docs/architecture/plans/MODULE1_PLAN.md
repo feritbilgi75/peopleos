@@ -405,7 +405,7 @@ All rates are fictional and simplified. The UI and the report say so. This is no
 | `hr_benefit_plan` | id, code (unique), name, kind (`meal`/`transport`/`health`/`pension`), monthly_value, employer_cost, taxable (bool), active | |
 | `hr_benefit_enrollment` | id, employee_id, plan_id, start_period, end_period null | one open enrolment per plan per employee |
 | `hr_payroll_run` | id, period (unique), status (`draft`/`calculated`/`approved`), calculated_by_user_id null, calculated_at null, approved_by_user_id null, approved_at null, employee_count, total_gross, total_net, total_employer_cost | |
-| `hr_payslip` | id, run_id, employee_id, department_id, gross, taxable_base, employee_ssi, employee_unemployment, income_tax, stamp_tax, other_deductions, net, employer_ssi, employer_unemployment | unique (run_id, employee_id) |
+| `hr_payslip` | id, run_id, employee_id, department_id, gross, taxable_base, employee_ssi, employee_unemployment, income_tax, stamp_tax, other_deductions, net, employer_ssi, employer_unemployment, bank_last4 null | unique (run_id, employee_id); `bank_last4` copied from `hr_bank_account` (3.5) |
 | `hr_payslip_line` | id, payslip_id, code, label, kind (`earning`/`deduction`/`employer`), amount | |
 
 **Calculation** (`payroll/calc.py`, pure, `Decimal`, round half up to 0.01).
@@ -573,3 +573,75 @@ ESS is the self and team view over 3.1–3.4. It adds a few self-service transac
 - `test_employee_upload_limited_to_own_file_and_categories`
 - frontend: `MyHrPage renders summary sections`, `ProfileForm shows server field errors`
 - e2e: `employee updates phone and sees it on My HR at 390 px`
+
+## 4. New permissions (single list)
+
+Existing Core HR permissions stay as they are: `directory:read`, `employee:read:team`, `employee:read:all`, `compensation:read:all`. Module 2, Module 3 and the scaffold agent should read this table. WP-0 adds all of them to `Permission` and `ROLE_PERMISSIONS` in one commit.
+
+| Enum name | Value | Employee | Manager | HR spec. | HR admin | Sys admin | Auditor | Used in |
+|---|---|---|---|---|---|---|---|---|
+| `EMPLOYEE_WRITE` | `employee:write` | — | — | ✔ | ✔ | — | — | 3.1 hire, edit, contracts, qualifications |
+| `EMPLOYEE_TERMINATE` | `employee:terminate` | — | — | — | ✔ | — | — | 3.1 terminate |
+| `DOCUMENT_MANAGE` | `document:manage` | — | — | ✔ | ✔ | — | — | 3.1 upload/delete in any employee file |
+| `ORG_READ` | `org:read` | — | ✔ | ✔ | ✔ | — | — | 3.2 positions list |
+| `ORG_MANAGE` | `org:manage` | — | — | — | ✔ | — | — | 3.2 departments, positions, reporting lines |
+| `HEADCOUNT_READ` | `headcount:read` | — | ✔ (departments they head) | ✔ | ✔ | — | — | 3.2 headcount |
+| `TIME_RECORD` | `time:record` | ✔ | ✔ | ✔ | ✔ | — | — | 3.3 own time, timesheet, flex request |
+| `TIME_APPROVE` | `time:approve` | — | ✔ (reports) | ✔ | ✔ | — | — | 3.3 timesheet and flex decisions, team week |
+| `TIME_MANAGE` | `time:manage` | — | — | ✔ | ✔ | — | — | 3.3 absences, leave adjustments, entitlement run |
+| `PAYROLL_READ` | `payroll:read` | — | — | ✔ | ✔ | — | — | 3.4 runs, payslips, plans |
+| `PAYROLL_MANAGE` | `payroll:manage` | — | — | ✔ | ✔ | — | — | 3.4 pay changes, bonuses, deductions, benefits, runs; 3.5 bank changes |
+| `PAYROLL_APPROVE` | `payroll:approve` | — | — | — | ✔ | — | — | 3.4 approve a run (four eyes) |
+| `PAYROLL_REPORT` | `payroll:report` | — | — | — | ✔ | — | — | 3.4 statutory summary |
+| `ESS_USE` | `ess:use` | ✔ | ✔ | ✔ | ✔ | — | — | 3.5 `/hr/me/*` |
+
+Fourteen new permissions. System admins and auditors get none: least privilege stays as documented in `PERMISSION_MATRIX.md`.
+
+Self-scoped reads (own contract, own payslip, own ledger) use `directory:read` plus the resource rule, as `/directory/.../compensation` does today.
+
+## 5. Alembic migrations
+
+Tests build the schema with `metadata.create_all` (`tests/conftest.py`). Migrations matter for Postgres and for `alembic check`. Current head: `20261127_e0cb7010ca5e_workflow_instance_request_hash`.
+
+| Order | Revision slug | Owner | Changes |
+|---|---|---|---|
+| 1 | `m1_core_columns` | WP-0 | `hr_employee`: `status` (server default `active`), `termination_date`, `termination_reason`, `position_id`, `emergency_contact_name`, `emergency_contact_phone`. `hr_department`: `parent_id`. Index on `hr_employee.status`. |
+| 2 | `m1_org` | WP-1b | `hr_position`; FK `hr_employee.position_id → hr_position.id` |
+| 3 | `m1_hris` | WP-1a | `hr_contract`, `hr_job_history`, `hr_qualification`, `hr_document` |
+| 4 | `m1_time` | WP-1c | `hr_time_entry`, `hr_timesheet`, `hr_absence`, `hr_leave_entry`, `hr_flex_arrangement` |
+| 5 | `m1_payroll` | WP-1d | `hr_pay_change`, `hr_bonus`, `hr_deduction`, `hr_benefit_plan`, `hr_benefit_enrollment`, `hr_bank_account`, `hr_bank_change`, `hr_payroll_run`, `hr_payslip`, `hr_payslip_line` |
+
+Chain rule. WP-0 merges first. WP-1a..1d each write their revision with `down_revision` = `m1_core_columns`. The chef merges them in the order above. When merging the second and later ones, the chef sets `down_revision` to the current head (one line) and runs `uv run alembic upgrade head` and `uv run alembic check` on Postgres. WP-1e adds no migration.
+
+Each migration has a working `downgrade()`. A test upgrades to head and back to `e0cb7010ca5e` on Postgres (`test_module1_migrations_round_trip`).
+
+## 6. Frontend pages and routes
+
+New feature folders: `features/people`, `features/org`, `features/time`, `features/payroll`, `features/me`. Each route uses `RequirePermission` in `app/router.tsx`, like today. The server still enforces every rule.
+
+| Route | Page component | Permission gate | Slice |
+|---|---|---|---|
+| `/people/new` | `people/HirePage.tsx` | `employee:write` | 3.1 |
+| `/people/:id` | `people/EmployeeFilePage.tsx` (tabs Profile, Job, Contracts, Qualifications, Documents, Pay) | `directory:read` (tabs hidden by role; server decides) | 3.1, 3.4 |
+| `/org` | `org/OrgPage.tsx` | `directory:read` | 3.2 |
+| `/org/positions` | `org/PositionsPage.tsx` | `org:read` | 3.2 |
+| `/org/headcount` | `org/HeadcountPage.tsx` | `headcount:read` | 3.2 |
+| `/time` | `time/MyTimePage.tsx` | `time:record` | 3.3 |
+| `/time/team` | `time/TeamTimePage.tsx` | `time:approve` | 3.3 |
+| `/leave` | `time/MyLeavePage.tsx` | `directory:read` | 3.3 |
+| `/hr/absences` | `time/AbsencesPage.tsx` | `time:manage` | 3.3 |
+| `/hr/leave-admin` | `time/LeaveAdminPage.tsx` | `time:manage` | 3.3 |
+| `/payroll` | `payroll/RunsPage.tsx` | `payroll:read` | 3.4 |
+| `/payroll/runs/:id` | `payroll/RunDetailPage.tsx` | `payroll:read` | 3.4 |
+| `/payroll/runs/:id/report` | `payroll/StatutoryReportPage.tsx` | `payroll:report` | 3.4 |
+| `/payroll/benefits` | `payroll/BenefitsPage.tsx` | `payroll:read` | 3.4 |
+| `/me` | `me/MyHrPage.tsx` | `ess:use` | 3.5 |
+| `/me/profile` | `me/MyProfilePage.tsx` | `ess:use` | 3.5 |
+| `/me/documents` | `me/MyDocumentsPage.tsx` | `ess:use` | 3.5 |
+| `/me/payslips` | `me/MyPayslipsPage.tsx` | `ess:use` | 3.4, 3.5 |
+| `/team` | `me/MyTeamPage.tsx` | `employee:read:team` | 3.5 |
+| `/hr/bank-changes` | `payroll/BankChangesPage.tsx` | `payroll:manage` | 3.5 |
+
+Navigation (`app/navigation.ts`): a new "Core HR" group with My HR, My time, Leave, Team, Org chart, Payroll. The entry `/modules/core-hr` changes `scope` from `architecture_only` to `implemented`. `/directory` stays and links rows to `/people/:id`.
+
+UI rules: existing `components/ui` primitives only (`DataTable`, `Dialog`, `Fields`, `StatusPill`, `Page`, `States`, `Toast`). Tokens only, sentence case, no KPI-card grids, every pill has text. Check each page at 1440, 1280, 768 and 390 px.
