@@ -819,7 +819,7 @@ The adapter wraps `make_scorer` from `experience/decision/scoring.py`. WP-3d wri
 
 | Risk | Effect | Plan |
 |---|---|---|
-| Windows Application Control blocks compiled packages | numpy or scikit-learn fail to import on the demo laptop | No compiled packages. `ml.py` and `forecast.py` use only the standard library (`math`, `random`, `statistics`). A test imports `analytics` with numpy absent from the lock file |
+| Windows Application Control blocks compiled packages | numpy or scikit-learn fail to import on the demo laptop | No compiled packages. `ml.py` and `forecast.py` use only the standard library (`math`, `random`, `statistics`). `uv.lock` has no numpy, scipy or scikit-learn today. A test fails if the analytics package imports any of them |
 | Pure Python training is slow at 5,000 employees | About 5 snapshots × 5,000 rows × 7 features × 300 epochs ≈ 50 million multiply-adds. Likely 10–30 s | Budget: under 20 s on 5,000 rows. Early stop. If over budget, cap training rows at 8,000 with a seeded stratified sample, and say so on the model card. Last resort: move training to the worker. That is a design change for the lead |
 | Dashboard cost at 5,000 employees | 36 months × spells and absence rows per request | One bulk port call per source, then in-memory grouping. Target p95 under 500 ms for `/indicators`. Add a Locust task. If slow, read past months from `pa_metric_snapshot` |
 | Holt grid search on many departments | 81 parameter pairs × 36 points × 9 groups | About 26,000 steps. Negligible. Tested for time anyway |
@@ -831,3 +831,12 @@ The adapter wraps `make_scorer` from `experience/decision/scoring.py`. WP-3d wri
 | Migration order with Modules 1 and 2 | Two Alembic heads | One Module 3 revision, made after their heads merge. `alembic heads` must show one head |
 | Fourteen days for five slices | Something slips | Order in section 7 delivers 3.1 first. Each slice is usable alone. Day 14 is buffer |
 | Holdout MAPE on short or flat series | MAPE breaks on zero actuals | Zero actuals are skipped with a stated reason. Fewer than 12 months → 422 |
+
+## 10. Decisions for the lead
+
+1. Read through ports instead of event projections (2.2). Needs ADR-012.
+2. Drop `pa_skill_supply`, add `pa_skill_target` (2.3, 3.4).
+3. Individual attrition scores for HR admin only, not HR specialist (2.5, 4).
+4. WP-3d may add the `RoleMatcher` port and adapter inside Module 4 (8.4).
+5. Module 1 owns the seed history generator and delivers it by day 8 (3.3, 7).
+6. Hand-written SVG charts, no chart library (6.2).
