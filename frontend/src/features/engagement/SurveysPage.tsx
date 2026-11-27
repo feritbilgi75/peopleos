@@ -191,7 +191,7 @@ export function SurveyRespondPage() {
           <fieldset key={qq.id} className="flex flex-col gap-2">
             <legend className="t-body font-[560]">{qq.ordinal}. {qq.prompt}</legend>
             {qq.kind === "scale" ? (
-              <div className="flex flex-wrap items-center gap-2" role="radiogroup">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="t-small text-muted">Not at all</span>
                 {[1, 2, 3, 4, 5].map((n) => (
                   <label key={n} className="cursor-pointer">

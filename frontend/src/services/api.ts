@@ -10,6 +10,7 @@ import type { components } from "@/types/api.gen";
 export type Schemas = components["schemas"];
 export type Me = Schemas["MeResponse"];
 export type EmployeePage = Schemas["EmployeePage"];
+export type EmployeeSummary = Schemas["EmployeeSummary"];
 export type EmployeeProfile = Schemas["EmployeeProfile"];
 export type Compensation = Schemas["CompensationOut"];
 export type LeaveBalance = Schemas["LeaveBalanceOut"];
@@ -180,6 +181,8 @@ export const api = {
   saveRoleProfile: (body: RoleInput) => request<RoleProfile>("PUT", "/api/v1/decision/roles", { body }),
   mySkills: () => request<MySkill[]>("GET", "/api/v1/decision/me/skills"),
   myAnalysis: (role_key: string) => request<Analysis>("GET", "/api/v1/decision/me/analysis", { query: { role_key } }),
+  employeeAnalysis: (employee_id: number, role_key: string) =>
+    request<Analysis>("GET", `/api/v1/decision/employees/${employee_id}/analysis`, { query: { role_key } }),
   matches: (role_key: string, query: { department_id?: number; limit?: number }) =>
     request<Analysis[]>("GET", `/api/v1/decision/roles/${encodeURIComponent(role_key)}/matches`, { query }),
   recommendations: (status?: string) => request<Recommendation[]>("GET", "/api/v1/decision/recommendations", { query: { status } }),
@@ -206,7 +209,6 @@ export const api = {
  *  and checked against backend tests (test_modules_api.py, test_observability.py). */
 export type ScopeStatus =
   | "implemented"
-  | "awaiting_scope_confirmation"
   | "architecture_only"
   | "synthetic_fixture";
 export interface Feature { key: string; name: string; pdf_ref: string; summary: string; status: ScopeStatus }

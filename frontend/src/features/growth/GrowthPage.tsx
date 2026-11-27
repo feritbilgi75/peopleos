@@ -17,7 +17,8 @@ export function GrowthPage() {
       <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)]">
         <Panel title="Assessed skills" description="Synthetic assessment data for the demo.">
           {skills.isPending && <Skeleton className="h-32 w-full" />}
-          {skills.isError && <ErrorState error={skills.error} />}
+          {skills.isError && <ErrorState error={skills.error} onRetry={() => skills.refetch()} />}
+          {skills.data?.length === 0 && <EmptyState title="No skills assessed yet">Your skill levels appear here once an assessment is recorded for you.</EmptyState>}
           <ul className="flex flex-col gap-2">
             {skills.data?.map((s) => (
               <li key={s.skill_key} className="flex items-center justify-between gap-3">

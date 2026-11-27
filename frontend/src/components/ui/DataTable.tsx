@@ -21,6 +21,7 @@ export function DataTable<T>({
   rows: T[] | undefined;
   rowKey: (row: T) => string | number;
   loading?: boolean;
+  /** A mouse shortcut only: a row is not focusable, so put a real link or button in a cell for the keyboard. */
   onRowClick?: (row: T) => void;
   sort?: { key: string; dir: "asc" | "desc" };
   onSortChange?: (key: string) => void;

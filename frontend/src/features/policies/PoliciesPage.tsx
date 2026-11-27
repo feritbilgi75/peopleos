@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { SelectField, TextAreaField } from "@/components/ui/Fields";
 import { PageHeader, Panel } from "@/components/ui/Page";
-import { ErrorState, Skeleton } from "@/components/ui/States";
+import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
@@ -92,6 +92,7 @@ export function PoliciesPage() {
         actions={can("policy:manage") ? <Button onClick={() => setEditing(true)}>New policy</Button> : undefined} />
       {q.isPending && <Skeleton className="h-64 w-full" />}
       {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
+      {q.data?.length === 0 && <EmptyState title="No policies published yet">When the People team publishes a handbook policy it appears here, and Ask HR can cite it.</EmptyState>}
       <div className="grid gap-6 md:grid-cols-2">
         {Object.entries(groups).map(([cat, items]) => (
           <Panel key={cat} title={CATEGORY[cat] ?? cat}>

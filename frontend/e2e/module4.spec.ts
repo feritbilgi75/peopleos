@@ -54,7 +54,10 @@ test.describe("Module 4: HR experience and automation", () => {
     // Step 2: the People team. The requester cannot approve their own request.
     await signIn(page, "hr_specialist");
     await nav(page, "Approvals").click();
-    await page.getByRole("cell", { name: new RegExp(title) }).click();
+    // Keyboard only: the title is a real link, so Enter opens the request (a row click is just a mouse shortcut).
+    await page.getByRole("link", { name: title }).press("Enter");
+    // Back returns to the list the request was opened from, not to "My requests".
+    await expect(page.getByRole("main").getByRole("link", { name: "Approvals" })).toHaveAttribute("href", "/approvals");
     await page.getByLabel("Comment", { exact: true }).fill("Approved until the end of March.");
     await page.getByRole("button", { name: "Approve" }).click();
     await expect(page.getByRole("heading", { name: `Document approval: ${title}` })).toBeVisible();

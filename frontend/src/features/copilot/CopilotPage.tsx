@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
-import { ArrowUp, MessageSquarePlus, ShieldCheck } from "lucide-react";
+import { ArrowUp, History, MessageSquarePlus, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { api, ApiError, type CopilotMessage } from "@/services/api";
 import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { cn } from "@/lib/cn";
@@ -96,16 +97,16 @@ function Message({ m }: { m: CopilotMessage }) {
   );
 }
 
-function ConversationList({ activeId }: { activeId?: number }) {
+function ConversationList({ activeId, onNavigate }: { activeId?: number; onNavigate?: () => void }) {
   const q = useQuery({ queryKey: ["conversations"], queryFn: api.conversations });
   return (
     <nav aria-label="Previous questions" className="flex flex-col gap-1">
-      <Link to="/copilot" className={cn("flex h-9 items-center gap-2 rounded-md px-2.5 t-small font-[560] hover:bg-sunken", !activeId && "bg-sunken")}>
+      <Link to="/copilot" onClick={onNavigate} className={cn("flex h-9 items-center gap-2 rounded-md px-2.5 t-small font-[560] hover:bg-sunken", !activeId && "bg-sunken")}>
         <MessageSquarePlus aria-hidden className="size-4" /> New question
       </Link>
       {q.isPending && <Skeleton className="h-24 w-full" />}
       {q.data?.map((c) => (
-        <Link key={c.id} to={`/copilot/${c.id}`} aria-current={c.id === activeId ? "page" : undefined}
+        <Link key={c.id} to={`/copilot/${c.id}`} onClick={onNavigate} aria-current={c.id === activeId ? "page" : undefined}
           className={cn("rounded-md px-2.5 py-1.5 hover:bg-sunken", c.id === activeId && "bg-sunken")}>
           <span className="block truncate t-small text-ink">{c.title}</span>
           <span className="block t-micro font-normal text-subtle">{relative(c.updated_at)}</span>
@@ -123,6 +124,7 @@ export function CopilotPage() {
   const qc = useQueryClient();
   const [question, setQuestion] = useState("");
   const [pending, setPending] = useState<string | null>(null);
+  const [listOpen, setListOpen] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
   const history = useQuery({
     queryKey: ["conversation", conversationId],
@@ -165,7 +167,14 @@ export function CopilotPage() {
           <p className="mt-1.5 t-body text-muted measure">
             Answers come from your own HR record and the policy handbook, with the sources linked. It can't see anyone else's pay or leave, and it never makes HR decisions.
           </p>
+          {/* The list sits beside the chat from lg up; below that it opens as a sheet. */}
+          <Button variant="secondary" size="sm" className="mt-3 lg:hidden" onClick={() => setListOpen(true)}>
+            <History aria-hidden className="size-4" /> Previous questions
+          </Button>
         </header>
+        <Dialog open={listOpen} onOpenChange={setListOpen} side title="Previous questions" description="Pick one to continue it, or start a new one.">
+          <ConversationList activeId={conversationId} onNavigate={() => setListOpen(false)} />
+        </Dialog>
         <div className="flex flex-1 flex-col gap-4" aria-live="polite">
           {conversationId && history.isPending && <Skeleton className="h-32 w-full" />}
           {history.isError && <ErrorState error={history.error} />}

@@ -90,7 +90,11 @@ jobs:
         with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
       - run: cd backend && uv sync --frozen && uv run alembic upgrade head && uv run python -m app.seed
       - run: cd frontend && npm ci && npx playwright install --with-deps chromium
-      - run: cd backend && (uv run uvicorn app.main:app_factory --factory --port 8000 &) && (uv run python -m app.worker &) && cd ../frontend && (npm run dev &) && npx wait-on -t 60000 http://localhost:5173 http://localhost:8000/health/ready
+      # wait-on probes with HEAD by default and /health/ready only answers GET (405 on HEAD),
+      # so the backend is polled with http-get. The API is bound to 127.0.0.1 explicitly and
+      # polled there; the SPA keeps localhost (Playwright's baseURL) so the same-origin proxy,
+      # SameSite=Strict cookies and the closed CORS list are untouched.
+      - run: cd backend && (uv run uvicorn app.main:app_factory --factory --host 127.0.0.1 --port 8000 &) && (uv run python -m app.worker &) && cd ../frontend && (npm run dev &) && npx wait-on -t 60000 http://localhost:5173 http-get://127.0.0.1:8000/health/ready
       - run: cd frontend && npx playwright test
       - uses: actions/upload-artifact@v4
         if: always()

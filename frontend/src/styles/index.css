@@ -1,6 +1,7 @@
 @import "@fontsource-variable/instrument-sans/wdth.css";
 @import "tailwindcss";
 @import "./tokens.css";
+@import "./motion.css";
 
 @theme inline {
   --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
