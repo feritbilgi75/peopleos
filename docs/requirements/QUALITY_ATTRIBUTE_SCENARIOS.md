@@ -1,6 +1,6 @@
 # Quality Attribute Scenarios and Lightweight Trade-off Analysis
 
-Each scenario has six parts: source, stimulus, environment, artifact, response and response measure. Targets are **proposed**. Measured values appear only in the benchmark and test reports. RC-001 was resolved on 2026-11-24 and Module 4 is implemented. Module 4 scenarios are marked *(implemented)*. Their tests are in `backend/tests/module4` and `backend/tests/reliability`.
+Each scenario has six parts: source, stimulus, environment, artifact, response and response measure. Targets are **proposed**. Measured values appear only in the benchmark and test reports. RC-001 was resolved on 24 Nov 2026 and superseded on 27 Nov 2026; Module 4 scenarios are implemented, Modules 1 to 3 are not. Module 4 scenarios are marked *(implemented)*. Their tests are in `backend/tests/module4` and `backend/tests/reliability`.
 
 ## 1. Primary drivers (PDF p.3: security, data privacy, high performance, reliability)
 
@@ -158,7 +158,7 @@ This is **not** a formal ATAM. We held no stakeholder workshop and no utility-tr
 ### Risks
 - R-1: the single database is a single point of failure (prototype). Production plan: managed PostgreSQL with a replica and point-in-time recovery (PITR).
 - R-2: in-process rate limiting does not hold across replicas. Production plan: a Redis-backed limiter.
-- R-3: the scope question RC-001 could have invalidated the Module 4 plan. *Closed 2026-11-24: Module 4 confirmed and implemented.*
+- R-3: the scope question RC-001 could have invalidated the Module 4 plan. *Resolved 24 Nov 2026 and superseded 27 Nov 2026: Module 4 scenarios are implemented, Modules 1 to 3 are not.*
 - R-4: the outbox worker is a second process. If it stops, notifications queue up. Nothing is lost, but they are delayed. Production plan: run two workers and alert on outbox age.
 
 ### Non-risks
