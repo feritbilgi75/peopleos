@@ -53,7 +53,8 @@ class SqlCoreHRDirectory:
     def search(
         self, *, query: str | None, department_id: int | None, limit: int, offset: int
     ) -> tuple[list[EmployeeDTO], int]:
-        q = self._base()
+        # Terminated employees drop out of search; get() still returns them (plan section 2.1).
+        q = self._base().where(HrEmployee.status != "terminated")
         if query:
             like = f"%{_escape_like(query.strip().lower())}%"
             full_name = func.lower(HrEmployee.first_name + " " + HrEmployee.last_name)

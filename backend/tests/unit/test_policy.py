@@ -4,7 +4,7 @@ import pytest
 
 from app.modules.core_hr import policy
 from app.modules.core_hr.policy import ProfileView
-from app.platform.identity.permissions import Principal, Role
+from app.platform.identity.permissions import Permission, Principal, Role, permissions_for
 
 SELF, REPORT, OTHER = 10, 20, 30
 TEAM = frozenset({REPORT})
@@ -57,3 +57,33 @@ def test_leave_visibility() -> None:
     assert not policy.can_read_leave(p(Role.MANAGER), OTHER, TEAM)
     assert not policy.can_read_leave(p(Role.EMPLOYEE), REPORT, TEAM)
     assert policy.can_read_leave(p(Role.HR_ADMIN), OTHER, TEAM)
+
+
+# Module 1 permissions per MODULE1_PLAN.md section 4 (role -> granted subset of the 14).
+_E, _M, _S, _A = Role.EMPLOYEE, Role.MANAGER, Role.HR_SPECIALIST, Role.HR_ADMIN
+_MODULE1_GRANTS = {
+    Permission.EMPLOYEE_WRITE: {_S, _A},
+    Permission.EMPLOYEE_TERMINATE: {_A},
+    Permission.DOCUMENT_MANAGE: {_S, _A},
+    Permission.ORG_READ: {_M, _S, _A},
+    Permission.ORG_MANAGE: {_A},
+    Permission.HEADCOUNT_READ: {_M, _S, _A},
+    Permission.TIME_RECORD: {_E, _M, _S, _A},
+    Permission.TIME_APPROVE: {_M, _S, _A},
+    Permission.TIME_MANAGE: {_S, _A},
+    Permission.PAYROLL_READ: {_S, _A},
+    Permission.PAYROLL_MANAGE: {_S, _A},
+    Permission.PAYROLL_APPROVE: {_A},
+    Permission.PAYROLL_REPORT: {_A},
+    Permission.ESS_USE: {_E, _M, _S, _A},
+}
+
+
+@pytest.mark.parametrize("permission", sorted(_MODULE1_GRANTS))
+@pytest.mark.parametrize("role", list(Role))
+def test_module1_permission_grants(role: Role, permission: Permission) -> None:
+    assert (permission in permissions_for(role)) is (role in _MODULE1_GRANTS[permission])
+
+
+def test_module1_adds_fourteen_permissions() -> None:
+    assert len(_MODULE1_GRANTS) == 14
