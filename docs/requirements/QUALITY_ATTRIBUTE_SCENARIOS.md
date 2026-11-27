@@ -53,6 +53,8 @@ Each scenario has six parts: source, stimulus, environment, artifact, response a
 - Response: the results are suppressed, with an explanation.
 - Measure: no count, average or distribution is shown for groups below 5 respondents.
 - **Evidence:** `tests/module4/test_engagement_api.py::test_small_groups_are_suppressed`.
+- **Evidence for difference attacks:** `tests/module4/test_engagement_privacy.py`. It has 8 tests. They cover subtraction of group totals, two looks at a live survey and a draft read through results. They also cover the audit log and the query count on open.
+- Known limits are listed under FR-ENGAGE-007 in `REQUIREMENTS.md`. HR results are live while a survey is open.
 
 ### QAS-PRIV-3 — Data sent to an external LLM *(implemented; adapter off by default)*
 - Source: an employee asks the Copilot about leave.

@@ -14,7 +14,7 @@ C&C views show elements that exist at runtime: processes, data stores and client
 | Mobile ESS client | Client | N | HTTPS REST | Future |
 | Reverse proxy / TLS terminator | Connector-hosting component | 1–2 | HTTPS in, HTTP out | WAF, TLS 1.3, static assets |
 | API server | Server process (modular monolith) | 2..n stateless replicas | REST `/api/v1`, SQL client, RESP client, HTTPS client | All modules run in-process |
-| Worker | Process | 1..n | Outbox poller, bus subscriber, SQL, HTTPS | Workflow executor, notification sender, analytics projector |
+| Worker | Process | 1..n | Outbox poller, bus subscriber, SQL, HTTPS | Design: notification sender, analytics projector, LLM calls. **Prototype: it runs only the outbox relay** (`app/worker.py`). The workflow engine does not run here. It runs inside the API process, in the request transaction. |
 | PostgreSQL | Shared-data repository | 1 primary + standby | SQL/TCP (TLS) | Module-owned tables |
 | Event bus (Redis Streams) | Pub-sub connector | 1 | publish / consumer groups | At-least-once delivery |
 | Redis | Data store | 1 | RESP | Rate limits, short-lived cache |

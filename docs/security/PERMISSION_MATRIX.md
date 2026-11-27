@@ -33,9 +33,9 @@ System administrators and auditors deliberately have no access to HR data. This 
 | `workflow:read:all` | — | — | ✔ | ✔ | — | — | All requests list; cancel any open request |
 | `workflow:admin` | — | — | — | ✔ | — | — | Request-type builder |
 | `policy:manage` | — | — | ✔ | ✔ | — | — | Publish policy versions |
-| `talent:recommend` | — | ✔ (reporting line) | ✔ | ✔ | — | — | Analysis, matching, propose and review recommendations |
+| `talent:recommend` | — | ✔ (reporting line) | ✔ | ✔ | — | — | Analysis, matching, propose and review recommendations. **You cannot review a recommendation you created.** |
 | `talent:configure` | — | — | — | ✔ | — | — | Role profiles |
-| `engagement:report` | — | ✔ (own department, k ≥ 5) | ✔ | ✔ | — | — | Survey results |
+| `engagement:report` | — | ✔ (own department, k ≥ 5, only after the survey closes) | ✔ | ✔ | — | — | Survey results |
 | `engagement:manage` | — | — | ✔ | ✔ | — | — | Create/open/close surveys, feedback inbox |
 
 Resource rules apply on top of the role permission. They live in the owning module's policy. Denials are audited as `access.denied`:
@@ -43,9 +43,10 @@ Resource rules apply on top of the role permission. They live in the owning modu
 | Resource | Rule | Code |
 |---|---|---|
 | Request detail | requester, any assignee (current or past), the requester's manager chain, or HR | `workflows/policy.py: can_view` |
-| Approval step | permission + assignee (employee id or role group) + not the requester | `workflows/policy.py: can_act` |
+| Approval step | permission + assignee (employee id or role group) + not the requester. A step goes to the line manager only if that manager has an active account and `workflow:approve`. Otherwise it goes to the People team. If nobody except the requester can act, submit returns 409 `no_approver`. | `workflows/policy.py: can_act`, `workflows/service.py: _assign` |
 | Copilot facts | always the session's own employee; questions about others refused | `copilot/service.py`, `copilot/intents.py` |
 | Policy document | role must be in the document's visibility level (`all`, `managers`, `hr`) | `copilot/knowledge.py` |
 | Conversation | owner only (others get 404) | `copilot/service.py: messages` |
 | Skill analysis / recommendation | self (own analysis only), reporting line (manager), anyone (HR) | `decision/service.py: _in_scope` |
-| Survey results | groups below the threshold suppressed; managers limited to their department | `engagement/service.py: results` |
+| Recommendation review | in scope (see above) **and** the reviewer is not the person who created the recommendation. A creator's attempt gets 403 and an `access.denied` event with reason `self_review`. This holds for managers and for HR. Tests: `test_proposer_cannot_review_their_own_recommendation`, `test_hr_proposer_cannot_review_own_recommendation_either`. | `decision/service.py: review` |
+| Survey results | Groups below k = 5 are pooled in "Other departments", and the smallest visible department joins the pool if it is still below 5. Without `engagement:manage`, you see only your own department, only after the survey closes. A draft survey returns 404 for you. Known limit: HR sees live results while the survey is open. | `engagement/service.py: results` |
