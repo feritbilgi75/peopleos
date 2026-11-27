@@ -1,0 +1,59 @@
+/*
+ * Chart motion. Small and quiet: a line draws once, bars grow once, a focus ring glides
+ * between points. Nothing here has a hand-picked duration or curve.
+ *
+ * Feel: "soft, quick" = Feel.words("soft, quick") -> mass 1 · 2.24 Hz · zeta 0.975, the same
+ * spring as .enter in motion.css, so charts settle like every other thing that appears.
+ * --enter-time (the spring's settle time plus its tail) and --enter-ease (its step response)
+ * are defined once in motion.css and reused here.
+ *
+ * Line drawing is that same step response applied to stroke-dashoffset: the path is
+ * normalised with pathLength="1", so the dash starts one whole path long and the spring
+ * pulls it to 0. Bars grow with the spring on scaleX/scaleY from their zero edge.
+ * The stagger between series and bars is a fraction (1/8) of the settle time, not a number
+ * of milliseconds: --i is the item index.
+ *
+ * Interruptible by construction: the cursor and rings use CSS transitions, which reverse
+ * from where they are when the pointer moves on; nothing is queued.
+ * prefers-reduced-motion switches every rule off and leaves the final picture.
+ */
+@keyframes chart-draw { to { stroke-dashoffset: 0; } }
+@keyframes chart-fade { from { opacity: 0; } }
+@keyframes chart-grow-x { from { transform: scaleX(0); } }
+@keyframes chart-grow-y { from { transform: scaleY(0); } }
+
+.chart-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: chart-draw var(--enter-time) var(--enter-ease) calc(var(--enter-time) * 0.125 * var(--i, 0)) forwards;
+}
+
+/* Things that arrive with the drawing: bands, forecast zone, markers, end labels. */
+.chart-fade {
+  animation: chart-fade var(--enter-time) var(--enter-ease) calc(var(--enter-time) * 0.125 * var(--i, 0)) both;
+}
+.chart-late {
+  animation: chart-fade var(--enter-time) var(--enter-ease) var(--enter-time) both;
+}
+
+.chart-grow-x,
+.chart-grow-y {
+  transform-box: fill-box;
+  animation-duration: var(--enter-time);
+  animation-timing-function: var(--enter-ease);
+  animation-delay: calc(var(--enter-time) * 0.125 * var(--i, 0));
+  animation-fill-mode: both;
+}
+.chart-grow-x { animation-name: chart-grow-x; }
+.chart-grow-y { animation-name: chart-grow-y; }
+
+/* The cursor line, the focus rings and the row highlight follow the active point. */
+.chart-cursor {
+  transition: transform var(--enter-time) var(--enter-ease), opacity var(--enter-time) var(--enter-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-draw { animation: none; stroke-dashoffset: 0; }
+  .chart-fade, .chart-late, .chart-grow-x, .chart-grow-y { animation: none; }
+  .chart-cursor { transition: none; }
+}
