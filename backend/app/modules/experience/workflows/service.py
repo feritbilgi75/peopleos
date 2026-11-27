@@ -40,7 +40,7 @@ from app.modules.experience.workflows.state_machine import (
 )
 from app.platform.audit.service import AuditService, RequestMeta
 from app.platform.identity.accounts import AccountDirectory
-from app.platform.identity.permissions import Permission, Principal
+from app.platform.identity.permissions import Permission, Principal, permissions_for
 from app.platform.notifications.service import EventPublisher
 
 CATEGORIES = frozenset({"leave", "document", "onboarding", "general"})
@@ -309,6 +309,8 @@ class WorkflowService:
             raise InvalidRequest(exc.message, field=exc.field) from exc
         if d.category == "leave":
             cleaned = self._check_leave(p, cleaned)
+        # Fail before writing anything if the first step has nobody to act on it.
+        self._assign(p.user_id, p.employee_id, steps[0])
 
         now = self._clock.now()
         inst = XpWorkflowInstance(
@@ -663,19 +665,7 @@ class WorkflowService:
         inst.updated_at = now
 
     def _open_step(self, inst: XpWorkflowInstance, step: XpWorkflowStep) -> XpWorkflowTask:
-        employee_id: int | None = None
-        group: str | None = None
-        if step.assignee == "manager":
-            emp = (
-                self._dir.get(inst.requester_employee_id)
-                if inst.requester_employee_id is not None
-                else None
-            )
-            employee_id = emp.manager_id if emp else None
-            if employee_id is None:
-                group = "hr"  # no line manager on record: route to the People team
-        else:
-            group = step.assignee
+        employee_id, group = self._assign(inst.requester_user_id, inst.requester_employee_id, step)
         task = XpWorkflowTask(
             instance_id=inst.id,
             kind="approval",
@@ -689,6 +679,40 @@ class WorkflowService:
         self._repo.add(task)
         inst.current_step = step.position
         return task
+
+    def _assign(
+        self, requester_user_id: int, requester_employee_id: int | None, step: XpWorkflowStep
+    ) -> tuple[int | None, str | None]:
+        """Resolve a step to (employee, group); raise if nobody but the requester could act."""
+        employee_id: int | None = None
+        group: str | None = None
+        if step.assignee == "manager":
+            emp = self._dir.get(requester_employee_id) if requester_employee_id is not None else None
+            manager_id = emp.manager_id if emp else None
+            if manager_id is not None and self._can_approve(manager_id, requester_user_id):
+                employee_id = manager_id
+            else:
+                # No line manager who can act in PeopleOS (none on record, no active
+                # account, or no approval permission): route to the People team.
+                group = "hr"
+        else:
+            group = step.assignee
+        if not self._recipient_ids(requester_user_id, employee_id, group):
+            # Never leave a request waiting on nobody (e.g. the requester is the only
+            # member of the step's group and may not approve their own request).
+            raise Conflict(
+                "Nobody else is able to approve this request. Contact the People team.",
+                code="no_approver",
+            )
+        return employee_id, group
+
+    def _can_approve(self, employee_id: int, requester_user_id: int) -> bool:
+        acc = self._accounts.for_employees([employee_id]).get(employee_id)
+        return (
+            acc is not None
+            and acc.user_id != requester_user_id
+            and Permission.WORKFLOW_APPROVE in permissions_for(acc.role)
+        )
 
     def _open_fulfilment(self, inst: XpWorkflowInstance, d: XpWorkflowDefinition) -> XpWorkflowTask:
         task = XpWorkflowTask(
@@ -705,13 +729,20 @@ class WorkflowService:
         return task
 
     def _recipients(self, inst: XpWorkflowInstance, task: XpWorkflowTask) -> list[int]:
-        if task.assignee_employee_id is not None:
-            acc = self._accounts.for_employees([task.assignee_employee_id])
+        return self._recipient_ids(
+            inst.requester_user_id, task.assignee_employee_id, task.assignee_group
+        )
+
+    def _recipient_ids(
+        self, requester_user_id: int, employee_id: int | None, group: str | None
+    ) -> list[int]:
+        if employee_id is not None:
+            acc = self._accounts.for_employees([employee_id])
             ids = [a.user_id for a in acc.values()]
         else:
-            roles = policy.ASSIGNEE_GROUPS.get(task.assignee_group or "", frozenset())
+            roles = policy.ASSIGNEE_GROUPS.get(group or "", frozenset())
             ids = [a.user_id for a in self._accounts.with_roles(roles)]
-        return [i for i in ids if i != inst.requester_user_id]
+        return [i for i in ids if i != requester_user_id]
 
     def _notify_assignees(
         self,
