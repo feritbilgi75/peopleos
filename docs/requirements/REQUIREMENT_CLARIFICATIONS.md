@@ -4,7 +4,22 @@ Source of truth: [`CS411-Project#2-2026.pdf`](CS411-Project%232-2026.pdf) (4 pag
 
 ## RC-001 — "Marketing Automation Module" does not exist in the system definition
 
-Status: RESOLVED (2026-11-24). Module 4, AI-Powered HR Experience & Process Automation, is the module to implement (interpretation I-1). The project team relayed the confirmation on 2026-11-24. The instructor's original message is not stored in this repository. Attach it here (e-mail or forum post) for the report.
+Status: **SUPERSEDED (2026-11-27).** The team's earlier decision (2026-11-24) was to implement Module 4 only. On 2026-11-27 the instructor wrote that all four modules should be implemented. Modules 1–3 are not implemented. The team has not yet decided what to do. See the update below.
+
+### Update 2026-11-27 — instructor message supersedes the 2026-11-24 decision
+
+Ali (instructor) wrote to the groups on 2026-11-27. The message is quoted here as the team received it:
+
+> "Regarding the implementation part of Project #2, all four HRM modules should be implemented. This is in response to your questions about the line 'Implement only Marketing Automation Module: No need to implement whole HRM.' in the Implementation section of the handout PDF."
+
+- The earlier "resolved" decision (Module 4 is the module to implement) is **superseded**. It stays below as history.
+- Modules 1–3 are **not implemented**. They have architecture documents and fictional fixtures that feed Module 4 only. The fixtures are not HR features.
+- **Open:** the team has not decided whether to build Modules 1–3, or how much. The message gives no scope, depth or grading detail. This is tracked as a blocker in `PROJECT_STATUS.md`.
+- The text above is the team's copy of the message. The original e-mail or forum post is not stored in this repository.
+
+### Earlier resolution (2026-11-24, superseded)
+
+The project team relayed on 2026-11-24 that Module 4, AI-Powered HR Experience & Process Automation, is the module to implement (interpretation I-1). The original message of that day is not stored in this repository either.
 
 ### Conflicting statements
 
@@ -24,9 +39,9 @@ No module or sub-feature (1.2.x, 2.2.x, 3.2.x, 4.2.x) mentions marketing. No oth
 | I-3 | The intended module is the **recruitment-facing part of Module 2** (ATS / employer branding as "marketing" to candidates). | Recruitment marketing is an industry term. | Module 2 is named "Talent Acquisition & Development", not automation. | ATS pipelines, job requisitions, candidate tracking. |
 | I-4 | Teams may **choose one** of the four modules. | "No need to implement whole HRM." | The specific name contradicts free choice. | Team choice. |
 
-### Resolution
+### Resolution (2026-11-24, superseded 2026-11-27)
 
-I-1 (Module 4) was the working hypothesis, because it is the only module with "Automation" in its name. It has now been confirmed. The report should say that the PDF's "Marketing Automation Module" was clarified to mean Module 4. It should also cite the confirmation.
+I-1 (Module 4) was the working hypothesis, because it is the only module with "Automation" in its name. The team treated it as confirmed on 2026-11-24. The instructor's message of 2026-11-27 replaces this: all four modules should be implemented. The report states both facts and does not claim that Module 4 alone satisfies the assignment.
 
 ### Question to send to the instructor / section TA
 
@@ -36,16 +51,17 @@ I-1 (Module 4) was the working hypothesis, because it is the only module with "A
 
 | Category | Content | Status |
 |---|---|---|
-| Architecture scope | All four HRM modules + shared platform (identity, audit, notification, integration). | In progress — not affected by RC-001. |
-| Confirmed implementation scope | Product name and logo; login page (adapted from Project #1); shared platform (authentication, RBAC, audit, health, application shell); tests of the above; **Module 4 features 4.2.1–4.2.4** (confirmed 2026-11-24). | Implemented in this repository (see REQUIREMENTS.md for per-requirement status). |
-| Future work | Modules 1–3 beyond the synthetic read-only fixtures that the shared platform needs (directory of fictional employees, departments). | Architecture only. |
+| Architecture scope | All four HRM modules + shared platform (identity, audit, notification, integration). | Documented for all four modules. |
+| Implemented scope | Product name and logo; login page (adapted from Project #1); shared platform (authentication, RBAC, audit, health, application shell); tests of the above; **Module 4 features 4.2.1–4.2.4** (the 2026-11-24 decision). | Implemented in this repository (see REQUIREMENTS.md for per-requirement status). |
+| Required by the 2026-11-27 message, not built | Modules 1–3 beyond the synthetic read-only fixtures that the shared platform needs (directory of fictional employees, departments). | Architecture only. **Not implemented; team decision pending.** |
 
 ### Decision log
 
 | Date | Decision | By |
 |---|---|---|
 | 2026-11-24 | RC-001 raised. Shared platform built; Module 4 implementation deferred until confirmation. | The team |
-| 2026-11-24 | Module 4 confirmed as the module to implement; implementation started per MODULE4_IMPLEMENTATION_PLAN.md. | Project team (relaying instructor answer) |
+| 2026-11-24 | Module 4 confirmed as the module to implement; implementation started per MODULE4_IMPLEMENTATION_PLAN.md. **Superseded 2026-11-27.** | Project team (relaying instructor answer) |
+| 2026-11-27 | Instructor message received: all four HRM modules should be implemented. The 2026-11-24 decision no longer holds. Modules 1–3 are not built. Decision on how to proceed: open. | Instructor (received by the team) |
 
 ## RC-002 — Backend language
 

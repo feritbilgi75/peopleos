@@ -4,14 +4,22 @@ _Last updated: 2026-11-27. Deadlines (PDF p.4): report + code **11 Dec 23:59**, 
 
 ## Current phase
 
-Phases 0–8 are complete. **Module 4 is implemented** (RC-001 was resolved on 2026-11-24). On 2026-11-27 the code got a round of fixes and the documents were brought in line with it.
+Phases 0–8 are complete. **Module 4 is implemented** (decision of 2026-11-24, see RC-001). **That decision is superseded.** On 2026-11-27 the instructor wrote that all four HRM modules should be implemented. Modules 1–3 are **not implemented**. They exist only as architecture documents and as fictional fixtures that feed Module 4. On 2026-11-27 the code also got a round of fixes and the documents were brought in line with it.
 
-- Phase 9, report and presentation: **Report: in progress.** The folders `docs/report/` and `docs/presentation/` do not exist yet. The slides have not been started.
+- Phase 9, report and presentation:
+  - **Report: exists.** `docs/report/PeopleOS_Report.pdf`, LaTeX, 30 pages (the limit). It covers Module 4 and the shared platform and says that Modules 1–3 are architecture only.
+  - **Slides: not started.** `docs/presentation/` does not exist. The user will write them later.
 - Phase 10, final audit: pending.
 
 ## Blocker
 
-None. RC-001 is resolved. Attach the instructor's original confirmation (e-mail or forum post) to [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md) for the report.
+**Scope risk: the instructor now asks for all four modules.** Message of 2026-11-27: "all four HRM modules should be implemented." The earlier reading of the PDF (implement only Module 4, RC-001) no longer holds. Modules 1–3 are not built. The team has not decided whether to build them or how much. The message gives no scope, depth or grading detail. Details: [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md). The original message is not stored in the repository; the quote is the team's copy.
+
+Remaining work:
+
+1. Decide what to do about Modules 1–3. Ask the instructor if the scope is unclear. Then update requirements, report and slides.
+2. Write the slides.
+3. Run Docker and CI (see Pending).
 
 ## Done
 
@@ -63,8 +71,9 @@ Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPO
 1. Push to GitHub and get a CI run after the end-to-end fix. Confirm that all jobs are green.
 2. Optional: repeat the PostgreSQL suite on a standard PostgreSQL 16 install or the Docker image. The embedded 16.2 build passed on 2026-11-27.
 3. Run `docker compose up --build` once with Docker Desktop running. It is written but **not verified**. It includes the `worker` service.
-4. Write the report (30 pages at most) in `docs/report/`. It is in progress. Material is ready: diagrams, 26 screenshots, test and benchmark reports, ADRs.
+4. Report (30 pages at most): done as a first full version, 30 pages (the limit) in `docs/report/`. It must change if the team builds Modules 1–3.
 5. Write the slides (15 minutes at most) in `docs/presentation/`. Not started.
+9. **Decide on Modules 1–3** (instructor message of 2026-11-27). Not implemented; see Blocker.
 6. The work-assignment table is filled and the cover lists the team with all student IDs ([ALLOCATION_VIEWS.md](docs/architecture/ALLOCATION_VIEWS.md) §3). No placeholder is left.
 7. Automated accessibility audit (axe). Not done.
 8. Optional: try the OpenAI-compatible adapter against a real or local model. This needs a decision on provider and data agreement. Only a fake transport has been tested.
@@ -72,7 +81,7 @@ Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPO
 ## Assumptions
 
 - A Python backend with a TypeScript browser client satisfies "Code should be Python or Go" (RC-002).
-- "Marketing Automation Module" means Module 4 (RC-001, confirmed by the team on 2026-11-24).
+- ~~"Marketing Automation Module" means Module 4 (RC-001, 2026-11-24).~~ **Superseded 2026-11-27:** the instructor asked for all four modules. Module 4 alone no longer meets the stated scope.
 - Synthetic skills data is acceptable input for decision support.
 - Synthetic Core HR data is acceptable to support the implemented module.
 - A benchmark on a developer laptop is acceptable as a benchmark. Competitor performance is not public.
@@ -110,7 +119,7 @@ These are open. None of them is fixed.
   - An approved leave request cannot be cancelled, and the days are not given back. The state machine has no such move.
   - In a request with several steps, the next step may have no approver. Then the previous approver gets 409 and the request stays on that step.
   - Tasks assigned earlier to a person without an account were not moved.
-- **PDF items not built** (see REQUIREMENTS.md):
+- **PDF items not built** (see REQUIREMENTS.md). Modules 1–3 are also not built; see Blocker.
   - 4.2.2 document processing (FR-WORKFLOW-012) and cross-departmental processes (FR-WORKFLOW-013).
   - 4.2.3 recruitment recommendations (FR-DECISION-007) and workforce allocation (FR-DECISION-008).
 
@@ -120,7 +129,7 @@ Used: the `frontend-design` skill, the built-in browser, Playwright, Graphviz, P
 
 ## Next actions
 
-1. Store the instructor's RC-001 confirmation in the repository.
+1. Decide about Modules 1–3. Store the instructor's 2026-11-27 message in the repository if the original is available.
 2. Push and read the CI result. Fix the end-to-end job again if it is still red.
 3. On a machine with Docker, run `docker compose up --build`. Record the result here and in the test report.
-4. Draft the report and the slides from `docs/`. Use the `peopleos-release-audit` skill before submitting.
+4. Write the slides from `docs/`. Update the report if the scope changes. Use the `peopleos-release-audit` skill before submitting.
