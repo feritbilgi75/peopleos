@@ -643,4 +643,39 @@ New feature folders: `features/people`, `features/org`, `features/time`, `featur
 
 Navigation (`app/navigation.ts`): a new "Core HR" group with My HR, My time, Leave, Team, Org chart, Payroll. The entry `/modules/core-hr` changes `scope` from `architecture_only` to `implemented`. `/directory` stays and links rows to `/people/:id`.
 
-UI rules: existing `components/ui` primitives only (`DataTable`, `Dialog`, `Fields`, `StatusPill`, `Page`, `States`, `Toast`). Tokens only, sentence case, no KPI-card grids, every pill has text. Check each page at 1440, 1280, 768 and 390 px.
+UI rules: reuse the existing `components/ui` primitives (`DataTable`, `Dialog`, `Fields`, `StatusPill`, `Page`, `States`, `Toast`). Tokens only, sentence case, no KPI-card grids, every pill has text. Check each page at 1440, 1280, 768 and 390 px.
+
+## 7. Work packages and file ownership
+
+One owner per file. Hot files (permissions, router, navigation, seed entry point, composition root) belong only to WP-0 and WP-1f.
+
+| WP | Scope | Backend files (owner) | Frontend files (owner) | Tests (owner) |
+|---|---|---|---|---|
+| **WP-0** foundation | permissions, new columns, wiring, empty shells | `platform/identity/permissions.py`; `core_hr/models.py`; `core_hr/ports.py` (all new DTOs and Protocols of section 8); `core_hr/events.py`; `core_hr/{hris,org,attendance,payroll,ess}/__init__.py`, empty `api.py` routers and empty `seed.py` functions; `app/api.py`; `app/models_registry.py`; `app/seed.py` (`_reset` and the call list only); migration `m1_core_columns`; `tests/architecture/test_module_boundaries.py` (`DOMAIN_FILES`) | `app/router.tsx`; `app/navigation.ts`; one placeholder component per page of section 6 | `tests/core_hr/__init__.py`, `tests/core_hr/conftest.py`; `tests/unit/test_policy.py` (rows for new permissions) |
+| **WP-1a** HRIS | 3.1 | `core_hr/hris/*`; migration `m1_hris` | `features/people/*` | `tests/core_hr/test_hris_*.py` |
+| **WP-1b** Org | 3.2 | `core_hr/org/*`; migration `m1_org` | `features/org/*` | `tests/core_hr/test_org_*.py` |
+| **WP-1c** Time | 3.3 | `core_hr/attendance/*`; `core_hr/adapters.py` (`SqlLeaveLedger.book` also writes `hr_leave_entry`); migration `m1_time` | `features/time/*` | `tests/core_hr/test_time_*.py`, `tests/core_hr/test_leave_ledger.py`, `tests/reliability/test_leave_ledger_concurrency.py` |
+| **WP-1d** Payroll | 3.4 and the bank tables of 3.5 | `core_hr/payroll/*` (incl. `calc.py` and bank models); migration `m1_payroll` | `features/payroll/*`, `features/me/MyPayslipsPage.tsx` | `tests/core_hr/test_payroll_*.py`, `tests/security/test_payroll_log_privacy.py` |
+| **WP-1e** ESS | 3.5 | `core_hr/ess/*` | `features/me/*` except `MyPayslipsPage.tsx` | `tests/core_hr/test_ess_api.py`, `frontend/e2e/module1-ess.spec.ts` |
+| **WP-1f** integration | wiring, docs, e2e | `app/container.py` (new `Ports` fields); `core_hr/api.py` (`SYNTHETIC_NOTICE` text); `core_hr/adapters.py` `search()` status filter (after WP-1c merged) | `features/directory/DirectoryPage.tsx` (rows link to `/people/:id`); `features/modules/*` (scope label) | `frontend/e2e/module1.spec.ts`; `tests/core_hr/test_migrations.py`; `tests/core_hr/test_seed_unchanged.py` |
+
+WP-1f also owns the docs: `docs/requirements/REQUIREMENTS.md`, `docs/testing/TEST_REPORT.md`, `docs/security/PERMISSION_MATRIX.md`, `docs/architecture/DATA_DICTIONARY.md`, `MODULE_CATALOGUE.md`, `MODULE_VIEWS.md` and `PROJECT_STATUS.md`. Each WP sends its doc facts (endpoints, tables, test counts) in its report.
+
+Shared rules:
+- `frontend/src/types/api.gen.ts` is generated. Each WP regenerates it with `scripts/export_openapi.sh`. On a merge conflict the chef regenerates it after the merge. Nobody edits it by hand.
+- Each WP fills its own `core_hr/<slice>/seed.py`. WP-0 creates them empty and calls them from `app/seed.py`.
+- WP-1e reads data only through the Protocols in `core_hr/ports.py`. It starts with in-memory fakes before 1a, 1c and 1d merge.
+
+**Order and dates** (today 28 Nov; deadline 11 Dec).
+
+| Days | Work | Parallel? |
+|---|---|---|
+| 28–29 Nov | WP-0 | alone; everything waits for it |
+| 30 Nov – 5 Dec | WP-1a, WP-1b, WP-1c, WP-1d | yes, four in parallel |
+| 2–6 Dec | WP-1e (fakes first, real adapters after merges) | yes |
+| on finish | merge order WP-1b → WP-1a → WP-1c → WP-1d → WP-1e | chef, `merge --no-ff`, migration chain per section 5 |
+| 7–9 Dec | WP-1f | alone |
+| 10 Dec | full run on SQLite and Postgres, e2e, screenshots, review | — |
+| 11 Dec | buffer and submission | — |
+
+Cut line if time runs short, last item first: flexible arrangements UI (keep the API), statutory CSV (keep JSON), qualification delete, entitlement run UI. Each PDF item keeps at least one working, tested write path.
