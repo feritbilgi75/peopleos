@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { shot, signIn } from "./helpers";
+import { apiAs, shot, signIn } from "./helpers";
 
 /**
  * Module 4 end-to-end flows across roles. Runs against the live stack, including the
@@ -147,7 +147,47 @@ test.describe("Module 4: HR experience and automation", () => {
     await shot(page, "17-survey-results");
   });
 
-  test("talent decision needs human review (FR-DECISION-001…004)", async ({ page }) => {
+  test("survey results: a manager waits for the close (FR-ENGAGE-006)", async ({ page }) => {
+    const title = `Wellbeing pulse ${run}`;
+    const hr = await apiAs("hr_specialist");
+    const created = await hr.post("/api/v1/engagement/surveys", {
+      title, description: "One question.", anonymous: true, audience_department_id: null,
+      questions: [{ kind: "scale", prompt: "How rested do you feel on Monday?" }],
+    });
+    expect(created.ok()).toBeTruthy();
+    const { id } = (await created.json()) as { id: number };
+    expect((await hr.post(`/api/v1/engagement/surveys/${id}/status`, { status: "open" })).ok()).toBeTruthy();
+    await hr.dispose();
+
+    // While the survey is open the manager gets no numbers, and is told why in plain words.
+    await signIn(page, "manager");
+    await nav(page, "Surveys").click();
+    await page.getByRole("listitem").filter({ hasText: title }).getByRole("button", { name: "Results" }).click();
+    await expect(page.getByText("Results appear after the survey closes")).toBeVisible();
+    await expect(page.getByText(/Hidden: fewer than/)).toHaveCount(0);
+  });
+
+  test("closed survey: People see each department, small ones counted together (FR-ENGAGE-006)", async ({ page }) => {
+    const hr = await apiAs("hr_specialist");
+    const surveys = (await (await hr.get("/api/v1/engagement/surveys")).json()) as { id: number; title: string; status: string }[];
+    const pulse = surveys.find((s) => s.title.startsWith("Quarterly pulse"))!;
+    if (pulse.status === "open") expect((await hr.post(`/api/v1/engagement/surveys/${pulse.id}/status`, { status: "closed" })).ok()).toBeTruthy();
+    await hr.dispose();
+
+    await signIn(page, "hr_specialist");
+    await nav(page, "Surveys").click();
+    await page.getByRole("listitem").filter({ hasText: "Quarterly pulse" }).getByRole("button", { name: "Results" }).click();
+    await expect(page.getByRole("heading", { name: /^Results: Quarterly pulse/ })).toBeVisible();
+    await expect(page.getByText("By department")).toBeVisible();
+    // The seed gives every department 5 or more answers, so the pooled group only exists
+    // when a department is smaller; when it does, it must be named and explained.
+    if (await page.getByText("Other departments", { exact: true }).count()) {
+      await expect(page.getByText(/are counted together here so none can be picked out/)).toBeVisible();
+    }
+    await shot(page, "26-survey-results-closed");
+  });
+
+  test("talent decision needs a second person to review (FR-DECISION-001…004)", async ({ page }) => {
     await signIn(page, "manager");
     await nav(page, "Talent decisions").click();
     await page.getByLabel("Role profile", { exact: true }).selectOption("senior_software_engineer");
@@ -158,12 +198,40 @@ test.describe("Module 4: HR experience and automation", () => {
     await first.getByRole("button", { name: "Propose" }).click();
     await page.getByRole("tab", { name: "Recommendations" }).click();
     await page.getByRole("button", { name: "Review" }).first().click();
-    const dialog = page.getByRole("dialog");
+    // Four-eyes: the person who proposed it cannot also be the human check.
+    let dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Note", { exact: true }).fill(`Own proposal (${run})`);
+    await dialog.getByRole("button", { name: "Accept" }).click();
+    await expect(dialog.getByRole("alert")).toContainText("You do not have access");
+    await dialog.getByRole("button", { name: "Close" }).click();
+    await expect(dialog).toHaveCount(0);
+    await signOut(page);
+
+    // A second person (the People team) reviews it.
+    await signIn(page, "hr_specialist");
+    await nav(page, "Talent decisions").click();
+    await page.getByRole("tab", { name: "Recommendations" }).click();
+    await page.getByRole("button", { name: "Review" }).first().click();
+    dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Dismiss" }).click();
     await expect(dialog.getByRole("alert")).toContainText("Say why");
     await dialog.getByLabel("Note", { exact: true }).fill(`Discussed in 1:1 (${run})`);
     await dialog.getByRole("button", { name: "Accept" }).click();
     await expect(dialog).toHaveCount(0);
+  });
+
+  test("employee analysis: one person against one role (FR-DECISION-001, 002)", async ({ page }) => {
+    await signIn(page, "hr_specialist");
+    await nav(page, "Talent decisions").click();
+    await page.getByRole("tab", { name: "Employee analysis" }).click();
+    await expect(page.getByText("Choose a person and a role")).toBeVisible();
+    await page.getByRole("textbox", { name: "Employee" }).fill("Ayla");
+    await page.getByRole("list", { name: "People found" }).getByRole("button", { name: /Ayla Demir/ }).click();
+    await expect(page.getByRole("list", { name: "People found" })).toHaveCount(0); // the matches close once one is picked
+    await page.getByLabel("Role profile", { exact: true }).selectOption("senior_software_engineer");
+    await expect(page.getByText(/of 100 for Senior software engineer/)).toBeVisible();
+    await expect(page.getByRole("table", { name: "Score by skill" })).toBeVisible();
+    await shot(page, "24-talent-employee-analysis");
   });
 
   test("employee compares own skills with a role (FR-DECISION-001, 002)", async ({ page }) => {
@@ -185,7 +253,7 @@ test.describe("Module 4: HR experience and automation", () => {
     await dialog.getByRole("button", { name: "Add step" }).click();
     await shot(page, "19-request-type-builder");
     await dialog.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByText(name)).toBeVisible();
+    await expect(page.getByText(name, { exact: true })).toBeVisible(); // the "Saved …" toast also contains the name
     await signOut(page);
 
     await signIn(page, "employee");
@@ -215,5 +283,22 @@ test.describe("Module 4: HR experience and automation", () => {
     await page.getByRole("button", { name: "When is my next salary paid?" }).click();
     await expect(page.getByText("Next pay date")).toBeVisible();
     await shot(page, "23-mobile-ask-hr");
+  });
+
+  test("mobile: previous questions open as a sheet at 390 px", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await signIn(page, "employee");
+    await page.goto("/copilot");
+    await page.getByRole("button", { name: "Can I carry over unused holidays?" }).click();
+    await expect(page.getByRole("article", { name: "Answer" }).last()).toContainText("Annual leave:");
+    await page.goto("/copilot"); // a fresh question, with the earlier ones one tap away
+    await page.getByRole("button", { name: "Previous questions" }).click();
+    const sheet = page.getByRole("dialog", { name: "Previous questions" });
+    const earlier = sheet.getByRole("link", { name: /unused holidays/ }).first(); // the first link is "New question"
+    await expect(earlier).toBeVisible();
+    await shot(page, "25-mobile-previous-questions");
+    await earlier.click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page).toHaveURL(/\/copilot\/\d+/);
   });
 });
