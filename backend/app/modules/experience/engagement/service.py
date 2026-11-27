@@ -31,6 +31,8 @@ from app.platform.identity.permissions import Permission, Principal
 from app.platform.notifications.service import EventPublisher
 
 RECOGNITION_VALUES = ("teamwork", "customer_focus", "ownership", "learning", "integrity")
+_ALL_MEMBERS = 2**31 - 1  # "no limit" for the directory search port
+OTHER_DEPARTMENTS = "Other departments"
 
 
 class InvalidSurvey(AppError):
@@ -171,6 +173,15 @@ class EngagementService:
             closed_at=s.closed_at,
         )
 
+    def _department_accounts(self, department_id: int) -> list[int]:
+        """User ids of active accounts in a department: one member lookup and one account
+        lookup, instead of one employee query per account."""
+        members, _ = self._dir.search(
+            query=None, department_id=department_id, limit=_ALL_MEMBERS, offset=0
+        )
+        accounts = self._accounts.for_employees(e.id for e in members)
+        return sorted(a.user_id for a in accounts.values())
+
     def _dept_names(self) -> dict[int, str]:
         return {d.id: d.name for d in self._dir.departments()}
 
@@ -268,16 +279,10 @@ class EngagementService:
         s.status = status
         if status == "open":
             s.opened_at = now
-            recipients = [
-                a.user_id
-                for a in self._accounts.all_workforce()
-                if s.audience_department_id is None
-                or (
-                    a.employee_id is not None
-                    and (e := self._dir.get(a.employee_id)) is not None
-                    and e.department_id == s.audience_department_id
-                )
-            ]
+            if s.audience_department_id is None:
+                recipients = [a.user_id for a in self._accounts.all_workforce()]
+            else:
+                recipients = self._department_accounts(s.audience_department_id)
             if recipients:
                 self._pub.publish(
                     "survey.opened",
@@ -356,15 +361,20 @@ class EngagementService:
         self._db.flush()
         self._db.add_all(rows)
         self._db.flush()
-        # Records participation only (already implied by the participation row), never
-        # the answers or the response id.
-        record(self._audit, self._meta, p, "survey.responded", f"survey:{s.id}")
+        # Named surveys: participation only, never the answers or the response id.
+        # Anonymous surveys write no event: a person and an exact time next to a
+        # date-only response would weaken anonymity; the participation row alone stops
+        # double voting.
+        if not s.anonymous:
+            record(self._audit, self._meta, p, "survey.responded", f"survey:{s.id}")
 
     # --- Results ------------------------------------------------------------------
 
     def results(self, p: Principal, survey_id: int) -> SurveyResults:
         s = self._survey(survey_id)
         manage = p.has(Permission.ENGAGEMENT_MANAGE)
+        if not manage and s.status == "draft":
+            raise NotFound("Survey not found.")
         own_dept = self._department_of(p)
         if not manage and own_dept is None:
             raise deny(self._audit, self._meta, p, f"survey:{s.id}:results", "no_department")
@@ -419,23 +429,32 @@ class EngagementService:
                     )
             return g
 
-        all_ids = set(dept_of)
         if manage:
-            overall = group("Everyone", all_ids)
+            overall = group("Everyone", set(dept_of))
+            by_dept: dict[int | None, set[str]] = defaultdict(set)
+            for r, d in dept_of.items():
+                by_dept[d].add(r)
+            shown = {d: ids for d, ids in by_dept.items() if d is not None and len(ids) >= self._k}
+            pooled = set(dept_of).difference(*shown.values())
+            # Complementary suppression: "Everyone" minus the shown departments equals the
+            # pool, so a pool below k would expose the hidden groups. Fold the smallest
+            # shown departments into it until it reaches k.
+            while pooled and len(pooled) < self._k and shown:
+                smallest = min(shown, key=lambda d: (len(shown[d]), names.get(d or 0, "")))
+                pooled |= shown.pop(smallest)
             depts = [
-                group(
-                    names.get(d, "Unknown department"), {r for r, rd in dept_of.items() if rd == d}
-                )
-                for d in sorted(
-                    {d for d in dept_of.values() if d is not None}, key=lambda d: names.get(d, "")
-                )
+                group(names.get(d or 0, "Unknown department"), ids)
+                for d, ids in sorted(shown.items(), key=lambda kv: names.get(kv[0] or 0, ""))
             ]
+            if pooled:
+                depts.append(group(OTHER_DEPARTMENTS, pooled))
         else:
-            # Managers see only their own department, and only above the threshold.
-            overall = group(
-                names.get(own_dept or 0, "Your department"),
-                {r for r, rd in dept_of.items() if rd == own_dept},
-            )
+            # Managers see only their own department, only above the threshold, and only
+            # once the survey is closed: two looks at a live survey would differ by the
+            # answers of whoever responded in between.
+            mine = {r for r, rd in dept_of.items() if rd == own_dept}
+            label = names.get(own_dept or 0, "Your department")
+            overall = group(label, mine) if s.status == "closed" else GroupResult(label, None, True)
             depts = []
         return SurveyResults(self._view(p, s, names), self._k, overall, depts)
 
