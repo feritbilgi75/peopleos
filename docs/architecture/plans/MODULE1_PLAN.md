@@ -275,3 +275,109 @@ Headcount is computed, not stored: filled FTE = active employees on the position
 - `test_manager_sees_headcount_of_own_department_only`
 - `test_employee_cannot_list_positions`
 - `test_workflow_routing_follows_new_manager` (in `tests/core_hr`, uses the Module 4 API, no Module 4 test edited)
+
+### 3.3 Time, attendance and leave (PDF 1.2.3)
+
+Leave *requests* and their approval stay in Module 4 (rule 2.1.6). This slice owns working time, absences, overtime, balances and flexible work.
+
+**Stories.**
+- As an employee, I clock in and out, or enter my hours for a day.
+- As an employee, I submit my weekly timesheet. My manager approves or rejects it.
+- As a manager, I see my team's hours and overtime for a week.
+- As HR, I record an absence (sick, unpaid, unexcused). Sick days reduce the sick balance.
+- As HR, I adjust a leave balance with a reason, and I run the yearly entitlement for next year.
+- As an employee, I ask for a flexible arrangement (remote days, compressed week). My manager decides.
+- As an employee, I see every change to my leave balance, not just the total.
+
+**Tables.**
+
+| Table | Columns | Notes |
+|---|---|---|
+| `hr_time_entry` | id, employee_id, work_date, clock_in null, clock_out null, minutes, source (`clock`/`manual`), timesheet_id null, created_at | at most one open clock entry per employee |
+| `hr_timesheet` | id, employee_id, iso_year, iso_week, status (`draft`/`submitted`/`approved`/`rejected`), total_minutes, overtime_minutes, submitted_at null, decided_by_user_id null, decided_at null, decision_note null | unique (employee, iso_year, iso_week) |
+| `hr_absence` | id, employee_id, kind (`sick`/`unpaid`/`unexcused`), start_date, end_date, days, note null, recorded_by_user_id, recorded_at | |
+| `hr_leave_entry` | id, employee_id, leave_type, year, delta_days (signed), source (`workflow`/`absence`/`adjustment`/`entitlement`), reference null, reason null, created_by_user_id null, created_at | append-only ledger behind `hr_leave_balance` |
+| `hr_flex_arrangement` | id, employee_id, kind (`remote_days`/`compressed_week`/`reduced_hours`), weekdays (e.g. `MON,FRI`), weekly_hours null, start_date, end_date null, status (`requested`/`approved`/`rejected`/`ended`), decided_by_user_id null, decided_at null | |
+
+**Rules** (pure, in `attendance/domain.py`).
+- Daily minutes = `clock_out - clock_in`, minus a 30-minute break when the span is over 6 hours.
+- Weekly overtime = weekly minutes above 45 hours (2,700 minutes). The limit is a named constant; the data is fictional.
+- Overtime above 270 hours per year is rejected at timesheet submit (422 `overtime_cap`).
+- Balance invariant: `used_days` equals the sum of negative `hr_leave_entry` deltas for that key. A test checks it after every write path. The seed writes one opening entry (source `adjustment`, reason "opening balance") per existing balance, so the invariant holds from the start.
+- Yearly entitlement: 14 days under 5 years of service, 20 days from 5 to 15 years, 26 days above 15. Same tenure rule style as the seed today (14/20), extended by one band.
+
+**API.**
+
+| Method | Path | Permission | Notes |
+|---|---|---|---|
+| POST | `/hr/time/clock-in` | `time:record` | self only |
+| POST | `/hr/time/clock-out` | `time:record` | self only |
+| POST | `/hr/time/entries` | `time:record` | manual entry for a past day of an open week |
+| GET | `/hr/time/timesheets/{employee_id}?week=YYYY-Www` | `time:record` | self, manager chain, or HR |
+| POST | `/hr/time/timesheets/{id}/submit` | `time:record` | owner only |
+| POST | `/hr/time/timesheets/{id}/decide` | `time:approve` | approve or reject with note |
+| GET | `/hr/time/team?week=YYYY-Www` | `time:approve` | manager: reports; HR: any department via `department_id` |
+| POST | `/hr/absences` | `time:manage` | books sick days through the ledger |
+| GET | `/hr/absences?employee_id=` | `directory:read` | self, manager chain, or HR; `kind` hidden from managers (shown as "absent") |
+| GET | `/hr/leave/{employee_id}/ledger?year=` | `directory:read` | same rule as `can_read_leave` |
+| POST | `/hr/leave/adjustments` | `time:manage` | signed delta with reason |
+| POST | `/hr/leave/entitlements/run` | `time:manage` | creates next year's balances; idempotent |
+| POST | `/hr/flex` | `time:record` | self request |
+| POST | `/hr/flex/{id}/decide` | `time:approve` | approve or reject |
+| GET | `/hr/flex?employee_id=` | `time:record` | self, manager chain, or HR |
+
+**Access rules.**
+
+| Resource | Self | Manager (report) | Other | HR |
+|---|---|---|---|---|
+| Time entries, timesheet | read, write (draft only) | read | no | read |
+| Timesheet decision | no (never own) | yes | no | yes |
+| Absence record | read with kind | read without kind | no | read, write |
+| Leave ledger | read | read | no | read, write |
+| Flex arrangement | request, read | read, decide | no | read, decide |
+
+A manager cannot decide their own timesheet or flex request (403, reason `self_decision`). This mirrors the Module 4 rule "never on your own request".
+
+**Audit events.** `hr.timesheet.submitted`, `hr.timesheet.approved`, `hr.timesheet.rejected`, `hr.absence.recorded`, `hr.leave.adjusted`, `hr.leave.entitlement_run`, `hr.flex.requested`, `hr.flex.decided`. Clock-in and clock-out are not audited (high volume, not sensitive).
+
+**Screens.**
+- `/time`: my week. Clock button, day rows, totals, overtime, submit.
+- `/time/team`: manager week view of reports with status pills and approve/reject.
+- `/leave`: my balances and the ledger lines (where each change came from). Link to "Request leave" in Module 4.
+- `/hr/absences`: HR list and record dialog.
+- `/hr/leave-admin`: adjustments and the yearly entitlement run.
+- Flexible work: a section on `/time` and in `/time/team`.
+
+**Validation and failures.**
+- Clock-in while an entry is open returns 409 `already_clocked_in`. Clock-out without one returns 409.
+- No entry in the future. No entry in a week that is submitted or approved (409 `week_locked`).
+- A day over 16 hours returns 422.
+- Absence dates must not overlap another absence (409). Sick days above the remaining sick balance return 409 `insufficient_balance` through `InsufficientLeave`.
+- Adjustment that would make `used_days` negative or above `entitled_days` returns 422 (the existing DB check also guards it).
+- Entitlement run for a year that already has balances returns the existing count and creates nothing.
+
+**Acceptance.**
+- A 47-hour week shows 120 overtime minutes after approval.
+- An approved Module 4 leave request creates one `hr_leave_entry` row with source `workflow` and the same `days`.
+- The ledger sum equals `used_days` for every balance after seed and after each write.
+- A manager sees "absent" for a report's sick day, not "sick".
+
+**Tests** (`tests/core_hr/test_time_api.py`, `tests/core_hr/test_time_domain.py`, `tests/core_hr/test_leave_ledger.py`).
+- `test_daily_minutes_deduct_break_after_six_hours`
+- `test_weekly_overtime_above_45_hours`
+- `test_overtime_annual_cap_rejected_on_submit`
+- `test_double_clock_in_returns_409`
+- `test_entry_in_locked_week_rejected`
+- `test_manager_approves_report_timesheet`
+- `test_manager_cannot_decide_own_timesheet`
+- `test_employee_cannot_read_colleague_timesheet`
+- `test_sick_absence_books_sick_balance`
+- `test_sick_absence_beyond_balance_returns_409`
+- `test_manager_sees_absence_without_kind`
+- `test_book_writes_ledger_entry_with_workflow_source`
+- `test_ledger_sum_equals_used_days_after_seed`
+- `test_adjustment_requires_reason_and_is_audited`
+- `test_entitlement_run_is_idempotent`
+- `test_entitlement_tenure_bands`
+- `test_flex_request_decided_by_manager_only`
+- `test_concurrent_book_and_adjustment_keep_invariant` (Postgres, in `tests/reliability`)
