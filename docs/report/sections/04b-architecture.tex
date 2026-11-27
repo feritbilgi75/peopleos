@@ -1,0 +1,194 @@
+\needspace{6\baselineskip}\subsection{Component and connector views}\label{s4-4}
+A component and connector (C\&C) view shows what exists at run time: processes, data stores, clients and the connectors between them. Each connector carries a protocol. We give the full design first and then the prototype.
+
+The browser talks to the API server over HTTPS and JSON. The API server runs all modules in one process. Several identical replicas can run behind a load balancer, because they keep no session state in memory. Workers run the same code and read the same database. They never call the API over HTTP. \autoref{t-conn} describes the main connectors, and \autoref{f-ccfull} draws the full design. Green parts are built, grey parts are design only, and the red edge crosses a trust boundary.
+
+\begingroup\tablefont
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1890\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3383\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4676\linewidth-2\tabcolsep\relax}}
+\caption{Main connectors of the C\&C view.}\label{t-conn}\\
+\toprule
+\rowcolor{sunken} \textbf{Connector} & \textbf{Meaning} & \textbf{If it fails} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{sunken} \textbf{Connector} & \textbf{Meaning} & \textbf{If it fails} \\
+\midrule
+\endhead
+\arrayrulecolor{linec}\hline
+\endfoot
+\bottomrule
+\endlastfoot
+Browser to API & Synchronous JSON over HTTPS. Cookie session and a CSRF header. & Structured error with a request id. The UI offers retry or sign-in. \\
+\arrayrulecolor{linec}\hline
+Module to module & In-process call through a port. Same transaction. & An exception rolls back the request. \\
+\arrayrulecolor{linec}\hline
+API or worker to PostgreSQL & One transaction per request or job. Row locks where order matters. & Pool and connect timeouts. Readiness turns 503. \\
+\arrayrulecolor{linec}\hline
+Module to outbox to consumers & The event row commits with the state change. A relay delivers it after the commit. & The relay retries with back-off. Consumers are idempotent. \\
+\arrayrulecolor{linec}\hline
+API to language model & Optional HTTPS call with a minimal prompt. No ids, no credentials. & 8 second timeout, then a template answer with a label. \\
+\end{longtable}
+\endgroup
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=1\linewidth]{../diagrams/rendered/cc-full.png}
+\caption{Component and connector view of the full architecture. It combines Client-Server, Shared Data, Publish-Subscribe and Communicating Processes.\newline  \textbf{Links to:} QA-REL-002, QA-SEC-010, QA-PERF-001, ADR-001, ADR-006.}\label{f-ccfull}
+\end{figure}
+
+\autoref{f-ccproto} shows what runs today. It is smaller than the full design. There is no event bus, no Redis, no object storage and no real language model. The outbox table is the only queue, and the relay is its only consumer. One more difference exists. The design sends model calls through the worker zone. The prototype calls the optional provider from the API, because answers are interactive and the default provider makes no network call.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[anchor=north west,draw=accentc,fill=accentsoft,rounded corners=3pt,line width=0.5pt,minimum width=2.539cm,minimum height=1.601cm,align=center,inner sep=1pt,font=\fontsize{6.6}{8.2}\selectfont] at (0.276,-3.257) {\textbf{Browser}\\React app\\polls alerts\\every 30 s};
+\node[anchor=north west,draw=neutralc,fill=white,rounded corners=3pt,line width=0.5pt,minimum width=2.208cm,minimum height=1.270cm,align=center,inner sep=1pt,font=\fontsize{6.6}{8.2}\selectfont] at (3.422,-3.422) {\textbf{nginx}\\or Vite proxy\\serves app, /api};
+\draw[->,line width=0.5pt] (2.815,-4.057) -- (3.422,-4.057);
+\draw[->,line width=0.5pt] (5.630,-4.057) -- (6.238,-4.057);
+\node[anchor=center,font=\fontsize{6.2}{7.6}\selectfont,align=center] at (3.119,-2.760) {HTTP and JSON,\\cookie, CSRF};
+\draw[line width=0.7pt,rounded corners=5pt,draw=inkc] (6.238,-0.276) rectangle (14.297,-7.728);
+\node[anchor=west,font=\fontsize{6.2}{7.6}\selectfont,align=center] at (6.514,-0.552) {\textbf{API process: Uvicorn and FastAPI, 2 workers in Compose}};
+\node[anchor=north west,draw=successc,fill=successsoft,rounded corners=3pt,line width=0.5pt,minimum width=7.507cm,minimum height=0.828cm,align=center,inner sep=1pt,font=\fontsize{6.6}{8.2}\selectfont] at (6.514,-0.883) {\textbf{Request middleware}\\\fontsize{6}{7}\selectfont  request id, metrics, security headers, access log};
+\node[anchor=north west,draw=successc,fill=successsoft,rounded corners=3pt,line width=0.5pt,minimum width=3.643cm,minimum height=1.159cm,align=center,inner sep=1pt,font=\fontsize{6.6}{8.2}\selectfont] at (6.514,-1.987) {\textbf{Platform routers}\\\fontsize{6}{7}\selectfont  auth, me, modules, audit,\\directory, notifications};
+\node[anchor=north west,draw=successc,fill=successsoft,rounded corners=3pt,line width=0.5pt,minimum width=3.643cm,minimum height=1.159cm,align=center,inner sep=1pt,font=\fontsize{6.6}{8.2}\selectfont] at (10.378,-1.987) {\textbf{Module 4 routers}\\\fontsize{6}{7}\selectfont  workflows, copilot, policies,\\decision, engagement};
+\node[anchor=north west,draw=neutralc,fill=white,rounded corners=3pt,line width=0.5pt,minimum width=7.507cm,minimum height=1.159cm,align=center,inner sep=1pt,font=\fontsize{6.6}{8.2}\selectfont] at (6.514,-3.422) {\textbf{Services (application layer)}\\\fontsize{6}{7}\selectfont  Auth, Audit, Directory with access policy,\\Workflow, Copilot, Decision, Engagement};
+\node[anchor=north west,draw=accentc,fill=accentsoft,rounded corners=3pt,line width=0.5pt,minimum width=2.374cm,minimum height=1.490cm,align=center,inner sep=1pt,font=\fontsize{6.6}{8.2}\selectfont] at (6.514,-4.913) {\textbf{Port adapters}\\\fontsize{6}{7}\selectfont  Core HR, leave\\ledger, skills\\(fictional data)};
+\node[anchor=north west,draw=accentc,fill=accentsoft,rounded corners=3pt,line width=0.5pt,minimum width=2.374cm,minimum height=1.490cm,align=center,inner sep=1pt,font=\fontsize{6.6}{8.2}\selectfont] at (9.108,-4.913) {\textbf{LLMProvider}\\\fontsize{6}{7}\selectfont  deterministic\\(default) or\\OpenAI-compatible};
+\node[anchor=north west,draw=neutralc,fill=white,rounded corners=3pt,line width=0.5pt,minimum width=2.318cm,minimum height=1.490cm,align=center,inner sep=1pt,font=\fontsize{6.6}{8.2}\selectfont] at (11.702,-4.913) {\textbf{EventPublisher}\\\fontsize{6}{7}\selectfont  writes the outbox\\row in the same\\transaction};
+\node[anchor=center,font=\fontsize{6.2}{7.6}\selectfont,align=center] at (10.267,-7.286) {\color{inkmuted}Calls inside this process stay in one process.\\One database transaction covers one request.};
+\draw[-,line width=0.5pt] (7.259,-3.146) -- (7.259,-3.422);
+\draw[-,line width=0.5pt] (10.267,-3.146) -- (10.267,-3.422);
+\draw[-,line width=0.5pt] (12.199,-3.146) -- (12.199,-3.422);
+\draw[->,line width=0.5pt] (8.004,-4.582) -- (7.700,-4.913);
+\draw[->,line width=0.5pt] (10.267,-4.582) -- (10.295,-4.913);
+\draw[->,line width=0.5pt] (12.144,-4.582) -- (12.862,-4.913);
+\draw[->,line width=0.5pt] (14.021,-4.416) -- (15.401,-4.416);
+\node[anchor=center,font=\fontsize{6.2}{7.6}\selectfont,align=center] at (14.711,-4.195) {SQL};
+\node[cylinder,shape border rotate=90,aspect=0.25,draw=neutralc,fill=sunken,line width=0.5pt,minimum width=2.098cm,minimum height=2.318cm,align=center,font=\fontsize{6.4}{8}\selectfont,inner sep=1pt] at (16.560,-4.140) {\textbf{PostgreSQL 16}\\tables with the\\prefixes identity\_,\\audit\_, ntf\_, xp\_,\\hr\_, ta\_};
+\node[anchor=north west,draw=neutralc,fill=white,dashed,rounded corners=6pt,line width=0.5pt,minimum width=2.374cm,minimum height=2.263cm,align=center,inner sep=1pt,font=\fontsize{6.6}{8.2}\selectfont] at (15.125,-0.276) {\textbf{Language model}\\\fontsize{6}{7}\selectfont  OpenAI-compatible\\endpoint. Optional,\\off by default.\\\fontsize{6}{7}\selectfont\color{dangerc} HTTPS call, 8 s\\timeout, template\\answer on error};
+\draw[->,dashed,draw=dangerc,line width=0.5pt] (10.295,-6.403) -- (10.295,-6.762) -- (14.518,-6.762) -- (14.518,-1.380) -- (15.125,-1.380);
+\draw[line width=0.7pt,rounded corners=5pt,draw=inkc] (6.238,-8.114) rectangle (14.297,-9.218);
+\node[anchor=west,font=\fontsize{6}{7.4}\selectfont,align=center] at (6.514,-8.335) {\textbf{Worker process: python -m app.worker}};
+\node[anchor=north west,draw=successc,fill=successsoft,rounded corners=3pt,line width=0.5pt,minimum width=7.507cm,minimum height=0.552cm,align=center,inner sep=1pt,font=\fontsize{6.6}{8.2}\selectfont] at (6.514,-8.528) {Outbox relay: poll every 1 s, claim with SKIP LOCKED, back-off, 5 tries};
+\draw[->,line width=0.5pt] (14.297,-8.722) -- (16.560,-8.722) -- (16.560,-5.299);
+\node[anchor=east,font=\fontsize{6}{7.4}\selectfont,align=center] at (16.450,-7.397) {claim an event,\\insert notification,\\mark published};
+\end{tikzpicture}
+\caption{Component and connector view of the running prototype, redrawn from the code. The API process and the worker process share only the database.\newline \textit{Links to:} FR-WORKFLOW-005, FR-AI-005, QA-REL-002, QA-MOD-002.}\label{f-ccproto}
+\end{figure}
+
+A request follows eight steps in the prototype. The browser sends the call with its session cookie. The middleware sets a request id and a timer. The code hashes the token and loads the session in one query. It checks revocation, absolute expiry and idle time. The route checks the role permission. The service then asks the owning module’s policy about the specific resource. A denial writes an audit row and commits it before the 403 leaves. The transaction commits before the response starts. Last, the middleware adds the security headers and writes one JSON log line without a body.
+
+\needspace{6\baselineskip}\subsection{Allocation views}\label{s4-5}
+Allocation views map software to things outside the software: machines, files and people. We give three: deployment, install and work assignment.
+
+\subsubsection*{Deployment}
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=1\linewidth]{../diagrams/rendered/deployment-prototype.png}
+\caption{Deployment of the prototype on one host with Docker Compose. Only the web container publishes a port. The data network has no outside access.\newline  \textbf{Links to:} QA-SEC-*, FR-PLAT-007, ADR-009.}\label{f-depl-proto}
+\end{figure}
+
+The command \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build} starts five kinds of container. These are the database, two one-shot jobs that migrate and seed it, the backend, the outbox worker and the web server. The backend runs two worker processes. We wrote this setup but did not run it. Docker was not available on our machines. Section 8 says so again. \autoref{t-depl} compares the prototype with our production proposal, which is a design only.
+
+\begingroup\tablefont
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1692\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3980\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4279\linewidth-2\tabcolsep\relax}}
+\caption{Prototype and proposed production setup side by side.}\label{t-depl}\\
+\toprule
+\rowcolor{sunken} \textbf{Aspect} & \textbf{Prototype} & \textbf{Production proposal} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{sunken} \textbf{Aspect} & \textbf{Prototype} & \textbf{Production proposal} \\
+\midrule
+\endhead
+\arrayrulecolor{linec}\hline
+\endfoot
+\bottomrule
+\endlastfoot
+Replicas & 1 API container with 2 processes, 1 worker container & 3 or more API pods, 2 or more worker pods \\
+\arrayrulecolor{linec}\hline
+TLS & None, because it runs on localhost & Everywhere. A config check refuses insecure cookies in production. \\
+\arrayrulecolor{linec}\hline
+Sessions and rate limits & PostgreSQL and in-process counters & PostgreSQL and Redis \\
+\arrayrulecolor{linec}\hline
+Secrets & An example env file with demo values only & A secrets manager \\
+\arrayrulecolor{linec}\hline
+Observability & JSON logs and a metrics endpoint & OpenTelemetry to a metrics and log service \\
+\arrayrulecolor{linec}\hline
+Database & One container with a volume & Managed, with a standby and point-in-time recovery \\
+\end{longtable}
+\endgroup
+\subsubsection*{Install}
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.62\linewidth]{../diagrams/rendered/install.png}
+\caption{Install view. Source files become two images and a database schema.\newline \textit{Links to:} ADR-009, QA-TEST-001.}\label{f-install}
+\end{figure}
+
+The backend image holds the Python package and its pinned dependencies and runs as a user without root rights. The web image holds the built browser app and the nginx configuration, including the content security policy. The migrations run against the database with \code{alembic upgrade head}. Settings come from \code{PEOPLEOS\_\allowbreak{}*} environment variables. Lock files pin all dependencies.
+
+\subsubsection*{Work assignment}
+Each architectural unit has clear interfaces, so ownership can follow the units. \autoref{t-work} lists the units. This document does not know the team members. The owner and reviewer columns are placeholders for the team to fill in.
+
+\begingroup\tablefont
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.3284\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2885\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1890\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1890\linewidth-2\tabcolsep\relax}}
+\caption{Work assignment by architectural unit. The owner and reviewer columns are placeholders.}\label{t-work}\\
+\toprule
+\rowcolor{sunken} \textbf{Architectural unit} & \textbf{Interfaces it owns} & \textbf{Owner} & \textbf{Reviewer} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{sunken} \textbf{Architectural unit} & \textbf{Interfaces it owns} & \textbf{Owner} & \textbf{Reviewer} \\
+\midrule
+\endhead
+\arrayrulecolor{linec}\hline
+\endfoot
+\bottomrule
+\endlastfoot
+Kernel, deployment and CI & \code{app/\allowbreak{}core}, Dockerfiles, workflows & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+\arrayrulecolor{linec}\hline
+Identity and access, security tests & \code{/\allowbreak{}auth/\allowbreak{}*}, \code{/\allowbreak{}me}, \code{require()} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+\arrayrulecolor{linec}\hline
+Audit and governance screens & \code{/\allowbreak{}audit/\allowbreak{}*} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+\arrayrulecolor{linec}\hline
+Core HR fixture adapter and directory & \code{CoreHRDirectory}, \code{/\allowbreak{}directory/\allowbreak{}*} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+\arrayrulecolor{linec}\hline
+Web client shell and design system & \code{layouts}, \code{components/\allowbreak{}ui}, tokens & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+\arrayrulecolor{linec}\hline
+Module 4: HR Copilot & \code{LLMProvider}, \code{/\allowbreak{}copilot/\allowbreak{}*} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+\arrayrulecolor{linec}\hline
+Module 4: workflow engine & State machine, outbox, \code{/\allowbreak{}workflows/\allowbreak{}*} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+\arrayrulecolor{linec}\hline
+Module 4: decision support and engagement & \code{/\allowbreak{}decision/\allowbreak{}*}, \code{/\allowbreak{}engagement/\allowbreak{}*} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+\arrayrulecolor{linec}\hline
+Architecture documents, report, benchmark & \code{docs/\allowbreak{}} & \ph{[Name Surname]} & \ph{[Name Surname]} \\
+\end{longtable}
+\endgroup
+\needspace{6\baselineskip}\subsection{Behavior: two approvers decide at once}\label{s4-6}
+The structural views do not show order in time. One short sequence diagram fills that gap. It shows the case that is hardest for reliability: two managers approve the same leave request in the same moment. The risk is that both succeed and the leave days are booked twice.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[anchor=north west,draw=accentc,fill=accentsoft,rounded corners=3pt,line width=0.5pt,minimum width=2.760cm,minimum height=0.607cm,align=center,inner sep=1pt,font=\fontsize{7}{8.6}\selectfont] at (0.552,-0.166) {\textbf{Approver A}};
+\node[anchor=north west,draw=accentc,fill=accentsoft,rounded corners=3pt,line width=0.5pt,minimum width=2.760cm,minimum height=0.607cm,align=center,inner sep=1pt,font=\fontsize{7}{8.6}\selectfont] at (4.692,-0.166) {\textbf{Approver B}};
+\node[anchor=north west,draw=successc,fill=successsoft,rounded corners=3pt,line width=0.5pt,minimum width=3.312cm,minimum height=0.607cm,align=center,inner sep=1pt,font=\fontsize{7}{8.6}\selectfont] at (9.108,-0.166) {\textbf{Workflow service}};
+\node[anchor=north west,draw=neutralc,fill=sunken,rounded corners=3pt,line width=0.5pt,minimum width=2.760cm,minimum height=0.607cm,align=center,inner sep=1pt,font=\fontsize{7}{8.6}\selectfont] at (14.352,-0.166) {\textbf{PostgreSQL}};
+\draw[dashed,draw=linestrong,line width=0.5pt] (1.932,-0.773) -- (1.932,-6.790);
+\draw[dashed,draw=linestrong,line width=0.5pt] (6.072,-0.773) -- (6.072,-6.790);
+\draw[dashed,draw=linestrong,line width=0.5pt] (10.764,-0.773) -- (10.764,-6.790);
+\draw[dashed,draw=linestrong,line width=0.5pt] (15.732,-0.773) -- (15.732,-6.790);
+\draw[->,line width=0.5pt] (1.932,-1.270) -- (10.709,-1.270);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (6.320,-1.214) {1 approve task 7};
+\draw[->,line width=0.5pt] (6.072,-1.711) -- (10.709,-1.711);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (8.390,-1.656) {1 approve task 7, at the same moment};
+\draw[->,line width=0.5pt] (10.819,-2.374) -- (15.677,-2.374);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (13.248,-2.318) {2 lock the request row (FOR UPDATE)};
+\node[anchor=west,font=\fontsize{6.6}{8}\selectfont,align=center] at (11.040,-2.870) {{\color{warningc}B now waits for the lock}};
+\draw[->,line width=0.5pt] (10.819,-4.140) -- (15.677,-4.140);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (13.248,-4.085) {3 save decision, history, audit row,\\outbox row and booked leave days};
+\draw[->,dashed,line width=0.5pt] (10.819,-4.858) -- (1.987,-4.858);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (6.403,-4.802) {4 200 OK. The commit frees the lock.};
+\draw[->,line width=0.5pt] (10.819,-5.410) -- (15.677,-5.410);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (13.248,-5.354) {5 B gets the lock and reads the task};
+\draw[->,dashed,line width=0.5pt] (10.819,-6.238) -- (6.127,-6.238);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (8.473,-6.182) {6 409 already\_decided};
+\node[anchor=west,font=\fontsize{6.4}{7.800000000000001}\selectfont,align=center] at (11.040,-6.679) {{\color{inkmuted}Result: one approval, and the leave is booked once.}};
+\end{tikzpicture}
+\caption{Sequence of two concurrent approvals of one step. The row lock turns a race into an order.\newline \textit{Links to:} FR-WORKFLOW-003, FR-WORKFLOW-004, QA-REL-003, ADR-006.}\label{f-seq}
+\end{figure}
+
+The service locks the request row before it checks anything. The second approver waits. When the lock frees, the second approver reads the task, finds it already decided and gets 409. Leave is booked once. The design has seven more sequence diagrams. They cover sign-in, a sensitive read, a Copilot question, a request submission, the outbox relay, an anonymous survey response and a role match.
+

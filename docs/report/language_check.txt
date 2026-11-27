@@ -1,0 +1,13 @@
+Language check
+  fragments and sentences checked : 1754 (10442 words)
+  average length, all fragments   : 6.0 words
+  average length, sentences of 6+ : 10.1 words (798 sentences)
+  longest sentence                : 23 words
+  sentences longer than 25 words : 0
+  forbidden words and patterns    : none
+  five longest:
+    23: They cover sign-in, a sensitive read, a Copilot question, a request submission, the outbox relay, an anonymous survey response and a role ma...
+    23: We lowered the answers of one department below 5 in the local demo database, so that a small group exists (demo data adjusted).
+    22: On 24 November 2026 the team received the confirmation that Module 4 is the module to build, and we recorded the decision.
+    22: Tests also check the forbidden imports: domain code never imports FastAPI, SQLAlchemy or Pydantic, and service code never imports an HTTP li...
+    22: A person earns the share of a skill in proportion to the level reached, and more than the required level adds nothing.

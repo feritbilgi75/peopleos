@@ -1,0 +1,49 @@
+\section{Stakeholders and their expectations}\label{s2}
+We found 14 stakeholders. Six of them are roles that sign in to the product: employee, manager, HR specialist, HR administrator, system administrator and auditor. The others are people around the system, such as the buyer, the operators and the evaluators. \autoref{t-stake} gives the expectation and the contribution of each one. The last column names the design decision it shaped and the requirements that serve it.
+
+\begingroup\tablefont
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1293\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2487\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2089\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4079\linewidth-2\tabcolsep\relax}}
+\caption{Stakeholders, expectations, contributions and the decisions they shaped. A star marks a role that signs in.}\label{t-stake}\\
+\toprule
+\rowcolor{sunken} \textbf{Stakeholder} & \textbf{Expects} & \textbf{Contributes} & \textbf{Decisions and requirements} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{sunken} \textbf{Stakeholder} & \textbf{Expects} & \textbf{Contributes} & \textbf{Decisions and requirements} \\
+\midrule
+\endhead
+\arrayrulecolor{linec}\hline
+\endfoot
+\bottomrule
+\endlastfoot
+Employee * & Fast HR answers. Easy requests. Only own data visible. Private feedback. & Requests, survey answers, feedback, own profile & Access by relationship (ADR-005), anonymity threshold. FR-AI, FR-WORKFLOW, FR-ENGAGE \\
+\arrayrulecolor{linec}\hline
+Manager * & Quick approvals. Team status. Explained recommendations. & Approvals, recognition, team goals & Reporting-line scope, explainable scoring (ADR-007). FR-WORKFLOW-003, FR-DECISION \\
+\arrayrulecolor{linec}\hline
+HR specialist * & Less repetitive work. Correct automated answers. Audit evidence. & Case handling, policy texts, surveys & Workflow history, versioned policies. FR-AI-004, FR-WORKFLOW-006 \\
+\arrayrulecolor{linec}\hline
+HR administrator * & Change workflows and role profiles without a developer. & Request types, role profiles, survey templates & Workflows stored as data. FR-WORKFLOW-008 \\
+\arrayrulecolor{linec}\hline
+Executive & Reliable workforce indicators, no personal details in totals. & Strategy, sponsorship & Aggregates only, minimum group size. FR-ENGAGE-006 \\
+\arrayrulecolor{linec}\hline
+System administrator * & Easy to run, patch and recover. & Deployment, backups, accounts & No HR data by default. Health checks, Compose (ADR-009). FR-PLAT-007 \\
+\arrayrulecolor{linec}\hline
+Security officer & Proof that controls work. No leak through AI. No log tampering. & Security policy, threat review & Authorization outside the model (ADR-011), hash-chained audit. QA-SEC-* \\
+\arrayrulecolor{linec}\hline
+Auditor * & Read-only, complete, tamper-evident trail. & Compliance review & Audit read and verify. FR-PLAT-004, QA-SEC-009 \\
+\arrayrulecolor{linec}\hline
+Developers & Clear boundaries, fast tests, quick local setup. & Code and review & Modular monolith, boundary tests (ADR-001, ADR-003). QA-MOD-* \\
+\arrayrulecolor{linec}\hline
+QA engineers & Testable requirements. Predictable AI output. & Test design and load tests & Deterministic provider, injectable clock (ADR-007, ADR-010). QA-TEST-001 \\
+\arrayrulecolor{linec}\hline
+Operations & Predictable runtime. Graceful failure. & Monitoring, on-call & Request ids, readiness probe, outbox (ADR-006). QA-OBS-*, QA-REL-* \\
+\arrayrulecolor{linec}\hline
+Candidates & A fair, timely hiring process. & Applications & Module 2 boundary. Future work. \\
+\arrayrulecolor{linec}\hline
+Customer organisation & Security, privacy, speed, reliability. No lock-in. & Funding, requirements, acceptance & API-first, self-hostable, provider-independent AI. All QA-* drivers \\
+\arrayrulecolor{linec}\hline
+Instructor and TA & Views, rationale, patterns, demo, tests, benchmark. & Assessment & This report and the traceability tables \\
+\end{longtable}
+\endgroup
+Two stakeholders pull in opposite directions. Employees want quick answers from the HR assistant. The security officer wants no leak of other people’s data. We settled this with one rule. Plain code, not the language model, decides whose data the assistant may read. Section 5.4 shows that code.
+

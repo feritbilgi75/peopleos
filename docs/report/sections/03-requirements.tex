@@ -1,0 +1,97 @@
+\section{Quality attributes and main requirements}\label{s3}
+\needspace{6\baselineskip}\subsection{Quality attributes and their scenarios}\label{s3-1}
+The assignment names four quality attributes that customers ask for: security, data privacy, high performance and reliability. We treat them as the main drivers of the architecture. We add modifiability and testability, because a small team builds four large modules in one term.
+
+A quality attribute scenario makes a wish measurable. It names a source, a stimulus, an environment, an artifact, a response and a response measure. \autoref{t-qas} shows the twelve scenarios that drive the design. The targets are proposals. Sections 6 and 7 report what we measured.
+
+\begingroup\tablefont
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1194\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3284\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2786\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2686\linewidth-2\tabcolsep\relax}}
+\caption{Quality attribute scenarios, in short form. QAS-PRIV-2 and QAS-PRIV-3 are privacy scenarios that came with Module 4.}\label{t-qas}\\
+\toprule
+\rowcolor{sunken} \textbf{ID} & \textbf{Stimulus and response} & \textbf{Measure} & \textbf{Evidence} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{sunken} \textbf{ID} & \textbf{Stimulus and response} & \textbf{Measure} & \textbf{Evidence} \\
+\midrule
+\endhead
+\arrayrulecolor{linec}\hline
+\endfoot
+\bottomrule
+\endlastfoot
+QAS-SEC-1 & An employee asks for a colleague’s pay. The request gets 403 with a generic body, and an audit event records it. & All such requests denied. No pay fields in the body. One audit event per try. & \code{test\_\allowbreak{}employee\_\allowbreak{}cannot\_\allowbreak{}read\_\allowbreak{}peer\_\allowbreak{}compensation} \\
+\arrayrulecolor{linec}\hline
+QAS-SEC-2 & An attacker guesses passwords. After 5 failures the account locks for 15 minutes. Unknown, wrong and locked accounts get the same 401. & The 6th try fails even with the right password. & \code{test\_\allowbreak{}lockout\_\allowbreak{}after\_\allowbreak{}failures}, \code{test\_\allowbreak{}lockout\_\allowbreak{}concurrency.\allowbreak{}py} \\
+\arrayrulecolor{linec}\hline
+QAS-SEC-3 & An insider edits an audit row. The verify call reports the first broken link. & Any single-row change is found. & \code{test\_\allowbreak{}audit\_\allowbreak{}chain.\allowbreak{}py} \\
+\arrayrulecolor{linec}\hline
+QAS-PRIV-1 & An employee opens a colleague’s profile and sees basic fields only. & No birth date, address or pay key in the response. & \code{test\_\allowbreak{}field\_\allowbreak{}level\_\allowbreak{}minimisation} \\
+\arrayrulecolor{linec}\hline
+QAS-PRIV-2 & HR opens survey results for a small department. The results stay hidden. & No count, average or distribution under 5 answers. & \code{test\_\allowbreak{}engagement\_\allowbreak{}privacy.\allowbreak{}py} \\
+\arrayrulecolor{linec}\hline
+QAS-PRIV-3 & The assistant uses an external model. It sends only the question, the asker’s own facts and one policy excerpt. & A recording fake transport sees only those parts. & \code{test\_\allowbreak{}copilot\_\allowbreak{}domain.\allowbreak{}py} \\
+\arrayrulecolor{linec}\hline
+QAS-PERF-1 & 100 users read the API at once. & p95 under 300 ms, errors under 1 \% & Load test, section 7 \\
+\arrayrulecolor{linec}\hline
+QAS-PERF-2 & 20 users sign in at once. The slow password hash costs time on purpose. & p95 under 800 ms & Load test, section 7 \\
+\arrayrulecolor{linec}\hline
+QAS-REL-1 & The database goes down. Readiness returns 503, liveness stays 200. & The flip happens within one probe. & \code{test\_\allowbreak{}health.\allowbreak{}py} \\
+\arrayrulecolor{linec}\hline
+QAS-REL-2 & A worker crashes after a decision commits. The event stays in the outbox and is delivered later. & Exactly one notification per recipient. & \code{test\_\allowbreak{}outbox\_\allowbreak{}relay.\allowbreak{}py} \\
+\arrayrulecolor{linec}\hline
+QAS-REL-3 & Four approvers decide the same step at once. One gets 200, three get 409. & Leave is booked once. & \code{test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py} \\
+\arrayrulecolor{linec}\hline
+QAS-REL-4 & The external model times out. The assistant answers from its template. & The client never sees a 5xx error. & \code{test\_\allowbreak{}copilot\_\allowbreak{}domain.\allowbreak{}py} \\
+\end{longtable}
+\endgroup
+The scenarios disagree in some places, and we made these trade-offs on purpose.
+
+\begin{itemize}
+\item Server-side sessions cost one database lookup per request. In return, a stolen session ends the moment we revoke it. A stateless token cannot do that.
+\item The password hash is slow by design. This costs about 50 to 100 ms of CPU per sign-in and slows attackers by the same factor.
+\item One process for all modules gives up independent scaling. In return, approvals need no distributed transaction.
+\item A group needs 5 answers before we show its survey results. Small teams get no breakdown, and the screen says why.
+\end{itemize}
+
+\needspace{6\baselineskip}\subsection{Main requirements}\label{s3-2}
+The requirement catalogue holds 56 functional requirements and 29 quality requirements. Each one has a priority (must, should, could), acceptance criteria and test IDs. Of the 41 functional requirements in the implemented scope, 37 are implemented. Four are marked “not implemented”: document processing, cross-department processes, recruitment recommendations and workforce allocation. Another 15 requirements describe Modules 1 to 3 and are architecture only. \autoref{t-req} shows the main ones by area.
+
+\begingroup\tablefont
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7661\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.0796\linewidth-2\tabcolsep\relax}}
+\caption{Main requirements by area. The full list with acceptance criteria is in the requirement catalogue of the repository.}\label{t-req}\\
+\toprule
+\rowcolor{sunken} \textbf{Area (IDs)} & \textbf{What the system must do} & \textbf{Pri} \\
+\midrule
+\endfirsthead
+\toprule
+\rowcolor{sunken} \textbf{Area (IDs)} & \textbf{What the system must do} & \textbf{Pri} \\
+\midrule
+\endhead
+\arrayrulecolor{linec}\hline
+\endfoot
+\bottomrule
+\endlastfoot
+Platform (FR-PLAT, 7) & Sign in with work e-mail and password. Sign out and expire sessions. Show only what the role allows, and check it again on the server. Let auditors verify the audit log. Show honest module status. Offer a read-only people directory. Report liveness and readiness. & M \\
+\arrayrulecolor{linec}\hline
+HR assistant (FR-AI, 6) & Answer questions on policy, pay, leave and benefits with cited sources. Use only data the asker may see, and check this before retrieval. Keep private conversation history. Keep versioned policies with access levels. Switch the model provider by configuration. Limit the rate and write audit events. & M \\
+\arrayrulecolor{linec}\hline
+Workflows (FR-WORKFLOW, 13) & Store workflow definitions as data. Let employees submit requests. Move requests only along allowed transitions. Let only the assigned person act, and never the requester. Send notifications reliably. Keep a full history. Make retries safe with idempotency keys. Route steps to someone who can act. Offer a builder for HR administrators. & M \\
+\arrayrulecolor{linec}\hline
+Decision support (FR-DECISION, 8) & Score skills against role profiles with a visible breakdown. Suggest training for each gap. Match talent to roles without protected attributes. Require human review of every recommendation, and never by its creator. Keep a history. & M \\
+\arrayrulecolor{linec}\hline
+Engagement (FR-ENGAGE, 7) & Run surveys, optionally anonymous. Give HR a feedback inbox without identities. Support recognition. Estimate sentiment of free text. Report only groups of 5 or more. Resist difference attacks. & M \\
+\arrayrulecolor{linec}\hline
+Security (QA-SEC, 10) & Require a session on every route. Check resources by role and relationship. Lock accounts after repeated failures. Hash passwords with scrypt. Store only hashes of session tokens. Protect state changes against CSRF. Send security headers. Hide stack traces. Keep a tamper-evident audit log. Keep authorization outside the model. & M \\
+\arrayrulecolor{linec}\hline
+Privacy (QA-PRIV, 4) & Return only fields the viewer may see. Keep passwords, tokens and pay values out of logs. Protect anonymous answers. Send minimum data to an external model. & M \\
+\arrayrulecolor{linec}\hline
+Performance (QA-PERF, 4) & p95 under 300 ms for ordinary reads at 100 users. Cap page size at 100. Measure model latency apart from backend latency. Role matching under 300 ms at 5,000 employees (not met). & M, S \\
+\arrayrulecolor{linec}\hline
+Reliability (QA-REL, 5) & Readiness fails when the database is down. A transaction commits before the response leaves. Unfinished work survives a worker crash. Concurrent approvals decide once. Model failure degrades to a template answer. & M, S \\
+\arrayrulecolor{linec}\hline
+Modifiability, test, operations, usability (6) & Fail the build on a forbidden import. Replace adapters through ports. Run tests without network or paid keys. Add request ids, structured logs and metrics. Keep the UI usable with keyboard and reduced motion. & M, S, C \\
+\end{longtable}
+\endgroup
+\needspace{6\baselineskip}\subsection{Traceability}\label{s3-3}
+We trace in four steps: stakeholder, requirement, architecture element and test. Section 2 links stakeholders to requirements. The catalogue links each requirement to its test IDs. Appendix A links requirements to the architecture element and the code. Every screenshot, diagram and code listing in sections 4 and 5 names the requirement it supports.
+
