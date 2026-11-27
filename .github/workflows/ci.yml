@@ -99,3 +99,50 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: playwright-report, path: frontend/playwright-report }
+
+  docker:
+    name: Docker compose smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE: http://127.0.0.1:8080
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate a throwaway database password
+        run: |
+          pw="$(openssl rand -hex 16)"
+          echo "::add-mask::$pw"
+          echo "POSTGRES_PASSWORD=$pw" >> "$GITHUB_ENV"
+      - name: Build images
+        run: docker compose build
+      - name: Start the stack (migrate and seed run first)
+        run: docker compose up -d
+      - name: Wait for the web proxy and the API (at most 3 minutes)
+        run: |
+          for i in $(seq 1 36); do
+            if curl -fsS --max-time 5 -o /dev/null "$BASE/" && curl -fsS --max-time 5 -o /dev/null "$BASE/health/ready"; then
+              echo "Ready after attempt $i"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "Stack was not ready within 3 minutes" >&2
+          exit 1
+      - name: Sign in as a demo account and read /me through nginx
+        run: |
+          # The demo password is the fictional one from .env.example (read from there, not repeated here).
+          demo_pw="$(grep '^PEOPLEOS_DEMO_PASSWORD=' .env.example | cut -d= -f2-)"
+          body="$(jq -n --arg e ayla.demir@corvane.example --arg p "$demo_pw" '{email: $e, password: $p}')"
+          curl -fsS -c cookies.txt -H 'Content-Type: application/json' -d "$body" "$BASE/api/v1/auth/login" | jq -e '.role == "employee"'
+          curl -fsS -b cookies.txt "$BASE/api/v1/me" | jq -e '.email == "ayla.demir@corvane.example"'
+          rm -f cookies.txt
+      - name: Notification worker is running
+        run: docker compose ps --status running --services | grep -qx worker
+      - name: Container status and logs (on failure)
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color
+      - name: Tear down
+        if: always()
+        run: docker compose down -v
