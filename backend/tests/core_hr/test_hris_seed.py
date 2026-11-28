@@ -341,7 +341,7 @@ def test_employment_history_port_returns_leavers_with_type_and_line() -> None:
         )
         assert all(s.manager_id is not None for s in leavers)
         assert all(s.pay_grade for s in spells)
-        assert {str(s.fte) for s in spells} <= {"1.0", "0.5", "0"}
+        assert {str(s.fte) for s in spells} <= {"1.0", "0.5"}
         # A window after everyone left a spell excludes the leavers.
         recent = SqlEmploymentHistory(db).spells(start=HISTORY_AS_OF, end=HISTORY_AS_OF)
         assert all(

@@ -46,12 +46,21 @@ DEFAULT_WEEKLY_HOURS: Mapping[str, Decimal] = {
     "part_time": Decimal("20"),
     "contractor": Decimal("40"),
 }
-# Full-time equivalent per employment type (EmploymentSpellDTO.fte).
+# Full-time equivalent per employment type: the one rule behind both the HRIS spell
+# (EmploymentSpellDTO.fte) and the organisation headcount (``fte_of``). A contractor works
+# a full 40-hour week (DEFAULT_WEEKLY_HOURS), so the working-time ratio is 1.0.
 FTE: Mapping[str, Decimal] = {
     "full_time": Decimal("1.0"),
     "part_time": Decimal("0.5"),
-    "contractor": Decimal("0"),
+    "contractor": Decimal("1.0"),
 }
+
+
+def fte_of(employment_type: str) -> Decimal:
+    """Full-time equivalent of one person of this employment type."""
+    return FTE.get(employment_type, Decimal("1.0"))
+
+
 MAX_WEEKLY_HOURS = Decimal("60")
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
 MAX_DOCUMENT_TITLE = 160  # the ``hr_document.title`` column is String(160)
