@@ -40,7 +40,8 @@ from app.modules.core_hr.ports import (
     TimeFacts,
     WorkforceFacts,
 )
-from app.modules.experience.ports import LLMProvider
+from app.modules.experience.decision.adapters import SqlRoleMatcher
+from app.modules.experience.ports import LLMProvider, RoleMatcher
 from app.modules.experience.providers.factory import build_llm_provider
 from app.modules.talent.adapters import SqlSkillsDirectory
 from app.modules.talent.career.adapters import SqlCareerFacts
@@ -88,7 +89,9 @@ class Ports:
     # In-module hook (talent/hooks.py): recruiting calls it after a hire decision;
     # WP-2b replaces the no-op with the lifecycle implementation.
     hire_listener: Callable[[Session], HireListener] = NoopHireListener
-    # Module 4 RoleMatcher (experience/ports.py): WP-3d adds the field with its adapter.
+    role_matcher: Callable[[Session], RoleMatcher] = lambda db: SqlRoleMatcher(
+        db, SqlSkillsDirectory(db)
+    )
 
 
 @dataclass
