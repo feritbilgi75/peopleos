@@ -24,7 +24,7 @@ from app.modules.core_hr.org.models import HrPosition
 if TYPE_CHECKING:
     from app.container import Ports
 
-# (title, pay grade, budget range in FTE, reports to the previous "lead" row)
+# (title, pay grade, budget range in FTE); the head reports to nobody, the lead to the head
 _ROLE_TEMPLATE = [
     ("Head of {dept}", "E5", (1, 1)),
     ("Team Lead, {dept}", "E4", (1, 3)),
@@ -38,7 +38,7 @@ def seed_org(db: Session, rng: random.Random, ports: Ports) -> None:
     """Called once by the module seed entry point."""
     now = SystemClock().now()
     depts = db.execute(select(HrDepartment).order_by(HrDepartment.code)).scalars().all()
-    for dept in depts:
+    for index, dept in enumerate(depts):
         head: HrPosition | None = None
         lead: HrPosition | None = None
         for n, (title, grade, (low, high)) in enumerate(_ROLE_TEMPLATE, start=1):
@@ -59,7 +59,7 @@ def seed_org(db: Session, rng: random.Random, ports: Ports) -> None:
                 head = row
             elif n == 2:
                 lead = row
-        # One hiring freeze per department keeps the status pills meaningful in the demo.
-        if rng.random() < 0.4:
+        # A hiring freeze in every second department keeps the status pills meaningful.
+        if index % 2 == 0:
             row.status = "frozen"
     db.flush()
