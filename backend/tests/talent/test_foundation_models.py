@@ -19,7 +19,7 @@ from app.modules.talent.career.models import (
     TaCareerStepSkill,
     TaCareerTarget,
 )
-from app.modules.talent.hooks import HireListener, NoopHireListener
+from app.modules.talent.hooks import HireListener, LifecycleHireListener, NoopHireListener
 from app.modules.talent.models import TaCourse, TaEmployeeSkill, TaSkill
 from app.modules.talent.ports import CourseDTO, SkillsDirectory
 from app.modules.talent.support import AuditedDenial, committing_denials, deny
@@ -188,11 +188,15 @@ def test_career_step_needs_an_existing_path(ctx: Ctx) -> None:
 # --- hook and support ------------------------------------------------------------------
 
 
-def test_container_wires_a_noop_hire_listener(ctx: Ctx) -> None:
+def test_container_wires_the_lifecycle_hire_listener(ctx: Ctx) -> None:
+    """WP-2b swapped the no-op for the lifecycle listener (hooks.py, plan section 7.2)."""
     with ctx.db() as db:
         listener: HireListener = ctx.client.app.state.container.ports.hire_listener(db)
-    assert isinstance(listener, NoopHireListener)
-    assert listener.on_hired(1, date(2026, 12, 1)) is None
+    assert isinstance(listener, LifecycleHireListener)
+
+
+def test_noop_hire_listener_still_does_nothing() -> None:
+    assert NoopHireListener().on_hired(1, date(2026, 12, 1)) is None
 
 
 class _FakeAudit:

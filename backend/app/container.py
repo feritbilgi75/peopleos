@@ -45,7 +45,7 @@ from app.modules.experience.ports import LLMProvider, RoleMatcher
 from app.modules.experience.providers.factory import build_llm_provider
 from app.modules.talent.adapters import SqlSkillsDirectory
 from app.modules.talent.career.adapters import SqlCareerFacts
-from app.modules.talent.hooks import HireListener, NoopHireListener
+from app.modules.talent.hooks import HireListener, LifecycleHireListener
 from app.modules.talent.learning.adapters import SqlLearningFacts
 from app.modules.talent.performance.adapters import SqlPerformanceFacts, SqlPerformanceRecords
 from app.modules.talent.ports import (
@@ -87,8 +87,8 @@ class Ports:
     learning_facts: Callable[[Session], LearningFacts] = SqlLearningFacts
     career_facts: Callable[[Session], CareerFacts] = SqlCareerFacts
     # In-module hook (talent/hooks.py): recruiting calls it after a hire decision;
-    # WP-2b replaces the no-op with the lifecycle implementation.
-    hire_listener: Callable[[Session], HireListener] = NoopHireListener
+    # the lifecycle slice opens the onboarding case.
+    hire_listener: Callable[[Session], HireListener] = LifecycleHireListener
     role_matcher: Callable[[Session], RoleMatcher] = lambda db: SqlRoleMatcher(
         db, SqlSkillsDirectory(db)
     )
