@@ -42,7 +42,7 @@ function Notifications() {
       <ul className="flex flex-col divide-y divide-line rounded-md border border-line bg-surface">
         {unread.map((n, i) => (
           <li key={n.id} className="enter px-4 py-3" style={stagger(i)}>
-            {n.link ? <Link to={n.link} className="t-body font-[560] hover:text-accent">{n.title}</Link> : <p className="t-body font-[560]">{n.title}</p>}
+            {n.link ? <Link to={n.link} className="inline-flex items-center t-body font-[560] hover:text-accent">{n.title}</Link> : <p className="t-body font-[560]">{n.title}</p>}
             <p className="t-small text-muted">{n.body}</p>
           </li>
         ))}

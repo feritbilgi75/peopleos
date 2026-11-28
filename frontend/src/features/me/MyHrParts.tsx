@@ -156,7 +156,7 @@ export function OpenRequests({ items }: { items: EssOpenItem[] }) {
         return (
           <li key={`${it.kind}-${i}`} className="enter flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style={stagger(i)}>
             <div>
-              <Link to={it.path} className="t-body font-[560] hover:text-accent">{it.label}</Link>
+              <Link to={it.path} className="inline-flex items-center t-body font-[560] hover:text-accent">{it.label}</Link>
               {it.since && <p className="t-small text-muted">Sent {day(it.since)}</p>}
             </div>
             <StatusPill tone={meta?.tone ?? "neutral"}>{meta?.status ?? it.status}</StatusPill>
@@ -166,7 +166,7 @@ export function OpenRequests({ items }: { items: EssOpenItem[] }) {
       {open.map((r, i) => (
         <li key={`req-${r.id}`} className="enter flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style={stagger(items.length + i)}>
           <div className="min-w-0">
-            <Link to={`/requests/${r.id}`} className="t-body font-[560] hover:text-accent">{r.title}</Link>
+            <Link to={`/requests/${r.id}`} className="inline-flex items-center t-body font-[560] hover:text-accent">{r.title}</Link>
             <p className="t-small text-muted">{r.definition_name}{r.current_task ? `, now with ${r.current_task}` : ""}</p>
           </div>
           <StatusPill tone={STATE_TONE[r.state] ?? "neutral"}>{STATE_LABEL[r.state] ?? r.state}</StatusPill>

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { apiAs, shot, signIn } from "./helpers";
+import { apiAs, numberedShot, refusal, signIn, toast } from "./helpers";
 
 /**
  * Module 2 onboarding and offboarding, end to end: HR opens a leaver case and sends it, a second
@@ -63,7 +63,7 @@ test.describe("Module 2: onboarding and offboarding", () => {
     await page.getByRole("button", { name: "Approve" }).click();
     await expect(page.getByText("Tasks by owner")).toBeVisible();
     await expect(page.getByText(/The employment record is closed/)).toBeVisible();
-    await shot(page, "lifecycle-case");
+    await numberedShot(page, 41, "lifecycle-case");
 
     // 3. HR hands the e-mail access task to the employee, who revokes it with proof.
     const admin = await apiAs("hr_admin");
@@ -79,8 +79,8 @@ test.describe("Module 2: onboarding and offboarding", () => {
     const proof = page.getByRole("dialog");
     await proof.getByLabel("Proof").fill("Ticket 4711 closed, mailbox archived.");
     await proof.getByRole("button", { name: "Mark as done" }).click();
-    await expect(page.getByText("Task done")).toBeVisible();
-    await shot(page, "lifecycle-my-tasks");
+    await expect(toast(page, "Task done")).toBeVisible();
+    await numberedShot(page, 42, "lifecycle-my-tasks");
     await signOut(page);
 
     // 4. The rest of the checklist is finished through the API; HR closes the case in the screen.
@@ -105,12 +105,12 @@ test.describe("Module 2: onboarding and offboarding", () => {
     await page.goto("/admin/checklists");
     await expect(page.getByRole("heading", { level: 1, name: "Checklists" })).toBeVisible();
     await expect(page.getByText("Onboarding: everyone")).toBeVisible();
-    await shot(page, "lifecycle-checklists");
+    await numberedShot(page, 43, "lifecycle-checklists");
     await signOut(page);
 
     await signIn(page, "employee");
     await page.goto("/admin/checklists");
-    await expect(page.getByText("Your role doesn't include access to this")).toBeVisible();
+    await expect(refusal(page)).toBeVisible();
     await page.goto("/lifecycle");
     await expect(page.getByRole("button", { name: "New case" })).toHaveCount(0);
   });

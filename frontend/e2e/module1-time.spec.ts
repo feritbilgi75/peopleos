@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { apiAs, shot, signIn } from "./helpers";
+import { apiAs, numberedShot, signIn, toast } from "./helpers";
 import { currentWeekKey, shiftWeek, weekLabel } from "../src/features/time/weeks";
 
 /**
@@ -55,11 +55,11 @@ test.describe("Module 1: time, leave and flexible work", () => {
     await expect(page.getByText(weekLabel(week))).toBeVisible();
 
     await page.getByRole("button", { name: "Add hours on Monday" }).click();
-    await page.getByLabel("From").fill("09:00");
-    await page.getByLabel("To").fill("17:30");
+    await page.getByLabel("From", { exact: true }).fill("09:00");
+    await page.getByLabel("To", { exact: true }).fill("17:30"); // "Go to a page" also contains "to"
     await page.getByRole("button", { name: "Add hours", exact: true }).click();
     await expect(page.getByText("8 h").first()).toBeVisible(); // 8.5 hours minus the 30-minute break
-    await shot(page, "m1-time-my-week");
+    await numberedShot(page, 31, "time-my-week");
     await page.getByRole("button", { name: /Send week for approval/ }).click();
     await expect(page.getByText("Waiting for your manager")).toBeVisible();
     await expect(page.getByRole("button", { name: /Add hours/ })).toHaveCount(0); // the week is locked
@@ -68,11 +68,12 @@ test.describe("Module 1: time, leave and flexible work", () => {
     await signIn(page, "manager");
     await page.goto("/time/team");
     await back(page, weeksBack);
-    const row = page.getByRole("listitem").filter({ hasText: "Ayla Demir" });
+    // Scoped to the team list: the "Week approved" toast is a list item that names Ayla too.
+    const row = page.getByRole("list", { name: /Timesheets of your team/ }).getByRole("listitem").filter({ hasText: "Ayla Demir" });
     await expect(row.getByText("Waiting for approval")).toBeVisible();
-    await shot(page, "m1-time-team");
+    await numberedShot(page, 32, "time-team");
     await page.getByRole("button", { name: "Approve Ayla Demir" }).click();
-    await expect(row.getByText("Approved")).toBeVisible();
+    await expect(row.getByText("Approved", { exact: true })).toBeVisible();
     await signOut(page);
   });
 
@@ -94,14 +95,14 @@ test.describe("Module 1: time, leave and flexible work", () => {
     await expect(page.getByRole("button", { name: "Save adjustment" })).toBeDisabled(); // reason missing
     await page.getByLabel("Reason").fill(reason);
     await page.getByRole("button", { name: "Save adjustment" }).click();
-    await expect(page.getByText("Balance adjusted")).toBeVisible();
+    await expect(toast(page, "Balance adjusted")).toBeVisible();
     await signOut(page);
 
     await signIn(page, "employee");
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Leave", exact: true }).click();
     await expect(page.getByRole("list", { name: "Leave balances" })).toBeVisible();
     await expect(page.getByText(`HR adjustment: ${reason}`)).toBeVisible();
-    await shot(page, "m1-leave-ledger");
+    await numberedShot(page, 33, "leave-ledger");
   });
 
   test("the week screen fits a phone without sideways scrolling (390 px)", async ({ page }) => {
@@ -112,6 +113,6 @@ test.describe("Module 1: time, leave and flexible work", () => {
     await expect(page.getByText("Not clocked in").or(page.getByText(/Clocked in since/))).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
-    await shot(page, "m1-time-390");
+    await numberedShot(page, 34, "time-390");
   });
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { apiAs, shot, signIn } from "./helpers";
+import { apiAs, numberedShot, refusal, signIn } from "./helpers";
 
 /**
  * Module 2 careers and succession, end to end (MODULE2_PLAN.md 3.5). Written for the live
@@ -45,7 +45,7 @@ test.describe("Module 2: careers and succession", () => {
     await form.getByRole("button", { name: "Create path" }).click();
     await expect(page.getByText("Path created", { exact: true })).toBeVisible();
     await expect(page.getByText(PATH_NAME)).toBeVisible();
-    await shot(page, "careers-manage-paths");
+    await numberedShot(page, 56, "careers-manage-paths");
     await signOut(page);
 
     // 2. Ayla sets the second step as her target and sees her readiness as a number.
@@ -57,11 +57,11 @@ test.describe("Module 2: careers and succession", () => {
     await expect(target.getByText(STEP_TWO)).toBeVisible();
     await expect(target.getByRole("meter")).toBeVisible();
     await expect(target.getByText(/required skills met/)).toBeVisible();
-    await shot(page, "careers-my-target");
+    await numberedShot(page, 57, "careers-my-target");
 
     // An employee has no route to potential or succession screens.
     await page.goto("/careers/potential");
-    await expect(page.getByText("Your role doesn't include access to this").or(page.getByRole("heading", { name: /not allowed|no access|forbidden/i }))).toBeVisible();
+    await expect(refusal(page)).toBeVisible();
     await signOut(page);
 
     // 3. Mert nominates a report. The list shows every criterion with its value.
@@ -71,7 +71,9 @@ test.describe("Module 2: careers and succession", () => {
     await page.getByLabel(/Also show people who meet fewer than two criteria/).check();
     const nominate = page.getByRole("button", { name: /^Nominate / }).first();
     let nominated = false;
-    if (await nominate.isVisible({ timeout: 5000 }).catch(() => false)) {
+    // Wait for the list (isVisible does not wait, so the step used to be skipped while it loaded).
+    await expect(page.getByText(/of 3 criteria met/).first().or(page.getByText("No one to show"))).toBeVisible();
+    if ((await nominate.count()) > 0) {
       await expect(page.getByText(/criteria met/).first()).toBeVisible();
       await nominate.click();
       const box = page.getByRole("dialog");
@@ -79,7 +81,7 @@ test.describe("Module 2: careers and succession", () => {
       await box.getByRole("button", { name: "Send nomination" }).click();
       await expect(page.getByText("Nomination sent to HR", { exact: true })).toBeVisible();
       nominated = true;
-      await shot(page, "careers-potential");
+      await numberedShot(page, 58, "careers-potential");
     } else {
       test.info().annotations.push({ type: "note", description: "No report without an open nomination: nomination step skipped." });
     }
@@ -121,7 +123,7 @@ test.describe("Module 2: careers and succession", () => {
       await expect(plan.getByText(/Successors, best first \(1 of 5\)/)).toBeVisible();
       await plan.getByRole("button", { name: "Save plan" }).click();
       await expect(page.getByText("Succession plan saved", { exact: true })).toBeVisible();
-      await shot(page, "careers-succession");
+      await numberedShot(page, 59, "careers-succession");
     } else {
       test.info().annotations.push({ type: "note", description: "No active position left to mark: succession step skipped." });
       await mark.getByRole("button", { name: "Cancel" }).click();
@@ -131,7 +133,7 @@ test.describe("Module 2: careers and succession", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/careers/succession");
     await expect(page.getByRole("heading", { name: "Succession", level: 1 })).toBeVisible();
-    await shot(page, "careers-succession-390");
+    await numberedShot(page, 60, "careers-succession-390");
     const api = await apiAs("hr_specialist");
     try {
       expect((await api.get("/api/v1/talent/career/paths")).ok()).toBeTruthy();
