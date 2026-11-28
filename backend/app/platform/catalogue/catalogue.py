@@ -1,10 +1,9 @@
 """Static catalogue of the four HRM modules defined in the assignment (PDF pp.1–2).
 
-Status values are deliberately honest (FR-PLAT-005):
-- ``implemented``: working code in this repository;
-- ``awaiting_scope_confirmation``: (unused since RC-001 was resolved on 2026-11-24);
-- ``architecture_only``: designed in docs/architecture, not implemented;
-- ``synthetic_fixture``: read-only fictional data that supports the platform.
+Status values are deliberately honest (FR-PLAT-005). All four modules are built and every
+listed feature has working, tested code in this repository, so every status is
+``implemented``. A feature that is cut later must be marked here again, for example
+``architecture_only`` (designed in docs/architecture, not built). Data is fictional.
 """
 
 from __future__ import annotations
@@ -31,7 +30,7 @@ class HrmModule:
     features: tuple[Feature, ...]
 
 
-A, B, S = "architecture_only", "implemented", "synthetic_fixture"  # B = built
+IMPLEMENTED = "implemented"
 
 CATALOGUE: tuple[HrmModule, ...] = (
     HrmModule(
@@ -40,42 +39,42 @@ CATALOGUE: tuple[HrmModule, ...] = (
         "Core HR & Workforce Administration",
         "Centralise employee information, organisational structures and administrative HR "
         "processes across the employee lifecycle.",
-        A,
+        IMPLEMENTED,
         (
             Feature(
                 "hris",
                 "Employee information (HRIS)",
                 "§1.2.1",
                 "Profiles, contracts, job history, qualifications, personnel records.",
-                S,
+                IMPLEMENTED,
             ),
             Feature(
                 "org",
                 "Organisation & positions",
                 "§1.2.2",
                 "Hierarchies, departments, positions, reporting lines, headcount.",
-                S,
+                IMPLEMENTED,
             ),
             Feature(
                 "time",
                 "Time, attendance & leave",
                 "§1.2.3",
                 "Working hours, absences, overtime, leave balances, flexible work.",
-                S,
+                IMPLEMENTED,
             ),
             Feature(
                 "payroll",
                 "Payroll & benefits",
                 "§1.2.4",
                 "Salaries, bonuses, deductions, benefits, statutory reporting.",
-                S,
+                IMPLEMENTED,
             ),
             Feature(
                 "ess",
                 "Employee self-service",
                 "§1.2.5",
                 "Web and mobile access to HR information and transactions.",
-                A,
+                IMPLEMENTED,
             ),
         ),
     ),
@@ -85,42 +84,42 @@ CATALOGUE: tuple[HrmModule, ...] = (
         "Talent Acquisition & Development",
         "Attract, recruit, develop, evaluate and retain talent in line with "
         "organisational objectives.",
-        A,
+        IMPLEMENTED,
         (
             Feature(
                 "ats",
                 "Recruitment & applicant tracking",
                 "§2.2.1",
                 "Requisitions, candidates, CV screening, interviews, pipelines.",
-                A,
+                IMPLEMENTED,
             ),
             Feature(
                 "onboarding",
                 "Onboarding & offboarding",
                 "§2.2.2",
                 "Entry and exit processes, documents, access management.",
-                A,
+                IMPLEMENTED,
             ),
             Feature(
                 "performance",
                 "Performance & goals",
                 "§2.2.3",
                 "KPIs, OKRs, appraisals, 360-degree feedback.",
-                A,
+                IMPLEMENTED,
             ),
             Feature(
                 "learning",
                 "Learning & development",
                 "§2.2.4",
                 "Training, competency assessments, certifications.",
-                S,
+                IMPLEMENTED,
             ),
             Feature(
                 "succession",
                 "Career & succession",
                 "§2.2.5",
                 "High-potential identification, career paths, successors.",
-                A,
+                IMPLEMENTED,
             ),
         ),
     ),
@@ -130,42 +129,42 @@ CATALOGUE: tuple[HrmModule, ...] = (
         "People Analytics & Workforce Intelligence",
         "Turn HR data into insight and predictions for workforce planning and "
         "evidence-based decisions.",
-        A,
+        IMPLEMENTED,
         (
             Feature(
                 "dashboard",
                 "HR analytics dashboard",
                 "§3.2.1",
                 "Headcount, turnover, absenteeism, recruiting, labour cost.",
-                A,
+                IMPLEMENTED,
             ),
             Feature(
                 "planning",
                 "Workforce planning & forecasting",
                 "§3.2.2",
                 "Future staffing, capacity and personnel cost.",
-                A,
+                IMPLEMENTED,
             ),
             Feature(
                 "attrition",
                 "Retention & attrition prediction",
                 "§3.2.3",
                 "Turnover-risk models and retention actions.",
-                A,
+                IMPLEMENTED,
             ),
             Feature(
                 "skills",
                 "Skills & talent intelligence",
                 "§3.2.4",
                 "Competency analysis, skill gaps, role matching.",
-                A,
+                IMPLEMENTED,
             ),
             Feature(
                 "scenarios",
                 "Scenario analysis",
                 "§3.2.5",
                 "Simulate restructuring, hiring and compensation changes.",
-                A,
+                IMPLEMENTED,
             ),
         ),
     ),
@@ -175,7 +174,7 @@ CATALOGUE: tuple[HrmModule, ...] = (
         "AI-Powered HR Experience & Process Automation",
         "Improve employee experience and HR efficiency with assistants, automated "
         "workflows and AI-supported services.",
-        B,
+        IMPLEMENTED,
         (
             Feature(
                 "copilot",
@@ -183,7 +182,7 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "§4.2.1",
                 "Answers about leave, pay, benefits and policies from your own record and the "
                 "policy handbook, with cited sources.",
-                B,
+                IMPLEMENTED,
             ),
             Feature(
                 "workflows",
@@ -191,7 +190,7 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "§4.2.2",
                 "Leave, document and onboarding requests with multi-step approvals, history, "
                 "notifications and a request-type builder.",
-                B,
+                IMPLEMENTED,
             ),
             Feature(
                 "decision-support",
@@ -199,7 +198,7 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "§4.2.3",
                 "Skill-gap analysis, training and role-match recommendations with a visible "
                 "score breakdown and human review.",
-                B,
+                IMPLEMENTED,
             ),
             Feature(
                 "engagement",
@@ -207,7 +206,7 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "§4.2.4",
                 "Anonymous surveys with minimum group sizes, feedback inbox, recognition and "
                 "sentiment estimates.",
-                B,
+                IMPLEMENTED,
             ),
         ),
     ),
@@ -232,7 +231,7 @@ PLATFORM_FEATURES: tuple[Feature, ...] = (
         "directory",
         "Employee directory",
         "—",
-        "Read-only fictional organisation supplied by the Core HR fixture adapter.",
+        "Search and profiles of the fictional organisation, served by Module 1 (Core HR).",
         "implemented",
     ),
 )

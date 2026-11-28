@@ -112,7 +112,13 @@ def test_org_tree_lists_each_department_once(ctx: Ctx, employee: TestClient) -> 
         expected = {d.id: d.parent_id for d in db.execute(select(HrDepartment)).scalars()}
     assert sorted(x["id"] for x in rows) == sorted(expected)
     assert {x["id"]: x["parent_id"] for x in rows} == expected
-    assert all(x["member_count"] > 0 and x["depth"] == 1 for x in rows)
+    depth = {x["id"]: x["depth"] for x in rows}
+    assert all(x["member_count"] > 0 for x in rows)
+    # The seed puts two support departments under Operations: depth is one below the parent.
+    assert all(
+        x["depth"] == (1 if x["parent_id"] is None else depth[x["parent_id"]] + 1) for x in rows
+    )
+    assert any(x["depth"] == 2 for x in rows)
     head = next(x for x in rows if x["code"] == "ENG")
     assert head["head_name"] and head["head_employee_id"]
 
@@ -281,10 +287,14 @@ def test_org_writes_need_hr_admin_and_csrf(
 # --- positions -----------------------------------------------------------------------------
 
 
-def test_seed_budgets_every_department_and_assigns_nobody(ctx: Ctx, hr_admin: TestClient) -> None:
+def test_seed_budgets_every_department_and_fills_positions_within_budget(
+    ctx: Ctx, hr_admin: TestClient
+) -> None:
     rows = hr_admin.get(f"{API}/org/positions").json()
     assert {r["department_id"] for r in rows} == {d["id"] for d in tree(hr_admin).values()}
-    assert all(r["filled_fte"] == 0 for r in rows)
+    assert sum(r["filled_fte"] for r in rows) > 0, "the seed puts people on positions"
+    assert all(r["filled_fte"] <= r["budgeted_fte"] for r in rows), "never over budget"
+    assert any(r["open_fte"] > 0 for r in rows), "and keeps vacancies open"
     assert {r["status"] for r in rows} >= {"active"}
     assert hr_admin.get(f"{API}/org/positions?status=frozen").json() != []
     only = hr_admin.get(f"{API}/org/positions?department_id={tree(hr_admin)['FIN']['id']}").json()
@@ -405,10 +415,13 @@ def test_assign_over_budget_needs_override_and_is_audited(ctx: Ctx, hr_admin: Te
     set_employee(ctx, a, employment_type="full_time")
     set_employee(ctx, b, employment_type="full_time")
     assert assign(ctx, hr_admin, a, pos["id"]).status_code == 200
+    with ctx.db() as db:
+        position_before = db.get(HrEmployee, b).position_id  # type: ignore[union-attr]
     blocked = assign(ctx, hr_admin, b, pos["id"])
     assert blocked.status_code == 409 and blocked.json()["error"]["code"] == "over_budget"
-    with ctx.db() as db:
-        assert db.get(HrEmployee, b).position_id is None  # type: ignore[union-attr]
+    with ctx.db() as db:  # the refused move changed nothing: b is not on the tight position
+        assert db.get(HrEmployee, b).position_id != pos["id"]  # type: ignore[union-attr]
+        assert db.get(HrEmployee, b).position_id == position_before  # type: ignore[union-attr]
     ok = assign(ctx, hr_admin, b, pos["id"], allow_over_budget=True)
     assert ok.status_code == 200 and ok.json()["over_budget_override"] is True
     flags = [r.details.get("over_budget_override") for r in audit_rows(ctx, "hr.position.assigned")]
@@ -461,13 +474,18 @@ def test_hr_admin_cannot_change_own_position_or_reporting_line(
 ) -> None:
     me = ctx.employee_id("hr_admin")
     pos = new_position(ctx, hr_admin, "SELF-1", tree(hr_admin)["PPL"]["id"], "3")
+    with ctx.db() as db:
+        mine = db.get(HrEmployee, me)
+        assert mine is not None
+        position_before, manager_before = mine.position_id, mine.manager_id
     r1 = assign(ctx, hr_admin, me, pos["id"])
     r2 = ctx.put(hr_admin, f"{API}/employees/{me}/manager", {"manager_id": None})
     assert (r1.status_code, r2.status_code) == (403, 403)
     assert denial_reasons(ctx).count("self_change") == 2  # both denials left evidence
     with ctx.db() as db:
         emp = db.get(HrEmployee, me)
-        assert emp is not None and emp.position_id is None and emp.manager_id is not None
+        assert emp is not None and emp.manager_id is not None
+        assert (emp.position_id, emp.manager_id) == (position_before, manager_before)  # unchanged
 
 
 # --- reporting lines -----------------------------------------------------------------------
@@ -603,6 +621,9 @@ def test_headcount_as_of_ignores_future_hires_and_past_leavers(
     ctx: Ctx, hr_admin: TestClient
 ) -> None:
     eng = tree(hr_admin)["ENG"]["id"]
+    with ctx.db() as db, db.begin():  # start from an empty department: the seed fills it
+        for e in db.execute(select(HrEmployee).where(HrEmployee.department_id == eng)).scalars():
+            e.position_id = None
     pos = new_position(ctx, hr_admin, "ASOF-1", eng, "5")
     stay, future, leaver = seeded_employees(ctx, "ENG", 3, demo_ids(ctx))
     for emp in (stay, future, leaver):

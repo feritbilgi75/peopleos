@@ -42,13 +42,16 @@ def seed_dashboard(
     repo = SnapshotRepository(db)
     try:
         departments = sorted(d.id for d in src.directory.departments())
+        months = [add_months(month_start(today), -i) for i in range(SEED_MONTHS, 0, -1)]
+        todo = [m for m in months if not repo.count(m)]
+        if not todo:
+            return 0
+        # One bulk read for all months instead of one per month: every formula filters by
+        # date, so a wider window gives the same values (tests/integration/test_seed_cli.py).
+        ends = [month_end(m) for m in todo]
+        facts = load_facts(src, history_start(todo[0], 1), ends[-1], ends, cost=True)
         written = 0
-        for i in range(SEED_MONTHS, 0, -1):
-            month = add_months(month_start(today), -i)
-            if repo.count(month):
-                continue
-            end = month_end(month)
-            facts = load_facts(src, history_start(month, 1), end, [end], cost=True)
+        for month in todo:
             written += repo.add_all(
                 month,
                 snapshot_rows(facts, departments, month, MIN_GROUP_SIZE),

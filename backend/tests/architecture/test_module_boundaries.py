@@ -52,15 +52,19 @@ DOMAIN_FILES = {
     "app.modules.core_hr.attendance.domain",
     "app.modules.core_hr.payroll.domain",
     "app.modules.core_hr.payroll.calc",
+    "app.modules.core_hr.ess.domain",
     # Module 2 (MODULE2_PLAN.md section 2.3)
     "app.modules.talent.hooks",
     "app.modules.talent.recruiting.policy",
     "app.modules.talent.recruiting.screening",
     "app.modules.talent.recruiting.pipeline",
+    "app.modules.talent.recruiting.vocabulary",
     "app.modules.talent.lifecycle.policy",
     "app.modules.talent.lifecycle.checklist",
     "app.modules.talent.performance.policy",
     "app.modules.talent.performance.goals",
+    "app.modules.talent.performance.cycle",
+    "app.modules.talent.performance.feedback",
     "app.modules.talent.learning.policy",
     "app.modules.talent.learning.levels",
     "app.modules.talent.learning.recommend",
@@ -73,9 +77,13 @@ DOMAIN_FILES = {
     "app.modules.analytics.dashboard.metrics",
     "app.modules.analytics.planning.forecast",
     "app.modules.analytics.planning.scenario",
+    "app.modules.analytics.planning.staffing",
+    "app.modules.analytics.planning.policy",
     "app.modules.analytics.attrition.ml",
     "app.modules.analytics.attrition.features",
     "app.modules.analytics.skills.gaps",
+    "app.modules.analytics.skills.supply",
+    "app.modules.analytics.skills.matching",
 }
 
 # Uses view: which business module may import which (always through `ports`).
@@ -150,6 +158,48 @@ def test_graph_is_not_empty() -> None:
 def test_domain_has_no_framework_imports(mod: str) -> None:
     bad = {i for i in GRAPH[mod] if i.startswith(FRAMEWORK_PREFIXES)}
     assert not bad, f"{mod} (domain) imports framework code: {bad}"
+
+
+PERSISTENCE_MARKERS = (".models", ".repository", ".adapters", "app.core.db", "app.container")
+
+
+@pytest.mark.parametrize("mod", sorted(DOMAIN_FILES))
+def test_domain_does_not_import_persistence_or_wiring(mod: str) -> None:
+    """A pure file also stays free of ORM models, repositories, adapters and the container."""
+    bad = {
+        i
+        for i in GRAPH[mod]
+        if i.startswith("app.") and any(marker in i for marker in PERSISTENCE_MARKERS)
+    }
+    assert not bad, f"{mod} (domain) imports persistence or wiring code: {bad}"
+
+
+def test_every_unlisted_module_file_that_is_pure_is_a_known_infrastructure_file() -> None:
+    """A new pure-looking domain file must be added to DOMAIN_FILES (or named here).
+
+    Files named api/service/models/repository/adapters/seed/deps/schemas are layers, not
+    domain. Any other module file without framework imports must be listed, so a new rules
+    file cannot slip in unchecked.
+    """
+    layers = {"api", "service", "models", "repository", "adapters", "seed", "deps", "schemas"}
+    known_pure_infrastructure = {
+        "app.modules.experience.providers.deterministic",
+        "app.modules.experience.providers.factory",
+        "app.modules.experience.providers.openai_compatible",
+        "app.modules.talent.performance.feedback_service",  # reads ORM rows: application layer
+    }
+    unlisted = []
+    for mod, deps in GRAPH.items():
+        if not mod.startswith("app.modules.") or mod in DOMAIN_FILES:
+            continue
+        name = mod.rsplit(".", 1)[-1]
+        if name in layers or name == "__init__" or name.startswith("seed"):
+            continue
+        if mod in known_pure_infrastructure:
+            continue
+        if not any(i.startswith(FRAMEWORK_PREFIXES) for i in deps):
+            unlisted.append(mod)
+    assert not unlisted, f"Pure-looking files missing from DOMAIN_FILES: {sorted(unlisted)}"
 
 
 def test_application_services_do_not_depend_on_http() -> None:

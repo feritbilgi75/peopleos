@@ -619,6 +619,8 @@ class WorkflowService:
                 pl["leave_type"],
                 date.fromisoformat(pl["start_date"]).year,
                 Decimal(pl["days"]),
+                start_date=date.fromisoformat(pl["start_date"]),
+                end_date=date.fromisoformat(pl["end_date"]),
             )
         except InsufficientLeave as exc:
             raise Conflict(

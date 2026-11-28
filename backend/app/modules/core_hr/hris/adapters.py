@@ -198,3 +198,47 @@ class SqlEmploymentHistory:
                 )
             )
         return spells
+
+
+class SqlJobChangeRecorder:
+    """Writes the job-history rows for changes made in the org slice (``JobChangeRecorder``).
+
+    A department transfer through a position and a new manager land in ``hr_job_history``
+    through the same repository the HRIS screens read, so the employee file shows them.
+    """
+
+    def __init__(self, db: Session, clock: Clock | None = None) -> None:
+        self._db = db
+        self._clock = clock or SystemClock()
+
+    def record(
+        self,
+        *,
+        employee_id: int,
+        change_type: str,
+        effective_date: date,
+        department_id: int,
+        manager_id: int | None,
+        position_id: int | None,
+        actor_user_id: int,
+    ) -> None:
+        repo = HrisRepository(self._db)
+        emp = repo.employee(employee_id)
+        if emp is None:
+            raise NotFound("Employee not found.")
+        repo.add_history(
+            HrJobHistory(
+                employee_id=employee_id,
+                effective_date=effective_date,
+                change_type=change_type,
+                job_title=emp.job_title,
+                department_id=department_id,
+                manager_id=manager_id,
+                position_id=position_id,
+                note=None,
+                termination_type=None,
+                source="user",
+                recorded_by_user_id=actor_user_id,
+                recorded_at=self._clock.now(),
+            )
+        )
