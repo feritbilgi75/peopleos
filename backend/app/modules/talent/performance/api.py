@@ -142,7 +142,7 @@ class CheckinIn(BaseModel):
     note: str | None = Field(None, max_length=500)
 
 
-class ReviewIn(BaseModel):
+class ReviewWriteIn(BaseModel):
     ratings: Ratings = Field(default_factory=dict, max_length=10)
     overall: int | None = None
     comments: str | None = Field(None, max_length=4000)
@@ -299,7 +299,7 @@ def my_review(
 
 @router.put("/reviews/{cycle_id}/self", response_model=MyReviewView, dependencies=CSRF)
 def save_self_review(
-    body: ReviewIn,
+    body: ReviewWriteIn,
     cycle_id: int = Path(ge=1),
     p: Principal = Depends(require(USE)),
     svc: PerformanceService = Depends(get_performance),
@@ -335,7 +335,7 @@ def review_overview(
     dependencies=CSRF,
 )
 def save_manager_review(
-    body: ReviewIn,
+    body: ReviewWriteIn,
     cycle_id: int = Path(ge=1),
     employee_id: int = Path(ge=1),
     p: Principal = Depends(require(TEAM)),
