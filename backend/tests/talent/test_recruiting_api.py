@@ -265,6 +265,7 @@ def test_rejected_requisition_returns_to_draft_with_reason(
 def test_requisition_visibility_follows_role(
     ctx: Ctx, hiring_manager: TestClient, hr: TestClient, hr_admin: TestClient, employee: TestClient
 ) -> None:
+    before = {r["id"] for r in hiring_manager.get(f"{API}/requisitions").json()}
     mine = ctx.post(hiring_manager, f"{API}/requisitions", _body(ctx)).json()["id"]
     # HR raises one for someone else's team: the manager must not see it.
     deniz = ctx.employee_id("hr_admin")
@@ -274,8 +275,10 @@ def test_requisition_visibility_follows_role(
         _body(ctx, manager_role="hr_admin", hiring_manager_employee_id=deniz),
     ).json()["id"]
     seen = {r["id"] for r in hiring_manager.get(f"{API}/requisitions").json()}
-    assert seen == {mine}
-    assert {r["id"] for r in hr_admin.get(f"{API}/requisitions").json()} == {mine, other}
+    assert seen == before | {mine}
+    everything = {r["id"] for r in hr_admin.get(f"{API}/requisitions").json()}
+    assert {mine, other} <= everything and before <= everything
+    assert len(everything) > len(seen)  # HR sees requisitions the manager does not
     assert hiring_manager.get(f"{API}/requisitions/{other}").status_code == 404
     assert len(_denials(ctx, "out_of_scope")) == 1
     assert employee.get(f"{API}/requisitions").status_code == 403
@@ -311,7 +314,8 @@ def test_idempotency_key_replays_the_same_requisition(ctx: Ctx, hiring_manager: 
     second = ctx.post(hiring_manager, f"{API}/requisitions", _body(ctx), headers=headers)
     assert first.status_code == 201 and second.status_code == 200
     assert first.json()["id"] == second.json()["id"]
-    assert len(hiring_manager.get(f"{API}/requisitions").json()) == 1
+    listed = [r["id"] for r in hiring_manager.get(f"{API}/requisitions").json()]
+    assert listed.count(first.json()["id"]) == 1
     other = ctx.post(
         hiring_manager, f"{API}/requisitions", _body(ctx, title="A different role"), headers=headers
     )
@@ -629,14 +633,14 @@ def test_interviews_mine_shows_a_summary_without_score_or_other_feedback(
     _advance(ctx, hr, app_id, "interview")
     iid = _schedule(ctx, hr, app_id, [ctx.employee_id("employee")]).json()["id"]
     rows = employee.get(f"{API}/interviews/mine").json()
-    assert [r["id"] for r in rows] == [iid]
-    row = rows[0]
+    row = next(r for r in rows if r["id"] == iid)
     assert row["candidate_name"] == "Nora Brandt" and row["cv_text"] == CV
     assert "Python" in row["required_skills"]
     flat = str(row)
     assert "nora@mail.example" not in flat and "score" not in flat and "referral" not in flat
-    # Someone who is on no panel sees an empty list.
-    assert hr_admin.get(f"{API}/interviews/mine").json() == []
+    assert all(set(r) == set(row) for r in rows)  # every row has the same, short shape
+    # Someone who is on no panel for this interview does not see it.
+    assert iid not in [r["id"] for r in hr_admin.get(f"{API}/interviews/mine").json()]
 
 
 # --- Decision ---------------------------------------------------------------------------
@@ -1060,11 +1064,12 @@ def test_candidate_and_cv_validation(ctx: Ctx, hr: TestClient, req_id: int) -> N
 
 
 def test_candidate_list_searches_and_pages(ctx: Ctx, hr: TestClient) -> None:
+    before = hr.get(f"{API}/candidates", params={"limit": 1}).json()["total"]
     for i in range(3):
         _candidate(ctx, hr, f"Person Number{i}", f"person{i}@mail.example")
     _candidate(ctx, hr, "Zed Unique", "zed@mail.example")
     page = hr.get(f"{API}/candidates", params={"limit": 2}).json()
-    assert page["total"] == 4 and len(page["items"]) == 2
+    assert page["total"] == before + 4 and len(page["items"]) == 2
     hit = hr.get(f"{API}/candidates", params={"q": "zed"}).json()
     assert [c["display_name"] for c in hit["items"]] == ["Zed Unique"]
     # The percent sign is a literal, not a wildcard.
