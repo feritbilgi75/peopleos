@@ -1,7 +1,7 @@
 """m3 analytics tables
 
 Revision ID: 70155be19711
-Revises: e0cb7010ca5e
+Revises: dc5861ba95a3
 Create Date: 2026-11-28 02:43:53.136850
 """
 from collections.abc import Sequence
@@ -11,7 +11,7 @@ from alembic import op
 
 
 revision: str = '70155be19711'
-down_revision: str | None = 'e0cb7010ca5e'
+down_revision: str | None = 'dc5861ba95a3'
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
