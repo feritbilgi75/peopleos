@@ -83,13 +83,9 @@ def deny_task_update(
     return "not_assignee"
 
 
-def deny_approval(
-    p: Principal, created_by_user_id: int | None, submitted_by_user_id: int | None
-) -> str | None:
-    """Four eyes: the person who opened or sent the case never approves or rejects it."""
+def deny_approval(p: Principal, created_by_user_id: int | None) -> str | None:
+    """Four eyes: the person who opened the case never approves or rejects it."""
     if created_by_user_id is not None and created_by_user_id == p.user_id:
-        return "self_approval"
-    if submitted_by_user_id is not None and submitted_by_user_id == p.user_id:
         return "self_approval"
     return None
 

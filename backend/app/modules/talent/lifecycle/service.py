@@ -683,7 +683,7 @@ class LifecycleService:
         can_decide = (
             hr
             and c.status == "pending_approval"
-            and policy.deny_approval(p, c.created_by_user_id, c.submitted_by_user_id) is None
+            and policy.deny_approval(p, c.created_by_user_id) is None
         )
         return LifecycleCaseView(
             summary=summary,
@@ -887,7 +887,7 @@ class LifecycleService:
             raise Conflict(
                 "Only a case waiting for approval can be approved.", code="invalid_state"
             )
-        reason = policy.deny_approval(p, c.created_by_user_id, c.submitted_by_user_id)
+        reason = policy.deny_approval(p, c.created_by_user_id)
         if reason is not None:
             raise self._deny(p, f"lifecycle_case:{c.id}", reason)
         self._activate(p, c)
@@ -899,7 +899,7 @@ class LifecycleService:
             raise Conflict(
                 "Only a case waiting for approval can be rejected.", code="invalid_state"
             )
-        denial = policy.deny_approval(p, c.created_by_user_id, c.submitted_by_user_id)
+        denial = policy.deny_approval(p, c.created_by_user_id)
         if denial is not None:
             raise self._deny(p, f"lifecycle_case:{c.id}", denial)
         text = reason.strip()
