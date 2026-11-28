@@ -10,16 +10,15 @@ What this report does not claim:
 
 - The result of the full backend package on PostgreSQL is not final: [PG-TAM-PAKET]
 - The 78 end-to-end tests have not run separately on PostgreSQL with the permanent fixes for three outdated expectations.
-- Backend coverage (97.6 %) was measured before the audit fixes and was not repeated.
 - Docker was **not run on this machine**. The Docker smoke test passed in GitHub CI on 2026-11-27 (see below).
 
 ## Summary
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend, SQLite | `cd backend && uv run python -m pytest` | **2026-11-28 (lead, main branch):** **2,020 passed, 7 skipped**, about 30 minutes. The seven skipped tests need PostgreSQL (six) or `PEOPLEOS_PERF=1` (one). That is 2,027 tests. The documentation agent's branch (main at `3509ce9`) collects 2,032, which is 5 more. This equals the size of `integration/test_seed_sequences.py` (commit `5798bf9`, 3 tests run on SQLite and 2 skip), so the lead's run most likely predates that commit. The documentation agent did not finish a full run on its branch (stopped at about 53 %). It ran parts: `integration/test_seed_sequences.py` (3 passed, 2 skipped, as expected on SQLite), `core_hr/test_fte_rule.py` and the four analytics API files (151 passed and 2 skipped in total with the seed-sequence file), then `analytics/test_dashboard_metrics.py`, `analytics/test_dashboard_privacy.py` and `tests/architecture` (160 passed). |
+| Backend, SQLite | `cd backend && uv run python -m pytest` | **2026-11-28 (main branch):** 2,032 collected, **2,023 passed, 9 skipped**, 0 failed. The nine skipped tests need PostgreSQL or `PEOPLEOS_PERF=1` (one timing test). |
 | Backend, PostgreSQL 16 | `PEOPLEOS_TEST_DATABASE_URL=… uv run python -m pytest` | **2026-11-28, embedded PostgreSQL 16.2:** the full package ran. One test failed: `test_seed_is_deterministic`. It depends on the wall clock and always uses SQLite, so it is not a PostgreSQL defect. Another change fixes it. Final result of the full package: [PG-TAM-PAKET]. An earlier run of the same day had 16 test failures from seed id sequences (see Defects). After the fix, those 16 tests passed on PostgreSQL. On 2026-11-27 the 390 tests of that day passed (before Modules 1–3). |
-| Backend coverage (SQLite run) | `uv run python -m pytest --cov=app` | **2026-11-28, from an agent report:** 21,446 statements, 513 missed, so 97.6 %, which rounds to 98 %. Line coverage. It was measured before the audit fixes and was **not re-measured**. To re-measure, run the command (about 50 minutes). |
+| Backend coverage (SQLite run) | `uv run python -m pytest --cov=app` | **2026-11-28, main branch:** 21,548 statements, 502 missed, so 97.7 % (97.67 %), which rounds to 98 %. Line coverage; scope `backend/app`; SQLite; full package. To repeat, run the command (about 50 minutes). |
 | Backend lint / format / types | `ruff check`, `ruff format --check`, `mypy` | **2026-11-28 (lead, main branch):** `ruff check` clean, `ruff format` clean (349 files), `mypy` clean (228 source files). **Documentation agent, own branch after the comment-only code changes:** `ruff check app tests` clean, `ruff format --check` 350 files already formatted, `mypy` clean (228 source files), `pytest tests/architecture` 126 passed. |
 | Migrations vs. models | `alembic upgrade head`, `alembic check` | **2026-11-28, SQLite (lead):** one head, `m2_career`. `alembic check` says "No new upgrade operations detected". `test_alembic_has_a_single_head` guards the single head. **PostgreSQL 16.2:** `upgrade head`, `check`, `downgrade` and `upgrade` again ran clean. The schema dump equals the dump of the SQLite chain. |
 | Backend dependencies | `pip-audit` | 2026-11-24: no known vulnerabilities. Not re-run. |
@@ -45,7 +44,7 @@ The counts come from `uv run python -m pytest --collect-only -q` on the document
 | Security | `tests/security/` | 13 | Every route requires auth, peer pay denied, CSRF, role escalation, headers, log privacy, payroll log privacy |
 | Reliability | `tests/reliability/` | 10 | Commit before response, audit appends, lockout, outbox, approvals, leave ledger. **Four need PostgreSQL** and were skipped on SQLite. |
 | Architecture | `tests/architecture/` | 126 | Layer and module rules, dependency matrix, table prefixes, single Alembic head, pure domain files, permission matrix against code, frozen skills port |
-| **Total** | | **2,032** | The lead's run (2,020 passed, 7 skipped) had 2,027 tests; see the summary. |
+| **Total** | | **2,032** | 2,023 passed, 9 skipped on SQLite; see the summary. |
 
 Tests that skip on SQLite, found in the code with `grep` for `skipif` (the lead's `-rs` list had 7 on the older commit): `reliability/test_audit_concurrency.py`, `reliability/test_lockout_concurrency.py`, `reliability/test_workflow_concurrency.py`, `reliability/test_leave_ledger_concurrency.py`, `talent/test_learning_api.py::test_two_workers_do_not_duplicate_reminders` and `talent/test_recruiting_api.py::test_two_concurrent_hires_do_not_exceed_headcount` need PostgreSQL. `integration/test_seed_sequences.py` has two more PostgreSQL-only tests, and `analytics/test_forecast_perf.py` runs only with `PEOPLEOS_PERF=1`. The first three passed on PostgreSQL on 2026-11-27. The result of the others is part of the full-package run: [PG-TAM-PAKET]
 
@@ -192,7 +191,7 @@ Three groups of tests were committed before their fixes. Commit `c68dc2a` is mar
 - **End-to-end:** SQLite passed 78 of 78 twice. PostgreSQL passed 78 of 78 once, with three outdated expectations on a temporary fix. The permanent fixes have not run separately on PostgreSQL.
 - **CI:** no run exists after 2026-11-27 20:46 UTC, so no CI job has seen Modules 1–3.
 - **Docker:** `docker compose up --build` was never run on this machine. The CI Docker job passed on 2026-11-27 without Modules 1–3. The compose `seed` job now runs `python -m app.seed --employees 240 --history`.
-- **Coverage:** the 97.6 % figure comes from an agent run of 2026-11-28, before the audit fixes, and was not repeated here. Coverage was not measured on PostgreSQL.
+- **Coverage:** the 97.7 % figure (21,548 statements, 502 missed) was measured on 2026-11-28 on SQLite with scope `backend/app`. Coverage was not measured on PostgreSQL.
 - **Audits:** `pip-audit` and `npm audit` were not re-run on 2026-11-28. `npm run lint` has no recorded result for 2026-11-28.
 - **Analytics tests use fakes:** most dashboard, forecast, attrition and skills API tests run on synthetic port fakes. Only the five cross-module flows and the seed test use the real adapters.
 - **Attrition model quality:** the model learns from synthetic data. The API tests use a data set with a planted signal. The AUC values prove the pipeline, not model quality. No test checks that the seeded model reaches AUC 0.60.

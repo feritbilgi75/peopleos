@@ -24,7 +24,7 @@ There is no blocker now. The scope question of 2026-11-27 (all four modules) is 
 5. **Repository visibility.** The report links to the code. Whether the repository is visible to the instructor is the user's decision.
 6. **Get the instructor's confirmation by e-mail** of the four-module scope and the depth we chose. The 2026-11-27 message gave no depth or grading detail. The original message is not stored in the repository.
 7. **Push and read a CI run.** No CI run exists after 2026-11-27 20:46 UTC (checked on 2026-11-28), so none has seen Modules 1–3.
-8. **Re-measure backend coverage** with `cd backend && uv run python -m pytest --cov=app` (about 50 minutes). The last value (97.6 %) comes from an agent run of 2026-11-28, before the audit fixes.
+8. **Repeat the backend coverage run** after every change with `cd backend && uv run python -m pytest --cov=app` (about 50 minutes). The last value (97.7 %) was measured on 2026-11-28 on the main branch.
 9. Automated accessibility audit (axe). Not done.
 10. Optional: try the OpenAI-compatible adapter against a real or local model. This needs a decision on provider and data agreement. Only a fake transport has been tested.
 11. Optional: run the Docker path (`docker compose up --build`). This machine has no Docker.
@@ -111,12 +111,12 @@ Each item has its tests in the [threat model](docs/security/THREAT_MODEL.md) (T4
 
 Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md). The sources are named there.
 
-- Backend on SQLite, 2026-11-28 (lead, main branch): **2,020 passed, 7 skipped**. Six of the skipped tests need PostgreSQL. One is a timing test that runs only with `PEOPLEOS_PERF=1`. Since then, commit `5798bf9` added 5 tests (`integration/test_seed_sequences.py`), so the current branch collects 2,032 tests.
+- Backend on SQLite, 2026-11-28 (lead, main branch): **2,032 collected, 2,023 passed, 9 skipped**, 0 failed. The skipped tests need PostgreSQL or are a timing test that runs only with `PEOPLEOS_PERF=1`.
 - Backend by folder (collected, 2,032): `unit` 489, `integration` 61, `module4` 110, `core_hr` 455, `talent` 372, `analytics` 396, `security` 13, `reliability` 10, `architecture` 126.
 - Lint and types, 2026-11-28 (lead, main branch): `ruff check` clean, `ruff format` clean (349 files), `mypy` clean (228 source files).
 - Migrations: one head, `m2_career`. `alembic check` says "No new upgrade operations detected" on SQLite. On PostgreSQL 16.2, `upgrade head`, `check`, `downgrade` and `upgrade` again ran clean, and the schema dump equals the SQLite one.
 - **Backend on PostgreSQL 16.2** (embedded `pgserver`, port 54329), 2026-11-28: the full package ran. One test failed, `test_seed_is_deterministic`. It depends on the wall clock and always uses SQLite. Another change fixes it. Final result: [PG-TAM-PAKET]. An earlier run had 16 failures from seed id sequences. They are fixed (`sync_id_sequences` in `backend/app/seed.py`) and those 16 tests pass on PostgreSQL. The seed with `--history` took 9.1 s on PostgreSQL and the 5,000-employee mode took 133 s. The worker ran its three jobs without errors.
-- Backend coverage: **97.6 %** of 21,446 statements (513 missed), from an agent run of 2026-11-28, SQLite. Measured before the audit fixes and not re-measured.
+- Backend coverage: **97.7 %** (97.67 %) of 21,548 statements (502 missed). Measured on 2026-11-28 with `pytest --cov=app` (scope `backend/app`, SQLite, full package, main branch).
 - Frontend (lead, main branch, 2026-11-28): **649 Vitest tests passed** in 52 files. `tsc` 0 errors. `vite build` clean.
 - End-to-end: 78 tests in 15 spec files. SQLite: 78 of 78 passed twice on the main branch, about 5.5 minutes per run, after `alembic upgrade head` and `seed --reset --history`. An older run passed 77 of 77 twice; the 78th test (pay change, bonus and deduction, commit 7ee28e5) came later. PostgreSQL: 78 of 78 passed once after `--reset --history`, with three outdated expectations on a temporary fix. We made the fixes permanent and checked them twice on SQLite. They have not run separately on PostgreSQL.
 - Mutation checks: six deliberate code changes (tax bracket, four eyes, IDOR on personnel files, AUC floor, protected attribute list, difference-attack suppression). Every one made tests fail. See the test report. The audit fixes of 2026-11-28 had no mutation check.
