@@ -1,0 +1,11 @@
+/*
+ * Analytics screens: a quiet stagger for rows and sections that arrive together.
+ *
+ * Feel: "soft, quick", the same spring as .enter (motion.css). The delay between neighbours is a
+ * fraction (1/8) of that spring's settle time (--enter-time), not a number of milliseconds;
+ * --i is the item's index, capped by the page so a long list never makes the last row wait.
+ * prefers-reduced-motion: .enter is already switched off, so the delay has nothing to delay.
+ */
+.enter-stagger {
+  animation-delay: calc(var(--enter-time) * 0.125 * var(--i, 0));
+}
