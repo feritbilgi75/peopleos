@@ -23,7 +23,7 @@ from app.platform.identity.permissions import Permission, Principal
 router = APIRouter(prefix="/directory", tags=["directory"])
 T = TypeVar("T")
 
-SYNTHETIC_NOTICE = "Fictional demo data supplied by the Core HR fixture adapter."
+SYNTHETIC_NOTICE = "Fictional demo data, served by Module 1 (Core HR) from its own tables."
 
 
 def get_directory(

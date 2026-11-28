@@ -4,7 +4,10 @@ Every person, salary and address is invented. E-mail addresses use the reserved
 ``.example`` TLD (RFC 2606). The generator is deterministic (fixed RNG seed) so
 benchmarks are reproducible for a given ``--employees`` size.
 
-Usage:  uv run python -m app.seed [--employees 240] [--reset]
+Usage:  uv run python -m app.seed [--employees 240] [--reset] [--history]
+
+``--history`` adds 24 months of leavers and replacements (Module 1 workforce history). Module 3
+trains its attrition model on it. Without it the data is the small default that tests use.
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import delete, func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.container import Ports
 from app.core.clock import Clock, SystemClock
@@ -26,6 +29,7 @@ from app.core.config import get_settings
 from app.core.db import Base, build_engine, build_session_factory
 from app.modules.analytics.seed_m3 import seed_analytics
 from app.modules.core_hr.adapters import SqlCoreHRDirectory, SqlLeaveLedger
+from app.modules.core_hr.hris.seed import HISTORY_ENV
 from app.modules.core_hr.models import HrCompensation, HrDepartment, HrEmployee, HrLeaveBalance
 from app.modules.core_hr.seed_m1 import seed_core_hr
 from app.modules.experience import reference_data as ref
@@ -630,6 +634,35 @@ def seed_demo_activity(
     db.flush()
 
 
+def seed_database(
+    factory: sessionmaker[Session],
+    *,
+    employees: int = 240,
+    reset: bool = False,
+    demo_activity: bool = True,
+    history: bool = False,
+) -> str:
+    """The seed command without argument parsing. Safe to run twice: a seeded database is left
+    alone unless ``reset`` is true; ``reset`` deletes everything first, then seeds again."""
+    before = os.environ.get(HISTORY_ENV)
+    if history:
+        os.environ[HISTORY_ENV] = "1"  # read by the Module 1 HRIS seed
+    try:
+        with factory() as db, db.begin():
+            seeded = db.execute(select(func.count()).select_from(UserAccount)).scalar_one()
+            if seeded and not reset:
+                return "Database already seeded; use --reset to recreate."
+            if reset:
+                _reset(db)
+            return str(seed(db, employees=employees, demo_activity=demo_activity))
+    finally:
+        if history:  # leave the process environment as it was
+            if before is None:
+                os.environ.pop(HISTORY_ENV, None)
+            else:
+                os.environ[HISTORY_ENV] = before
+
+
 def main() -> None:  # pragma: no cover - CLI
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--employees", type=int, default=240)
@@ -637,19 +670,25 @@ def main() -> None:  # pragma: no cover - CLI
     parser.add_argument(
         "--no-demo-activity", action="store_true", help="skip sample requests and survey"
     )
+    parser.add_argument(
+        "--history",
+        action="store_true",
+        help="add 24 months of workforce history (needed to train the attrition model)",
+    )
     args = parser.parse_args()
     settings = get_settings()
     if settings.environment == "production":
         raise SystemExit("Refusing to seed fictional data into a production environment.")
     factory = build_session_factory(build_engine(settings.database_url))
-    with factory() as db, db.begin():
-        seeded = db.execute(select(func.count()).select_from(UserAccount)).scalar_one()
-        if seeded and not args.reset:
-            print("Database already seeded; use --reset to recreate.")
-            return
-        if args.reset:
-            _reset(db)
-        print(seed(db, employees=args.employees, demo_activity=not args.no_demo_activity))
+    print(
+        seed_database(
+            factory,
+            employees=args.employees,
+            reset=args.reset,
+            demo_activity=not args.no_demo_activity,
+            history=args.history,
+        )
+    )
 
 
 if __name__ == "__main__":  # pragma: no cover

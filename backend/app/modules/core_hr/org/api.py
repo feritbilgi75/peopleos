@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.orm import Session
 
 from app.container import Container
+from app.modules.core_hr.hris.adapters import SqlJobChangeRecorder
 from app.modules.core_hr.org import service as svc
 from app.modules.core_hr.org.repository import OrgRepository
 from app.platform.audit.service import AuditService, RequestMeta
@@ -45,7 +46,13 @@ def get_org_service(
     container: Container = Depends(get_container),
     meta: RequestMeta = Depends(request_meta),
 ) -> svc.OrgService:
-    return svc.OrgService(OrgRepository(db), audit, container.clock, meta)
+    return svc.OrgService(
+        OrgRepository(db),
+        audit,
+        container.clock,
+        meta,
+        SqlJobChangeRecorder(db, container.clock),  # transfers and manager changes -> job history
+    )
 
 
 def _committing_denials[T](db: Session, fn: Callable[[], T]) -> T:

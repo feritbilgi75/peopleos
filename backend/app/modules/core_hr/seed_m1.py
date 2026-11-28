@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.core_hr.attendance.seed import seed_attendance
 from app.modules.core_hr.hris.seed import seed_hris
-from app.modules.core_hr.org.seed import seed_org
+from app.modules.core_hr.org.seed import assign_positions, seed_org
 from app.modules.core_hr.payroll.seed import seed_payroll
 
 if TYPE_CHECKING:
@@ -23,5 +23,6 @@ if TYPE_CHECKING:
 def seed_core_hr(db: Session, ports: Ports) -> None:
     seed_org(db, random.Random(4121), ports)  # noqa: S311 - demo data, not security
     seed_hris(db, random.Random(4122), ports)  # noqa: S311
+    assign_positions(db)  # after HRIS: the history adds and removes people first
     seed_attendance(db, random.Random(4123), ports)  # noqa: S311
     seed_payroll(db, random.Random(4124), ports)  # noqa: S311

@@ -18,8 +18,8 @@ def list_modules() -> dict:
         "scope_notice": (
             "The assignment's 'Marketing Automation Module' was clarified to mean Module 4, "
             "AI-Powered HR Experience & Process Automation (RC-001, confirmed 24 November 2026). "
-            "Module 4 is built. Modules 1 to 3 are designed but not built, apart from read-only "
-            "fictional data that Module 4 needs."
+            "All four modules are built and tested: Core HR, Talent, People Analytics and the "
+            "AI-Powered HR Experience (Module 4). All data is fictional."
         ),
         "modules": [asdict(m) for m in CATALOGUE],
         "platform": [asdict(f) for f in PLATFORM_FEATURES],
