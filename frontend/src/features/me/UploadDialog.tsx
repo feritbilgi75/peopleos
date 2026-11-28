@@ -73,8 +73,8 @@ export function UploadDialog({ onClose }: { onClose: () => void }) {
       description="PDF, PNG or JPEG, up to 2 MB."
       footer={
         <>
-          <Button type="button" variant="secondary" className="min-h-11 sm:min-h-9" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="ess-upload" loading={upload.isPending} className="min-h-11 sm:min-h-9">Upload</Button>
+          <Button type="button" variant="secondary" className="min-h-[44px] sm:min-h-9" onClick={onClose}>Cancel</Button>
+          <Button type="submit" form="ess-upload" loading={upload.isPending} className="min-h-[44px] sm:min-h-9">Upload</Button>
         </>
       }
     >

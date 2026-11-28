@@ -24,7 +24,7 @@ export function AlertList({ alerts }: { alerts: EssAlert[] }) {
               <StatusPill tone={v.tone}>{v.pill}</StatusPill>
               <p className="t-body">{v.text}</p>
             </div>
-            <Link to={a.path} className="inline-flex min-h-11 items-center gap-1.5 t-small font-[550] text-accent hover:underline sm:min-h-9">
+            <Link to={a.path} className="inline-flex min-h-[44px] items-center gap-1.5 t-small font-[550] text-accent hover:underline sm:min-h-9">
               {v.linkLabel}
               <ArrowRight aria-hidden className="size-3.5" />
             </Link>
@@ -69,7 +69,7 @@ function SubmitWeek({ week, enabled }: { week: EssWeek; enabled: boolean }) {
   if (!enabled || week.timesheet_id === null) return null;
   return (
     <>
-      <Button variant="secondary" className="min-h-11 max-sm:w-full sm:min-h-9" onClick={() => setOpen(true)}>
+      <Button variant="secondary" className="min-h-[44px] max-sm:w-full sm:min-h-9" onClick={() => setOpen(true)}>
         <Send aria-hidden className="size-4" />
         Send this week's hours
       </Button>
@@ -127,7 +127,7 @@ export function WeekBlock({ week }: { week: EssWeek }) {
       {week.status === "rejected" && week.decision_note && (
         <p className="t-small text-muted">Your manager wrote: {week.decision_note}</p>
       )}
-      <Link to="/time" className="inline-flex min-h-11 w-fit items-center gap-1.5 t-small font-[550] text-accent hover:underline sm:min-h-9">
+      <Link to="/time" className="inline-flex min-h-[44px] w-fit items-center gap-1.5 t-small font-[550] text-accent hover:underline sm:min-h-9">
         Open my time
         <ArrowRight aria-hidden className="size-3.5" />
       </Link>

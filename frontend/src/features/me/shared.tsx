@@ -67,8 +67,8 @@ export function WeekStatus({ status }: { status: string }) {
  * Wrap a page or a dialog form in it. The shared field components keep their desktop height.
  */
 export const TOUCH =
-  "max-sm:[&_button]:min-h-11 max-sm:[&_a]:min-h-11 max-sm:[&_select]:min-h-11 max-sm:[&_textarea]:min-h-11 " +
-  "max-sm:[&_input:not([type=file])]:min-h-11 max-sm:[&_input[type=file]]:min-h-11";
+  "max-sm:[&_button]:min-h-[44px] max-sm:[&_a]:min-h-[44px] max-sm:[&_select]:min-h-[44px] max-sm:[&_textarea]:min-h-[44px] " +
+  "max-sm:[&_input:not([type=file])]:min-h-[44px] max-sm:[&_input[type=file]]:min-h-[44px]";
 
 /**
  * Entrance order. Each item enters a little after the one above it. The step is 8% of the
@@ -124,7 +124,7 @@ export function Facts({ items }: { items: { label: string; value: ReactNode }[] 
 }
 
 const linkButton =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 t-body font-[550] whitespace-nowrap sm:min-h-9";
+  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md px-4 t-body font-[550] whitespace-nowrap sm:min-h-9";
 
 /** A link that looks like a button. Full width on a phone so it is easy to hit. */
 export function LinkButton({ to, children, primary = false, className }: { to: string; children: ReactNode; primary?: boolean; className?: string }) {

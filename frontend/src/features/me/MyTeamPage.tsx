@@ -14,7 +14,7 @@ function ApprovalsLink() {
   const waiting = (inbox.data ?? []).length;
   if (inbox.isPending || inbox.isError) return null;
   return (
-    <Link to="/approvals" className="inline-flex min-h-11 w-fit items-center gap-1.5 t-body font-[550] text-accent hover:underline sm:min-h-9">
+    <Link to="/approvals" className="inline-flex min-h-[44px] w-fit items-center gap-1.5 t-body font-[550] text-accent hover:underline sm:min-h-9">
       {waiting === 0 ? "No leave or HR requests wait in Approvals" : `${waiting} leave or HR request${waiting === 1 ? "" : "s"} wait in Approvals`}
       <ArrowRight aria-hidden className="size-4" />
     </Link>

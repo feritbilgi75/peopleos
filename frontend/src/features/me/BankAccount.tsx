@@ -55,8 +55,8 @@ function ChangeDialog({ holder, onClose }: { holder: string; onClose: () => void
       description="HR checks the change before payroll uses it."
       footer={
         <>
-          <Button type="button" variant="secondary" className="min-h-11 sm:min-h-9" onClick={onClose}>Cancel</Button>
-          <Button type="submit" form="bank-change" loading={send.isPending} className="min-h-11 sm:min-h-9">Send to HR</Button>
+          <Button type="button" variant="secondary" className="min-h-[44px] sm:min-h-9" onClick={onClose}>Cancel</Button>
+          <Button type="submit" form="bank-change" loading={send.isPending} className="min-h-[44px] sm:min-h-9">Send to HR</Button>
         </>
       }
     >
@@ -127,7 +127,7 @@ export function BankAccount({ holder }: { holder: string }) {
         </p>
       )}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Button variant="secondary" disabled={b.pending_change !== null} className="min-h-11 max-sm:w-full sm:min-h-9" onClick={() => setOpen(true)}>
+        <Button variant="secondary" disabled={b.pending_change !== null} className="min-h-[44px] max-sm:w-full sm:min-h-9" onClick={() => setOpen(true)}>
           Change bank account
         </Button>
         {b.pending_change && <span className="t-small text-muted">One change at a time. You can ask again after HR answers.</span>}

@@ -81,7 +81,7 @@ export function PersonalForm({ profile }: { profile: EssProfile }) {
       <TextField label="Emergency contact phone" type="tel" autoComplete="off" error={errors.emergency_contact_phone?.message} {...register("emergency_contact_phone")} />
       {errors.root?.message && <FormMessage>{errors.root.message}</FormMessage>}
       <div>
-        <Button type="submit" loading={save.isPending} disabled={!isDirty} className="min-h-11 max-sm:w-full sm:min-h-9">
+        <Button type="submit" loading={save.isPending} disabled={!isDirty} className="min-h-[44px] max-sm:w-full sm:min-h-9">
           Save details
         </Button>
       </div>

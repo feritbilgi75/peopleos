@@ -28,12 +28,12 @@ function DocumentRow({ doc, i, busy, onDownload, onDelete }: { doc: EssDocument;
         </div>
       </div>
       <div className="flex gap-2 max-sm:flex-col">
-        <Button variant="secondary" size="sm" loading={busy} onClick={onDownload} aria-label={`Download ${doc.title}`} className="min-h-11 sm:min-h-8">
+        <Button variant="secondary" size="sm" loading={busy} onClick={onDownload} aria-label={`Download ${doc.title}`} className="min-h-[44px] sm:min-h-8">
           <Download aria-hidden className="size-4" />
           Download
         </Button>
         {doc.can_delete && (
-          <Button variant="ghost" size="sm" onClick={onDelete} aria-label={`Delete ${doc.title}`} className="min-h-11 sm:min-h-8">
+          <Button variant="ghost" size="sm" onClick={onDelete} aria-label={`Delete ${doc.title}`} className="min-h-[44px] sm:min-h-8">
             <Trash2 aria-hidden className="size-4" />
             Delete
           </Button>
@@ -80,7 +80,7 @@ export function MyDocumentsPage() {
         title="My documents"
         description="Files in your employee file that you may see. Add a certificate or another document of your own."
         actions={
-          <Button onClick={() => setUploading(true)} className="min-h-11 sm:min-h-9">
+          <Button onClick={() => setUploading(true)} className="min-h-[44px] sm:min-h-9">
             <Upload aria-hidden className="size-4" />
             Upload a document
           </Button>
@@ -100,7 +100,7 @@ export function MyDocumentsPage() {
         )}
         {q.isError && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
         {q.data && q.data.length === 0 && (
-          <EmptyState title="No documents yet" action={<Button size="sm" onClick={() => setUploading(true)} className="min-h-11 sm:min-h-8">Upload your first document</Button>}>
+          <EmptyState title="No documents yet" action={<Button size="sm" onClick={() => setUploading(true)} className="min-h-[44px] sm:min-h-8">Upload your first document</Button>}>
             Certificates you add here are visible to you and to HR.
           </EmptyState>
         )}

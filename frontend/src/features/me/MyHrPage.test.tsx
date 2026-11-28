@@ -33,11 +33,13 @@ describe("MyHrPage", () => {
   it("renders summary sections, one under the other", async () => {
     open(me());
     expect(await screen.findByRole("heading", { level: 1, name: "My HR" })).toBeInTheDocument();
-    for (const name of ["Your job and contract", "Leave balances", "This week", "Latest payslip", "Open requests"]) {
+    for (const name of ["Your job and contract", "Contact details", "Leave balances", "This week", "Latest payslip", "Open requests"]) {
       expect(await screen.findByRole("heading", { level: 2, name })).toBeInTheDocument();
     }
     expect(screen.queryByRole("heading", { name: "Needs your attention" })).not.toBeInTheDocument();
     expect(screen.getByText("Mert Kaya, Engineering Manager")).toBeInTheDocument();
+    expect(screen.getByText("+90 533 269 2944")).toBeInTheDocument();
+    expect(screen.getByText("Not set")).toBeInTheDocument(); // no emergency contact yet
     expect(screen.getByText("10 of 14 days left")).toBeInTheDocument();
     expect(screen.getByText("7 of 10 days left")).toBeInTheDocument();
     expect(screen.getByText("2026-10")).toBeInTheDocument();
@@ -129,9 +131,9 @@ describe("MyHrPage", () => {
   it("marks every touch target for 44 px on a phone", async () => {
     open(me());
     let node: HTMLElement | null = await screen.findByRole("heading", { level: 1 });
-    while (node && !node.className.includes("max-sm:[&_button]:min-h-11")) node = node.parentElement;
+    while (node && !node.className.includes("max-sm:[&_button]:min-h-[44px]")) node = node.parentElement;
     expect(node).not.toBeNull();
-    expect(node!.className).toContain("max-sm:[&_a]:min-h-11");
-    expect(node!.className).toContain("max-sm:[&_input:not([type=file])]:min-h-11");
+    expect(node!.className).toContain("max-sm:[&_a]:min-h-[44px]");
+    expect(node!.className).toContain("max-sm:[&_input:not([type=file])]:min-h-[44px]");
   });
 });

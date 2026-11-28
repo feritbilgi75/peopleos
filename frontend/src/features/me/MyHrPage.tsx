@@ -34,7 +34,7 @@ function Notifications() {
       title="Notifications"
       index={1}
       actions={
-        <Button variant="ghost" size="sm" className="min-h-11 sm:min-h-8" loading={read.isPending} onClick={() => read.mutate()}>
+        <Button variant="ghost" size="sm" className="min-h-[44px] sm:min-h-8" loading={read.isPending} onClick={() => read.mutate()}>
           Mark all as read
         </Button>
       }
@@ -79,17 +79,30 @@ function Summary({ me }: { me: EssMe }) {
             },
           ]}
         />
-        <Link to="/me/profile" className="inline-flex min-h-11 w-fit items-center t-small font-[550] text-accent hover:underline sm:min-h-9">
+      </Section>
+      <Section id="me-contact" title="Contact details" description="HR and your manager see these." index={3}>
+        <Facts
+          items={[
+            { label: "Work email", value: p.work_email },
+            { label: "Mobile phone", value: <span className="tabular">{p.phone}</span> },
+            { label: "Home city", value: p.home_city },
+            {
+              label: "Emergency contact",
+              value: p.emergency_contact_name ? `${p.emergency_contact_name}${p.emergency_contact_phone ? `, ${p.emergency_contact_phone}` : ""}` : "Not set",
+            },
+          ]}
+        />
+        <Link to="/me/profile" className="inline-flex min-h-[44px] w-fit items-center t-small font-[550] text-accent hover:underline sm:min-h-9">
           Update my details or bank account
         </Link>
       </Section>
-      <Section id="me-leave" title="Leave balances" description={`Days left for ${me.leave_balances[0]?.year ?? new Date().getFullYear()}.`} index={3}>
+      <Section id="me-leave" title="Leave balances" description={`Days left for ${me.leave_balances[0]?.year ?? new Date().getFullYear()}.`} index={4}>
         <LeaveRows balances={me.leave_balances} />
       </Section>
-      <Section id="me-week" title="This week" index={4}>
+      <Section id="me-week" title="This week" index={5}>
         <WeekBlock week={week} />
       </Section>
-      <Section id="me-payslip" title="Latest payslip" index={5}>
+      <Section id="me-payslip" title="Latest payslip" index={6}>
         {me.latest_payslip ? (
           <div className="flex flex-col gap-1">
             <p className="t-body">
@@ -97,7 +110,7 @@ function Summary({ me }: { me: EssMe }) {
               <span className="tabular">, take-home {Number(me.latest_payslip.net).toLocaleString("en-GB", { style: "currency", currency: "TRY" })}</span>
             </p>
             <p className="t-small text-muted measure">{me.data_notice}</p>
-            <Link to="/me/payslips" className="inline-flex min-h-11 w-fit items-center t-small font-[550] text-accent hover:underline sm:min-h-9">
+            <Link to="/me/payslips" className="inline-flex min-h-[44px] w-fit items-center t-small font-[550] text-accent hover:underline sm:min-h-9">
               Open my payslips
             </Link>
           </div>
@@ -105,9 +118,9 @@ function Summary({ me }: { me: EssMe }) {
           <p className="t-body text-muted">No approved payslip yet. A payslip appears here after HR approves the payroll run.</p>
         )}
       </Section>
-      <Section id="me-open" title="Open requests" description="Things you sent that someone still has to answer." index={6}>
+      <Section id="me-open" title="Open requests" description="Things you sent that someone still has to answer." index={7}>
         <OpenRequests items={me.open_items} />
-        <Link to="/requests" className="inline-flex min-h-11 w-fit items-center t-small font-[550] text-accent hover:underline sm:min-h-9">
+        <Link to="/requests" className="inline-flex min-h-[44px] w-fit items-center t-small font-[550] text-accent hover:underline sm:min-h-9">
           All my requests
         </Link>
       </Section>

@@ -40,11 +40,11 @@ function RejectDialog({ target, busy, error, onSubmit, onClose }: { target: Targ
       description={`${target.name}: ${target.what}`}
       footer={
         <>
-          <Button variant="secondary" className="min-h-11 sm:min-h-9" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" className="min-h-[44px] sm:min-h-9" onClick={onClose}>Cancel</Button>
           <Button
             variant="danger"
             loading={busy}
-            className="min-h-11 sm:min-h-9"
+            className="min-h-[44px] sm:min-h-9"
             onClick={() => {
               if (note.trim().length < 3) return setProblem("Say why, in at least three characters.");
               setProblem(null);
@@ -100,10 +100,10 @@ export function PendingDecisions({ sheets, flex }: { sheets: EssPendingTimesheet
                 </p>
               </div>
               <div className="flex gap-2 max-sm:flex-col">
-                <Button size="sm" aria-label={`Approve hours of ${s.employee_name}`} className="min-h-11 sm:min-h-8" onClick={() => approve(target)} disabled={decide.isPending}>
+                <Button size="sm" aria-label={`Approve hours of ${s.employee_name}`} className="min-h-[44px] sm:min-h-8" onClick={() => approve(target)} disabled={decide.isPending}>
                   <Check aria-hidden className="size-4" /> Approve
                 </Button>
-                <Button variant="secondary" size="sm" aria-label={`Send back hours of ${s.employee_name}`} className="min-h-11 sm:min-h-8" onClick={() => { setRejectError(null); setRejecting(target); }}>
+                <Button variant="secondary" size="sm" aria-label={`Send back hours of ${s.employee_name}`} className="min-h-[44px] sm:min-h-8" onClick={() => { setRejectError(null); setRejecting(target); }}>
                   <X aria-hidden className="size-4" /> Send back
                 </Button>
               </div>
@@ -122,10 +122,10 @@ export function PendingDecisions({ sheets, flex }: { sheets: EssPendingTimesheet
                 </p>
               </div>
               <div className="flex gap-2 max-sm:flex-col">
-                <Button size="sm" aria-label={`Approve flexible work of ${f.employee_name}`} className="min-h-11 sm:min-h-8" onClick={() => approve(target)} disabled={decide.isPending}>
+                <Button size="sm" aria-label={`Approve flexible work of ${f.employee_name}`} className="min-h-[44px] sm:min-h-8" onClick={() => approve(target)} disabled={decide.isPending}>
                   <Check aria-hidden className="size-4" /> Approve
                 </Button>
-                <Button variant="secondary" size="sm" aria-label={`Decline flexible work of ${f.employee_name}`} className="min-h-11 sm:min-h-8" onClick={() => { setRejectError(null); setRejecting(target); }}>
+                <Button variant="secondary" size="sm" aria-label={`Decline flexible work of ${f.employee_name}`} className="min-h-[44px] sm:min-h-8" onClick={() => { setRejectError(null); setRejecting(target); }}>
                   <X aria-hidden className="size-4" /> Decline
                 </Button>
               </div>
@@ -175,7 +175,7 @@ export function TeamList({ members }: { members: EssTeamMember[] }) {
           <div className="min-w-0">
             <p className="t-body font-[560]">{m.first_name} {m.last_name}</p>
             <p className="t-small text-muted">{m.job_title}, {m.location}</p>
-            <a href={`mailto:${m.work_email}`} className="inline-flex min-h-11 items-center t-small text-accent hover:underline sm:min-h-6">{m.work_email}</a>
+            <a href={`mailto:${m.work_email}`} className="inline-flex min-h-[44px] items-center t-small text-accent hover:underline sm:min-h-6">{m.work_email}</a>
           </div>
           <p className="t-small text-muted tabular">
             {m.annual_remaining_days !== null && m.annual_entitled_days !== null
