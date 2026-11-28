@@ -69,6 +69,31 @@ describe("module page", () => {
     expect(screen.queryByRole("list", { name: /Open Employee self-service/ })).toBeNull();
   });
 
+  it("shows a partly built feature with its own label and the note on what is missing", async () => {
+    renderApp(<Route path="/modules/:key" element={<ModulePage />} />, {
+      at: "/modules/experience",
+      permissions: permissionsOf("employee"),
+      handler: () => ({
+        scope_notice: "",
+        platform: [],
+        modules: [
+          {
+            key: "experience", number: 4, name: "AI-Powered HR Experience", purpose: "Assistants.", status: "implemented",
+            features: [
+              { ...feature("workflows", "Workflow automation", "partial"), note: "Not built: document processing (FR-WORKFLOW-012)." },
+              feature("copilot", "HR Copilot", "implemented"),
+            ],
+          },
+        ],
+      }),
+    });
+    expect(await screen.findByText("Partly implemented")).toBeInTheDocument();
+    expect(screen.getByText("Not built: document processing (FR-WORKFLOW-012).")).toBeInTheDocument();
+    expect(screen.getByText(/built only in part/)).toBeInTheDocument();
+    // The fully built feature carries no note.
+    expect(screen.getAllByText(/Not built/)).toHaveLength(1);
+  });
+
   it("keeps the RC-001 explanation on Module 4", async () => {
     open("employee", "implemented", "experience");
     expect(await screen.findByText(/RC-001, confirmed/)).toBeInTheDocument();

@@ -209,9 +209,10 @@ export const api = {
  *  and checked against backend tests (test_modules_api.py, test_observability.py). */
 export type ScopeStatus =
   | "implemented"
+  | "partial"
   | "architecture_only"
   | "synthetic_fixture";
-export interface Feature { key: string; name: string; pdf_ref: string; summary: string; status: ScopeStatus }
+export interface Feature { key: string; name: string; pdf_ref: string; summary: string; status: ScopeStatus; note?: string }
 export interface HrmModule { key: string; number: number; name: string; purpose: string; status: ScopeStatus; features: Feature[] }
 export interface ModuleCatalogue { scope_notice: string; modules: HrmModule[]; platform: Feature[] }
 export interface Metrics {

@@ -12,8 +12,20 @@ def test_catalogue_lists_four_modules_with_honest_status(ctx: Ctx) -> None:
     assert {m["status"] for m in modules.values()} == {"implemented"}
     feature_counts = {n: len(m["features"]) for n, m in modules.items()}
     assert feature_counts == {1: 5, 2: 5, 3: 5, 4: 4}
+    # Two Module 4 features are only partly built (FR-WORKFLOW-012/013, FR-DECISION-007/008):
+    # the catalogue says so and names what is missing. Every other feature is implemented.
+    partial = {
+        f["key"]: f for m in modules.values() for f in m["features"] if f["status"] == "partial"
+    }
+    assert sorted(partial) == ["decision-support", "workflows"]
+    assert "FR-WORKFLOW-012" in partial["workflows"]["note"]
+    assert "FR-WORKFLOW-013" in partial["workflows"]["note"]
+    assert "FR-DECISION-007" in partial["decision-support"]["note"]
+    assert "FR-DECISION-008" in partial["decision-support"]["note"]
     for m in modules.values():
-        assert all(f["status"] == "implemented" for f in m["features"])
+        for f in m["features"]:
+            assert f["status"] in {"implemented", "partial"}
+            assert (f["status"] == "partial") == bool(f["note"])
     assert {f["status"] for f in body["platform"]} == {"implemented"}
     notice = body["scope_notice"].lower()
     assert "marketing automation" in notice and "rc-001" in notice

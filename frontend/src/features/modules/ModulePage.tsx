@@ -14,9 +14,10 @@ function explainer(m: HrmModule): string {
     return "This module is part of the PeopleOS architecture: its responsibilities, interfaces, events and data ownership are designed, but it is not built in this prototype. Nothing on this page is live functionality.";
   }
   const built = "This module is built in this prototype. Its screens, permissions and audit trail work end to end on fictional demo data; no page shows a real person's record.";
+  const partial = m.features.some((f) => f.status === "partial") ? " Some features are built only in part; each one says what is missing." : "";
   return m.key === "experience"
-    ? `${built} The assignment's "Marketing Automation Module" was clarified to mean this module (RC-001, confirmed 24 November 2026). It reads employee and talent data from Modules 1 and 2 through defined interfaces.`
-    : built;
+    ? `${built}${partial} The assignment's "Marketing Automation Module" was clarified to mean this module (RC-001, confirmed 24 November 2026). It reads employee and talent data from Modules 1 and 2 through defined interfaces.`
+    : `${built}${partial}`;
 }
 
 export function ModulePage() {
@@ -42,6 +43,7 @@ export function ModulePage() {
                     {f.name} <span className="t-small font-normal text-subtle">{f.pdf_ref}</span>
                   </p>
                   <p className="t-small text-muted measure">{f.summary}</p>
+                  {f.note && <p className="t-small text-muted measure">{f.note}</p>}
                   {screens.length > 0 && (
                     <ul aria-label={`Open ${f.name}`} className="flex flex-wrap gap-x-4 gap-y-1 pt-1.5">
                       {screens.map((s) => (
