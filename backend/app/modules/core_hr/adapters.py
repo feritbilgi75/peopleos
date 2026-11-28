@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
-from app.modules.core_hr.attendance.repository import LeaveBalanceStore
+from app.core.clock import SystemClock
+from app.modules.core_hr.attendance.models import HrAbsence
+from app.modules.core_hr.attendance.repository import LeaveBalanceStore, TimeRepository
 from app.modules.core_hr.models import HrCompensation, HrDepartment, HrEmployee, HrLeaveBalance
 from app.modules.core_hr.ports import (
     CompensationDTO,
@@ -131,10 +134,43 @@ class SqlLeaveLedger:
     def __init__(self, db: Session) -> None:
         self._db = db
 
-    def book(self, employee_id: int, leave_type: str, year: int, days: Decimal) -> LeaveBalanceDTO:
+    def book(
+        self,
+        employee_id: int,
+        leave_type: str,
+        year: int,
+        days: Decimal,
+        *,
+        start_date: date | None = None,
+        end_date: date | None = None,
+    ) -> LeaveBalanceDTO:
         row = LeaveBalanceStore(self._db).consume(
             employee_id, leave_type, year, days, source="workflow"
         )
+        if start_date is not None and end_date is not None and days > 0:
+            self._record_absence(employee_id, leave_type, days, start_date, end_date)
         return LeaveBalanceDTO(
             row.employee_id, row.leave_type, row.year, row.entitled_days, row.used_days
+        )
+
+    def _record_absence(
+        self, employee_id: int, leave_type: str, days: Decimal, start: date, end: date
+    ) -> None:
+        """One ``hr_absence`` row for the booked days. Sick leave is unplanned absence, other
+        leave is planned (``leave``). Skipped when HR already recorded an absence on those days,
+        so the same days are never counted twice."""
+        repo = TimeRepository(self._db)
+        if end < start or repo.overlapping_absence(employee_id, start, end):
+            return
+        repo.add_absence(
+            HrAbsence(
+                employee_id=employee_id,
+                kind="sick" if leave_type == "sick" else "leave",
+                start_date=start,
+                end_date=end,
+                days=days,
+                note="Booked from an approved leave request",
+                recorded_by_user_id=None,
+                recorded_at=SystemClock().now(),
+            )
         )

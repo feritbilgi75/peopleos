@@ -91,10 +91,21 @@ class LeaveLedger(Protocol):
 
     Module 4 calls it when a leave request is finally approved, inside the same
     transaction as the workflow transition, so both commit or neither does.
+
+    With ``start_date`` and ``end_date`` the booking also becomes an absence record, so the
+    time module and People Analytics see the days (sick leave counts as unplanned absence).
+    Both are optional: a caller without dates only changes the balance, as before.
     """
 
     def book(
-        self, employee_id: int, leave_type: str, year: int, days: Decimal
+        self,
+        employee_id: int,
+        leave_type: str,
+        year: int,
+        days: Decimal,
+        *,
+        start_date: date | None = None,
+        end_date: date | None = None,
     ) -> LeaveBalanceDTO: ...
 
 

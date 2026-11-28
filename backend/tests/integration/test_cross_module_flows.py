@@ -19,7 +19,8 @@ from typing import Any
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from app.modules.core_hr.models import HrDepartment, HrEmployee
+from app.modules.core_hr.attendance.models import HrLeaveEntry
+from app.modules.core_hr.models import HrDepartment, HrEmployee, HrLeaveBalance
 from app.modules.talent.lifecycle.models import TaLifecycleCase
 from tests.conftest import Ctx
 from tests.talent.test_lifecycle_api import _active_case, _finish_all
@@ -209,3 +210,67 @@ def test_offboarding_removes_the_person_and_moves_turnover(ctx: Ctx) -> None:
     assert indicator(admin, "turnover_rate", month) > 0
     assert indicator(admin, "voluntary_turnover_rate", month) > 0  # reason was a resignation
     _finish_all(ctx, hr, view["summary"]["id"])
+
+
+# --- 3. leave --------------------------------------------------------------------------------
+
+
+def _sick_balance(ctx: Ctx, employee_id: int) -> Any:
+    with ctx.db() as db:
+        return db.execute(
+            select(HrLeaveBalance.used_days).where(
+                HrLeaveBalance.employee_id == employee_id, HrLeaveBalance.leave_type == "sick"
+            )
+        ).scalar_one()
+
+
+def test_approved_sick_leave_reaches_the_ledger_the_balance_and_module_3(ctx: Ctx) -> None:
+    ayla_id = ctx.employee_id("employee")
+    ayla, mert, admin = ctx.as_role("employee"), ctx.as_role("manager"), ctx.as_role("hr_admin")
+    month = month_of(ctx)
+    absence_before = indicator(admin, "absenteeism_rate", month)
+    used_before = _sick_balance(ctx, ayla_id)
+    with ctx.db() as db:
+        entries_before = db.scalar(
+            select(func.count())
+            .select_from(HrLeaveEntry)
+            .where(HrLeaveEntry.employee_id == ayla_id)
+        )
+
+    first = today(ctx)  # Tuesday 24 Nov 2026: leave cannot start in the past
+    r = ctx.post(
+        ayla,
+        "/api/v1/workflows/requests",
+        {
+            "definition_key": "leave_request",
+            "payload": {
+                "leave_type": "sick",
+                "start_date": first.isoformat(),
+                "end_date": (first + timedelta(days=1)).isoformat(),
+            },
+        },
+    )
+    assert r.status_code == 201, r.text
+    task_id = mert.get("/api/v1/workflows/inbox").json()[0]["task_id"]
+    ok = ctx.post(mert, f"/api/v1/workflows/tasks/{task_id}/decision", {"action": "approve"})
+    assert ok.status_code == 200 and ok.json()["state"] == "approved", ok.text
+
+    # Module 1 ledger and balance: one new line, two working days used.
+    with ctx.db() as db:
+        entries = list(
+            db.execute(
+                select(HrLeaveEntry)
+                .where(HrLeaveEntry.employee_id == ayla_id)
+                .order_by(HrLeaveEntry.id)
+            ).scalars()
+        )
+    assert len(entries) == entries_before + 1
+    assert (entries[-1].leave_type, float(entries[-1].delta_days)) == ("sick", -2.0)
+    assert entries[-1].source == "workflow"
+    assert _sick_balance(ctx, ayla_id) == used_before + 2
+    ledger = admin.get(f"{HR}/leave/{ayla_id}/ledger").json()
+    assert ledger["employee_id"] == ayla_id
+
+    # Module 3: the sick days are unplanned absence. The month is read up to today, so one
+    # of the two days (today) counts now and the next one when it has passed.
+    assert indicator(admin, "absenteeism_rate", month) > absence_before
