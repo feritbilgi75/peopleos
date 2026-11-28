@@ -151,7 +151,9 @@ def test_zero_pay_gives_zero_everywhere() -> None:
 
 
 def test_employer_cost_components() -> None:
-    er_ssi, er_unemp, benefits, total = calc.employer_cost(D("57000.00"), D("57000.00"), [MEAL, HEALTH])
+    er_ssi, er_unemp, benefits, total = calc.employer_cost(
+        D("57000.00"), D("57000.00"), [MEAL, HEALTH]
+    )
     assert (er_ssi, er_unemp, benefits) == (D("8835.00"), D("1140.00"), D("1600.00"))
     assert total == D("68575.00")
 
