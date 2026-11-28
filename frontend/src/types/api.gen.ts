@@ -1419,6 +1419,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hr/payroll/bonuses/{bonus_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Bonus */
+        delete: operations["delete_bonus_api_v1_hr_payroll_bonuses__bonus_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/deductions/{deduction_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Deduction */
+        delete: operations["delete_deduction_api_v1_hr_payroll_deductions__deduction_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hr/payroll/benefit-plans": {
         parameters: {
             query?: never;
@@ -5595,7 +5629,7 @@ export interface components {
             offset: number;
             /**
              * Data Notice
-             * @default Fictional demo data supplied by the Core HR fixture adapter.
+             * @default Fictional demo data, served by Module 1 (Core HR) from its own tables.
              */
             data_notice: string;
         };
@@ -12682,6 +12716,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DeductionOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_bonus_api_v1_hr_payroll_bonuses__bonus_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bonus_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_deduction_api_v1_hr_payroll_deductions__deduction_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deduction_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

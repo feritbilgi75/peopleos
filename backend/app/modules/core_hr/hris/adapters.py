@@ -8,7 +8,6 @@ hire or a termination from another module writes the same audit events.
 from __future__ import annotations
 
 from datetime import date
-from decimal import Decimal
 
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
@@ -193,7 +192,7 @@ class SqlEmploymentHistory:
                     hire_date=e.hire_date,
                     termination_date=e.termination_date,
                     termination_type=kind,
-                    fte=Decimal(rules.FTE.get(e.employment_type, Decimal("1.0"))),
+                    fte=rules.fte_of(e.employment_type),
                     pay_grade=pay_grade or "",
                 )
             )

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from app.core.exceptions import AppError, Conflict
+from app.modules.core_hr.hris.domain import fte_of as hris_fte_of
 from app.platform.identity.permissions import Permission, Principal
 
 MAX_DEPARTMENT_DEPTH = 6  # a top-level department has depth 1
@@ -21,10 +22,6 @@ POSITION_ACTIVE = "active"
 POSITION_FROZEN = "frozen"
 POSITION_CLOSED = "closed"
 POSITION_STATUSES = (POSITION_ACTIVE, POSITION_FROZEN, POSITION_CLOSED)
-
-# Part-time counts half. Everything else counts one (plan section 3.2).
-_PART_TIME_FTE = Decimal("0.5")
-_FULL_FTE = Decimal(1)
 
 # Audit event details, never values: reasons used in access.denied and 409/422 codes.
 REASON_NOT_DEPARTMENT_HEAD = "not_department_head"
@@ -42,8 +39,9 @@ class OrgInvalid(AppError):
         self.field = field
 
 
-def fte_of(employment_type: str) -> Decimal:
-    return _PART_TIME_FTE if employment_type == "part_time" else _FULL_FTE
+# Part-time counts half, everyone else one (plan section 3.2). The rule lives in
+# ``hris.domain`` so the headcount here and the HRIS spells cannot drift apart.
+fte_of = hris_fte_of
 
 
 # --- Department tree ---------------------------------------------------------------------

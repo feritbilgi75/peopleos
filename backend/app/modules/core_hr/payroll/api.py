@@ -222,6 +222,28 @@ def add_deduction(
     )
 
 
+@router.delete("/payroll/bonuses/{bonus_id}", status_code=204, dependencies=CSRF)
+def delete_bonus(
+    bonus_id: int = Path(ge=1),
+    principal: Principal = Depends(require(Permission.PAYROLL_MANAGE)),
+    svc: PayrollService = Depends(get_payroll),
+    db: Session = DB,
+) -> Response:
+    _committing_denials(db, lambda: svc.delete_bonus(principal, bonus_id))
+    return Response(status_code=204)
+
+
+@router.delete("/payroll/deductions/{deduction_id}", status_code=204, dependencies=CSRF)
+def delete_deduction(
+    deduction_id: int = Path(ge=1),
+    principal: Principal = Depends(require(Permission.PAYROLL_MANAGE)),
+    svc: PayrollService = Depends(get_payroll),
+    db: Session = DB,
+) -> Response:
+    _committing_denials(db, lambda: svc.delete_deduction(principal, deduction_id))
+    return Response(status_code=204)
+
+
 # --- benefits --------------------------------------------------------------
 
 
@@ -340,8 +362,9 @@ def enroll(
     body: EnrollmentIn,
     principal: Principal = Depends(require(Permission.PAYROLL_MANAGE)),
     svc: PayrollService = Depends(get_payroll),
+    db: Session = DB,
 ) -> EnrollmentOut:
-    row = svc.enroll(principal, **body.model_dump())
+    row = _committing_denials(db, lambda: svc.enroll(principal, **body.model_dump()))
     plan = svc.plans()
     return _enrollment(row, next(p for p in plan if p.id == row.plan_id))
 
@@ -354,8 +377,11 @@ def end_enrollment(
     enrollment_id: int = Path(ge=1),
     principal: Principal = Depends(require(Permission.PAYROLL_MANAGE)),
     svc: PayrollService = Depends(get_payroll),
+    db: Session = DB,
 ) -> EnrollmentOut:
-    row = svc.end_enrollment(principal, enrollment_id, body.end_period)
+    row = _committing_denials(
+        db, lambda: svc.end_enrollment(principal, enrollment_id, body.end_period)
+    )
     plan = next(p for p in svc.plans() if p.id == row.plan_id)
     return _enrollment(row, plan)
 

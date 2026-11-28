@@ -170,6 +170,15 @@ class HrisRepository:
             ).scalars()
         )
 
+    def document_usage(self, employee_id: int) -> tuple[int, int]:
+        """(files, bytes) the employee keeps, every visibility, deleted files excluded."""
+        count, size = self._db.execute(
+            select(
+                func.count(HrDocument.id), func.coalesce(func.sum(HrDocument.size_bytes), 0)
+            ).where(HrDocument.employee_id == employee_id, HrDocument.deleted_at.is_(None))
+        ).one()
+        return int(count), int(size)
+
     def document(self, employee_id: int, document_id: int) -> HrDocument | None:
         return self._db.execute(
             select(HrDocument).where(
