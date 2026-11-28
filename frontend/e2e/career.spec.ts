@@ -25,6 +25,9 @@ async function signOut(page: Page) {
 
 test.describe("Module 2: careers and succession", () => {
   test("HR defines a path, an employee aims for a step, a nomination is confirmed, a successor is named", async ({ page }) => {
+    // Five sign-ins and a long run of steps: 23-28 s locally, 31.5 s on the CI runner (limit 30 s).
+    // The CI trace shows the whole flow ran, one second per step, so this is time, not a stall.
+    test.slow();
     // 1. HR defines a path with two steps.
     await signIn(page, "hr_specialist");
     await page.goto("/careers");
