@@ -2,7 +2,7 @@
 \needspace{6\baselineskip}\subsection{Strategy and results}\label{s6-1}
 We test against the requirements. Test names carry requirement IDs, and the catalogue lists the tests of each requirement. The suite is a pyramid. Many fast unit tests check pure rules. Integration tests call the HTTP API through a test client with a real database. Security tests list every route from the OpenAPI document, and each route must need a session. Reliability tests run concurrent requests and simulate crashes. Architecture tests check the import rules of section~\ref{s4}. Vitest tests cover forms and role-aware screens. End-to-end tests drive the running stack with Playwright.
 
-Time and data are deterministic. Tests use a frozen clock, a seeded data set and the deterministic Copilot provider. No test needs a network or a paid key. Most API tests of Module 3 run on synthetic port fakes. Only the five cross-module flows and the seed test use the real adapters. \autoref{t-suites} counts the backend tests by category. We counted them with \code{pytest --\allowbreak{}collect-\allowbreak{}only} on 28 November 2026.
+Time and data are deterministic. Tests use a frozen clock, a seeded data set and the deterministic Copilot provider. No test needs a network or a paid key. Most API tests of Module 3 run on synthetic port fakes. Only the five cross-module flows and the seed test use the real adapters. \autoref{t-suites} counts the backend tests by category. We counted them with \code{pytest --\allowbreak{}collect-\allowbreak{}only} on 28 November 2026. \autoref{t-results} lists the results of each run.
 
 \begin{table}[!htbp]
 \centering\tablefont
@@ -42,7 +42,7 @@ Architecture & 126 & Layer and module rules, dependency matrix, table prefixes, 
 \midrule
 Backend on SQLite (28 Nov) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{BACKENDPASSED}{} passed}, \var{BACKENDSKIPPED}{} skipped. The skipped tests need PostgreSQL, or the setting \code{PEOPLEOS\_\allowbreak{}PERF=1} for one timing test. \\
 \rl
-Backend on PostgreSQL 16.2 (28 Nov) & Full package: \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{PGPASSED}{} passed}, \var{PGSKIPPED}{} skipped, none failed. The run took \var{PGMINUTES}{} minutes and we did not repeat it. PostgreSQL passed 7 more tests than SQLite, because the PostgreSQL-only tests ran there. The tool pytest printed no summary line. We counted the progress characters: 2,030 dots, two skips, no failures. The collected total agrees. An earlier run had 16 failures from id sequences (finding F10), now fixed. \\
+Backend on PostgreSQL 16.2 (28 Nov) & Full package: \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{PGPASSED}{} passed}, \var{PGSKIPPED}{} skipped, none failed. The run took \var{PGMINUTES}{} minutes and we did not repeat it. Eight PostgreSQL-only tests ran there, and one SQLite-only test was skipped, so PostgreSQL passed 7 more tests. The tool pytest printed no summary line. We counted the progress characters: 2,030 dots, two skips, no failures. The collected total agrees. An earlier run had 16 failures from id sequences (finding F10), now fixed. \\
 \rl
 Migrations (28 Nov) & One head, \code{m2\_\allowbreak{}career}. \code{alembic check} reports no new operations on SQLite. On PostgreSQL, \code{upgrade head}, \code{check}, \code{downgrade} and \code{upgrade} ran clean, and the schema equals the SQLite one. \\
 \rl
@@ -126,7 +126,7 @@ Row lock removed from approvals (24 Nov) & Four 200 answers in 3 of 3 runs \\
 \rl
 Row lock removed from sign-in (24 Nov) & \code{test\_\allowbreak{}lockout\_\allowbreak{}concurrency.\allowbreak{}py} failed in 3 of 3 runs \\
 \rl
-Fixes of 27 and 28 November: Copilot scope, self review, \code{\%-\allowbreak{}d} date, audit fixes & No mutation check. For some, we committed red tests first. For the audit fixes the red state was not recorded. \\
+Fixes of 27 and 28 November (Copilot scope, self review and the \code{\%-\allowbreak{}d} date on 27 November; audit fixes on 28 November) & No mutation check. For some, we committed red tests first. For the audit fixes the red state was not recorded. \\
 \bottomrule
 \end{tabular}
 \end{table}

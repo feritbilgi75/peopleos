@@ -17,8 +17,8 @@ PeopleOS is a modular monolith: one application split into separate modules. It 
 | Module catalogue, health/readiness, request metrics, structured logging | Implemented |
 | Web client: design system, app shell, login, overview, directory, audit, system, module pages | Implemented |
 | **4.2.1 HR Copilot ("Ask HR")**: answers about leave, pay, benefits and policies from the asker's own record and a versioned policy handbook, with cited sources; refuses questions about other people; deterministic by default, optional OpenAI-compatible adapter | Implemented |
-| **4.2.2 Workflow automation**: leave, document, onboarding and general requests; multi-step approvals with a state machine, history, approval inbox, idempotent submission, outbox-delivered notifications, request-type builder for HR administrators | Implemented |
-| **4.2.3 Decision support**: skill-gap analysis, training suggestions and role matching with a visible score breakdown; every recommendation needs a human review | Implemented (skills come from Module 2) |
+| **4.2.2 Workflow automation**: leave, document, onboarding and general requests; multi-step approvals with a state machine, history, approval inbox, idempotent submission, outbox-delivered notifications, request-type builder for HR administrators | Partial (FR-WORKFLOW-012/013 not built: document processing and cross-department processes) |
+| **4.2.3 Decision support**: skill-gap analysis, training suggestions and role matching with a visible score breakdown; every recommendation needs a human review | Partial (FR-DECISION-007/008 not built: recruitment recommendations and workforce allocation; skills come from Module 2) |
 | **4.2.4 Engagement**: anonymous surveys with a minimum group size of 5, feedback inbox, recognition, lexicon-based sentiment estimates | Implemented |
 | **Module 1, Core HR**: employee file, organisation and positions, time and leave, payroll and benefits (pay history, change pay, bonuses, deductions), self-service | Implemented (payroll rates are fictional; no pay for part of a month) |
 | **Module 2, Talent**: recruiting, onboarding and offboarding, performance and goals, learning, career and succession | Implemented (candidate data is not deleted yet; internal hires do not change the Module 1 record) |
@@ -75,7 +75,7 @@ Other demo seed commands (all fictional data). A seeded database is left alone u
 ```bash
 uv run python -m app.seed --history             # adds 24 months of leavers; trains the attrition model in Module 3
 uv run python -m app.seed --reset --history     # start over with the history
-uv run python -m app.seed --employees 5000 --history   # large demo; took 76 s on SQLite in our measurement (PostgreSQL not measured)
+uv run python -m app.seed --employees 5000 --history   # large demo; took 76 s on SQLite; the 5,000-employee mode took 133 s on PostgreSQL 16.2 (one run each, see the test report)
 ```
 
 ```bash
