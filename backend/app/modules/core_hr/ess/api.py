@@ -314,7 +314,7 @@ async def upload_my_document(
     doc = svc.upload_document(
         p,
         category=fields.get("category", "other"),
-        title=fields.get("title", "").strip() or (upload.filename or "Document"),
+        title=fields.get("title", "").strip() or (upload.filename or "Document")[:160],
         filename=upload.filename,
         data=upload.data,
     )

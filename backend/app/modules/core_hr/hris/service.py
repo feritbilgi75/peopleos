@@ -658,6 +658,13 @@ class HrisService:
             raise rules.InvalidInput("Unknown document category.", field="category")
         if visibility not in rules.DOCUMENT_VISIBILITY:
             raise rules.InvalidInput("Unknown visibility.", field="visibility")
+        title = title.strip()
+        if len(title) > rules.MAX_DOCUMENT_TITLE:
+            raise rules.InvalidInput(
+                f"The title can have at most {rules.MAX_DOCUMENT_TITLE} characters.",
+                code="title_too_long",
+                field="title",
+            )
         if not data:
             raise rules.InvalidInput("The file is empty.", code="file_empty", field="file")
         if len(data) > rules.MAX_UPLOAD_BYTES:
@@ -667,11 +674,19 @@ class HrisService:
             raise rules.InvalidInput(
                 "Only PDF, PNG and JPEG files are accepted.", code="file_type", field="file"
             )
+        files, used = self._repo.document_usage(employee_id)
+        if (
+            files >= rules.MAX_DOCUMENTS_PER_EMPLOYEE
+            or used + len(data) > rules.MAX_DOCUMENT_BYTES_PER_EMPLOYEE
+        ):
+            raise rules.QuotaExceeded(
+                "This employee has reached the limit of 25 files or 25 MB. Delete a file first."
+            )
         doc = self._repo.add_document(
             HrDocument(
                 employee_id=employee_id,
                 category=category,
-                title=title.strip(),
+                title=title,
                 filename=rules.safe_filename(filename, content_type),
                 content_type=content_type,
                 size_bytes=len(data),

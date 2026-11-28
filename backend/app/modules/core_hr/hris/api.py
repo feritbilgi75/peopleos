@@ -445,7 +445,7 @@ async def upload_document(
         p,
         employee_id,
         category=fields.get("category", ""),
-        title=fields.get("title", "").strip() or (upload.filename or "Document"),
+        title=fields.get("title", "").strip() or (upload.filename or "Document")[:160],
         visibility=fields.get("visibility", "employee"),
         filename=upload.filename,
         data=upload.data,

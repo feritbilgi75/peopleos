@@ -54,6 +54,9 @@ FTE: Mapping[str, Decimal] = {
 }
 MAX_WEEKLY_HOURS = Decimal("60")
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
+MAX_DOCUMENT_TITLE = 160  # the ``hr_document.title`` column is String(160)
+MAX_DOCUMENTS_PER_EMPLOYEE = 25  # files kept in the database, per employee
+MAX_DOCUMENT_BYTES_PER_EMPLOYEE = 25 * 1024 * 1024
 EMPLOYEE_NUMBER_PREFIX = "CV-"  # fictional company Corvane
 
 # Used only when another module hires through the port, which carries no personal fields.
@@ -94,6 +97,10 @@ class InvalidInput(AppError):
 
 class Terminated(Conflict):
     code = "terminated"
+
+
+class QuotaExceeded(Conflict):
+    code = "quota_exceeded"
 
 
 def ensure_active(status: str) -> None:
