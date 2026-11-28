@@ -34,7 +34,7 @@ LABELS: dict[str, str] = {
     "months_since_pay_change": "Months since the last pay change",
     "compa_ratio": "Pay compared with the grade midpoint",
     "last_rating": "Last performance rating",
-    "unplanned_absence_days_12m": "Unplanned absence days in the last 12 months",
+    "unplanned_absence_days_12m": "Unplanned absence days per year, last 12 months",
     "manager_span": "Number of people reporting to the same manager",
     "team_leaver_rate_12m": "Share of the team who left in the last 12 months",
 }
@@ -104,16 +104,24 @@ def build_rows(
 ) -> list[Row]:
     """One row per person employed on ``snapshot``.
 
-    ``ratings`` holds ``(employee_id, cycle_end, rating)``. Absence counts the 12 whole
-    months before the snapshot month. The team is the people with the same manager.
+    ``ratings`` holds ``(employee_id, cycle_end, rating)``.
+
+    Absence uses the 12 whole months before the snapshot. It is scaled to 12 months over
+    the months with an absence record, so a new joiner is not "low absence" only because
+    they were not there yet. No record in the window: missing.
+
+    The team is the people with the same manager. The team leaver rate is
+    ``leavers in the window / (team today + those leavers)``, so it stays in 0..1.
     """
     active = [s for s in spells if _active(s, snapshot)]
     window_start = add_months(snapshot, -12)
 
     absence: dict[int, float] = defaultdict(float)
+    absence_months: dict[int, int] = defaultdict(int)
     for a in absences:
         if window_start <= a.month < snapshot:
             absence[a.employee_id] += float(a.unplanned_days)
+            absence_months[a.employee_id] += 1
 
     last_rating: dict[int, tuple[date, int]] = {}
     for employee_id, cycle_end, rating in ratings:
@@ -138,12 +146,13 @@ def build_rows(
         team = span[s.manager_id] if s.manager_id is not None else 0
         leavers = team_leavers[s.manager_id] if s.manager_id is not None else 0
         rated = last_rating.get(s.employee_id)
+        months = absence_months[s.employee_id]
         values: tuple[float | None, ...] = (
             float(months_between(s.hire_date, snapshot)),
             None if p is None else float(p.months_since_pay_change),
             None if p is None else float(p.compa_ratio),
             None if rated is None else float(rated[1]),
-            absence[s.employee_id],
+            absence[s.employee_id] * 12 / months if months else None,
             float(team),
             leavers / (team + leavers) if team + leavers else 0.0,
         )
