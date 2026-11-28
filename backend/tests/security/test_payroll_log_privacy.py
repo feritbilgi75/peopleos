@@ -10,6 +10,7 @@ import io
 import json
 import logging
 from collections.abc import Iterator
+from decimal import Decimal
 
 import pytest
 from sqlalchemy import select
@@ -123,7 +124,7 @@ def test_payroll_logs_contain_no_amounts(ctx: Ctx, captured_logs: io.StringIO) -
     run = ok(ctx.post(hr, f"{BASE}/runs", {"period": "2026-11"}))
     fail(ctx.post(hr, f"{BASE}/runs/{run['id']}/calculate"))  # negative net
     with ctx.db() as db, db.begin():
-        db.query(HrDeduction).filter(HrDeduction.monthly_amount == HUGE).delete()
+        db.query(HrDeduction).filter(HrDeduction.monthly_amount == Decimal(HUGE)).delete()
     run = ok(ctx.post(admin, f"{BASE}/runs/{run['id']}/calculate"))
     fail(ctx.post(admin, f"{BASE}/runs/{run['id']}/approve", {"version": run["version"]}))
     run = ok(ctx.post(hr, f"{BASE}/runs/{run['id']}/calculate"))

@@ -20,8 +20,10 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import MetaData, delete, func, select, update
+from sqlalchemy import text as sql_text
 from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.sql.compiler import IdentifierPreparer
 
 from app.container import Ports
 from app.core.clock import Clock, SystemClock
@@ -205,6 +207,37 @@ def _reset(db: Session) -> None:
     for table in reversed(Base.metadata.sorted_tables):
         if table.name.startswith("hr_"):
             db.execute(table.delete())
+
+
+def id_sequence_statements(metadata: MetaData, preparer: IdentifierPreparer) -> list[str]:
+    """One ``setval`` statement per table with an auto-increment integer key (PostgreSQL).
+
+    Table and column names come from the ORM metadata, never from user input."""
+    statements = []
+    for table in metadata.sorted_tables:
+        column = table.autoincrement_column
+        if column is None or table.schema is not None:
+            continue
+        t, c = preparer.quote(table.name), preparer.quote(column.name)
+        statements.append(
+            f"SELECT setval(pg_get_serial_sequence('{t}', '{column.name}'), "  # noqa: S608
+            f"COALESCE(MAX({c}), 1), MAX({c}) IS NOT NULL) FROM {t}"
+        )
+    return statements
+
+
+def sync_id_sequences(db: Session) -> int:
+    """Move every PostgreSQL id sequence up to the table's largest id.
+
+    Seed generators insert rows with explicit ids, which leaves the sequence at 1; the next
+    insert through the API would then collide. SQLite has no sequences: no-op, returns 0."""
+    bind = db.get_bind()
+    if bind.dialect.name != "postgresql":
+        return 0
+    statements = id_sequence_statements(Base.metadata, bind.dialect.identifier_preparer)
+    for statement in statements:
+        db.execute(sql_text(statement))
+    return len(statements)
 
 
 def seed(
@@ -401,6 +434,7 @@ def seed(
     seed_analytics(db, Ports())  # Module 3 hook: after Modules 1, 2 and 4
     if demo_activity:
         seed_demo_activity(db, rng, clock or SystemClock(), demo_by_email)
+    sync_id_sequences(db)  # after every module seed: explicit ids must not strand sequences
     return {
         "departments": len(depts),
         "employees": int(db.execute(select(func.count()).select_from(HrEmployee)).scalar_one()),
