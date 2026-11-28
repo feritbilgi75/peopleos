@@ -120,7 +120,9 @@ def base_pay(annual_base: Decimal) -> Decimal:  # step 1
     return money(annual_base / 12)
 
 
-def gross_pay(base: Decimal, bonuses: Iterable[Decimal], benefits: Iterable[BenefitItem]) -> Decimal:
+def gross_pay(
+    base: Decimal, bonuses: Iterable[Decimal], benefits: Iterable[BenefitItem]
+) -> Decimal:
     """Step 2. Non-taxable benefits are not part of gross."""
     taxable = sum((b.monthly_value for b in benefits if b.taxable), ZERO)
     return money(base + sum(bonuses, ZERO) + taxable)
@@ -134,7 +136,9 @@ def employee_contributions(base: Decimal) -> tuple[Decimal, Decimal]:  # step 4
     return money(base * EMPLOYEE_SSI_RATE), money(base * EMPLOYEE_UNEMPLOYMENT_RATE)
 
 
-def income_tax_base(gross: Decimal, employee_ssi: Decimal, employee_unemployment: Decimal) -> Decimal:
+def income_tax_base(
+    gross: Decimal, employee_ssi: Decimal, employee_unemployment: Decimal
+) -> Decimal:
     return gross - employee_ssi - employee_unemployment  # step 5
 
 
@@ -176,9 +180,9 @@ def net_pay(  # step 9
     return net
 
 
-def employer_cost(gross: Decimal, base: Decimal, benefits: Iterable[BenefitItem]) -> tuple[
-    Decimal, Decimal, Decimal, Decimal
-]:
+def employer_cost(
+    gross: Decimal, base: Decimal, benefits: Iterable[BenefitItem]
+) -> tuple[Decimal, Decimal, Decimal, Decimal]:
     """Step 10. Returns (employer SSI, employer unemployment, benefit cost, total)."""
     er_ssi = money(base * EMPLOYER_SSI_RATE)
     er_unemp = money(base * EMPLOYER_UNEMPLOYMENT_RATE)
@@ -216,7 +220,9 @@ def calculate(inp: PayInput) -> PayslipResult:
         Line("INCOME_TAX", "Income tax", "deduction", tax),
         Line("STAMP_TAX", "Stamp tax", "deduction", stamp),
     ]
-    lines += [Line(f"DED_{d.kind.upper()}", d.kind, "deduction", money(d.amount)) for d in inp.deductions]
+    lines += [
+        Line(f"DED_{d.kind.upper()}", d.kind, "deduction", money(d.amount)) for d in inp.deductions
+    ]
     lines += [
         Line("ER_SSI", "Employer social security", "employer", er_ssi),
         Line("ER_UNEMP", "Employer unemployment", "employer", er_unemp),
