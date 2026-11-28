@@ -28,7 +28,7 @@ API to language model & Optional HTTPS call with a minimal prompt. No ids, no cr
 \caption{Component and connector view of the full architecture. It combines Client-Server, Shared Data, Publish-Subscribe and Communicating Processes.\newline  \textit{Links to:} QA-REL-002, QA-SEC-010, QA-PERF-001, ADR-001, ADR-006.}\label{f-ccfull}
 \end{figure}
 
-\autoref{f-ccproto} shows what runs today. It is smaller than the full design: there is no event bus, no Redis, no object storage and no real language model. Modules 1 to 4 are in the same process, and their 19 port adapters are wired in one place. The outbox table is the only queue, and the relay is its only consumer. There is one more difference. The design sends model calls through the worker zone. The prototype calls the optional provider from the API, because answers are interactive and the default provider makes no network call.
+\autoref{f-ccproto} shows what runs today. It is smaller than the full design: there is no event bus, no Redis, no object storage and no real language model. Modules 1 to 4 are in the same process, and their 19 port adapters and one hire hook are wired in one place. The model provider comes from its own factory. The outbox table is the only queue, and the relay is its only consumer. There is one more difference. The design sends model calls through the worker zone. The prototype calls the optional provider from the API, because answers are interactive and the default provider makes no network call.
 
 \begin{figure}[!htb]
 \centering

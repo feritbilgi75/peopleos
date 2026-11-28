@@ -52,7 +52,7 @@ Lint, format, types (28 Nov) & \code{ruff check} and \code{ruff format} clean, \
 \rl
 Frontend unit tests (28 Nov) & \textcolor{okc}{\var{VITEST}{} passed} in \var{VITESTFILES}{} files with Vitest. \\
 \rl
-End-to-end tests & \var{E2E}{} tests in \var{E2EFILES}{} spec files. SQLite: \textcolor{okc}{\var{E2E}{} of \var{E2E}{} passed}, twice in a row on the main branch. PostgreSQL 16.2: \var{E2E}{} of \var{E2E}{} passed once, after a reset with history data. In that run three outdated expectations ran with a temporary fix. We then fixed them for good and checked the suite on SQLite twice. \\
+End-to-end tests & \var{E2E}{} tests in \var{E2EFILES}{} spec files. SQLite: \textcolor{okc}{\var{E2E}{} of \var{E2E}{} passed}, twice in a row on the main branch, about 5.5 minutes per run. Before each run we applied the migrations and reset the seed with history data. PostgreSQL 16.2: \var{E2E}{} of \var{E2E}{} passed once, after the same reset. In that run three outdated expectations ran with a temporary fix. We then fixed them for good and checked the suite on SQLite twice. The permanent fixes have not run separately on PostgreSQL. \\
 \rl
 Dependency audits (24 Nov) & No known vulnerabilities in Python packages, none high or critical in the frontend. We did not repeat the audits. \\
 \rl

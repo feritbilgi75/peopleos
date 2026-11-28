@@ -76,7 +76,7 @@ Client-Server (REST) & Many browser clients, one central server & \code{frontend
 \arrayrulecolor{linec}\hline
 Shared Data & Persistent, consistent HR records & PostgreSQL, one transaction per request \\
 \arrayrulecolor{linec}\hline
-Ports and Adapters & Let modules read each other. Swap a data source or model vendor without touching consumers & 19 cross-module ports such as \code{CoreHRDirectory}, \code{LeaveLedger}, \code{SkillsDirectory}, \code{RoleMatcher}, plus \code{LLMProvider}. Wired in \code{app/\allowbreak{}container.\allowbreak{}py} \\
+Ports and Adapters & Let modules read each other. Swap a data source or model vendor without touching consumers & 19 ports in the \code{ports.\allowbreak{}py} files, such as \code{CoreHRDirectory}, \code{LeaveLedger}, \code{SkillsDirectory}, \code{RoleMatcher}, plus \code{LLMProvider} for the model vendor. Wired in \code{app/\allowbreak{}container.\allowbreak{}py}, together with the \code{HireListener} hook of Module 2 \\
 \arrayrulecolor{linec}\hline
 Transactional Outbox & Publish an event only if the state change committed & \code{notifications/\allowbreak{}service.\allowbreak{}py}, \code{relay.\allowbreak{}py} \\
 \arrayrulecolor{linec}\hline
@@ -229,25 +229,25 @@ Every module has the same layers, and a layer may use only the layers below it. 
 \caption{Uses view. An edge from A to B means that A needs a correct B. Every edge exists in the code, and tests check it. The label names the ports used.\newline  \textit{Links to:} QA-MOD-001, ADR-003.}\label{f-uses}
 \end{figure}
 
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}tests/\allowbreak{}architecture/\allowbreak{}test\_\allowbreak{}module\_\allowbreak{}boundaries.\allowbreak{}py}, lines 127--144. The boundary test for cross-module imports. It fails the build when one module imports anything from another module except its ports.\newline \textit{Links to:} QA-MOD-001 and QA-MOD-002. Architecture decision: ADR-003.},label={c-bounds}]
-(*@\lnum{127}@*)    for mod, deps in GRAPH.items():
-(*@\lnum{128}@*)        if mod in COMPOSITION_ROOT:
-(*@\lnum{129}@*)            continue
-(*@\lnum{130}@*)        src_pkg = _package(mod)
-(*@\lnum{131}@*)        for dep in deps:
-(*@\lnum{132}@*)            if not dep.startswith(("app.platform.", "app.modules.")):
-(*@\lnum{133}@*)                continue
-(*@\lnum{134}@*)            dst_pkg = _package(dep)
-(*@\lnum{135}@*)            if dst_pkg == src_pkg:
-(*@\lnum{136}@*)                continue
-(*@\lnum{137}@*)            sub = dep[len(dst_pkg) + 1 :].split(".")[0] if dep != dst_pkg else ""
-(*@\lnum{138}@*)            if dst_pkg.startswith("app.modules."):
-(*@\lnum{139}@*)                allowed = {"ports"}  # business modules talk to each other via ports only
-(*@\lnum{140}@*)            else:
-(*@\lnum{141}@*)                allowed = PLATFORM_PUBLIC.get(dst_pkg, set())
-(*@\lnum{142}@*)            if sub not in allowed:
-(*@\lnum{143}@*)                violations.append(f"{mod} -> {dep}")
-(*@\lnum{144}@*)    assert not violations, "Non-public cross-package imports:\n" + "\n".join(violations)
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}tests/\allowbreak{}architecture/\allowbreak{}test\_\allowbreak{}module\_\allowbreak{}boundaries.\allowbreak{}py}, lines 229--246. The boundary test for cross-module imports. It fails the build when one module imports anything from another module except its ports.\newline \textit{Links to:} QA-MOD-001 and QA-MOD-002. Architecture decision: ADR-003.},label={c-bounds}]
+(*@\lnum{229}@*)    for mod, deps in GRAPH.items():
+(*@\lnum{230}@*)        if mod in COMPOSITION_ROOT:
+(*@\lnum{231}@*)            continue
+(*@\lnum{232}@*)        src_pkg = _package(mod)
+(*@\lnum{233}@*)        for dep in deps:
+(*@\lnum{234}@*)            if not dep.startswith(("app.platform.", "app.modules.")):
+(*@\lnum{235}@*)                continue
+(*@\lnum{236}@*)            dst_pkg = _package(dep)
+(*@\lnum{237}@*)            if dst_pkg == src_pkg:
+(*@\lnum{238}@*)                continue
+(*@\lnum{239}@*)            sub = dep[len(dst_pkg) + 1 :].split(".")[0] if dep != dst_pkg else ""
+(*@\lnum{240}@*)            if dst_pkg.startswith("app.modules."):
+(*@\lnum{241}@*)                allowed = {"ports"}  # business modules talk to each other via ports only
+(*@\lnum{242}@*)            else:
+(*@\lnum{243}@*)                allowed = PLATFORM_PUBLIC.get(dst_pkg, set())
+(*@\lnum{244}@*)            if sub not in allowed:
+(*@\lnum{245}@*)                violations.append(f"{mod} -> {dep}")
+(*@\lnum{246}@*)    assert not violations, "Non-public cross-package imports:\n" + "\n".join(violations)
 \end{lstlisting}\end{minipage}
 
 \subsubsection*{Data model}
