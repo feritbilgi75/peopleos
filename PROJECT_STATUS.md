@@ -17,8 +17,10 @@ There is no blocker now. The scope question of 2026-11-27 (all four modules) is 
 
 ## Pending
 
-1. **PostgreSQL, full backend package.** On 2026-11-28 the whole package ran on PostgreSQL 16.2 (embedded `pgserver`, port 54329). Result: [PG-TAM-PAKET]. Migrations are verified on PostgreSQL (see Test status).
-2. **End-to-end suite.** 78 `test(...)` blocks in 15 spec files. Result: SQLite: 78 of 78 passed twice on the main branch (commit a88fb82), with `alembic upgrade head` and `seed --reset --history` before each run. One run takes about 5.5 minutes. PostgreSQL 16.2: 78 of 78 passed in one run after `--reset --history`. In that run three outdated expectations had a temporary fix. We made the fixes permanent and checked them twice on SQLite. The permanent fixes have not run separately on PostgreSQL.
+Both items below were open until 2026-11-28 and are now closed. They stay here with their results.
+
+1. **PostgreSQL, full backend package.** On 2026-11-28 the whole package ran on PostgreSQL 16.2 (embedded `pgserver`, port 54329). Result: 2,032 collected, 2,030 passed, 2 skipped, 0 failed, in 164 minutes. The numbers come from counting progress characters, because pytest printed no summary line (see the test report). The run was not repeated. Migrations are verified on PostgreSQL (see Test status).
+2. **End-to-end suite.** 78 `test(...)` blocks in 15 spec files. Result: SQLite: 78 of 78 passed twice on the main branch (commit a88fb82), with `alembic upgrade head` and `seed --reset --history` before each run. One run takes about 5.5 minutes. PostgreSQL 16.2: 78 of 78 passed in each of two runs (7.1 and 7.6 minutes) with the permanent fixes, after `seed --reset --history`. An earlier PostgreSQL run had used a temporary fix.
 3. **Report** (`docs/report/`): rewrite for four modules. Use the numbers in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md). Separate task.
 4. **Slides** (15 minutes at most) in `docs/presentation/`. The user writes them. Deadline 12 Dec 23:59.
 5. **Repository visibility.** The report links to the code. Whether the repository is visible to the instructor is the user's decision.
@@ -114,11 +116,11 @@ Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPO
 - Backend on SQLite, 2026-11-28 (lead, main branch): **2,032 collected, 2,023 passed, 9 skipped**, 0 failed. The skipped tests need PostgreSQL or are a timing test that runs only with `PEOPLEOS_PERF=1`.
 - Backend by folder (collected, 2,032): `unit` 489, `integration` 61, `module4` 110, `core_hr` 455, `talent` 372, `analytics` 396, `security` 13, `reliability` 10, `architecture` 126.
 - Lint and types, 2026-11-28 (lead, main branch): `ruff check` clean, `ruff format` clean (349 files), `mypy` clean (228 source files).
-- Migrations: one head, `m2_career`. `alembic check` says "No new upgrade operations detected" on SQLite. On PostgreSQL 16.2, `upgrade head`, `check`, `downgrade` and `upgrade` again ran clean, and the schema dump equals the SQLite one.
-- **Backend on PostgreSQL 16.2** (embedded `pgserver`, port 54329), 2026-11-28: the full package ran. One test failed, `test_seed_is_deterministic`. It depends on the wall clock and always uses SQLite. Another change fixes it. Final result: [PG-TAM-PAKET]. An earlier run had 16 failures from seed id sequences. They are fixed (`sync_id_sequences` in `backend/app/seed.py`) and those 16 tests pass on PostgreSQL. The seed with `--history` took 9.1 s on PostgreSQL and the 5,000-employee mode took 133 s. The worker ran its three jobs without errors.
+- Migrations: one head, `m2_career`. `alembic check` says "No new upgrade operations detected" on SQLite. On PostgreSQL 16.2, `upgrade head`, `check`, `downgrade` and `upgrade` again ran clean, and the schema dump equals the SQLite one. On 28 Nov, database `peopleos_dev`: `upgrade head` clean, `current` is `m2_career`, `alembic check` finds no new operations.
+- **Backend on PostgreSQL 16.2** (embedded `pgserver`, port 54329), 2026-11-28: the full package ran on main commit `aa54813` (later commits are documents only). Result: 2,032 collected, **2,030 passed, 2 skipped**, 0 failed, in 9,889 s (164 minutes), which a parallel Alembic run on the same server may have lengthened. pytest printed no summary line (`-q` in `addopts` plus `-q` on the command line gave `-qq`). We counted 2,030 dots, 2 `s` and no `F` or `E`; `--collect-only` gave 2,032. The two skips are the timing test (`PEOPLEOS_PERF=1`) and the SQLite-only `test_sqlite_is_a_no_op`. PostgreSQL passed 7 more tests than SQLite, because the PostgreSQL-only tests ran. An earlier run had 16 failures from seed id sequences. They are fixed (`sync_id_sequences` in `backend/app/seed.py`) and pass. The seed with `--history` took 9.1 s on PostgreSQL and the 5,000-employee mode took 133 s. The worker ran its three jobs without errors.
 - Backend coverage: **97.7 %** (97.67 %) of 21,548 statements (502 missed). Measured on 2026-11-28 with `pytest --cov=app` (scope `backend/app`, SQLite, full package, main branch).
 - Frontend (lead, main branch, 2026-11-28): **649 Vitest tests passed** in 52 files. `tsc` 0 errors. `vite build` clean.
-- End-to-end: 78 tests in 15 spec files. SQLite: 78 of 78 passed twice on the main branch, about 5.5 minutes per run, after `alembic upgrade head` and `seed --reset --history`. An older run passed 77 of 77 twice; the 78th test (pay change, bonus and deduction, commit 7ee28e5) came later. PostgreSQL: 78 of 78 passed once after `--reset --history`, with three outdated expectations on a temporary fix. We made the fixes permanent and checked them twice on SQLite. They have not run separately on PostgreSQL.
+- End-to-end: 78 tests in 15 spec files. SQLite: 78 of 78 passed twice on the main branch, about 5.5 minutes per run, after `alembic upgrade head` and `seed --reset --history`. An older run passed 77 of 77 twice; the 78th test (pay change, bonus and deduction, commit 7ee28e5) came later. PostgreSQL 16.2: 78 of 78 passed in each of two runs (428 s and 460 s), with the permanent fixes in the code and `seed --reset --history` before each run. An earlier PostgreSQL run had used a temporary fix for three outdated expectations.
 - Mutation checks: six deliberate code changes (tax bracket, four eyes, IDOR on personnel files, AUC floor, protected attribute list, difference-attack suppression). Every one made tests fail. See the test report. The audit fixes of 2026-11-28 had no mutation check.
 - Performance, measured 2026-11-28 on a laptop: forecasts and scenarios on 5,000 employees took 215 to 551 ms (fakes only). Attrition training on 5,000 employees: the test takes 5.6 s. The demo seed for 5,000 employees took 62.8 s, and 76.2 s with `--history` (SQLite). Dashboard speed is not measured.
 - **CI:** five runs on 2026-11-27 succeeded. The Docker smoke test passed in the last one (run 46065953231). No run exists after that. This machine has no Docker, so `docker compose up --build` was never run here.
@@ -157,7 +159,7 @@ These are open. None of them is fixed.
 - There is no HR-approved change of name or work e-mail (FR-ESS-009).
 - Personnel documents are stored in the database: 2 MB per file, 25 files and 25 MB per employee. There is no virus scan.
 - Leave requests and approval stay in Module 4 on purpose (FR-TIME-009).
-- The concurrency test for the leave ledger needs PostgreSQL. Its result is part of the full-package PostgreSQL run in the Pending list (FR-TIME-006).
+- The concurrency test for the leave ledger needs PostgreSQL. It passed in the full PostgreSQL run of 2026-11-28 (FR-TIME-006).
 
 ### Module 2: Talent
 
@@ -171,7 +173,7 @@ These are open. None of them is fixed.
 - A course is a catalogue entry. It has no content and no link to a learning platform.
 - An internal hire sends `employee.moved` but does not change the employee record in Module 1 (FR-CAREER-005).
 - The tests for high-potential suggestions use stand-in ports for performance and learning.
-- The two-worker reminder test needs PostgreSQL. Its result is part of the full-package PostgreSQL run in the Pending list (FR-LEARN-009).
+- The two-worker reminder test needs PostgreSQL. It passed in the full PostgreSQL run of 2026-11-28 (FR-LEARN-009).
 
 ### Module 3: People analytics
 
@@ -212,7 +214,7 @@ Used: the `frontend-design` skill, the built-in browser, Playwright, Graphviz, L
 
 ## Next actions
 
-1. Close the open results: the PostgreSQL full package ([PG-TAM-PAKET]) and the end-to-end suite on PostgreSQL with the permanent fixes. Record them in the test report.
+1. Optional: repeat the PostgreSQL full package once with a summary line (`-q` only), to confirm the counted result.
 2. Push, and read the CI result for Modules 1–3.
 3. Rewrite the report for four modules. Write the slides. Use the `peopleos-release-audit` skill before submitting.
 4. Ask the instructor to confirm the scope in writing. Store the message in the repository.
