@@ -67,11 +67,19 @@ cd backend && uv sync && export PEOPLEOS_DATABASE_URL=postgresql+psycopg://$USER
 uv run alembic upgrade head && uv run python -m app.seed
 ```
 
+Other demo seed commands (all fictional data). A seeded database is left alone unless you pass `--reset`:
+
+```bash
+uv run python -m app.seed --history             # adds 24 months of leavers; trains the attrition model in Module 3
+uv run python -m app.seed --reset --history     # start over with the history
+uv run python -m app.seed --employees 5000 --history   # large demo, about two minutes
+```
+
 ```bash
 uv run uvicorn app.main:app_factory --factory --port 8000
 ```
 
-In a second terminal, start the outbox worker. It delivers notifications:
+In a second terminal, start the worker. It delivers notifications and runs three daily jobs (certification expiry reminders, overdue onboarding and offboarding tasks, internal mobility sync). Set `PEOPLEOS_JOBS_INTERVAL_SECONDS` to run the jobs more often:
 
 ```bash
 cd backend && uv run python -m app.worker

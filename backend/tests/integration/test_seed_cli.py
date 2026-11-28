@@ -100,6 +100,47 @@ def test_default_seed_has_no_leavers_and_history_flag_adds_them(
         assert db.scalar(select(func.count()).select_from(PaModelRun)) >= 1
 
 
+def test_dashboard_seed_equals_the_month_by_month_computation(
+    factory: sessionmaker[Session],
+) -> None:
+    """The seed reads all twelve months in one pass (speed). The values must be the ones a
+    month-by-month computation gives, for every indicator, department and month."""
+    from datetime import UTC, datetime
+
+    from app.container import Ports
+    from app.modules.analytics.dashboard.service import (
+        Sources,
+        history_start,
+        load_facts,
+        snapshot_rows,
+    )
+    from app.modules.analytics.domain import add_months, month_end, month_start
+    from app.modules.analytics.models import PaMetricSnapshot
+
+    seed_database(factory, employees=240, history=True)
+    today = datetime.now(UTC).date()
+    with factory() as db:
+        stored = {
+            (r.month, r.department_id, r.metric_key): (r.value, r.n, r.suppressed)
+            for r in db.execute(select(PaMetricSnapshot)).scalars()
+        }
+        src = Sources.from_ports(Ports(), db)
+        departments = sorted(d.id for d in src.directory.departments())
+        checked = 0
+        for i in range(12, 0, -1):
+            month = add_months(month_start(today), -i)
+            end = month_end(month)
+            facts = load_facts(src, history_start(month, 1), end, [end], cost=True)
+            for dept, key, value, n, suppressed in snapshot_rows(facts, departments, month, 5):
+                got = stored[(month, dept, key)]
+                assert (got[0] is None) == (value is None), (month, dept, key)
+                if value is not None:
+                    assert abs(float(got[0]) - value) < 1e-3, (month, dept, key)
+                assert (got[1], got[2]) == (n, suppressed), (month, dept, key)
+                checked += 1
+    assert checked == len(stored) > 1000
+
+
 def test_history_seed_keeps_positions_consistent(factory: sessionmaker[Session]) -> None:
     """Leavers and replacements must not break the position budget."""
     from decimal import Decimal
