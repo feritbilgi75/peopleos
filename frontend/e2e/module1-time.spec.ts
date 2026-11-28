@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { apiAs, numberedShot, signIn } from "./helpers";
+import { apiAs, numberedShot, signIn, toast } from "./helpers";
 import { currentWeekKey, shiftWeek, weekLabel } from "../src/features/time/weeks";
 
 /**
@@ -68,11 +68,12 @@ test.describe("Module 1: time, leave and flexible work", () => {
     await signIn(page, "manager");
     await page.goto("/time/team");
     await back(page, weeksBack);
-    const row = page.getByRole("listitem").filter({ hasText: "Ayla Demir" });
+    // Scoped to the team list: the "Week approved" toast is a list item that names Ayla too.
+    const row = page.getByRole("list", { name: /Timesheets of your team/ }).getByRole("listitem").filter({ hasText: "Ayla Demir" });
     await expect(row.getByText("Waiting for approval")).toBeVisible();
     await numberedShot(page, 32, "time-team");
     await page.getByRole("button", { name: "Approve Ayla Demir" }).click();
-    await expect(row.getByText("Approved")).toBeVisible();
+    await expect(row.getByText("Approved", { exact: true })).toBeVisible();
     await signOut(page);
   });
 
@@ -94,7 +95,7 @@ test.describe("Module 1: time, leave and flexible work", () => {
     await expect(page.getByRole("button", { name: "Save adjustment" })).toBeDisabled(); // reason missing
     await page.getByLabel("Reason").fill(reason);
     await page.getByRole("button", { name: "Save adjustment" }).click();
-    await expect(page.getByText("Balance adjusted")).toBeVisible();
+    await expect(toast(page, "Balance adjusted")).toBeVisible();
     await signOut(page);
 
     await signIn(page, "employee");
