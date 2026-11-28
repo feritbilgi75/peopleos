@@ -1,41 +1,36 @@
 // Module view — Uses style. Edge A -> B means "A uses B" (A requires a correct B to work).
+// Business-module edges come from MODULE_DEPENDENCIES in backend/tests/architecture/test_module_boundaries.py
+// and from the `ports` imports in backend/app/modules (state on 28 Nov 2026). Platform edges come from the same import search.
 digraph uses {
-  graph [rankdir=TB, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.35, ranksep=0.55,
-         label=<<B>PeopleOS — Uses view (Module style)</B><BR ALIGN="LEFT"/>Purpose: which modules require which others, through which interface. Used for incremental build order and change-impact analysis.<BR ALIGN="LEFT"/>Edge A → B: A uses B's named interface. No edge = no compile-time dependency. Enforced by backend/tests/architecture.<BR ALIGN="LEFT"/>>];
-  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#FFFFFF", color="#5A6576"];
-  edge [fontname="Helvetica", fontsize=9, color="#4D5869", arrowhead=vee, style=dashed];
+  graph [rankdir=TB, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.5, ranksep=0.8, newrank=true, compound=true,
+         label=<<B>PeopleOS — Uses view (Module style)</B><BR ALIGN="LEFT"/>Purpose: which modules require which others, through which interface. Used for incremental build order and change-impact analysis.<BR ALIGN="LEFT"/>Edge A → B: A uses B's named interface. No edge = no import. Every edge exists in code and is checked by backend/tests/architecture.<BR ALIGN="LEFT"/>Between business modules only ports.py may be imported. Ports declared but not yet read by another module are not drawn.<BR ALIGN="LEFT"/>>];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#E5F3EC", color="#1F7A4D"];
+  edge [fontname="Helvetica", fontsize=9, color="#1F7A4D", arrowhead=vee];
 
-  subgraph cluster_business { label="Business modules"; style="rounded"; color="#DCE0E4"; fontsize=10;
-    m4 [label="4. HR Experience &\nAutomation", fillcolor="#E5F3EC", color="#1F7A4D"];
-    m3 [label="3. People Analytics", fillcolor="#EDEFF2"];
-    m2 [label="2. Talent\n(ports: SkillsDirectory,\nsynthetic)", fillcolor="#E8EEFD", color="#2F5BEA"];
-    m1 [label="1. Core HR\n(ports: CoreHRDirectory,\nLeaveLedger)", fillcolor="#E8EEFD", color="#2F5BEA"];
+  subgraph cluster_business { label="Business modules (dependency matrix)"; style="rounded"; color="#DCE0E4"; fontsize=10;
+    m3 [label="3. People Analytics\n(analytics)"];
+    m4 [label="4. HR Experience &\nAutomation (experience)"];
+    m2 [label="2. Talent\n(talent)"];
+    m1 [label="1. Core HR\n(core_hr)"];
   }
-  subgraph cluster_platform { label="Shared platform"; style="rounded"; color="#DCE0E4"; fontsize=10;
-    id [label="Identity & Access\n(permissions, deps, accounts)", fillcolor="#E5F3EC", color="#1F7A4D"];
-    au [label="Audit\n(service, domain)", fillcolor="#E5F3EC", color="#1F7A4D"];
-    ev [label="Event bus", fillcolor="#EDEFF2"];
-    nt [label="Notifications\n(EventPublisher → outbox)", fillcolor="#E5F3EC", color="#1F7A4D"];
-  }
-  k [label="Kernel (app.core)", fillcolor="#E5F3EC", color="#1F7A4D"];
+  plat [label=<<B>Shared platform</B> (public interfaces only)<BR/>Identity &amp; Access (permissions, deps, accounts)<BR/>Audit (service, domain)<BR/>Notifications (service: EventPublisher → outbox)>, shape=box];
+  k [label="Kernel (app.core)"];
 
-  m4 -> m1 [label="CoreHRDirectory, LeaveLedger\nports", color="#1F7A4D", style=solid];
-  m4 -> m2 [label="SkillsDirectory port", color="#1F7A4D", style=solid];
-  m4 -> nt [label="publish()", color="#1F7A4D", style=solid];
-  m3 -> m1 [label="read models"]; m3 -> m2 [label="read models"]; m3 -> m4 [label="engagement\naggregates"];
-  m2 -> m1 [label="create employee"]; m2 -> ev [label="publish"];
-  m1 -> ev [label="publish"];
-  m1 -> id [label="Principal,\nrequire()", color="#1F7A4D", style=solid];
-  m1 -> au [label="record()", color="#1F7A4D", style=solid];
-  m4 -> id [color="#1F7A4D", style=solid]; m4 -> au [color="#1F7A4D", style=solid]; m2 -> id; m3 -> id;
-  id -> au [label="record()", color="#1F7A4D", style=solid];
-  nt -> ev [label="relay to bus\n(future)"];
-  {id au m1 m4 nt} -> k [color="#1F7A4D", style=solid];
+  m3 -> m4 [label="RoleMatcher", constraint=true];
+  m4 -> m2 [label="SkillsDirectory"];
+  m2 -> m1 [label="CoreHRDirectory, OrgDirectory,\nWorkforceFacts, EmployeeLifecycle (write)"];
+  m4 -> m1 [label="CoreHRDirectory,\nLeaveLedger (write)", constraint=false];
+  m3 -> m2 [label="SkillsDirectory, PerformanceFacts,\nPerformanceRecords, RecruitingPipeline", constraint=false];
+  m3 -> m1 [label="CoreHRDirectory, EmploymentHistory,\nAbsenceRecords, PayrollAggregates", constraint=false];
+
+  // every module uses identity and audit; only talent and experience also use notifications
+  m1 -> plat [ltail=cluster_business, label="all four modules: identity, audit\ntalent and experience also: notifications", color="#8A93A1", arrowsize=0.7];
+  plat -> k [color="#8A93A1", arrowsize=0.7];
 
   subgraph cluster_legend { label="Legend"; fontsize=10; style="rounded"; color="#C4CAD1";
     la [label="A", shape=plaintext, style=""]; lb [label="B", shape=plaintext, style=""];
     lc [label="A", shape=plaintext, style=""]; ld [label="B", shape=plaintext, style=""];
-    la -> lb [label="uses (implemented,\nimport-checked)", color="#1F7A4D", style=solid];
-    lc -> ld [label="uses (designed)"];
+    la -> lb [label="uses B's ports (import-checked)"];
+    lc -> ld [label="uses a platform interface or the kernel", color="#8A93A1", arrowsize=0.7];
   }
 }
