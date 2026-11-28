@@ -688,7 +688,6 @@ class CareerService:
         )
 
     def list_openings(self, p: Principal) -> list[CareerOpeningView]:
-        self.scan()
         reqs = self._repo.open_internal_requisitions()
         skills = self._repo.requisition_skills([r.id for r in reqs])
         profile = {} if p.employee_id is None else self._skills.profile(p.employee_id)
@@ -718,7 +717,6 @@ class CareerService:
 
     def my_applications(self, p: Principal) -> list[CareerApplicationView]:
         me = self._self_id(p, "career_applications:me")
-        self.scan()
         return self._application_views(self._repo.applications_of_employee(me))
 
     def apply(
@@ -791,6 +789,8 @@ class CareerService:
         (b) tells the applicant's manager when the stage reaches interview, and (c) sends
         ``employee.moved`` (and ``employee.promoted``) when the person is hired. Each stage
         change is claimed in a ledger row first, so a repeated or parallel scan is safe.
+        Only the worker (``career_sync`` job) and HR's ``POST /internal/sync`` run it; the
+        GET endpoints are pure reads.
         """
         now = self._now()
         handled = applicant = manager = moves = 0

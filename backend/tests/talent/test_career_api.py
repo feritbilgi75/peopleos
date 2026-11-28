@@ -366,10 +366,43 @@ def _move(ctx: Ctx, hr: Any, app_id: int, *stages: str) -> None:
         assert r.status_code == 200, r.text
 
 
+def _sync(ctx: Ctx) -> Any:
+    """Run the internal mobility scan as HR would (the worker runs the same scan hourly)."""
+    r = ctx.post(ctx.as_role("hr_admin"), f"{API}/internal/sync", {})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _outbox_size(ctx: Ctx) -> int:
+    from sqlalchemy import func
+
+    from app.platform.notifications.models import NtfOutboxEvent
+
+    with ctx.db() as db:
+        return int(db.execute(select(func.count()).select_from(NtfOutboxEvent)).scalar_one())
+
+
+def test_reading_openings_and_my_applications_never_runs_the_scan(
+    ctx: Ctx, employee: Any, hr: Any
+) -> None:
+    """GET is a pure read: the scan (and its notifications) belongs to the worker and to
+    HR's sync, not to whoever happens to open the page."""
+    _, app_id = _applied(ctx, employee)
+    _move(ctx, hr, app_id, "screening", "interview")
+    before = _outbox_size(ctx)
+    for path in ("/me/applications", "/openings", "/me/applications"):
+        assert employee.get(f"{API}{path}").status_code == 200
+    assert _outbox_size(ctx) == before
+    assert events(ctx, "internal.stage_changed") == []
+    first = _sync(ctx)
+    assert first["handled"] == 2 and first["applicant_notices"] == 2
+    assert len(events(ctx, "internal.stage_changed")) == 2
+
+
 def test_manager_not_notified_before_interview_stage(ctx: Ctx, employee: Any, hr: Any) -> None:
     _, app_id = _applied(ctx, employee)
     _move(ctx, hr, app_id, "screening")
-    employee.get(f"{API}/me/applications")  # runs the internal mobility scan
+    _sync(ctx)
     ctx.relay()
     assert notices(ctx, "manager", "A report reached an internal interview") == []
     assert [n.title for n in notices(ctx, "employee")] == ["Your internal application moved"]
@@ -378,12 +411,12 @@ def test_manager_not_notified_before_interview_stage(ctx: Ctx, employee: Any, hr
 def test_manager_notified_at_interview_stage(ctx: Ctx, employee: Any, hr: Any) -> None:
     _, app_id = _applied(ctx, employee)
     _move(ctx, hr, app_id, "screening", "interview")
-    employee.get(f"{API}/me/applications")
+    _sync(ctx)
     ctx.relay()
     (note,) = notices(ctx, "manager", "A report reached an internal interview")
     assert "Ayla Demir" in note.body and "Senior Engineer" in note.body
     assert len(notices(ctx, "employee")) == 2  # one per stage change
-    employee.get(f"{API}/me/applications")  # a second scan adds nothing
+    _sync(ctx)  # a second scan adds nothing
     ctx.relay()
     assert len(notices(ctx, "manager", "A report reached an internal interview")) == 1
     assert len(notices(ctx, "employee")) == 2
@@ -400,6 +433,7 @@ def test_the_applicant_hears_about_every_stage_change(ctx: Ctx, employee: Any, h
     assert r.status_code == 200, r.text
     mine = employee.get(f"{API}/me/applications").json()
     assert (mine[0]["stage"], mine[0]["stage_text"]) == ("rejected", "closed without an offer")
+    _sync(ctx)
     ctx.relay()
     bodies = [n.body for n in notices(ctx, "employee")]
     assert len(bodies) == 2 and "screening stage" in bodies[0] and "closed without" in bodies[1]
@@ -426,7 +460,7 @@ def test_internal_hire_emits_employee_moved_once(
     assert events(ctx, "employee.moved") == []  # nothing is sent until the scan runs
     assert ctx.post(hr_admin, f"{API}/internal/sync", {}).json()["moves"] == 1
     ctx.post(hr_admin, f"{API}/internal/sync", {})
-    employee.get(f"{API}/me/applications")
+    employee.get(f"{API}/me/applications")  # reading adds nothing either
     (moved,) = events(ctx, "employee.moved")
     data = moved.payload["data"]
     assert data["employee_id"] == ctx.employee_id("employee")
