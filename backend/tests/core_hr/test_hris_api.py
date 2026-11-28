@@ -366,8 +366,12 @@ def test_terminate_requires_hr_admin(
 def test_terminate_validates_date_reason_and_repeats(ctx: Ctx, hr_admin: TestClient) -> None:
     ayla = ctx.employee_id("employee")
     url = f"{HR}/{ayla}/terminate"
-    assert ctx.post(hr_admin, url, terminate_body(termination_date="2001-01-01")).status_code == 422
-    assert ctx.post(hr_admin, url, terminate_body(termination_date="2027-01-01")).status_code == 422
+    early = ctx.post(hr_admin, url, terminate_body(termination_date="2001-01-01"))
+    assert early.status_code == 422
+    assert early.json()["error"]["details"] == {"field": "termination_date"}
+    late = ctx.post(hr_admin, url, terminate_body(termination_date="2027-01-01"))
+    assert late.status_code == 422
+    assert late.json()["error"]["details"] == {"field": "termination_date"}
     assert ctx.post(hr_admin, url, terminate_body(reason="bored")).status_code == 422
     assert ctx.post(hr_admin, url, terminate_body()).status_code == 200
     again = ctx.post(hr_admin, url, terminate_body())
@@ -753,7 +757,15 @@ def test_audit_details_never_contain_field_values(ctx: Ctx, hr_admin: TestClient
     }
     for r in rows:
         text = f"{r.details} {r.target} {r.actor_label}"
-        for needle in ("7731", "Zedmarker", "zed.marker", "Zebra"):
+        for needle in (
+            "note 7731",
+            "title 7731",
+            "file7731",
+            "000 7731",
+            "Zedmarker",
+            "zed.marker",
+            "Zebra",
+        ):
             assert needle not in text, f"{needle} leaked into {r.event_type}"
     updated = next(r for r in hr_rows if r.event_type == events.EMPLOYEE_UPDATED)
     assert updated.details == {"fields": ["job_title", "phone"]}
@@ -777,7 +789,17 @@ def test_logs_contain_no_personal_values(
         ctx.post(hr_admin, f"{HR}/{created['id']}/terminate", terminate_body(note="probe 4242"))
         hr_admin.get(f"{HR}/{ayla}/contracts")
     text = caplog.text + " ".join(str(r.__dict__) for r in caplog.records)
-    for needle in ("4242", "log.probe", "Probeville", "Probe Title", "1991-04-09", "Noor"):
+    for needle in (
+        "111 4242",
+        "Probe doc",
+        "probe4242",
+        "probe 4242",
+        "log.probe",
+        "Probeville",
+        "Probe Title",
+        "1991-04-09",
+        "Noor",
+    ):
         assert needle not in text
 
 

@@ -147,7 +147,9 @@ def termination_type(reason_code: str) -> str:
 
 def validate_termination(hire_date: date, on: date) -> None:
     if on < hire_date:
-        raise InvalidInput("The termination date is before the hire date.", field="date")
+        raise InvalidInput(
+            "The termination date is before the hire date.", field="termination_date"
+        )
 
 
 def validate_effective_date(effective: date, hire_date: date, today: date) -> None:

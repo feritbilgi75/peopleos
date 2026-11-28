@@ -481,7 +481,9 @@ class HrisService:
         kind = rules.termination_type(reason)
         rules.validate_termination(emp.hire_date, on)
         if on > self._today():
-            raise rules.InvalidInput("The termination date is in the future.", field="date")
+            raise rules.InvalidInput(
+                "The termination date is in the future.", field="termination_date"
+            )
         # People who reported to the leaver move up one level, so no line points at a leaver.
         for report in self._repo.active_reports(emp.id):
             report.manager_id = emp.manager_id

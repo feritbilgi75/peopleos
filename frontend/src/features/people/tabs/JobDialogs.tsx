@@ -126,7 +126,6 @@ export function TerminateDialog({ id, file, onClose }: { id: number; file: Emplo
     success: "Employment ended",
     onDone: onClose,
     onProblem: problems.apply,
-    aliases: { date: "termination_date" },
   });
   const submit = handleSubmit((v) => {
     problems.clear();
