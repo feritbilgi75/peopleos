@@ -135,7 +135,7 @@ For end-to-end tests, the backend, worker and frontend must be running. For repe
 cd frontend && npx playwright install chromium && npx playwright test
 ```
 
-On 28 November 2026 the backend has 1,999 tests (1,993 passed, 6 skipped on SQLite) and the frontend has 593 Vitest tests. The tests of Modules 1–3 have not run on PostgreSQL yet. Latest results and traceability: [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md).
+On 28 November 2026 the lead's run on SQLite passed 2,020 backend tests (7 skipped), and 649 Vitest tests passed in the frontend. The current branch collects 2,032 backend tests. The full backend package also ran on PostgreSQL 16.2: [PG-TAM-PAKET]. The 78 end-to-end tests: [E2E-SONUCU]. Latest results and traceability: [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md).
 
 ## Benchmark
 

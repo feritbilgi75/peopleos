@@ -111,15 +111,16 @@ Each item has its tests in the [threat model](docs/security/THREAT_MODEL.md) (T4
 
 Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md). The sources are named there.
 
-- Backend on SQLite, 2026-11-28 (lead, main branch): 1,999 tests collected, **1,993 passed, 6 skipped, 0 failed**. Five skipped tests need PostgreSQL. One is a timing test that runs only with `PEOPLEOS_PERF=1`.
-- Backend by folder (collected, 2026-11-28): `unit` 487, `integration` 56, `module4` 110, `core_hr` 437, `talent` 364, `analytics` 396, `security` 13, `reliability` 10, `architecture` 126.
-- **Backend on PostgreSQL:** last run 2026-11-27, 390 of 390 passed. **The tests of Modules 1–3 have not run on PostgreSQL.**
-- Backend coverage: **97.6 %** of 21,446 statements (513 missed), from an agent run of 2026-11-28, SQLite. Not re-measured here.
-- Frontend unit tests: **593 passed** in 50 files (run on 2026-11-28).
-- End-to-end: the 26 older tests were green on SQLite on 2026-11-27 (six runs) and on embedded PostgreSQL (two runs). The 51 new tests have no result yet: [e2e sonucu şef tarafından eklenecek]
-- Mutation checks: six deliberate code changes (tax bracket, four eyes, IDOR on personnel files, AUC floor, protected attribute list, difference-attack suppression). Every one made tests fail. See the test report.
+- Backend on SQLite, 2026-11-28 (lead, main branch): **2,020 passed, 7 skipped**. Six of the skipped tests need PostgreSQL. One is a timing test that runs only with `PEOPLEOS_PERF=1`. Since then, commit `5798bf9` added 5 tests (`integration/test_seed_sequences.py`), so the current branch collects 2,032 tests.
+- Backend by folder (collected, 2,032): `unit` 489, `integration` 61, `module4` 110, `core_hr` 455, `talent` 372, `analytics` 396, `security` 13, `reliability` 10, `architecture` 126.
+- Lint and types, 2026-11-28 (lead, main branch): `ruff check` clean, `ruff format` clean (349 files), `mypy` clean (228 source files).
+- Migrations: one head, `m2_career`. `alembic check` says "No new upgrade operations detected" on SQLite. On PostgreSQL 16.2, `upgrade head`, `check`, `downgrade` and `upgrade` again ran clean, and the schema dump equals the SQLite one.
+- **Backend on PostgreSQL 16.2** (embedded `pgserver`, port 54329), 2026-11-28: the full package ran. One test failed, `test_seed_is_deterministic`. It depends on the wall clock and always uses SQLite. Another change fixes it. Final result: [PG-TAM-PAKET]. An earlier run had 16 failures from seed id sequences. They are fixed (`sync_id_sequences` in `backend/app/seed.py`) and those 16 tests pass on PostgreSQL. The seed with `--history` took 9.1 s on PostgreSQL and the 5,000-employee mode took 133 s. The worker ran its three jobs without errors.
+- Backend coverage: **97.6 %** of 21,446 statements (513 missed), from an agent run of 2026-11-28, SQLite. Measured before the audit fixes and not re-measured.
+- Frontend (lead, main branch, 2026-11-28): **649 Vitest tests passed** in 52 files. `tsc` 0 errors. `vite build` clean.
+- End-to-end: 78 tests in 15 spec files. SQLite: an earlier run on the main branch passed 77 of 77, twice. The current 78 tests: [E2E-SONUCU]. PostgreSQL: 78 of 78 passed after `--reset --history`, with three outdated expectations corrected for that run.
+- Mutation checks: six deliberate code changes (tax bracket, four eyes, IDOR on personnel files, AUC floor, protected attribute list, difference-attack suppression). Every one made tests fail. See the test report. The audit fixes of 2026-11-28 had no mutation check.
 - Performance, measured 2026-11-28 on a laptop: forecasts and scenarios on 5,000 employees took 215 to 551 ms (fakes only). Attrition training on 5,000 employees: the test takes 5.6 s. The demo seed for 5,000 employees took 62.8 s, and 76.2 s with `--history` (SQLite). Dashboard speed is not measured.
-- Lint, types and build were last run on 2026-11-27 and not re-run on 2026-11-28.
 - **CI:** five runs on 2026-11-27 succeeded. The Docker smoke test passed in the last one (run 46065953231). No run exists after that. This machine has no Docker, so `docker compose up --build` was never run here.
 
 ## Assumptions
@@ -156,7 +157,7 @@ These are open. None of them is fixed.
 - There is no HR-approved change of name or work e-mail (FR-ESS-009).
 - Personnel documents are stored in the database: 2 MB per file, 25 files and 25 MB per employee. There is no virus scan.
 - Leave requests and approval stay in Module 4 on purpose (FR-TIME-009).
-- The concurrency test for the leave ledger needs PostgreSQL and has never run there (FR-TIME-006).
+- The concurrency test for the leave ledger needs PostgreSQL. Its result is part of the full-package PostgreSQL run in the Pending list (FR-TIME-006).
 
 ### Module 2: Talent
 
@@ -170,7 +171,7 @@ These are open. None of them is fixed.
 - A course is a catalogue entry. It has no content and no link to a learning platform.
 - An internal hire sends `employee.moved` but does not change the employee record in Module 1 (FR-CAREER-005).
 - The tests for high-potential suggestions use stand-in ports for performance and learning.
-- The two-worker reminder test needs PostgreSQL and has never run there (FR-LEARN-009).
+- The two-worker reminder test needs PostgreSQL. Its result is part of the full-package PostgreSQL run in the Pending list (FR-LEARN-009).
 
 ### Module 3: People analytics
 
@@ -211,8 +212,8 @@ Used: the `frontend-design` skill, the built-in browser, Playwright, Graphviz, L
 
 ## Next actions
 
-1. Run the backend suite on PostgreSQL and the end-to-end suite on both databases. Record the results in the test report.
+1. Close the open results: the PostgreSQL full package ([PG-TAM-PAKET]) and the SQLite end-to-end run ([E2E-SONUCU]). Record them in the test report.
 2. Push, and read the CI result for Modules 1–3.
 3. Rewrite the report for four modules. Write the slides. Use the `peopleos-release-audit` skill before submitting.
 4. Ask the instructor to confirm the scope in writing. Store the message in the repository.
-5. Update the diagrams.
+5. Decide the visibility of the repository.
