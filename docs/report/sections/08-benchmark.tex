@@ -6,7 +6,7 @@ We used Locust, a load-testing tool, on one laptop. It was an Apple M2 Pro with 
 
 We ran three workloads. Readers signed in once and then looped over the profile, the directory search and the module list. Login users signed in and out again and again. Module 4 users asked the Copilot, listed requests and opened the approval inbox. They also read notifications and surveys and submitted a request, which is a write. The Copilot used the deterministic provider, and its endpoint has its own row, so its time stays apart from ordinary reads. \autoref{t-perf} shows the main rows.
 
-\begin{table}[!tbp]
+\begin{table}[!htbp]
 \centering\tablefont
 \caption{Latency under load, run of 24 November 2026. Times are in milliseconds. All requests succeeded.}\label{t-perf}
 \begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3500\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}}
@@ -33,7 +33,7 @@ We ran three workloads. Readers signed in once and then looped over the profile,
 \bottomrule
 \end{tabular}
 \end{table}
-\begin{table}[!tbp]
+\begin{table}[!htbp]
 \centering\tablefont
 \caption{Results against our proposed targets.}\label{t-targets}
 \begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.3781\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3582\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2587\linewidth-2\tabcolsep\relax}}
@@ -67,7 +67,7 @@ The benchmark also found a real defect: the first run had one failure, a request
 \needspace{6\baselineskip}\subsection{Features compared with commercial products}\label{s8-2}
 We took the capabilities below from the public pages of five vendors. They cover the area of Module 4 only. We did not research vendors for Modules 1 to 3. We accessed all pages on 24 November 2026. They are vendor claims, and we did not verify them. Some announced features may still be rolling out. We left out Oracle Fusion Cloud HCM, because we did not research it, and we will not describe it from memory. The bracketed codes refer to the sources at the end of this section.
 
-\begin{table}[!tbp]
+\begin{table}[!htbp]
 \centering\vendorfont
 \caption{Published capabilities of five products in the area of Module 4.}\label{t-vendors}
 \begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1095\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}}
@@ -90,7 +90,7 @@ Deployment & SaaS & SaaS & SaaS & SaaS & SaaS \\
 \end{table}
 \autoref{t-compare} puts PeopleOS next to these claims. It separates the design idea from what the code does today.
 
-\begin{table}[!tbp]
+\begin{table}[!htbp]
 \centering\tablefont
 \caption{PeopleOS design and implementation status in the same areas.}\label{t-compare}
 \begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1293\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4378\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4279\linewidth-2\tabcolsep\relax}}

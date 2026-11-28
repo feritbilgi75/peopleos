@@ -1,6 +1,7 @@
 % Numbers used in the text. Change a number here only; the text reads it with \var{NAME}.
 % Sources: docs/testing/TEST_REPORT.md, PROJECT_STATUS.md, benchmarks/results/SUMMARY.md, and commands run on 28 Nov 2026.
-% The five TODO values are not known yet. They stay as TODO text until the full runs are recorded.
+% Five values are not known yet: BACKENDPASSED, BACKENDSKIPPED, PGPASSED, COVERAGE, STATEMENTS.
+% Each holds a placeholder name until the full run is recorded. Replace the text in braces only.
 \newcommand{\var}[1]{\csname var#1\endcsname}
 \expandafter\newcommand\csname varE2E\endcsname{78}          % end-to-end tests (Playwright), 15 spec files
 \expandafter\newcommand\csname varVITEST\endcsname{649}      % frontend unit tests (Vitest)
@@ -10,8 +11,8 @@
 \expandafter\newcommand\csname varSCREENSHOTS\endcsname{66}  % PNG files in docs/screenshots
 \expandafter\newcommand\csname varADRS\endcsname{12}         % files in docs/adr
 \expandafter\newcommand\csname varREPORTDATE\endcsname{28 November 2026}
-\expandafter\newcommand\csname varTODOBACKENDPASSED\endcsname{TODOBACKENDPASSED}
-\expandafter\newcommand\csname varTODOBACKENDSKIPPED\endcsname{TODOBACKENDSKIPPED}
-\expandafter\newcommand\csname varTODOPGPASSED\endcsname{TODOPGPASSED}
-\expandafter\newcommand\csname varTODOCOVERAGE\endcsname{TODOCOVERAGE}
-\expandafter\newcommand\csname varTODOSTATEMENTS\endcsname{TODOSTATEMENTS}
+\expandafter\newcommand\csname varBACKENDPASSED\endcsname{TODOBACKENDPASSED}
+\expandafter\newcommand\csname varBACKENDSKIPPED\endcsname{TODOBACKENDSKIPPED}
+\expandafter\newcommand\csname varPGPASSED\endcsname{TODOPGPASSED}
+\expandafter\newcommand\csname varCOVERAGE\endcsname{TODOCOVERAGE}
+\expandafter\newcommand\csname varSTATEMENTS\endcsname{TODOSTATEMENTS}

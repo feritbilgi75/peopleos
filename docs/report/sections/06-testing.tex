@@ -4,7 +4,7 @@ We test against the requirements. Test names carry requirement IDs, and the cata
 
 Time and data are deterministic. Tests use a frozen clock, a seeded data set and the deterministic Copilot provider. No test needs a network or a paid key. Most API tests of Module 3 run on synthetic port fakes. Only the five cross-module flows and the seed test use the real adapters. \autoref{t-suites} counts the backend tests by category. We counted them with \code{pytest --\allowbreak{}collect-\allowbreak{}only} on 28 November 2026.
 
-\begin{table}[!tbp]
+\begin{table}[!htbp]
 \centering\tablefont
 \caption{Backend tests by category on 28 November 2026. Each case of a parametrized test counts once.}\label{t-suites}
 \begin{tabular}{Y{0.17}R{0.07}Y{0.76}}
@@ -33,20 +33,20 @@ Architecture & 126 & Layer and module rules, dependency matrix, table prefixes, 
 \bottomrule
 \end{tabular}
 \end{table}
-\begin{table}[!tbp]
+\begin{table}[!htbp]
 \centering\tablefont
 \caption{Test results. Dates are the days of the runs. The runs of 28 November used Windows 11 and Python 3.12. PostgreSQL was an embedded 16.2 build, not the Docker image.}\label{t-results}
 \begin{tabular}{Y{0.22}Y{0.78}}
 \toprule
 \rowcolor{sunken} \textbf{Suite} & \textbf{Result} \\
 \midrule
-Backend on SQLite (28 Nov) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{TODOBACKENDPASSED}{} passed}, \var{TODOBACKENDSKIPPED}{} skipped. The skipped tests need PostgreSQL, or the setting \code{PEOPLEOS\_\allowbreak{}PERF=1} for one timing test. \\
+Backend on SQLite (28 Nov) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{BACKENDPASSED}{} passed}, \var{BACKENDSKIPPED}{} skipped. The skipped tests need PostgreSQL, or the setting \code{PEOPLEOS\_\allowbreak{}PERF=1} for one timing test. \\
 \rl
-Backend on PostgreSQL 16.2 (28 Nov) & Full package: \textcolor{okc}{\var{TODOPGPASSED}{} passed}. The first full run had 16 failures from id sequences after the seed. We fixed them (finding F10) and they pass. One wall-clock test failed that always uses SQLite, so it is no PostgreSQL defect. \\
+Backend on PostgreSQL 16.2 (28 Nov) & Full package: \textcolor{okc}{\var{PGPASSED}{} passed}. The first full run had 16 failures from id sequences after the seed. We fixed them (finding F10) and they pass. One wall-clock test failed that always uses SQLite, so it is no PostgreSQL defect. \\
 \rl
 Migrations (28 Nov) & One head, \code{m2\_\allowbreak{}career}. \code{alembic check} reports no new operations on SQLite. On PostgreSQL, \code{upgrade head}, \code{check}, \code{downgrade} and \code{upgrade} ran clean, and the schema equals the SQLite one. \\
 \rl
-Backend coverage (28 Nov) & \var{TODOCOVERAGE}{} \% of \var{TODOSTATEMENTS}{} statements, line coverage on SQLite. \\
+Backend coverage (28 Nov) & \var{COVERAGE}{} \% of \var{STATEMENTS}{} statements, line coverage on SQLite. \\
 \rl
 Lint, format, types (28 Nov) & \code{ruff check} and \code{ruff format} clean, \code{mypy} clean on 228 source files. Frontend: \code{tsc} 0 errors, \code{vite build} clean. The result of \code{npm run lint} was not recorded. \\
 \rl
@@ -63,7 +63,7 @@ Continuous integration & Five runs on 27 November all succeeded. The Docker smok
 \needspace{6\baselineskip}\subsection{From requirement to test}\label{s6-2}
 \autoref{t-map} shows how key requirements map to tests. Appendix~\ref{appA} gives the groups with code locations. Test names are real and sit under \code{backend/\allowbreak{}tests}.
 
-\begin{table}[!tbp]
+\begin{table}[!htbp]
 \centering\tablefont
 \caption{Key requirements and the tests that check them.}\label{t-map}
 \begin{tabular}{Y{0.15}Y{0.36}Y{0.49}}
@@ -103,7 +103,7 @@ QA-MOD-001 & A forbidden import fails the build. & \code{test\_\allowbreak{}cros
 \needspace{6\baselineskip}\subsection{Does the test measure anything? Mutation checks}\label{s6-3}
 A green test proves little. A test that stays green after we break the code measures nothing. So for important rules we did a mutation check: we changed the code on purpose, ran the guarding tests and saw them fail. On 28 November we made six changes in a throwaway copy of the code. The original files were not touched. \autoref{t-mut} lists them. Every change made tests fail. The older checks of 24 and 27 November are in the same table.
 
-\begin{table}[!tbp]
+\begin{table}[!htbp]
 \centering\tablefont
 \caption{Deliberate changes to the code and the tests that failed.}\label{t-mut}
 \begin{tabular}{Y{0.50}Y{0.50}}
