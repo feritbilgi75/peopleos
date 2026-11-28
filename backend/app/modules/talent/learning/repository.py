@@ -391,7 +391,7 @@ class LearningRepository:
         elif status == "expiring":
             q = q.where(c.revoked_at.is_(None), c.expires_on >= today, c.expires_on <= horizon)
         elif status == "valid":
-            q = q.where(c.revoked_at.is_(None), or_(c.expires_on.is_(None), c.expires_on >= today))
+            q = q.where(c.revoked_at.is_(None), or_(c.expires_on.is_(None), c.expires_on > horizon))
         q = q.order_by(c.expires_on.is_(None), c.expires_on, c.id).limit(limit)
         return list(self._db.execute(q).scalars())
 

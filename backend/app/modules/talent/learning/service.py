@@ -10,7 +10,6 @@ Audit details hold keys and codes only: never notes, ratings or evidence text.
 
 from __future__ import annotations
 
-import calendar
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
@@ -257,13 +256,6 @@ class TeamGapView:
 class TeamView:
     members: list[TeamMemberView]
     gaps: list[TeamGapView]
-
-
-def add_months(day: date, months: int) -> date:
-    """``day`` plus whole calendar months. The day is clamped to the month's last day."""
-    index = day.year * 12 + day.month - 1 + months
-    year, month = divmod(index, 12)
-    return date(year, month + 1, min(day.day, calendar.monthrange(year, month + 1)[1]))
 
 
 class LearningService:
@@ -985,7 +977,7 @@ class LearningService:
                 code="expiry_before_issue",
             )
         if expires_on is None and ctype.validity_months is not None:
-            expires_on = add_months(issued_on, ctype.validity_months)
+            expires_on = levels.add_months(issued_on, ctype.validity_months)
         if self._repo.cert_exists(employee_id, type_key, issued_on):
             raise Conflict("This certification is already recorded.", code="certification_exists")
         row = TaEmployeeCertification(

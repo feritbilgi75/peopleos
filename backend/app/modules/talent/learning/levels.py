@@ -12,6 +12,7 @@ Current-level rules:
 
 from __future__ import annotations
 
+import calendar
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
@@ -128,3 +129,10 @@ def due_reminders(days_left: int, already_sent: Iterable[int]) -> list[int]:
     """Thresholds reached and not sent yet, widest first (60, 30, 0)."""
     sent = set(already_sent)
     return [t for t in REMINDER_THRESHOLDS if days_left <= t and t not in sent]
+
+
+def add_months(day: date, months: int) -> date:
+    """``day`` plus whole calendar months. The day is clamped to the month's last day."""
+    index = day.year * 12 + day.month - 1 + months
+    year, month = divmod(index, 12)
+    return date(year, month + 1, min(day.day, calendar.monthrange(year, month + 1)[1]))
