@@ -25,6 +25,7 @@ function open(permissions: string[], id = 9) {
       const path = c.url.pathname;
       if (path === `/api/v1/hr/employees/${id}`) return file(id);
       if (path.endsWith("/compensation")) return pay;
+      if (path.endsWith("/pay-history")) return { employee_id: id, changes: [], bonuses: [], deductions: [], data_notice: "Fictional demo data." };
       return [];
     },
   });
@@ -44,7 +45,7 @@ describe("employee file: Pay tab", () => {
     open(["directory:read", "employee:read:all", "compensation:read:all", "payroll:read"]);
     await user.click(await screen.findByRole("tab", { name: "Pay" }));
     const panel = screen.getByRole("tabpanel");
-    expect(await within(panel).findByText("Annual base")).toBeInTheDocument();
+    expect(await within(panel).findByText("Annual base", { selector: "dt" })).toBeInTheDocument();
     expect(within(panel).getByText(/1,200,000/)).toBeInTheDocument();
     expect(within(panel).getByRole("link", { name: /Open pay runs/ })).toHaveAttribute("href", "/payroll");
     expect(within(panel).getByRole("link", { name: /Benefit plans/ })).toHaveAttribute("href", "/payroll/benefits");
@@ -58,7 +59,8 @@ describe("employee file: Pay tab", () => {
     const panel = screen.getByRole("tabpanel");
     expect(within(panel).getByRole("link", { name: /Open pay runs/ })).toBeInTheDocument();
     expect(within(panel).getByText(/compensation access/)).toBeInTheDocument();
-    expect(within(panel).queryByText("Annual base")).toBeNull();
+    expect(within(panel).queryByText("Annual base", { selector: "dt" })).toBeNull();
+    expect(calls.some((c) => c.url.pathname.endsWith("/pay-history"))).toBe(false);
     expect(calls.some((c) => c.url.pathname.endsWith("/compensation"))).toBe(false);
   });
 

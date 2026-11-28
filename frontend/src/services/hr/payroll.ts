@@ -23,6 +23,13 @@ export type BenefitPlanInput = Schemas["BenefitPlanIn"];
 export type BenefitPlanPatch = Schemas["BenefitPlanPatch"];
 export type Enrollment = Schemas["EnrollmentOut"];
 export type BankChange = Schemas["BankChangeOut"];
+export type PayHistory = Schemas["PayHistoryOut"];
+export type PayChange = Schemas["PayChangeOut"];
+export type PayChangeInput = Schemas["PayChangeIn"];
+export type Bonus = Schemas["BonusOut"];
+export type BonusInput = Schemas["BonusIn"];
+export type Deduction = Schemas["DeductionOut"];
+export type DeductionInput = Schemas["DeductionIn"];
 export type BankChangeStatus = "pending" | "approved" | "rejected";
 
 const p = (path: string) => `${PAYROLL_BASE}${path}`;
@@ -65,6 +72,13 @@ export const payrollApi = {
     request<Enrollment>("POST", p("/payroll/enrollments"), { body: { employee_id, plan_id, start_period } }),
   endEnrollment: (id: number, end_period: string) =>
     request<Enrollment>("POST", p(`/payroll/enrollments/${id}/end`), { body: { end_period } }),
+
+  // Pay history, pay changes, bonuses and deductions of one employee
+  payHistory: (employeeId: number) => request<PayHistory>("GET", p(`/payroll/employees/${employeeId}/pay-history`)),
+  changePay: (employeeId: number, body: PayChangeInput) =>
+    request<PayChange>("POST", p(`/payroll/employees/${employeeId}/pay-changes`), { body }),
+  addBonus: (body: BonusInput) => request<Bonus>("POST", p("/payroll/bonuses"), { body }),
+  addDeduction: (body: DeductionInput) => request<Deduction>("POST", p("/payroll/deductions"), { body }),
 
   // Bank detail changes
   bankChanges: (status: BankChangeStatus) => request<BankChange[]>("GET", p("/bank-changes"), { query: { status } }),

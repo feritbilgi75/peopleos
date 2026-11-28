@@ -2,13 +2,15 @@ import { Link } from "react-router";
 import { ArrowRight, Lock } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { CompensationTab } from "@/features/directory/parts";
+import { PayRecord } from "./PayRecord";
 import type { TabContext } from "./types";
 
 const linkClass = "inline-flex min-h-9 items-center gap-1.5 t-small font-[550] text-accent hover:underline";
 
 /**
- * Pay, for people who can read payroll. The salary figures appear only to people who hold
- * `compensation:read:all` (the server checks it again); everyone else gets the way to the
+ * Pay, for people who can read payroll. The salary figures, the pay history, bonuses and deductions
+ * appear only to people who hold `compensation:read:all` (the server checks it again, and asks
+ * for `payroll:manage` on every write); everyone else gets the way to the
  * pay runs, where payslips live, and a plain sentence about why the figures are not here.
  */
 export function PayTab({ id, file }: TabContext) {
@@ -17,7 +19,10 @@ export function PayTab({ id, file }: TabContext) {
   return (
     <div className="flex flex-col gap-6">
       {can("compensation:read:all") ? (
-        <CompensationTab id={id} />
+        <>
+          <CompensationTab id={id} />
+          <PayRecord id={id} name={`${file.first_name} ${file.last_name}`} canWrite={can("payroll:manage") && !isSelf} />
+        </>
       ) : (
         <p className="flex gap-2 rounded-md bg-sunken px-3 py-2.5 t-small text-muted">
           <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
