@@ -953,6 +953,314 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hr/payroll/employees/{employee_id}/pay-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pay History */
+        get: operations["pay_history_api_v1_hr_payroll_employees__employee_id__pay_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/employees/{employee_id}/pay-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Pay Change */
+        post: operations["add_pay_change_api_v1_hr_payroll_employees__employee_id__pay_changes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/bonuses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Bonus */
+        post: operations["add_bonus_api_v1_hr_payroll_bonuses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/deductions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Deduction */
+        post: operations["add_deduction_api_v1_hr_payroll_deductions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/benefit-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Plans */
+        get: operations["list_plans_api_v1_hr_payroll_benefit_plans_get"];
+        put?: never;
+        /** Create Plan */
+        post: operations["create_plan_api_v1_hr_payroll_benefit_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/benefit-plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Plan */
+        patch: operations["update_plan_api_v1_hr_payroll_benefit_plans__plan_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enroll */
+        post: operations["enroll_api_v1_hr_payroll_enrollments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/enrollments/{enrollment_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Enrollment */
+        post: operations["end_enrollment_api_v1_hr_payroll_enrollments__enrollment_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/employees/{employee_id}/benefits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employee Benefits */
+        get: operations["employee_benefits_api_v1_hr_payroll_employees__employee_id__benefits_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["list_runs_api_v1_hr_payroll_runs_get"];
+        put?: never;
+        /** Create Run */
+        post: operations["create_run_api_v1_hr_payroll_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_v1_hr_payroll_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/runs/{run_id}/calculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Calculate Run */
+        post: operations["calculate_run_api_v1_hr_payroll_runs__run_id__calculate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/runs/{run_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Run */
+        post: operations["approve_run_api_v1_hr_payroll_runs__run_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/runs/{run_id}/statutory-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Statutory Report */
+        get: operations["statutory_report_api_v1_hr_payroll_runs__run_id__statutory_report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/payslips/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Payslips */
+        get: operations["my_payslips_api_v1_hr_payroll_payslips_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/payroll/payslips/{payslip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Payslip */
+        get: operations["get_payslip_api_v1_hr_payroll_payslips__payslip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/bank-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Bank Changes */
+        get: operations["list_bank_changes_api_v1_hr_bank_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/bank-changes/{change_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Bank Change */
+        post: operations["decide_bank_change_api_v1_hr_bank_changes__change_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/indicators": {
         parameters: {
             query?: never;
@@ -1114,6 +1422,11 @@ export interface components {
             /** Explanation */
             explanation: string;
         };
+        /** ApproveIn */
+        ApproveIn: {
+            /** Version */
+            version: number;
+        };
         /** AskIn */
         AskIn: {
             /** Question */
@@ -1163,6 +1476,118 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+        };
+        /** BankChangeOut */
+        BankChangeOut: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Employee Number */
+            employee_number: string;
+            /** Iban Masked */
+            iban_masked: string;
+            /** Holder Name */
+            holder_name: string;
+            /** Status */
+            status: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Note */
+            note: string | null;
+        };
+        /** BankDecisionIn */
+        BankDecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /** Note */
+            note?: string | null;
+        };
+        /** BenefitPlanIn */
+        BenefitPlanIn: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "meal" | "transport" | "health" | "pension";
+            /** Monthly Value */
+            monthly_value: number | string;
+            /** Employer Cost */
+            employer_cost: number | string;
+            /** Taxable */
+            taxable: boolean;
+        };
+        /** BenefitPlanOut */
+        BenefitPlanOut: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Monthly Value */
+            monthly_value: string;
+            /** Employer Cost */
+            employer_cost: string;
+            /** Taxable */
+            taxable: boolean;
+            /** Active */
+            active: boolean;
+        };
+        /** BenefitPlanPatch */
+        BenefitPlanPatch: {
+            /** Name */
+            name?: string | null;
+            /** Monthly Value */
+            monthly_value?: number | string | null;
+            /** Employer Cost */
+            employer_cost?: number | string | null;
+            /** Taxable */
+            taxable?: boolean | null;
+            /** Active */
+            active?: boolean | null;
+        };
+        /** BonusIn */
+        BonusIn: {
+            /** Employee Id */
+            employee_id: number;
+            /** Period */
+            period: string;
+            /** Amount */
+            amount: number | string;
+            /** Reason */
+            reason: string;
+        };
+        /** BonusOut */
+        BonusOut: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Period */
+            period: string;
+            /** Amount */
+            amount: string;
+            /** Reason */
+            reason: string;
+            /** Locked */
+            locked: boolean;
         };
         /** BreakdownOut */
         BreakdownOut: {
@@ -1351,6 +1776,37 @@ export interface components {
             /** Comment */
             comment?: string | null;
         };
+        /** DeductionIn */
+        DeductionIn: {
+            /** Employee Id */
+            employee_id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "advance" | "garnishment" | "union_fee" | "other";
+            /** Monthly Amount */
+            monthly_amount: number | string;
+            /** Start Period */
+            start_period: string;
+            /** End Period */
+            end_period?: string | null;
+        };
+        /** DeductionOut */
+        DeductionOut: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Kind */
+            kind: string;
+            /** Monthly Amount */
+            monthly_amount: string;
+            /** Start Period */
+            start_period: string;
+            /** End Period */
+            end_period: string | null;
+        };
         /** DefinitionIn */
         DefinitionIn: {
             /**
@@ -1484,6 +1940,43 @@ export interface components {
             location: string;
             /** Manager Id */
             manager_id: number | null;
+        };
+        /** EnrollmentEndIn */
+        EnrollmentEndIn: {
+            /** End Period */
+            end_period: string;
+        };
+        /** EnrollmentIn */
+        EnrollmentIn: {
+            /** Employee Id */
+            employee_id: number;
+            /** Plan Id */
+            plan_id: number;
+            /** Start Period */
+            start_period: string;
+        };
+        /** EnrollmentOut */
+        EnrollmentOut: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Plan Id */
+            plan_id: number;
+            /** Plan Code */
+            plan_code: string;
+            /** Plan Name */
+            plan_name: string;
+            /** Kind */
+            kind: string;
+            /** Monthly Value */
+            monthly_value: string;
+            /** Taxable */
+            taxable: boolean;
+            /** Start Period */
+            start_period: string;
+            /** End Period */
+            end_period: string | null;
         };
         /** ExperienceSummary */
         ExperienceSummary: {
@@ -2031,6 +2524,135 @@ export interface components {
             /** Reports To Position Id */
             reports_to_position_id?: number | null;
         };
+        /** PayChangeIn */
+        PayChangeIn: {
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Annual Base */
+            annual_base: number | string;
+            /** Pay Grade */
+            pay_grade: string;
+            /** Bonus Target Pct */
+            bonus_target_pct: number | string;
+            /** Reason */
+            reason: string;
+        };
+        /** PayChangeOut */
+        PayChangeOut: {
+            /** Id */
+            id: number;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Annual Base */
+            annual_base: string;
+            /** Pay Grade */
+            pay_grade: string;
+            /** Bonus Target Pct */
+            bonus_target_pct: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+        };
+        /** PayHistoryOut */
+        PayHistoryOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** Changes */
+            changes: components["schemas"]["PayChangeOut"][];
+            /** Bonuses */
+            bonuses: components["schemas"]["BonusOut"][];
+            /** Deductions */
+            deductions: components["schemas"]["DeductionOut"][];
+            /**
+             * Data Notice
+             * @default Fictional demo data. Rates are simplified and not legal payroll advice.
+             */
+            data_notice: string;
+        };
+        /** PayslipLineOut */
+        PayslipLineOut: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Kind */
+            kind: string;
+            /** Amount */
+            amount: string;
+        };
+        /** PayslipOut */
+        PayslipOut: {
+            /** Id */
+            id: number;
+            /** Run Id */
+            run_id: number;
+            /** Period */
+            period: string;
+            /** Run Status */
+            run_status: string;
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Employee Number */
+            employee_number: string;
+            /** Gross */
+            gross: string;
+            /** Ssi Base */
+            ssi_base: string;
+            /** Taxable Base */
+            taxable_base: string;
+            /** Employee Ssi */
+            employee_ssi: string;
+            /** Employee Unemployment */
+            employee_unemployment: string;
+            /** Income Tax */
+            income_tax: string;
+            /** Stamp Tax */
+            stamp_tax: string;
+            /** Other Deductions */
+            other_deductions: string;
+            /** Net */
+            net: string;
+            /** Employer Ssi */
+            employer_ssi: string;
+            /** Employer Unemployment */
+            employer_unemployment: string;
+            /** Employer Cost */
+            employer_cost: string;
+            /** Bank Account */
+            bank_account: string | null;
+            /** Lines */
+            lines: components["schemas"]["PayslipLineOut"][];
+            /**
+             * Data Notice
+             * @default Fictional demo data. Rates are simplified and not legal payroll advice.
+             */
+            data_notice: string;
+        };
+        /** PayslipSummaryOut */
+        PayslipSummaryOut: {
+            /** Id */
+            id: number;
+            /** Run Id */
+            run_id: number;
+            /** Period */
+            period: string;
+            /** Gross */
+            gross: string;
+            /** Net */
+            net: string;
+        };
         /** PointOut */
         PointOut: {
             /** Month */
@@ -2174,6 +2796,33 @@ export interface components {
             /** Review Note */
             review_note: string | null;
         };
+        /** ReportRowOut */
+        ReportRowOut: {
+            /** Department Id */
+            department_id: number | null;
+            /** Department Name */
+            department_name: string;
+            /** Headcount */
+            headcount: number;
+            /** Gross */
+            gross: string;
+            /** Ssi Base */
+            ssi_base: string;
+            /** Employee Ssi */
+            employee_ssi: string;
+            /** Employer Ssi */
+            employer_ssi: string;
+            /** Employee Unemployment */
+            employee_unemployment: string;
+            /** Employer Unemployment */
+            employer_unemployment: string;
+            /** Income Tax */
+            income_tax: string;
+            /** Stamp Tax */
+            stamp_tax: string;
+            /** Net */
+            net: string;
+        };
         /**
          * ResponseIn
          * @description Question id → answer (1–5 for scale questions, text for written ones).
@@ -2262,6 +2911,98 @@ export interface components {
             /** Weight */
             weight: number;
         };
+        /** RunDetailOut */
+        RunDetailOut: {
+            /** Id */
+            id: number;
+            /** Period */
+            period: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+            /** Calculated By User Id */
+            calculated_by_user_id: number | null;
+            /** Calculated At */
+            calculated_at: string | null;
+            /** Approved By User Id */
+            approved_by_user_id: number | null;
+            /** Approved At */
+            approved_at: string | null;
+            /** Employee Count */
+            employee_count: number;
+            /** Total Gross */
+            total_gross: string;
+            /** Total Net */
+            total_net: string;
+            /** Total Employer Cost */
+            total_employer_cost: string;
+            /**
+             * Data Notice
+             * @default Fictional demo data. Rates are simplified and not legal payroll advice.
+             */
+            data_notice: string;
+            /** Payslips */
+            payslips: components["schemas"]["RunPayslipOut"][];
+        };
+        /** RunIn */
+        RunIn: {
+            /** Period */
+            period: string;
+        };
+        /** RunOut */
+        RunOut: {
+            /** Id */
+            id: number;
+            /** Period */
+            period: string;
+            /** Status */
+            status: string;
+            /** Version */
+            version: number;
+            /** Calculated By User Id */
+            calculated_by_user_id: number | null;
+            /** Calculated At */
+            calculated_at: string | null;
+            /** Approved By User Id */
+            approved_by_user_id: number | null;
+            /** Approved At */
+            approved_at: string | null;
+            /** Employee Count */
+            employee_count: number;
+            /** Total Gross */
+            total_gross: string;
+            /** Total Net */
+            total_net: string;
+            /** Total Employer Cost */
+            total_employer_cost: string;
+            /**
+             * Data Notice
+             * @default Fictional demo data. Rates are simplified and not legal payroll advice.
+             */
+            data_notice: string;
+        };
+        /** RunPayslipOut */
+        RunPayslipOut: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Number */
+            employee_number: string;
+            /** Employee Name */
+            employee_name: string;
+            /** Department Name */
+            department_name: string;
+            /** Gross */
+            gross: string;
+            /** Net */
+            net: string;
+            /** Employer Cost */
+            employer_cost: string;
+            /** Bank Last4 */
+            bank_last4: string | null;
+        };
         /** ScopeOut */
         ScopeOut: {
             /** Kind */
@@ -2326,6 +3067,20 @@ export interface components {
              * @enum {string}
              */
             status: "open" | "closed";
+        };
+        /** StatutoryReportOut */
+        StatutoryReportOut: {
+            /** Run Id */
+            run_id: number;
+            /** Period */
+            period: string;
+            /** Rows */
+            rows: components["schemas"]["ReportRowOut"][];
+            /**
+             * Data Notice
+             * @default Fictional demo data. Rates are simplified and not legal payroll advice.
+             */
+            data_notice: string;
         };
         /** StepIn */
         StepIn: {
@@ -4317,6 +5072,626 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrgHeadcountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pay_history_api_v1_hr_payroll_employees__employee_id__pay_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_pay_change_api_v1_hr_payroll_employees__employee_id__pay_changes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_bonus_api_v1_hr_payroll_bonuses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BonusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BonusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_deduction_api_v1_hr_payroll_deductions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeductionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeductionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plans_api_v1_hr_payroll_benefit_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenefitPlanOut"][];
+                };
+            };
+        };
+    };
+    create_plan_api_v1_hr_payroll_benefit_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BenefitPlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenefitPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_api_v1_hr_payroll_benefit_plans__plan_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BenefitPlanPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BenefitPlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enroll_api_v1_hr_payroll_enrollments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrollmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_enrollment_api_v1_hr_payroll_enrollments__enrollment_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrollmentEndIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    employee_benefits_api_v1_hr_payroll_employees__employee_id__benefits_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrollmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_hr_payroll_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"][];
+                };
+            };
+        };
+    };
+    create_run_api_v1_hr_payroll_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_api_v1_hr_payroll_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calculate_run_api_v1_hr_payroll_runs__run_id__calculate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_run_api_v1_hr_payroll_runs__run_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    statutory_report_api_v1_hr_payroll_runs__run_id__statutory_report_get: {
+        parameters: {
+            query?: {
+                format?: "json" | "csv";
+            };
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatutoryReportOut"];
+                    "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_payslips_api_v1_hr_payroll_payslips_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayslipSummaryOut"][];
+                };
+            };
+        };
+    };
+    get_payslip_api_v1_hr_payroll_payslips__payslip_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payslip_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayslipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_bank_changes_api_v1_hr_bank_changes_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "approved" | "rejected") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankChangeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_bank_change_api_v1_hr_bank_changes__change_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankChangeOut"];
                 };
             };
             /** @description Validation Error */
