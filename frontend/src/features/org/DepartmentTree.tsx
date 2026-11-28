@@ -22,6 +22,7 @@ export function DepartmentTree({
   const [focusId, setFocusId] = useState<number | null>(null);
   const refs = useRef(new Map<number, HTMLLIElement>());
   const rows = useMemo(() => visibleRows(nodes, collapsed), [nodes, collapsed]);
+  const nested = nodes.some((n) => n.depth > 1); // no spacer for chevrons when nothing nests
 
   // The tab stop is the focused row, else the selected row, else the first row.
   const stop = rows.find((r) => r.node.id === (focusId ?? selectedId))?.node.id ?? rows[0]?.node.id;
@@ -98,7 +99,7 @@ export function DepartmentTree({
                 {row.expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
               </span>
             ) : (
-              <span aria-hidden className="size-6 shrink-0" />
+              nested && <span aria-hidden className="size-6 shrink-0" />
             )}
             <span className="min-w-0 flex-1">
               <span className="block truncate t-body font-[550]">{n.name}</span>

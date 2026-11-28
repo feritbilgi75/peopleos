@@ -34,7 +34,7 @@ function Fill({ filled, budget }: { filled: number; budget: number }) {
 function Variance({ v }: { v: number }) {
   if (v > 0) return <StatusPill tone="danger">Over by {fte(v)}</StatusPill>;
   if (v === 0) return <StatusPill tone="success">On budget</StatusPill>;
-  return <StatusPill tone="neutral">{fte(-v)} under</StatusPill>;
+  return <StatusPill tone="neutral">Under by {fte(-v)}</StatusPill>;
 }
 
 /** /org/headcount (MODULE1_PLAN.md 3.2): budgeted against filled FTE for each department. */
@@ -78,7 +78,7 @@ export function HeadcountPage() {
     },
     { key: "budget", header: "Budgeted", className: "tabular text-right", cell: (r) => <span className={cn(r.total && "font-[600]")}>{fte(r.budgeted_fte)}</span> },
     { key: "filled", header: "Filled", className: "tabular text-right", cell: (r) => <Fill filled={r.filled_fte} budget={r.budgeted_fte} /> },
-    { key: "open", header: "Open", className: "tabular text-right", cell: (r) => <span className={cn(r.total && "font-[600]")}>{fte(r.open_fte)}</span> },
+    { key: "open", header: "Open", hideOnMobile: true, className: "tabular text-right", cell: (r) => <span className={cn(r.total && "font-[600]")}>{fte(r.open_fte)}</span> },
     { key: "variance", header: "Against budget", cell: (r) => <Variance v={r.variance_fte} /> },
   ];
 
