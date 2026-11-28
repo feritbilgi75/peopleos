@@ -11,6 +11,7 @@ import { TERMINATION_REASON, day, label } from "./format";
 import { ContractsTab } from "./tabs/ContractsTab";
 import { DocumentsTab } from "./tabs/DocumentsTab";
 import { JobTab } from "./tabs/JobTab";
+import { PayTab } from "./tabs/PayTab";
 import { ProfileTab } from "./tabs/ProfileTab";
 import { QualificationsTab } from "./tabs/QualificationsTab";
 import type { TabContext } from "./tabs/types";
@@ -51,6 +52,8 @@ function EmployeeFileView({ id }: { id: number }) {
     ...(sensitive ? [{ value: "contracts", name: "Contracts", body: <ContractsTab {...ctx} /> }] : []),
     { value: "qualifications", name: "Qualifications", body: <QualificationsTab {...ctx} /> },
     ...(sensitive ? [{ value: "documents", name: "Documents", body: <DocumentsTab {...ctx} /> }] : []),
+    // Pay is for people who can read payroll; the salary figures inside need compensation access on top.
+    ...(can("payroll:read") ? [{ value: "pay", name: "Pay", body: <PayTab {...ctx} /> }] : []),
   ];
   const wanted = params.get("tab");
   const tab = tabs.some((t) => t.value === wanted) ? (wanted as string) : "profile";

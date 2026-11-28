@@ -109,14 +109,15 @@ export const NAV: NavGroup[] = [
   },
 ];
 
-function allowed(item: NavItem, can: (p: Permission) => boolean): boolean {
+/** Whether the role may open this menu page (the same rule the route guard applies). */
+export function canOpen(item: NavItem, can: (p: Permission) => boolean): boolean {
   if (item.and && !can(item.and)) return false;
   if (!item.permission) return true;
   return Array.isArray(item.permission) ? item.permission.some(can) : can(item.permission);
 }
 
 export function visibleNav(can: (p: Permission) => boolean): NavGroup[] {
-  return NAV.map((g) => ({ ...g, items: g.items.filter((i) => allowed(i, can)) })).filter(
+  return NAV.map((g) => ({ ...g, items: g.items.filter((i) => canOpen(i, can)) })).filter(
     (g) => g.items.length > 0,
   );
 }

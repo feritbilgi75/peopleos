@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/ui/Page";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { day } from "@/features/people/format";
+import { CompensationTab, Field } from "./parts";
 import type { Schemas } from "@/services/api";
 
 type Row = Schemas["EmployeeSummary"];
@@ -23,33 +24,6 @@ function useDebounced<T>(value: T, ms = 250): T {
     return () => clearTimeout(t);
   }, [value, ms]);
   return v;
-}
-
-const money = (v: string | number, currency: string) =>
-  new Intl.NumberFormat("en-GB", { style: "currency", currency, maximumFractionDigits: 0 }).format(Number(v));
-
-function Field({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-[9rem_1fr] gap-3 py-2">
-      <dt className="t-small text-muted">{label}</dt>
-      <dd className="t-body">{value}</dd>
-    </div>
-  );
-}
-
-function CompensationTab({ id }: { id: number }) {
-  const q = useQuery({ queryKey: ["compensation", id], queryFn: () => api.compensation(id), retry: false });
-  if (q.isPending) return <Skeleton className="h-24 w-full" />;
-  if (q.isError) return <ErrorState error={q.error} />;
-  const c = q.data;
-  return (
-    <dl className="divide-y divide-line">
-      <Field label="Annual base" value={<span className="tabular">{money(c.annual_base, c.currency)}</span>} />
-      <Field label="Bonus target" value={<span className="tabular">{Number(c.bonus_target_pct)}%</span>} />
-      <Field label="Pay grade" value={c.pay_grade} />
-      <Field label="Effective from" value={day(c.effective_from)} />
-    </dl>
-  );
 }
 
 function LeaveTab({ id }: { id: number }) {

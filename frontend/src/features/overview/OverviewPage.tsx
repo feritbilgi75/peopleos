@@ -1,29 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { ArrowUpRight, Info } from "lucide-react";
-import { roleLabel, useAuth, type Permission } from "@/app/auth";
+import { roleLabel, useAuth } from "@/app/auth";
 import { api } from "@/services/api";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 import { StatusPill, scopeLabel, scopeTone } from "@/components/ui/StatusPill";
 import { PageHeader, Panel } from "@/components/ui/Page";
-
-const ACCESS_TEXT: Partial<Record<Permission, string>> = {
-  "directory:read": "Look up colleagues in the people directory",
-  "employee:read:team": "See full profiles and leave of the people who report to you",
-  "employee:read:all": "See full employee profiles across the company",
-  "compensation:read:all": "View compensation records (each view is audited)",
-  "audit:read": "Read and verify the security audit log",
-  "system:metrics:read": "Monitor system health and request metrics",
-  "experience:use": "Ask HR questions, send requests, answer surveys and recognise colleagues",
-  "workflow:approve": "Decide requests assigned to you or your team",
-  "workflow:read:all": "See every request in the company",
-  "workflow:admin": "Design request types and their approval routes",
-  "policy:manage": "Publish new versions of policies",
-  "talent:recommend": "Use skill matching and review recommendations",
-  "talent:configure": "Maintain role profiles used for skill matching",
-  "engagement:report": "See survey results above the anonymity threshold",
-  "engagement:manage": "Create surveys and read the anonymous feedback inbox",
-};
+import { stagger } from "@/features/me/shared";
+import { accessFor } from "./access";
 
 function WaitingForYou() {
   const { can } = useAuth();
@@ -62,13 +46,13 @@ function LeaveSummary({ employeeId }: { employeeId: number }) {
   if (q.isPending) return <Skeleton className="h-16 w-full" />;
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   return (
-    <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-line bg-line">
+    <dl className="divide-y divide-line">
       {q.data.map((b) => (
-        <div key={b.leave_type} className="bg-surface px-3 py-3">
-          <dt className="t-small capitalize text-muted">{b.leave_type}</dt>
-          <dd className="pt-0.5">
-            <span className="block t-heading tabular">{Number(b.remaining_days)}</span>
-            <span className="block t-small text-muted tabular">of {Number(b.entitled_days)} days</span>
+        <div key={b.leave_type} className="flex items-baseline justify-between gap-3 py-2 first:pt-0 last:pb-0">
+          <dt className="t-body capitalize">{b.leave_type}</dt>
+          <dd className="t-body tabular">
+            <span className="font-[600]">{Number(b.remaining_days)}</span>
+            <span className="text-muted"> of {Number(b.entitled_days)} days left</span>
           </dd>
         </div>
       ))}
@@ -81,25 +65,24 @@ export function OverviewPage() {
   const modules = useQuery({ queryKey: ["modules"], queryFn: api.modules, staleTime: 5 * 60_000 });
   if (!user) return null;
   const first = user.display_name.split(" ")[0];
-  // Module 1–3 permissions get their line when their screens ship (see ACCESS_TEXT).
-  const perms = (user.permissions as Permission[]).filter((p) => ACCESS_TEXT[p]);
+  const areas = accessFor(user.permissions);
 
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
         title={`${greeting()}, ${first}`}
-        description={`Signed in as ${roleLabel[user.role] ?? user.role}. Module 4, HR experience and automation, is built; the other modules show their designed scope.`}
+        description={`Signed in as ${roleLabel[user.role] ?? user.role}. Each module below shows what is built and what your role can open.`}
       />
 
       {modules.data && (
-        <div role="note" className="flex gap-3 rounded-md border border-line bg-surface px-4 py-3">
+        <div role="note" className="enter flex gap-3 rounded-md border border-line bg-surface px-4 py-3">
           <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
           <p className="t-small text-ink measure">{modules.data.scope_notice}</p>
         </div>
       )}
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <Panel title="Product scope" description="The four modules defined by the assignment, and where each stands in this build.">
+        <Panel className="enter" title="Product scope" description="The four modules defined by the assignment, and where each stands in this build.">
           {modules.isPending && <Skeleton className="h-64 w-full" />}
           {modules.isError && <ErrorState error={modules.error} onRetry={() => modules.refetch()} />}
           {modules.data && (
@@ -144,25 +127,37 @@ export function OverviewPage() {
 
         <div className="flex flex-col gap-8">
           {can("experience:use") && (
-            <Panel title="Waiting for you">
+            <Panel className="enter" title="Waiting for you" >
               <WaitingForYou />
             </Panel>
           )}
-          <Panel title="What you can do">
-            <ul className="flex flex-col gap-2 t-small">
-              {perms.map((p) => (
-                <li key={p} className="flex gap-2">
-                  <span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-success" />
-                  {ACCESS_TEXT[p] ?? p}
-                </li>
+          <Panel className="enter" title="What you can do">
+            <div className="flex flex-col gap-4">
+              {areas.map((a, i) => (
+                <section key={a.label} aria-label={a.label} className="enter" style={stagger(i)}>
+                  <h3 className="pb-1.5 t-small font-[600]">{a.label}</h3>
+                  <ul className="flex flex-col gap-1.5 t-small">
+                    {a.items.map((item) => (
+                      <li key={item.permission} className="flex gap-2">
+                        <span aria-hidden className="mt-[7px] size-1.5 shrink-0 rounded-full bg-success" />
+                        {item.to ? <Link to={item.to} className="hover:text-accent hover:underline">{item.text}</Link> : item.text}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
               ))}
-              {perms.length === 0 && <li className="text-muted">Your role has no data permissions.</li>}
-            </ul>
+              {areas.length === 0 && <p className="t-small text-muted">Your role has no data permissions.</p>}
+            </div>
             <p className="mt-4 t-small text-muted">Permissions come from your role and are checked by the server on every request.</p>
           </Panel>
 
           {user.employee_id && can("directory:read") && (
-            <Panel title="Your leave this year" description="From the Core HR fixture adapter (fictional data).">
+            <Panel
+              className="enter"
+              title="Your leave this year"
+              description="Demo data, not real people."
+              actions={<Link to="/leave" className="t-small font-[550] text-accent hover:underline">Open leave</Link>}
+            >
               <LeaveSummary employeeId={user.employee_id} />
             </Panel>
           )}
