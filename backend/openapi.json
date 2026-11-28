@@ -1017,7 +1017,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/DecisionIn"
+        "$ref": "#/components/schemas/app__modules__experience__workflows__api__DecisionIn"
        }
       }
      }
@@ -2638,6 +2638,806 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/OrgHeadcountOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/time/clock-in": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Clock In",
+    "operationId": "clock_in_api_v1_hr_time_clock_in_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TimeEntryView"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/time/clock-out": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Clock Out",
+    "operationId": "clock_out_api_v1_hr_time_clock_out_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TimeEntryView"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/time/entries": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Add Entry",
+    "operationId": "add_entry_api_v1_hr_time_entries_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EntryIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TimeEntryView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/time/entries/{entry_id}": {
+   "delete": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Delete Entry",
+    "operationId": "delete_entry_api_v1_hr_time_entries__entry_id__delete",
+    "parameters": [
+     {
+      "name": "entry_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Entry Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/time/timesheets/{employee_id}": {
+   "get": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Get Timesheet",
+    "operationId": "get_timesheet_api_v1_hr_time_timesheets__employee_id__get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     },
+     {
+      "name": "week",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-W\\d{2}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO week such as 2026-W48.",
+       "title": "Week"
+      },
+      "description": "ISO week such as 2026-W48."
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TimesheetWeekView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/time/timesheets/{timesheet_id}/submit": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Submit Timesheet",
+    "operationId": "submit_timesheet_api_v1_hr_time_timesheets__timesheet_id__submit_post",
+    "parameters": [
+     {
+      "name": "timesheet_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Timesheet Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TimesheetWeekView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/time/timesheets/{timesheet_id}/decide": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Decide Timesheet",
+    "operationId": "decide_timesheet_api_v1_hr_time_timesheets__timesheet_id__decide_post",
+    "parameters": [
+     {
+      "name": "timesheet_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Timesheet Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__modules__core_hr__attendance__api__DecisionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TimesheetWeekView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/time/team": {
+   "get": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Team Week",
+    "operationId": "team_week_api_v1_hr_time_team_get",
+    "parameters": [
+     {
+      "name": "week",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-W\\d{2}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "ISO week such as 2026-W48.",
+       "title": "Week"
+      },
+      "description": "ISO week such as 2026-W48."
+     },
+     {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TimeTeamWeek"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/absences": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Record Absence",
+    "operationId": "record_absence_api_v1_hr_absences_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AbsenceIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AbsenceRecordView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "List Absences",
+    "operationId": "list_absences_api_v1_hr_absences_get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Employee Id"
+      }
+     },
+     {
+      "name": "year",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "maximum": 2100,
+         "minimum": 2000
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AbsenceRecordPage"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/leave/{employee_id}/ledger": {
+   "get": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Leave Ledger",
+    "operationId": "leave_ledger_api_v1_hr_leave__employee_id__ledger_get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     },
+     {
+      "name": "year",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "maximum": 2100,
+         "minimum": 2000
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Year"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LeaveLedgerView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/leave/adjustments": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Adjust Leave",
+    "operationId": "adjust_leave_api_v1_hr_leave_adjustments_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AdjustmentIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LeaveBalanceView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/leave/entitlements/run": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Run Entitlements",
+    "operationId": "run_entitlements_api_v1_hr_leave_entitlements_run_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EntitlementRunIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LeaveEntitlementResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/flex": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Request Flex",
+    "operationId": "request_flex_api_v1_hr_flex_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FlexIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FlexArrangementView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "List Flex",
+    "operationId": "list_flex_api_v1_hr_flex_get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Employee Id"
+      }
+     },
+     {
+      "name": "scope",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "mine",
+        "team"
+       ],
+       "type": "string",
+       "default": "mine",
+       "title": "Scope"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "requested",
+          "approved",
+          "rejected"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/FlexArrangementView"
+         },
+         "title": "Response List Flex Api V1 Hr Flex Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/flex/{flex_id}/decide": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Decide Flex",
+    "operationId": "decide_flex_api_v1_hr_flex__flex_id__decide_post",
+    "parameters": [
+     {
+      "name": "flex_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Flex Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__modules__core_hr__attendance__api__DecisionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FlexArrangementView"
         }
        }
       }
@@ -4341,6 +5141,198 @@
  },
  "components": {
   "schemas": {
+   "AbsenceIn": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Employee Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "sick",
+       "unpaid",
+       "unexcused"
+      ],
+      "title": "Kind"
+     },
+     "start_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Start Date"
+     },
+     "end_date": {
+      "type": "string",
+      "format": "date",
+      "title": "End Date"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 255
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "kind",
+     "start_date",
+     "end_date"
+    ],
+    "title": "AbsenceIn"
+   },
+   "AbsenceRecordPage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/AbsenceRecordView"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "AbsenceRecordPage"
+   },
+   "AbsenceRecordView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "start_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Start Date"
+     },
+     "end_date": {
+      "type": "string",
+      "format": "date",
+      "title": "End Date"
+     },
+     "days": {
+      "type": "string",
+      "title": "Days"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "recorded_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Recorded At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "employee_id",
+     "employee_name",
+     "kind",
+     "start_date",
+     "end_date",
+     "days",
+     "note",
+     "recorded_at"
+    ],
+    "title": "AbsenceRecordView"
+   },
+   "AdjustmentIn": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Employee Id"
+     },
+     "leave_type": {
+      "type": "string",
+      "enum": [
+       "annual",
+       "sick",
+       "personal"
+      ],
+      "title": "Leave Type"
+     },
+     "year": {
+      "type": "integer",
+      "maximum": 2100.0,
+      "minimum": 2000.0,
+      "title": "Year"
+     },
+     "delta_days": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Delta Days",
+      "description": "Signed days."
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 255,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "leave_type",
+     "year",
+     "delta_days",
+     "reason"
+    ],
+    "title": "AdjustmentIn"
+   },
    "AnalysisOut": {
     "properties": {
      "employee_id": {
@@ -5644,36 +6636,6 @@
     ],
     "title": "CoverageRowOut"
    },
-   "DecisionIn": {
-    "properties": {
-     "action": {
-      "type": "string",
-      "enum": [
-       "approve",
-       "reject",
-       "complete"
-      ],
-      "title": "Action"
-     },
-     "comment": {
-      "anyOf": [
-       {
-        "type": "string",
-        "maxLength": 500
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Comment"
-     }
-    },
-    "type": "object",
-    "required": [
-     "action"
-    ],
-    "title": "DecisionIn"
-   },
    "DeductionIn": {
     "properties": {
      "employee_id": {
@@ -6309,6 +7271,47 @@
     ],
     "title": "EnrollmentOut"
    },
+   "EntitlementRunIn": {
+    "properties": {
+     "year": {
+      "type": "integer",
+      "maximum": 2100.0,
+      "minimum": 2000.0,
+      "title": "Year"
+     }
+    },
+    "type": "object",
+    "required": [
+     "year"
+    ],
+    "title": "EntitlementRunIn"
+   },
+   "EntryIn": {
+    "properties": {
+     "work_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Work Date"
+     },
+     "start": {
+      "type": "string",
+      "format": "time",
+      "title": "Start"
+     },
+     "end": {
+      "type": "string",
+      "format": "time",
+      "title": "End"
+     }
+    },
+    "type": "object",
+    "required": [
+     "work_date",
+     "start",
+     "end"
+    ],
+    "title": "EntryIn"
+   },
    "ExperienceSummary": {
     "properties": {
      "open_requests": {
@@ -6448,6 +7451,181 @@
      "required"
     ],
     "title": "FieldOut"
+   },
+   "FlexArrangementView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "weekdays": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Weekdays"
+     },
+     "weekly_hours": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weekly Hours"
+     },
+     "start_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Start Date"
+     },
+     "end_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "End Date"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "requested_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Requested At"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "decision_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Note"
+     },
+     "can_decide": {
+      "type": "boolean",
+      "title": "Can Decide"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "employee_id",
+     "employee_name",
+     "kind",
+     "weekdays",
+     "weekly_hours",
+     "start_date",
+     "end_date",
+     "status",
+     "requested_at",
+     "decided_at",
+     "decision_note",
+     "can_decide"
+    ],
+    "title": "FlexArrangementView"
+   },
+   "FlexIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "remote_days",
+       "compressed_week",
+       "reduced_hours"
+      ],
+      "title": "Kind"
+     },
+     "weekdays": {
+      "items": {
+       "type": "string",
+       "enum": [
+        "MON",
+        "TUE",
+        "WED",
+        "THU",
+        "FRI",
+        "SAT",
+        "SUN"
+       ]
+      },
+      "type": "array",
+      "maxItems": 7,
+      "title": "Weekdays"
+     },
+     "weekly_hours": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weekly Hours"
+     },
+     "start_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Start Date"
+     },
+     "end_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "End Date"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "start_date"
+    ],
+    "title": "FlexIn"
    },
    "GapOut": {
     "properties": {
@@ -7044,6 +8222,159 @@
      "remaining_days"
     ],
     "title": "LeaveBalanceOut"
+   },
+   "LeaveBalanceView": {
+    "properties": {
+     "leave_type": {
+      "type": "string",
+      "title": "Leave Type"
+     },
+     "year": {
+      "type": "integer",
+      "title": "Year"
+     },
+     "entitled_days": {
+      "type": "string",
+      "title": "Entitled Days"
+     },
+     "used_days": {
+      "type": "string",
+      "title": "Used Days"
+     },
+     "remaining_days": {
+      "type": "string",
+      "title": "Remaining Days"
+     }
+    },
+    "type": "object",
+    "required": [
+     "leave_type",
+     "year",
+     "entitled_days",
+     "used_days",
+     "remaining_days"
+    ],
+    "title": "LeaveBalanceView"
+   },
+   "LeaveEntitlementResult": {
+    "properties": {
+     "year": {
+      "type": "integer",
+      "title": "Year"
+     },
+     "created": {
+      "type": "integer",
+      "title": "Created"
+     },
+     "existing": {
+      "type": "integer",
+      "title": "Existing"
+     }
+    },
+    "type": "object",
+    "required": [
+     "year",
+     "created",
+     "existing"
+    ],
+    "title": "LeaveEntitlementResult"
+   },
+   "LeaveLedgerLineView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "leave_type": {
+      "type": "string",
+      "title": "Leave Type"
+     },
+     "delta_days": {
+      "type": "string",
+      "title": "Delta Days"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "reference": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reference"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "leave_type",
+     "delta_days",
+     "source",
+     "reference",
+     "reason",
+     "created_at"
+    ],
+    "title": "LeaveLedgerLineView"
+   },
+   "LeaveLedgerView": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "year": {
+      "type": "integer",
+      "title": "Year"
+     },
+     "balances": {
+      "items": {
+       "$ref": "#/components/schemas/LeaveBalanceView"
+      },
+      "type": "array",
+      "title": "Balances"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/LeaveLedgerLineView"
+      },
+      "type": "array",
+      "title": "Entries"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "employee_name",
+     "year",
+     "balances",
+     "entries"
+    ],
+    "title": "LeaveLedgerView"
    },
    "LoginRequest": {
     "properties": {
@@ -10422,6 +11753,312 @@
     ],
     "title": "TaskOut"
    },
+   "TimeDayView": {
+    "properties": {
+     "day": {
+      "type": "string",
+      "format": "date",
+      "title": "Day"
+     },
+     "minutes": {
+      "type": "integer",
+      "title": "Minutes"
+     },
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/TimeEntryView"
+      },
+      "type": "array",
+      "title": "Entries"
+     }
+    },
+    "type": "object",
+    "required": [
+     "day",
+     "minutes",
+     "entries"
+    ],
+    "title": "TimeDayView"
+   },
+   "TimeEntryView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "work_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Work Date"
+     },
+     "clock_in": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clock In"
+     },
+     "clock_out": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clock Out"
+     },
+     "minutes": {
+      "type": "integer",
+      "title": "Minutes"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "is_open": {
+      "type": "boolean",
+      "title": "Is Open"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "work_date",
+     "clock_in",
+     "clock_out",
+     "minutes",
+     "source",
+     "is_open"
+    ],
+    "title": "TimeEntryView"
+   },
+   "TimeTeamRow": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "job_title": {
+      "type": "string",
+      "title": "Job Title"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "timesheet_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timesheet Id"
+     },
+     "total_minutes": {
+      "type": "integer",
+      "title": "Total Minutes"
+     },
+     "overtime_minutes": {
+      "type": "integer",
+      "title": "Overtime Minutes"
+     },
+     "pending_flex": {
+      "type": "integer",
+      "title": "Pending Flex"
+     },
+     "can_decide": {
+      "type": "boolean",
+      "title": "Can Decide"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "employee_name",
+     "job_title",
+     "status",
+     "timesheet_id",
+     "total_minutes",
+     "overtime_minutes",
+     "pending_flex",
+     "can_decide"
+    ],
+    "title": "TimeTeamRow"
+   },
+   "TimeTeamWeek": {
+    "properties": {
+     "week": {
+      "type": "string",
+      "title": "Week"
+     },
+     "week_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Week Start"
+     },
+     "week_end": {
+      "type": "string",
+      "format": "date",
+      "title": "Week End"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/TimeTeamRow"
+      },
+      "type": "array",
+      "title": "Rows"
+     }
+    },
+    "type": "object",
+    "required": [
+     "week",
+     "week_start",
+     "week_end",
+     "rows"
+    ],
+    "title": "TimeTeamWeek"
+   },
+   "TimesheetWeekView": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "week": {
+      "type": "string",
+      "title": "Week"
+     },
+     "week_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Week Start"
+     },
+     "week_end": {
+      "type": "string",
+      "format": "date",
+      "title": "Week End"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "timesheet_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timesheet Id"
+     },
+     "total_minutes": {
+      "type": "integer",
+      "title": "Total Minutes"
+     },
+     "overtime_minutes": {
+      "type": "integer",
+      "title": "Overtime Minutes"
+     },
+     "weekly_limit_minutes": {
+      "type": "integer",
+      "title": "Weekly Limit Minutes"
+     },
+     "decision_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Note"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "days": {
+      "items": {
+       "$ref": "#/components/schemas/TimeDayView"
+      },
+      "type": "array",
+      "title": "Days"
+     },
+     "open_entry": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TimeEntryView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "can_edit": {
+      "type": "boolean",
+      "title": "Can Edit"
+     },
+     "can_submit": {
+      "type": "boolean",
+      "title": "Can Submit"
+     },
+     "can_decide": {
+      "type": "boolean",
+      "title": "Can Decide"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "employee_name",
+     "week",
+     "week_start",
+     "week_end",
+     "status",
+     "timesheet_id",
+     "total_minutes",
+     "overtime_minutes",
+     "weekly_limit_minutes",
+     "decision_note",
+     "decided_at",
+     "days",
+     "open_entry",
+     "can_edit",
+     "can_submit",
+     "can_decide"
+    ],
+    "title": "TimesheetWeekView"
+   },
    "ValidationError": {
     "properties": {
      "loc": {
@@ -10461,6 +12098,65 @@
      "type"
     ],
     "title": "ValidationError"
+   },
+   "app__modules__core_hr__attendance__api__DecisionIn": {
+    "properties": {
+     "decision": {
+      "type": "string",
+      "enum": [
+       "approve",
+       "reject"
+      ],
+      "title": "Decision"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "decision"
+    ],
+    "title": "DecisionIn"
+   },
+   "app__modules__experience__workflows__api__DecisionIn": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "approve",
+       "reject",
+       "complete"
+      ],
+      "title": "Action"
+     },
+     "comment": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comment"
+     }
+    },
+    "type": "object",
+    "required": [
+     "action"
+    ],
+    "title": "DecisionIn"
    }
   }
  }
