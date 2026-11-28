@@ -142,7 +142,7 @@ function MyPaths() {
     <div className="flex flex-col gap-6">
       <TargetSection readiness={readiness.data} paths={paths.data} />
       <p className="t-small text-muted measure">
-        Readiness is the share of a step's skills where your level reaches the level asked for, weighted by how much each skill matters. It uses the same skill levels as the rest of PeopleOS.
+        Readiness is the share of a step's skills where your level reaches the level asked for, weighted by how much each skill matters. It uses your current levels, the ones your manager, a passed course or a certification set (see Learning). Your own rating is shown there beside them but does not count until it is confirmed.
       </p>
       <PathList paths={paths.data} readiness={readiness.data} />
     </div>
