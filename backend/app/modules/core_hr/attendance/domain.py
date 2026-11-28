@@ -129,6 +129,15 @@ def working_days_by_year(start: date, end: date) -> dict[int, int]:
     return counts
 
 
+def working_days_between(start: date, end: date) -> int:
+    """Monday to Friday days in ``[start, end]``; whole 7-day blocks always hold five."""
+    if end < start:
+        return 0
+    blocks, rest = divmod((end - start).days + 1, 7)
+    extra = sum(1 for i in range(rest) if is_working_day(start + timedelta(days=i)))
+    return blocks * 5 + extra
+
+
 def full_years(since: date, as_of: date) -> int:
     years = as_of.year - since.year
     if (as_of.month, as_of.day) < (since.month, since.day):
