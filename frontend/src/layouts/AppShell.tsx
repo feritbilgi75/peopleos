@@ -1,17 +1,20 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import * as TT from "@radix-ui/react-tooltip";
-import { Bell, ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
+import { Bell, ChevronDown, ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
 import { roleLabel, useAuth } from "@/app/auth";
-import { findNav, visibleNav, type NavGroup } from "@/app/navigation";
+import { breadcrumbs, groupOf } from "@/app/breadcrumbs";
+import { visibleNav, type NavGroup } from "@/app/navigation";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import { Kbd } from "@/components/ui/Kbd";
 import { MenuContent, MenuItem, MenuLabel, MenuRoot, MenuSeparator, MenuTrigger, Tooltip } from "@/components/ui/Menu";
 import { ErrorState } from "@/components/ui/States";
 import { cn } from "@/lib/cn";
-import { api } from "@/services/api";
+import { api, type ScopeStatus } from "@/services/api";
+import { scopeLabel } from "@/components/ui/StatusPill";
 import { relative } from "@/features/requests/labels";
+import { GROUPS_KEY, isOpen, loadSaved, type Saved } from "./railGroups";
 
 const COLLAPSE_KEY = "peopleos.rail.collapsed";
 
@@ -78,14 +81,36 @@ function initials(name: string) {
   return name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
 }
 
-function Rail({ groups, collapsed, onNavigate }: { groups: NavGroup[]; collapsed: boolean; onNavigate?: () => void }) {
+function Rail({
+  groups, collapsed, saved, scope, onToggle, onNavigate,
+}: {
+  groups: NavGroup[]; collapsed: boolean; saved: Saved; onToggle: (label: string) => void; onNavigate?: () => void;
+  /** Build status of each module page, by route, from the platform catalogue. Marks only what is not built. */
+  scope: Partial<Record<string, ScopeStatus>>;
+}) {
   return (
-    <nav aria-label="Main" className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4">
-      {groups.map((g) => (
+    <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-4">
+      {groups.map((g) => {
+        // The icon-only rail has no room for headings, so it lists everything.
+        const open = collapsed || isOpen(g, groups, saved);
+        return (
         <div key={g.label}>
-          {!collapsed && <p className="px-2.5 pb-1.5 t-small text-rail-ink/70">{g.label}</p>}
+          {!collapsed && !g.fixed && (
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => onToggle(g.label)}
+              className="flex h-8 w-full items-center justify-between rounded-md px-2.5 t-small text-rail-ink/70 hover:text-rail-strong"
+            >
+              <span>{g.label}</span>
+              <span className="flex items-center gap-1.5">
+                {!open && <span className="tabular t-micro">{g.items.length}</span>}
+                <ChevronDown aria-hidden className={cn("size-3.5", !open && "-rotate-90")} />
+              </span>
+            </button>
+          )}
           {collapsed && <div aria-hidden className="mx-2.5 mb-2 h-px bg-rail-line" />}
-          <ul className="flex flex-col gap-0.5">
+          {open && <ul className={cn("flex flex-col gap-0.5", !g.fixed && !collapsed && "enter")}>
             {g.items.map((item) => {
               const link = (
                 <NavLink
@@ -106,8 +131,8 @@ function Rail({ groups, collapsed, onNavigate }: { groups: NavGroup[]; collapsed
                       {isActive && <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent-rail" />}
                       <item.icon aria-hidden className="size-[18px] shrink-0" strokeWidth={1.75} />
                       {!collapsed && <span className="truncate">{item.label}</span>}
-                      {!collapsed && item.scope && item.scope !== "implemented" && (
-                        <span className="ml-auto size-1.5 shrink-0 rounded-full bg-rail-ink/40" title="Architecture only" />
+                      {!collapsed && scope[item.to] && scope[item.to] !== "implemented" && (
+                        <span className="ml-auto size-1.5 shrink-0 rounded-full bg-rail-ink/40" title={scopeLabel[scope[item.to]!]} />
                       )}
                     </>
                   )}
@@ -115,9 +140,10 @@ function Rail({ groups, collapsed, onNavigate }: { groups: NavGroup[]; collapsed
               );
               return <li key={item.to}>{collapsed ? <Tooltip content={item.label}>{link}</Tooltip> : link}</li>;
             })}
-          </ul>
+          </ul>}
         </div>
-      ))}
+        );
+      })}
     </nav>
   );
 }
@@ -144,11 +170,27 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSE_KEY) === "1");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const current = findNav(location.pathname);
+  const [saved, setSaved] = useState<Saved>(loadSaved);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const catalogue = useQuery({ queryKey: ["modules"], queryFn: api.modules, staleTime: 5 * 60_000 });
+  const scope = Object.fromEntries((catalogue.data?.modules ?? []).map((m) => [`/modules/${m.key}`, m.status]));
+  const crumbs = breadcrumbs(location.pathname);
+  const active = groupOf(location.pathname);
+  const section = location.pathname.split("/")[1] ?? "";
+  // A page is never hidden inside a folded group: arriving in one opens it. Adjusted while
+  // rendering, as React advises for state that follows a changed value.
+  const [arrivedIn, setArrivedIn] = useState<string | undefined>();
+  if (active !== arrivedIn) {
+    setArrivedIn(active);
+    if (active && saved[active] !== true) setSaved({ ...saved, [active]: true });
+  }
 
   useEffect(() => {
     localStorage.setItem(COLLAPSE_KEY, collapsed ? "1" : "0");
   }, [collapsed]);
+  useEffect(() => {
+    localStorage.setItem(GROUPS_KEY, JSON.stringify(saved));
+  }, [saved]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -159,8 +201,17 @@ export function AppShell() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
 
   if (!user) return null;
+  const toggle = (label: string) =>
+    setSaved((s) => ({ ...s, [label]: !isOpen(groups.find((g) => g.label === label)!, groups, s) }));
 
   return (
     <TT.Provider>
@@ -171,12 +222,12 @@ export function AppShell() {
         {/* Desktop rail */}
         <aside
           className={cn(
-            "sticky top-0 hidden h-dvh shrink-0 flex-col bg-rail transition-[width] duration-[var(--dur-med)] ease-[var(--ease-out)] md:flex",
+            "sticky top-0 hidden h-dvh shrink-0 flex-col bg-rail md:flex",
             collapsed ? "w-[var(--rail-width-collapsed)]" : "w-[var(--rail-width)]",
           )}
         >
           <Brand collapsed={collapsed} />
-          <Rail groups={groups} collapsed={collapsed} />
+          <Rail groups={groups} collapsed={collapsed} saved={saved} scope={scope} onToggle={toggle} />
           <div className="border-t border-rail-line p-3">
             <button
               onClick={() => setCollapsed((c) => !c)}
@@ -194,14 +245,14 @@ export function AppShell() {
         {mobileOpen && (
           <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
             <button aria-label="Close navigation" className="absolute inset-0 bg-rail/40" onClick={() => setMobileOpen(false)} />
-            <aside className="relative flex h-full w-[min(84vw,300px)] flex-col bg-rail animate-[sheet-in_var(--dur-med)_var(--ease-out)]">
+            <aside className="enter relative flex h-full w-[min(84vw,300px)] flex-col bg-rail">
               <div className="flex items-center justify-between border-b border-rail-line pr-2 [&>a]:border-b-0">
                 <Brand collapsed={false} />
-                <button onClick={() => setMobileOpen(false)} aria-label="Close navigation" className="grid size-11 place-items-center text-rail-ink">
+                <button ref={closeRef} onClick={() => setMobileOpen(false)} aria-label="Close navigation" className="grid size-11 place-items-center text-rail-ink">
                   <X className="size-5" aria-hidden />
                 </button>
               </div>
-              <Rail groups={groups} collapsed={false} onNavigate={() => setMobileOpen(false)} />
+              <Rail groups={groups} collapsed={false} saved={saved} scope={scope} onToggle={toggle} onNavigate={() => setMobileOpen(false)} />
             </aside>
           </div>
         )}
@@ -214,18 +265,16 @@ export function AppShell() {
             <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
               <ol className="flex items-center gap-1.5 t-small text-muted">
                 <li className="hidden whitespace-nowrap lg:block">Corvane Industries</li>
-                {current && current.to !== "/" && (
-                  <>
-                    <li aria-hidden className="hidden lg:block"><ChevronRight className="size-3.5" /></li>
-                    <li className="truncate font-[550] text-ink" aria-current="page">{current.label}</li>
-                  </>
-                )}
-                {(!current || current.to === "/") && (
-                  <>
-                    <li aria-hidden className="hidden lg:block"><ChevronRight className="size-3.5" /></li>
-                    <li className="font-[550] text-ink" aria-current="page">Overview</li>
-                  </>
-                )}
+                {crumbs.map((c, i) => (
+                  <Fragment key={c.label}>
+                    <li aria-hidden className={cn(i === 0 ? "hidden lg:block" : "hidden sm:block")}><ChevronRight className="size-3.5" /></li>
+                    {c.to ? (
+                      <li className="hidden min-w-0 sm:block"><Link to={c.to} className="block truncate hover:text-ink hover:underline">{c.label}</Link></li>
+                    ) : (
+                      <li className="truncate font-[550] text-ink" aria-current="page">{c.label}</li>
+                    )}
+                  </Fragment>
+                ))}
               </ol>
             </nav>
 
@@ -258,9 +307,11 @@ export function AppShell() {
                   <p className="pt-1 t-small text-muted">{roleLabel[user.role] ?? user.role}</p>
                 </MenuLabel>
                 <MenuSeparator />
-                {user.employee_id && (
+                {can("ess:use") ? (
+                  <MenuItem onSelect={() => navigate("/me/profile")}>My profile</MenuItem>
+                ) : user.employee_id && can("directory:read") ? (
                   <MenuItem onSelect={() => navigate(`/directory?employee=${user.employee_id}`)}>My profile</MenuItem>
-                )}
+                ) : null}
                 <MenuItem
                   danger
                   onSelect={async () => {
@@ -275,7 +326,10 @@ export function AppShell() {
           </header>
 
           <main id="main" className="mx-auto w-full max-w-[1180px] flex-1 px-4 py-6 md:px-8 md:py-8">
-            <Outlet />
+            {/* Entering another section of the app settles in softly; pages within a section keep their own state. */}
+            <div key={section} className="enter">
+              <Outlet />
+            </div>
           </main>
         </div>
       </div>

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route } from "react-router";
 import { AppShell } from "@/layouts/AppShell";
@@ -173,11 +173,25 @@ describe("6. the back link returns to where the request was opened from", () => 
 });
 
 describe("7. the retired scope state is gone from the navigation", () => {
-  it("an architecture-only module still carries its marker", async () => {
-    renderApp(<Route element={<AppShell />}><Route index element={<p>content</p>} /></Route>, { permissions: [], handler: () => ({ items: [], unread: 0 }) });
+  // The marker follows the platform catalogue (Modules 1-3 were architecture-only when this
+  // test was written; they are built now and the catalogue says so when it is updated).
+  const catalogue = (status: string) => (url: URL) =>
+    url.pathname === "/api/v1/modules"
+      ? { scope_notice: "", platform: [], modules: [{ key: "core-hr", number: 1, name: "Core HR", purpose: "", status, features: [] }] }
+      : { items: [], unread: 0 };
+
+  it("a module the catalogue lists as architecture-only carries its marker", async () => {
+    renderApp(<Route element={<AppShell />}><Route index element={<p>content</p>} /></Route>, { permissions: [], handler: catalogue("architecture_only") });
     const nav = await screen.findByRole("navigation", { name: "Main" });
-    expect(within(nav).getAllByTitle("Architecture only").length).toBeGreaterThan(0);
+    expect(await within(nav).findAllByTitle("Architecture only")).toHaveLength(1);
     expect(within(nav).queryByTitle("Awaiting scope confirmation")).toBeNull();
+  });
+
+  it("a built module carries no marker", async () => {
+    const { requested } = renderApp(<Route element={<AppShell />}><Route index element={<p>content</p>} /></Route>, { permissions: [], handler: catalogue("implemented") });
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    await waitFor(() => expect(requested.some((u) => u.pathname === "/api/v1/modules")).toBe(true));
+    expect(within(nav).queryByTitle("Architecture only")).toBeNull();
   });
 });
 

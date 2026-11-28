@@ -239,9 +239,14 @@ export function LearningPage() {
             { value: "mine", label: "My enrolments" },
           ]}
         />
-        {can("learning:manage") && (
-          <Link to="/admin/courses" className="t-small font-[550] text-accent hover:underline">Manage courses</Link>
-        )}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {can("learning:team") && (
+            <Link to="/learning/team" className="t-small font-[550] text-accent hover:underline">Team learning</Link>
+          )}
+          {can("learning:manage") && (
+            <Link to="/admin/courses" className="t-small font-[550] text-accent hover:underline">Manage courses</Link>
+          )}
+        </div>
       </div>
       {view === "catalogue" && <Catalogue />}
       {view === "programs" && <Programs />}
