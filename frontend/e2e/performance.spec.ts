@@ -134,7 +134,7 @@ test.describe("Module 2: performance cycle", () => {
     await expect(toast(page, "Requests sent")).toBeVisible();
     const sent = page.getByRole("list", { name: "Feedback you asked for" }).getByRole("listitem").filter({ hasText: cycleName });
     await expect(sent.getByText(/^Asked: /)).toBeVisible();
-    await expect(sent.getByText("Results appear once at least 3 people answer")).toBeVisible(); // no count yet
+    await expect(sent.getByText("Results appear once at least 5 people answer")).toBeVisible(); // no count yet
     await expect(page.getByText(/answered by/i)).toHaveCount(0);
     await numberedShot(page, 46, "feedback-requests");
     await signOut(page);

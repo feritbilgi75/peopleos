@@ -242,7 +242,9 @@ def _journey(
 def seed_recruiting(db: Session, rng: random.Random, ports: Ports) -> None:
     """Called once by the module seed entry point."""
     today = datetime.now(UTC).date()
-    now = datetime.now(UTC)
+    # Anchor "now" to the start of today, not the wall clock: a time read per call made two seeds
+    # of the same day differ in every value clamped to it (feedback submitted_at).
+    now = datetime.combine(today, time.min, tzinfo=UTC)
     directory = ports.core_hr(db)
     total = directory.search(query=None, department_id=None, limit=1, offset=0)[1]
     skills = {s.key: s for s in db.execute(select(TaSkill)).scalars()}

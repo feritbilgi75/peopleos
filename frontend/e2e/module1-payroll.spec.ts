@@ -101,6 +101,9 @@ test.describe("Module 1: payroll", () => {
 
     await page.getByRole("button", { name: "Change pay" }).click();
     const change = page.getByRole("dialog", { name: "Change pay" });
+    // A change that starts in or before an approved period is refused (409 period_locked), and the
+    // test above approves a far-future run. Start after every year that test can pick (max 9099).
+    await change.getByLabel("Effective from").fill("9999-12-01");
     await change.getByLabel("New annual base salary (TRY)").fill("1234567");
     await change.getByLabel("Pay grade").fill("G4");
     await change.getByLabel("Bonus target (%)").fill("12.5");
