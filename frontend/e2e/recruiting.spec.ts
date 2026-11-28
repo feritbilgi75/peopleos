@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { apiAs, shot, signIn } from "./helpers";
+import { apiAs, refusal, shot, signIn } from "./helpers";
 
 /**
  * Module 2 recruitment, end to end: the manager raises a requisition, HR approves it, HR
@@ -24,7 +24,7 @@ test.describe("Module 2: recruitment and applicant tracking", () => {
     await page.goto("/recruiting/requisitions/new");
     await page.getByLabel("Job title").fill(TITLE);
     await page.getByLabel("Department").selectOption({ label: "Engineering" });
-    await page.getByLabel("Skill 1").selectOption({ label: "Python" });
+    await page.getByLabel("Skill 1", { exact: true }).selectOption({ label: "Python" }); // not "Remove skill 1"
     await page.getByRole("button", { name: "Save and send for approval" }).click();
     await expect(page.getByRole("heading", { level: 1, name: TITLE })).toBeVisible();
     await expect(page.getByText("Waiting for approval")).toBeVisible();
@@ -80,6 +80,6 @@ test.describe("Module 2: recruitment and applicant tracking", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Interviews" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Candidates/ })).toHaveCount(0);
     await page.goto("/recruiting");
-    await expect(page.getByText("Your role doesn't include access to this")).toBeVisible();
+    await expect(refusal(page)).toBeVisible();
   });
 });

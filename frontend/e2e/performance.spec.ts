@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { apiAs, shot, signIn } from "./helpers";
+import { apiAs, shot, signIn, toast } from "./helpers";
 
 /**
  * Module 2 performance, end to end: HR opens a review cycle and moves it through every
@@ -75,7 +75,7 @@ test.describe("Module 2: performance cycle", () => {
     await dialog.getByLabel("Self reviews due").fill("2030-12-10");
     await dialog.getByLabel("Manager reviews due").fill("2030-12-20");
     await dialog.getByRole("button", { name: "Create cycle" }).click();
-    await expect(page.getByText("Cycle created")).toBeVisible();
+    await expect(toast(page, "Cycle created")).toBeVisible();
 
     const row = cycleRow(page);
     await expect(row.getByText("Draft", { exact: true })).toBeVisible();
@@ -99,7 +99,7 @@ test.describe("Module 2: performance cycle", () => {
     await dialog.getByLabel("Type").selectOption("objective");
     await dialog.getByLabel("Title").fill(objective);
     await dialog.getByRole("button", { name: "Save goal" }).click();
-    await expect(page.getByText("Goal added")).toBeVisible();
+    await expect(toast(page, "Goal added")).toBeVisible();
 
     await page.getByRole("button", { name: "Add goal" }).click();
     dialog = page.getByRole("dialog");
@@ -114,7 +114,7 @@ test.describe("Module 2: performance cycle", () => {
     dialog = page.getByRole("dialog");
     await dialog.getByLabel("New value").fill("4");
     await dialog.getByRole("button", { name: "Save check-in" }).click();
-    await expect(page.getByText("Check-in saved")).toBeVisible();
+    await expect(toast(page, "Check-in saved")).toBeVisible();
     await expect(page.getByText("40%").first()).toBeVisible(); // 4 of 10 from 0
     await shot(page, "m2-goals");
 
@@ -131,7 +131,7 @@ test.describe("Module 2: performance cycle", () => {
     await expect(dialog.getByText(/3 chosen/)).toBeVisible();
     await expect(send).toBeEnabled();
     await send.click();
-    await expect(page.getByText("Requests sent")).toBeVisible();
+    await expect(toast(page, "Requests sent")).toBeVisible();
     const sent = page.getByRole("list", { name: "Feedback you asked for" }).getByRole("listitem").filter({ hasText: cycleName });
     await expect(sent.getByText(/^Asked: /)).toBeVisible();
     await expect(sent.getByText("Results appear once at least 3 people answer")).toBeVisible(); // no count yet
@@ -154,7 +154,7 @@ test.describe("Module 2: performance cycle", () => {
     await form.getByLabel("Comments").fill(`Shipped the revamp and ran the first demos. ${run}`);
     await form.getByRole("button", { name: "Submit review" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Submit review" }).click(); // sending asks first
-    await expect(page.getByText("Review submitted")).toBeVisible();
+    await expect(toast(page, "Review submitted")).toBeVisible();
     await expect(page.getByText("Waiting for your manager")).toBeVisible();
     await shot(page, "m2-self-review");
     await signOut(page);
@@ -168,7 +168,7 @@ test.describe("Module 2: performance cycle", () => {
 
     await signIn(page, "manager");
     await page.goto("/performance/team");
-    await page.getByLabel("Review cycle").selectOption({ label: cycleName });
+    await page.getByLabel("Review cycle", { exact: true }).selectOption({ label: cycleName }); // not the "Review cycles" list
     const team = page.getByRole("list", { name: "Reviews of your team" });
     const ayla = team.getByRole("listitem").filter({ hasText: "Ayla Demir" });
     await expect(ayla.getByText("Submitted").first()).toBeVisible(); // her self review
@@ -181,7 +181,7 @@ test.describe("Module 2: performance cycle", () => {
     await form.getByLabel("Comments").fill(`Solid delivery, clear plans. ${run}`);
     await form.getByRole("button", { name: "Submit review" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Submit review" }).click();
-    await expect(page.getByText("Review submitted")).toBeVisible();
+    await expect(toast(page, "Review submitted")).toBeVisible();
     await signOut(page);
   });
 
@@ -191,8 +191,9 @@ test.describe("Module 2: performance cycle", () => {
     await moveCycle(page, "Start calibration", "Calibration");
 
     // The overview lists the people of the cycle, with a way into each review.
-    await page.getByLabel("Review cycle").selectOption({ label: cycleName });
+    await page.getByLabel("Review cycle", { exact: true }).selectOption({ label: cycleName }); // not the "Review cycles" list
     const table = page.getByRole("table", { name: `Reviews in ${cycleName}` });
+    await page.getByLabel("Search by name").fill("Ayla Demir"); // 238 people, 25 to a page
     const ayla = table.getByRole("row").filter({ hasText: "Ayla Demir" });
     await expect(ayla.getByText("Submitted").first()).toBeVisible();
     await shot(page, "m2-review-cycles-overview");
@@ -203,7 +204,7 @@ test.describe("Module 2: performance cycle", () => {
     await rate(calibration, "Final rating", 4, "Exceeds expectations");
     await calibration.getByLabel("Reason for the rating").fill(`Strong cross-team impact. ${run}`);
     await calibration.getByRole("button", { name: "Save calibration" }).click();
-    await expect(page.getByText("Calibration saved")).toBeVisible();
+    await expect(toast(page, "Calibration saved")).toBeVisible();
 
     await page.goto("/admin/review-cycles");
     const row = cycleRow(page);

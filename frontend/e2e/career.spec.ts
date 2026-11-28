@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { apiAs, shot, signIn } from "./helpers";
+import { apiAs, refusal, shot, signIn } from "./helpers";
 
 /**
  * Module 2 careers and succession, end to end (MODULE2_PLAN.md 3.5). Written for the live
@@ -61,7 +61,7 @@ test.describe("Module 2: careers and succession", () => {
 
     // An employee has no route to potential or succession screens.
     await page.goto("/careers/potential");
-    await expect(page.getByText("Your role doesn't include access to this").or(page.getByRole("heading", { name: /not allowed|no access|forbidden/i }))).toBeVisible();
+    await expect(refusal(page)).toBeVisible();
     await signOut(page);
 
     // 3. Mert nominates a report. The list shows every criterion with its value.

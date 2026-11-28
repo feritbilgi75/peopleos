@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { apiAs, shot, signIn } from "./helpers";
+import { apiAs, refusal, shot, signIn, toast } from "./helpers";
 
 /**
  * Module 2 onboarding and offboarding, end to end: HR opens a leaver case and sends it, a second
@@ -79,7 +79,7 @@ test.describe("Module 2: onboarding and offboarding", () => {
     const proof = page.getByRole("dialog");
     await proof.getByLabel("Proof").fill("Ticket 4711 closed, mailbox archived.");
     await proof.getByRole("button", { name: "Mark as done" }).click();
-    await expect(page.getByText("Task done")).toBeVisible();
+    await expect(toast(page, "Task done")).toBeVisible();
     await shot(page, "lifecycle-my-tasks");
     await signOut(page);
 
@@ -110,7 +110,7 @@ test.describe("Module 2: onboarding and offboarding", () => {
 
     await signIn(page, "employee");
     await page.goto("/admin/checklists");
-    await expect(page.getByText("Your role doesn't include access to this")).toBeVisible();
+    await expect(refusal(page)).toBeVisible();
     await page.goto("/lifecycle");
     await expect(page.getByRole("button", { name: "New case" })).toHaveCount(0);
   });

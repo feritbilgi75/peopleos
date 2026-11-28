@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { shot, signIn } from "./helpers";
+import { shot, signIn, toast } from "./helpers";
 
 /**
  * Module 3 end-to-end flows (MODULE3_PLAN.md 6.4). Written for the live stack with the seeded
@@ -20,12 +20,12 @@ test.describe("Module 3: people analytics", () => {
 
     await page.getByRole("link", { name: "Train or activate a model" }).click();
     await page.getByRole("button", { name: "Train a new model" }).click();
-    await expect(page.getByText("Model trained")).toBeVisible({ timeout: 60_000 });
+    await expect(toast(page, "Model trained")).toBeVisible({ timeout: 60_000 });
     const candidate = page.getByRole("row", { name: /Candidate/ }).first();
     await expect(candidate).toContainText("Synthetic data");
     await candidate.getByRole("button", { name: /^Activate model/ }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Activate" }).click();
-    await expect(page.getByText("Model activated")).toBeVisible({ timeout: 30_000 });
+    await expect(toast(page, "Model activated")).toBeVisible({ timeout: 30_000 });
     await shot(page, "m3-attrition-models");
 
     await nav(page, "Attrition").click();
@@ -87,7 +87,7 @@ test.describe("Module 3: people analytics", () => {
     await expect(page.getByText("Required headcount")).toBeVisible();
     await page.getByLabel("Name").fill(`E2E forecast ${Date.now().toString(36)}`);
     await page.getByRole("button", { name: "Save forecast" }).click();
-    await expect(page.getByText("Forecast saved")).toBeVisible();
+    await expect(toast(page, "Forecast saved")).toBeVisible();
     await shot(page, "m3-forecast");
   });
 

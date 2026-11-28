@@ -73,8 +73,10 @@ export async function numberedShot(page: Page, n: number, slug: string) {
 /**
  * A toast by its text. Radix repeats a toast's text once more in a hidden live region for screen
  * readers, so a page-wide getByText finds two elements; this reads the visible toast only.
+ * includeHidden: an open modal dialog marks the rest of the page, toasts included, aria-hidden.
  */
-export const toast = (page: Page, text: string | RegExp) => page.getByRole("region", { name: /Notifications/ }).getByText(text);
+export const toast = (page: Page, text: string | RegExp) =>
+  page.getByRole("region", { name: /Notifications \(/, includeHidden: true }).getByText(text);
 
 /**
  * The refusal a person sees when their role does not allow a page: the route guard's 403 page
