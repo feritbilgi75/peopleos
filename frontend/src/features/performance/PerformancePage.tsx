@@ -104,7 +104,7 @@ export function PerformancePage() {
       {cycles.data && cycle && (
         <div className="enter flex flex-wrap items-end gap-x-4 gap-y-3">
           <CycleSelect cycles={cycles.data} value={chosen} onChange={setCycle} className="w-full sm:w-72" />
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1 sm:pb-2">
+          <div className="flex min-w-0 basis-full flex-wrap items-center gap-x-3 gap-y-1 sm:basis-0 sm:flex-1 sm:pb-2">
             <Status map={CYCLE_STATUS} value={cycle.status} />
             <p className="t-small text-muted">{CYCLE_HINT[cycle.status]}</p>
           </div>
