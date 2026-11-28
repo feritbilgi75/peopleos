@@ -92,6 +92,19 @@ describe("Careers page", () => {
     expect(screen.queryByRole("link", { name: "Succession" })).toBeNull();
   });
 
+  it("says 'no current level' for a skill with no level on record, and which levels count", async () => {
+    const r = readiness();
+    r.steps[1]!.missing = [{ skill_key: "python", skill_name: "Python", required: 3, current: 0, weight: 3 }];
+    renderApp(<Route path="/" element={withToasts(<CareersPage />)} />, {
+      permissions: ["career:use"],
+      handler: (url) => (url.pathname === `${BASE}/paths` ? [path()] : url.pathname === `${BASE}/me/readiness` ? r : null),
+    });
+    const target = await screen.findByRole("region", { name: "Your target step" });
+    expect(within(target).getByText(/Python \(no current level, needs 3\)/)).toBeInTheDocument();
+    expect(within(target).queryByText(/you are at 0/)).toBeNull();
+    expect(screen.getByText(/Your own rating is shown there beside them but does not count until it is confirmed/)).toBeInTheDocument();
+  });
+
   it("sets a step as the target and tells the person what happens next", async () => {
     renderApp(<Route path="/" element={withToasts(<CareersPage />)} />, {
       permissions: ["career:use"],

@@ -129,6 +129,43 @@ describe("a long menu folds, a short one does not", () => {
   });
 });
 
+describe("current page in the menu", () => {
+  // Exactly one entry is current. A prefix match would also mark the shorter sibling
+  // (/time with /time/team, /analytics with /analytics/forecast).
+  it.each([
+    ["/", "Overview"],
+    ["/time", "My time"],
+    ["/time/team", "Team time"],
+    ["/analytics", "Indicators"],
+    ["/analytics/forecast", "Forecast"],
+    ["/analytics/attrition", "Attrition"],
+    ["/analytics/attrition/models", "Attrition"],
+    ["/analytics/indicators/headcount", "Indicators"],
+    ["/analytics/scenarios/compare", "Scenarios"],
+    ["/recruiting", "Hiring"],
+    ["/recruiting/interviews", "Interviews"],
+    ["/recruiting/candidates", "Hiring"],
+    ["/lifecycle", "Joiners and leavers"],
+    ["/lifecycle/tasks", "My tasks"],
+    ["/performance", "Goals and reviews"],
+    ["/performance/feedback", "Feedback"],
+    ["/learning/certifications", "Learning"],
+    ["/org/headcount", "Org chart"],
+    ["/people/12", "People directory"],
+  ])("%s marks only %s", async (at, label) => {
+    renderAs("hr_admin", permissionsOf("hr_admin"), 0, at);
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    const current = within(nav).getAllByRole("link").filter((l) => l.getAttribute("aria-current") === "page");
+    expect(current.map((l) => l.textContent)).toEqual([label]);
+  });
+
+  it("marks nothing on an address that is not a page", async () => {
+    renderAs("hr_admin", permissionsOf("hr_admin"), 0, "/no/such/page");
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(within(nav).getAllByRole("link").filter((l) => l.hasAttribute("aria-current"))).toEqual([]);
+  });
+});
+
 describe("breadcrumb", () => {
   const trail = () => within(screen.getByRole("navigation", { name: "Breadcrumb" }));
 

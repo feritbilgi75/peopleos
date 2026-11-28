@@ -162,10 +162,10 @@ export function PersonPicker({
   );
 }
 
-/** A short list of what is missing, in words: "SQL: you are at 2, the step needs 3". */
+/** A short list of what is missing, in words: "SQL: you are at 2, the step needs 3". Level 0 means no current level is on record. */
 export function missingText(items: { skill_name: string; required: number; current: number }[], limit = 3): string {
   if (items.length === 0) return "Every required skill is met.";
-  const head = items.slice(0, limit).map((m) => `${m.skill_name} (you are at ${m.current}, needs ${m.required})`);
+  const head = items.slice(0, limit).map((m) => `${m.skill_name} (${m.current > 0 ? `you are at ${m.current}` : "no current level"}, needs ${m.required})`);
   const more = items.length > limit ? ` and ${items.length - limit} more` : "";
   return `Missing: ${head.join("; ")}${more}.`;
 }
