@@ -403,13 +403,15 @@ def test_saved_scenario_round_trips(ctx: Ctx, fp: FakePorts) -> None:
 
     one = hr.get(f"{API}/{saved['id']}").json()
     assert one == saved
-    (item,) = hr.get(API).json()
+    # the seed adds demo scenarios: look only at the one this test created
+    (item,) = [i for i in hr.get(API).json() if i["id"] == saved["id"]]
     assert item["id"] == saved["id"] and item["lever_kinds"] == ["hiring", "compensation"]
     assert item["headcount_delta"] == saved["result"]["deltas"]["headcount_end"]
     assert item["cost_delta"] == saved["result"]["deltas"]["cost_12_months"]
     assert hr.get(f"{API}/9999").status_code == 404
     with ctx.db() as db:
-        assert db.execute(select(PaScenario)).scalar_one().as_of == TODAY
+        row = db.execute(select(PaScenario).where(PaScenario.id == saved["id"])).scalar_one()
+        assert row.as_of == TODAY
 
 
 def test_only_owner_or_hr_admin_can_edit(ctx: Ctx, fp: FakePorts) -> None:

@@ -16,12 +16,12 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 
 from app.container import Ports
 from app.modules.analytics.dashboard.metrics import fte as fte_metric
 from app.modules.analytics.domain import month_end
-from app.modules.analytics.models import PaForecastRun, PaMetricSnapshot
+from app.modules.analytics.models import PaForecastRun, PaMetricSnapshot, PaScenario
 from app.modules.analytics.planning.seed import seed_planning
 from app.platform.audit.models import AuditEventRow
 from app.platform.identity.permissions import ROLE_PERMISSIONS, Permission, Role
@@ -346,25 +346,30 @@ def test_saved_forecast_round_trips_and_is_audited(ctx: Ctx, fp: FakePorts) -> N
 
     one = hr.get(f"{SAVE}/{saved['id']}")
     assert one.status_code == 200 and one.json() == saved
-    listing = hr.get(SAVE).json()
-    assert [i["id"] for i in listing] == [saved["id"]]
-    assert listing[0]["target"] == "labour_cost" and listing[0]["mape"] == saved["mape"]
+    # the seed may add demo runs: look only at the run this test created
+    mine = [i for i in hr.get(SAVE).json() if i["id"] == saved["id"]]
+    assert len(mine) == 1
+    assert mine[0]["target"] == "labour_cost" and mine[0]["mape"] == saved["mape"]
 
-    (event,) = _events(ctx, "forecast.saved")
+    (event,) = [e for e in _events(ctx, "forecast.saved") if e.details["id"] == saved["id"]]
     assert event.details == {"id": saved["id"], "target": "labour_cost", "method": "holt"}
     assert event.actor_user_id == ctx.user_id("hr_admin")
     with ctx.db() as db:
-        row = db.execute(select(PaForecastRun)).scalar_one()
+        row = db.execute(select(PaForecastRun).where(PaForecastRun.id == saved["id"])).scalar_one()
     assert row.data_label == "synthetic" and row.horizon == 6 and row.name == "Cost plan"
     assert len(row.points) == 36 + 6 and row.mape["holt"]["used"] == 6
 
 
 def test_saved_forecasts_are_listed_newest_first(ctx: Ctx, fp: FakePorts) -> None:
     hr = ctx.as_role("hr_specialist")
-    for name in ("first", "second", "third"):
+    names = ("first", "second", "third")
+    for name in names:
         assert ctx.post(hr, SAVE, {"target": "fte", "name": name}).status_code == 201
         ctx.clock.advance(timedelta(seconds=5))
-    assert [i["name"] for i in hr.get(SAVE, params={"limit": 2}).json()] == ["third", "second"]
+    # demo runs from the seed may sit in the list too: order is checked among this test's runs
+    listed = [i["name"] for i in hr.get(SAVE).json() if i["name"] in names]
+    assert listed == ["third", "second", "first"]
+    assert len(hr.get(SAVE, params={"limit": 2}).json()) == 2
     assert hr.get(f"{SAVE}/9999").status_code == 404
 
 
@@ -377,7 +382,9 @@ def test_saved_cost_forecast_is_hidden_without_cost_permission(
     perms = ROLE_PERMISSIONS[Role.HR_SPECIALIST] - {Permission.ANALYTICS_COST_READ}
     monkeypatch.setitem(ROLE_PERMISSIONS, Role.HR_SPECIALIST, frozenset(perms))
     hr = ctx.as_role("hr_specialist")
-    assert [i["id"] for i in hr.get(SAVE).json()] == [head_id]
+    listed = hr.get(SAVE).json()
+    assert head_id in {i["id"] for i in listed} and cost_id not in {i["id"] for i in listed}
+    assert all(i["target"] != "labour_cost" for i in listed)
     assert hr.get(f"{SAVE}/{cost_id}").status_code == 403
     assert _events(ctx, "access.denied")[-1].details == {"reason": "missing_cost_permission"}
     one = hr.get(f"{SAVE}/{head_id}").json()
@@ -431,12 +438,51 @@ def test_writes_need_a_csrf_token(ctx: Ctx, fp: FakePorts) -> None:
 # --- Seed ---------------------------------------------------------------------------------------
 
 
-def test_seed_creates_demo_records_once_and_skips_stub_adapters(ctx: Ctx, fp: FakePorts) -> None:
+def _planning_rows(ctx: Ctx) -> tuple[int, int]:
+    with ctx.db() as db:
+        return (
+            len(list(db.execute(select(PaForecastRun.id)).scalars())),
+            len(list(db.execute(select(PaScenario.id)).scalars())),
+        )
+
+
+def _clear_planning_rows(ctx: Ctx) -> None:
     with ctx.db() as db, db.begin():
-        assert seed_planning(db, random.Random(1), Ports(), today=TODAY) == 0  # stubs
+        db.execute(delete(PaScenario))
+        db.execute(delete(PaForecastRun))
+
+
+def test_seed_creates_demo_records_once(ctx: Ctx) -> None:
+    """The app seed already ran with the real adapters: a second run adds nothing."""
+    before = _planning_rows(ctx)
+    assert before[0] >= 1 and before[1] >= 1  # the seed made demo records
+    with ctx.db() as db, db.begin():
+        assert seed_planning(db, random.Random(1), Ports(), today=TODAY) == 0
+    assert _planning_rows(ctx) == before
+
+
+def test_seed_does_nothing_while_an_adapter_is_a_stub(
+    ctx: Ctx, fp: FakePorts, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def stub(**_: Any) -> list[Any]:
+        raise NotImplementedError
+
+    monkeypatch.setattr(fp.employment_history, "spells", stub)
+    _clear_planning_rows(ctx)
+    with ctx.db() as db, db.begin():
+        assert seed_planning(db, random.Random(1), fp.ports(Ports()), today=TODAY) == 0
+    assert _planning_rows(ctx) == (0, 0)
+
+
+def test_seed_writes_three_records_on_an_empty_database_and_not_twice(
+    ctx: Ctx, fp: FakePorts
+) -> None:
+    _clear_planning_rows(ctx)
+    with ctx.db() as db, db.begin():
         assert seed_planning(db, random.Random(1), fp.ports(Ports()), today=TODAY) == 3
     with ctx.db() as db, db.begin():
         assert seed_planning(db, random.Random(1), fp.ports(Ports()), today=TODAY) == 0
+    assert _planning_rows(ctx) == (1, 2)
     hr = ctx.as_role("hr_admin")
     (run,) = hr.get(SAVE).json()
     assert run["target"] == "headcount" and run["method"] in ("moving_average", "holt")
