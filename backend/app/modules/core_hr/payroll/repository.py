@@ -54,7 +54,7 @@ class PayrollRepository:
         return {e.id: e for e in rows}
 
     def department_names(self) -> dict[int, str]:
-        return dict(self.db.execute(select(HrDepartment.id, HrDepartment.name)).tuples().all())
+        return dict(self.db.execute(select(HrDepartment.id, HrDepartment.name)).all())
 
     def all_employees(self) -> Sequence[HrEmployee]:
         return self.db.execute(select(HrEmployee).order_by(HrEmployee.id)).scalars().all()
@@ -157,16 +157,12 @@ class PayrollRepository:
     def enrollments_of(
         self, employee_id: int
     ) -> Sequence[tuple[HrBenefitEnrollment, HrBenefitPlan]]:
-        return (
-            self.db.execute(
-                select(HrBenefitEnrollment, HrBenefitPlan)
-                .join(HrBenefitPlan, HrBenefitPlan.id == HrBenefitEnrollment.plan_id)
-                .where(HrBenefitEnrollment.employee_id == employee_id)
-                .order_by(HrBenefitEnrollment.start_period.desc(), HrBenefitEnrollment.id)
-            )
-            .tuples()
-            .all()
-        )
+        return self.db.execute(
+            select(HrBenefitEnrollment, HrBenefitPlan)
+            .join(HrBenefitPlan, HrBenefitPlan.id == HrBenefitEnrollment.plan_id)
+            .where(HrBenefitEnrollment.employee_id == employee_id)
+            .order_by(HrBenefitEnrollment.start_period.desc(), HrBenefitEnrollment.id)
+        ).all()
 
     def open_enrollment(self, employee_id: int, plan_id: int) -> HrBenefitEnrollment | None:
         return self.db.execute(
@@ -180,21 +176,17 @@ class PayrollRepository:
     def enrollments_active(
         self, period: str
     ) -> Sequence[tuple[HrBenefitEnrollment, HrBenefitPlan]]:
-        return (
-            self.db.execute(
-                select(HrBenefitEnrollment, HrBenefitPlan)
-                .join(HrBenefitPlan, HrBenefitPlan.id == HrBenefitEnrollment.plan_id)
-                .where(
-                    HrBenefitPlan.active.is_(True),
-                    HrBenefitEnrollment.start_period <= period,
-                    (HrBenefitEnrollment.end_period.is_(None))
-                    | (HrBenefitEnrollment.end_period >= period),
-                )
-                .order_by(HrBenefitEnrollment.id)
+        return self.db.execute(
+            select(HrBenefitEnrollment, HrBenefitPlan)
+            .join(HrBenefitPlan, HrBenefitPlan.id == HrBenefitEnrollment.plan_id)
+            .where(
+                HrBenefitPlan.active.is_(True),
+                HrBenefitEnrollment.start_period <= period,
+                (HrBenefitEnrollment.end_period.is_(None))
+                | (HrBenefitEnrollment.end_period >= period),
             )
-            .tuples()
-            .all()
-        )
+            .order_by(HrBenefitEnrollment.id)
+        ).all()
 
     # --- runs --------------------------------------------------------------
 
@@ -237,14 +229,14 @@ class PayrollRepository:
                 HrPayrollRun.period.like(f"{year:04d}-%"),
                 HrPayrollRun.period < before_period,
             )
-        ).tuples()
+        )
         out: dict[int, Decimal] = defaultdict(Decimal)
         for emp, base in rows:
             out[emp] += Decimal(base)
         return out
 
     def bank_last4(self) -> dict[int, str]:
-        rows = self.db.execute(select(HrBankAccount.employee_id, HrBankAccount.iban)).tuples()
+        rows = self.db.execute(select(HrBankAccount.employee_id, HrBankAccount.iban))
         return {emp: iban[-4:] for emp, iban in rows}
 
     def replace_payslips(
@@ -272,16 +264,12 @@ class PayrollRepository:
             self.db.execute(insert(HrPayslipLine), flat)
 
     def payslips_of_run(self, run_id: int) -> Sequence[tuple[HrPayslip, HrEmployee]]:
-        return (
-            self.db.execute(
-                select(HrPayslip, HrEmployee)
-                .join(HrEmployee, HrEmployee.id == HrPayslip.employee_id)
-                .where(HrPayslip.run_id == run_id)
-                .order_by(HrEmployee.last_name, HrEmployee.first_name, HrEmployee.id)
-            )
-            .tuples()
-            .all()
-        )
+        return self.db.execute(
+            select(HrPayslip, HrEmployee)
+            .join(HrEmployee, HrEmployee.id == HrPayslip.employee_id)
+            .where(HrPayslip.run_id == run_id)
+            .order_by(HrEmployee.last_name, HrEmployee.first_name, HrEmployee.id)
+        ).all()
 
     def payslip(self, payslip_id: int) -> tuple[HrPayslip, HrPayrollRun] | None:
         row = self.db.execute(
@@ -303,33 +291,25 @@ class PayrollRepository:
         )
 
     def approved_payslips_of(self, employee_id: int) -> Sequence[tuple[HrPayslip, HrPayrollRun]]:
-        return (
-            self.db.execute(
-                select(HrPayslip, HrPayrollRun)
-                .join(HrPayrollRun, HrPayrollRun.id == HrPayslip.run_id)
-                .where(HrPayslip.employee_id == employee_id, HrPayrollRun.status == "approved")
-                .order_by(HrPayrollRun.period.desc())
-            )
-            .tuples()
-            .all()
-        )
+        return self.db.execute(
+            select(HrPayslip, HrPayrollRun)
+            .join(HrPayrollRun, HrPayrollRun.id == HrPayslip.run_id)
+            .where(HrPayslip.employee_id == employee_id, HrPayrollRun.status == "approved")
+            .order_by(HrPayrollRun.period.desc())
+        ).all()
 
     def approved_payslips_between(
         self, first_period: str, last_period: str
     ) -> Sequence[tuple[HrPayslip, str]]:
-        return (
-            self.db.execute(
-                select(HrPayslip, HrPayrollRun.period)
-                .join(HrPayrollRun, HrPayrollRun.id == HrPayslip.run_id)
-                .where(
-                    HrPayrollRun.status == "approved",
-                    HrPayrollRun.period >= first_period,
-                    HrPayrollRun.period <= last_period,
-                )
+        return self.db.execute(
+            select(HrPayslip, HrPayrollRun.period)
+            .join(HrPayrollRun, HrPayrollRun.id == HrPayslip.run_id)
+            .where(
+                HrPayrollRun.status == "approved",
+                HrPayrollRun.period >= first_period,
+                HrPayrollRun.period <= last_period,
             )
-            .tuples()
-            .all()
-        )
+        ).all()
 
     # --- bank --------------------------------------------------------------
 
@@ -355,9 +335,7 @@ class PayrollRepository:
         )
         if status:
             q = q.where(HrBankChange.status == status)
-        return (
-            self.db.execute(q.order_by(HrBankChange.requested_at, HrBankChange.id)).tuples().all()
-        )
+        return self.db.execute(q.order_by(HrBankChange.requested_at, HrBankChange.id)).all()
 
 
 def latest_effective(rows: Sequence[HrPayChange], on: date) -> HrPayChange | None:
