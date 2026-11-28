@@ -7,10 +7,10 @@ organisation size and one calendar date (240 and 5,000 employees both run in sec
 Module 4 must see the same data as before, so this seed never touches the existing
 skill, course or employee-skill rows and adds no active course. Every "passed" record
 and every certification that grants a level goes only to people who already have that
-level. A retired (inactive) course shows the catalogue filter at work.
+level. Seeded courses stay active with no provider, delivery or seat limit.
 
 What it writes:
-- One retired course, three training programs over the existing courses.
+- Three training programs over the existing courses.
 - Enrolments: open, passed, failed and withdrawn, for about a quarter of the workforce.
 - Assessment history that matches the current levels (manager and self lines).
 - Five certification types and certifications, some close to expiry or expired.
@@ -48,7 +48,6 @@ ENROLMENT_SHARE = 0.26
 CERTIFICATION_SHARE = 0.14
 ASSESSMENT_SHARE = 0.18
 
-RETIRED_COURSE = ("py-101", "Python basics (retired)", "python", 2, 12)
 PROGRAMS = [
     (
         "eng-foundations",
@@ -104,18 +103,6 @@ def seed_learning(db: Session, rng: random.Random, ports: Ports) -> None:
     courses = {c.key: c for c in db.execute(select(TaCourse).order_by(TaCourse.key)).scalars()}
     people = sorted(skills)
 
-    db.add(
-        TaCourse(
-            key=RETIRED_COURSE[0],
-            title=RETIRED_COURSE[1],
-            skill_key=RETIRED_COURSE[2],
-            target_level=RETIRED_COURSE[3],
-            hours=RETIRED_COURSE[4],
-            active=False,
-            provider="Corvane Academy",
-            delivery="classroom",
-        )
-    )
     for key, title, description, members in PROGRAMS:
         db.add(TaTrainingProgram(key=key, title=title, description=description, active=True))
         db.flush()
