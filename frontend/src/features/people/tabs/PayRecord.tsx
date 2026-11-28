@@ -8,7 +8,7 @@ import { StatusPill } from "@/components/ui/StatusPill";
 import { DataNotice, formatPeriod, money } from "@/features/payroll/shared";
 import { payrollApi, type Bonus, type Deduction, type PayChange } from "@/services/hr/payroll";
 import { day } from "../format";
-import { AddBonusDialog, AddDeductionDialog, ChangePayDialog, DEDUCTION_KIND, PAY_HISTORY_KEY } from "./PayDialogs";
+import { AddBonusDialog, AddDeductionDialog, ChangePayDialog, DEDUCTION_KIND, PAY_HISTORY_KEY, RemoveEntryDialog, type Removal } from "./PayDialogs";
 import { decimalDifference } from "./payWrites";
 
 /** Sections arrive one after the other: a fraction of the entrance time per section, as the charts do. */
@@ -43,6 +43,7 @@ function Change({ row, older }: { row: PayChange; older?: PayChange }) {
 export function PayRecord({ id, name, canWrite }: { id: number; name: string; canWrite: boolean }) {
   const [dialog, setDialog] = useState<"pay" | "bonus" | "deduction" | null>(null);
   const q = useQuery({ queryKey: PAY_HISTORY_KEY(id), queryFn: () => payrollApi.payHistory(id), retry: false });
+  const [removing, setRemoving] = useState<Removal | null>(null);
   const close = () => setDialog(null);
 
   if (q.isPending) return <Skeleton className="h-40 w-full" />;
@@ -75,6 +76,10 @@ export function PayRecord({ id, name, canWrite }: { id: number; name: string; ca
     { key: "recorded", header: "Recorded", cell: (c) => <span className="tabular">{day(c.recorded_at)}</span>, hideOnMobile: true },
   ];
 
+  const remove = (entry: Removal) => (
+    <Button size="sm" variant="ghost" aria-label={`Remove ${entry.what}`} onClick={() => setRemoving(entry)}>Remove</Button>
+  );
+
   const bonusColumns: Column<Bonus>[] = [
     { key: "period", header: "Paid in", cell: (b) => formatPeriod(b.period) },
     { key: "amount", header: "Amount", cell: (b) => <span className="tabular font-[560]">{money(b.amount)}</span>, className: "text-right" },
@@ -84,6 +89,9 @@ export function PayRecord({ id, name, canWrite }: { id: number; name: string; ca
       header: "Status",
       cell: (b) => <StatusPill tone={b.locked ? "success" : "neutral"}>{b.locked ? "In a pay run" : "Waiting for its run"}</StatusPill>,
     },
+    ...(canWrite
+      ? [{ key: "actions", header: "Actions", cell: (b: Bonus) => remove({ kind: "bonus", id: b.id, what: `bonus of ${money(b.amount)} for ${formatPeriod(b.period)}` }) }]
+      : []),
   ];
 
   const deductionColumns: Column<Deduction>[] = [
@@ -91,6 +99,9 @@ export function PayRecord({ id, name, canWrite }: { id: number; name: string; ca
     { key: "amount", header: "Each month", cell: (d) => <span className="tabular">{money(d.monthly_amount)}</span>, className: "text-right" },
     { key: "from", header: "From", cell: (d) => formatPeriod(d.start_period), hideOnMobile: true },
     { key: "until", header: "Until", cell: (d) => (d.end_period ? formatPeriod(d.end_period) : <span className="text-muted">Ongoing</span>), hideOnMobile: true },
+    ...(canWrite
+      ? [{ key: "actions", header: "Actions", cell: (d: Deduction) => remove({ kind: "deduction", id: d.id, what: `${(DEDUCTION_KIND[d.kind as keyof typeof DEDUCTION_KIND] ?? d.kind).toLowerCase()} of ${money(d.monthly_amount)} a month from ${formatPeriod(d.start_period)}` }) }]
+      : []),
   ];
 
   const add = (label: string, which: "pay" | "bonus" | "deduction") => (
@@ -111,6 +122,7 @@ export function PayRecord({ id, name, canWrite }: { id: number; name: string; ca
         <DataTable caption={`Deductions of ${name}`} columns={deductionColumns} rows={deductions} rowKey={(d) => d.id} emptyText="No deductions yet." />
       </Section>
       <DataNotice text={data_notice} />
+      {removing && <RemoveEntryDialog employeeId={id} name={name} entry={removing} onClose={() => setRemoving(null)} />}
       {dialog === "pay" && <ChangePayDialog employeeId={id} name={name} latest={changes[0]} onClose={close} />}
       {dialog === "bonus" && <AddBonusDialog employeeId={id} name={name} onClose={close} />}
       {dialog === "deduction" && <AddDeductionDialog employeeId={id} name={name} onClose={close} />}

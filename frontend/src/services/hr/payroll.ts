@@ -78,6 +78,8 @@ export const payrollApi = {
   changePay: (employeeId: number, body: PayChangeInput) =>
     request<PayChange>("POST", p(`/payroll/employees/${employeeId}/pay-changes`), { body }),
   addBonus: (body: BonusInput) => request<Bonus>("POST", p("/payroll/bonuses"), { body }),
+  deleteBonus: (id: number) => request<void>("DELETE", p(`/payroll/bonuses/${id}`)),
+  deleteDeduction: (id: number) => request<void>("DELETE", p(`/payroll/deductions/${id}`)),
   addDeduction: (body: DeductionInput) => request<Deduction>("POST", p("/payroll/deductions"), { body }),
 
   // Bank detail changes

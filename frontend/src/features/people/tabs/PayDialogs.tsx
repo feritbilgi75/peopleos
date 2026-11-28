@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -10,7 +11,7 @@ import { payrollApi, type PayChange, type DeductionInput } from "@/services/hr/p
 import { FormDialog } from "../FormDialog";
 import { today } from "../format";
 import { useServerProblem } from "../useEmployeeMutation";
-import { payProblem } from "./payWrites";
+import { payProblem, type PayAction } from "./payWrites";
 
 export const PAY_HISTORY_KEY = (employeeId: number) => ["payroll", "pay-history", employeeId] as const;
 
@@ -29,7 +30,7 @@ const thisMonth = () => today().slice(0, 7);
 function usePayWrite<V>(
   employeeId: number,
   run: (v: V) => Promise<unknown>,
-  { success, body, onDone, onProblem }: { success: string; body: string; onDone: () => void; onProblem: (p: ReturnType<typeof payProblem>) => void },
+  { success, body, action = "add", onDone, onProblem }: { success: string; body: string; action?: PayAction; onDone: () => void; onProblem: (p: ReturnType<typeof payProblem>) => void },
 ) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -41,7 +42,11 @@ function usePayWrite<V>(
       toast({ tone: "success", title: success, body });
       onDone();
     },
-    onError: (e) => onProblem(payProblem(e)),
+    onError: (e) => {
+      // The list may be out of date (the entry is gone, or its month was locked meanwhile).
+      if (action === "remove") qc.invalidateQueries({ queryKey: PAY_HISTORY_KEY(employeeId) });
+      onProblem(payProblem(e, action));
+    },
   });
 }
 
@@ -73,6 +78,7 @@ export function ChangePayDialog({ employeeId, name, latest, onClose }: { employe
   const problems = useServerProblem<ChangeValues>(setError, CHANGE_FIELDS);
   const save = usePayWrite(employeeId, (v: ChangeValues) => payrollApi.changePay(employeeId, v), {
     success: "Pay changed",
+    action: "change",
     body: name,
     onDone: onClose,
     onProblem: problems.apply,
@@ -217,6 +223,48 @@ export function AddDeductionDialog({ employeeId, name, onClose }: { employeeId: 
         <TextField label="From" hint="YYYY-MM" inputMode="numeric" maxLength={7} autoComplete="off" error={errors.start_period?.message} {...register("start_period")} />
         <TextField label="Until (optional)" hint="YYYY-MM, empty means ongoing" inputMode="numeric" maxLength={7} autoComplete="off" error={errors.end_period?.message} {...register("end_period")} />
       </div>
+    </FormDialog>
+  );
+}
+
+/** What a row to remove is called in the dialog, and which request removes it. */
+export type Removal = { kind: "bonus" | "deduction"; id: number; what: string };
+
+/**
+ * Removes a bonus or a deduction after a plain confirmation. Nothing is sent until the button is
+ * pressed. A month that is already approved is refused by the server, and the sentence says so here.
+ */
+export function RemoveEntryDialog({ employeeId, name, entry, onClose }: { employeeId: number; name: string; entry: Removal; onClose: () => void }) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const remove = usePayWrite(
+    employeeId,
+    () => (entry.kind === "bonus" ? payrollApi.deleteBonus(entry.id) : payrollApi.deleteDeduction(entry.id)),
+    {
+      success: entry.kind === "bonus" ? "Bonus removed" : "Deduction removed",
+      body: name,
+      action: "remove",
+      onDone: onClose,
+      onProblem: (p) => setProblem(p.message),
+    },
+  );
+  return (
+    <FormDialog
+      formId="remove-pay-entry"
+      title={`Remove this ${entry.kind}?`}
+      description={name}
+      submitLabel={`Remove ${entry.kind}`}
+      danger
+      busy={remove.isPending}
+      onOpenChange={(o) => !o && onClose()}
+      onSubmit={(e) => {
+        e.preventDefault();
+        setProblem(null);
+        remove.mutate(undefined);
+      }}
+      general={problem}
+    >
+      <p className="t-body">{entry.what.charAt(0).toUpperCase() + entry.what.slice(1)}.</p>
+      <p className="t-small text-muted">It leaves the pay history and no later pay run will use it. This can&apos;t be undone.</p>
     </FormDialog>
   );
 }
