@@ -1,0 +1,28 @@
+// Module view — Data model style: Module 2 (Talent), sub-module Learning, skills and certifications.
+// Generated from the SQLAlchemy models (backend/app/modules/*) on 28 Nov 2026; the generator is not kept in the repo; edit this file by hand and re-run render.mjs. Check names against docs/architecture/DATA_DICTIONARY.md.
+digraph erd_module2_learning {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.25, ranksep=0.6, compound=true, newrank=true,
+         label=<<B>PeopleOS — Module 2 (Talent) data model: Learning, skills and certifications (10 tables)</B><BR ALIGN="LEFT"/>Purpose: key columns and keys of one sub-module of Module 2. Overview of all 45 tables: erd-module2. Solid edge = foreign key (crow's foot = many). Dashed edge or "~ table" = id stored by value, no FK across modules (ADR-004).<BR ALIGN="LEFT"/>PK bold. *_user_id columns hold identity_user ids by value and are not drawn. Privacy classes: docs/architecture/DATA_DICTIONARY.md.<BR ALIGN="LEFT"/>Dashed boxes are tables of another sub-module or module.<BR ALIGN="LEFT"/>>];
+  node [shape=plain, fontname="Helvetica", fontsize=9];
+  edge [fontname="Helvetica", fontsize=8, color="#4D5869", arrowhead=crow, arrowtail=tee, dir=both];
+  ta_skill [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_skill</B></TD></TR><TR><TD ALIGN="LEFT"><B>key</B></TD></TR><TR><TD ALIGN="LEFT">name</TD></TR><TR><TD ALIGN="LEFT">category</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 1 more columns</FONT></TD></TR></TABLE>>];
+  ta_employee_skill [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_employee_skill</B></TD></TR><TR><TD ALIGN="LEFT"><B>employee_id</B> ~ hr_employee (PK)</TD></TR><TR><TD ALIGN="LEFT"><B>skill_key</B> → ta_skill (PK)</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 3 more columns</FONT></TD></TR></TABLE>>];
+  ta_competency_assessment [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_competency_assessment</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id ~ hr_employee</TD></TR><TR><TD ALIGN="LEFT">skill_key → ta_skill</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 5 more columns</FONT></TD></TR></TABLE>>];
+  ta_course [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_course</B></TD></TR><TR><TD ALIGN="LEFT"><B>key</B></TD></TR><TR><TD ALIGN="LEFT">title</TD></TR><TR><TD ALIGN="LEFT">skill_key → ta_skill</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 6 more columns</FONT></TD></TR></TABLE>>];
+  ta_training_program [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_training_program</B></TD></TR><TR><TD ALIGN="LEFT"><B>key</B></TD></TR><TR><TD ALIGN="LEFT">title</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 2 more columns</FONT></TD></TR></TABLE>>];
+  ta_program_course [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_program_course</B></TD></TR><TR><TD ALIGN="LEFT"><B>program_key</B> → ta_training_program (PK)</TD></TR><TR><TD ALIGN="LEFT"><B>course_key</B> → ta_course (PK)</TD></TR><TR><TD ALIGN="LEFT">position</TD></TR><TR><TD ALIGN="LEFT"><I>unique (program_key, position)</I></TD></TR></TABLE>>];
+  ta_enrolment [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_enrolment</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id ~ hr_employee</TD></TR><TR><TD ALIGN="LEFT">course_key → ta_course</TD></TR><TR><TD ALIGN="LEFT">program_key → ta_training_program</TD></TR><TR><TD ALIGN="LEFT">status</TD></TR><TR><TD ALIGN="LEFT">outcome</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 4 more columns</FONT></TD></TR></TABLE>>];
+  ta_certification_type [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_certification_type</B></TD></TR><TR><TD ALIGN="LEFT"><B>key</B></TD></TR><TR><TD ALIGN="LEFT">name</TD></TR><TR><TD ALIGN="LEFT">skill_key → ta_skill</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 2 more columns</FONT></TD></TR></TABLE>>];
+  ta_employee_certification [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_employee_certification</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id ~ hr_employee</TD></TR><TR><TD ALIGN="LEFT">type_key → ta_certification_type</TD></TR><TR><TD ALIGN="LEFT">issued_on</TD></TR><TR><TD ALIGN="LEFT"><I>unique (employee_id, type_key, issued_on)</I></TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 4 more columns</FONT></TD></TR></TABLE>>];
+  ta_certification_reminder [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_certification_reminder</B></TD></TR><TR><TD ALIGN="LEFT"><B>certification_id</B> → ta_employee_certification (PK)</TD></TR><TR><TD ALIGN="LEFT"><B>threshold_days</B> (PK)</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 1 more columns</FONT></TD></TR></TABLE>>];
+  ta_skill -> ta_employee_skill [];
+  ta_skill -> ta_competency_assessment [];
+  ta_skill -> ta_course [];
+  ta_training_program -> ta_program_course [];
+  ta_course -> ta_program_course [];
+  ta_course -> ta_enrolment [];
+  ta_training_program -> ta_enrolment [];
+  ta_skill -> ta_certification_type [];
+  ta_certification_type -> ta_employee_certification [];
+  ta_employee_certification -> ta_certification_reminder [];
+}
