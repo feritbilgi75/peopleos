@@ -196,6 +196,8 @@ test.describe("Module 2: performance cycle", () => {
     await page.getByLabel("Search by name").fill("Ayla Demir"); // 238 people, 25 to a page
     const ayla = table.getByRole("row").filter({ hasText: "Ayla Demir" });
     await expect(ayla.getByText("Submitted").first()).toBeVisible();
+    // The table sits below the cycle list: bring its section to the top for the screenshot.
+    await page.getByRole("heading", { name: "People in a cycle" }).evaluate((el) => el.scrollIntoView({ block: "start" }));
     await numberedShot(page, 49, "review-cycles-overview");
     await ayla.getByRole("link", { name: "Calibrate Ayla Demir" }).click();
 

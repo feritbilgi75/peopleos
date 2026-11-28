@@ -39,9 +39,11 @@ test.describe("Module 3: people analytics", () => {
     await page.getByRole("button", { name: "Record review" }).click();
     await expect(page.getByText("Choose one of the three.")).toBeVisible();
     await page.getByRole("radio", { name: /I agree with the score/ }).check();
-    await page.getByLabel("Why").fill("Matches what the team lead told me last week.");
+    // The run id keeps the note unique: a rerun reviews the same person, whose earlier note still shows.
+    const note = `Matches what the team lead told me last week (${Date.now().toString(36)}).`;
+    await page.getByLabel("Why").fill(note);
     await page.getByRole("button", { name: "Record review" }).click();
-    await expect(page.getByText("Matches what the team lead told me last week.")).toBeVisible();
+    await expect(page.getByText(note)).toBeVisible();
     await numberedShot(page, 62, "attrition-person");
   });
 
@@ -88,6 +90,8 @@ test.describe("Module 3: people analytics", () => {
     await page.getByLabel("Name").fill(`E2E forecast ${Date.now().toString(36)}`);
     await page.getByRole("button", { name: "Save forecast" }).click();
     await expect(toast(page, "Forecast saved")).toBeVisible();
+    // Saving scrolls the form into view; show the page title and the chart instead.
+    await page.getByRole("heading", { level: 1 }).evaluate((el) => el.scrollIntoView({ block: "start" }));
     await numberedShot(page, 64, "forecast");
   });
 
