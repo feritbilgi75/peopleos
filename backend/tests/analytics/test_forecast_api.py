@@ -452,7 +452,7 @@ def _clear_planning_rows(ctx: Ctx) -> None:
         db.execute(delete(PaForecastRun))
 
 
-def test_seed_creates_demo_records_once(ctx: Ctx) -> None:
+def test_seed_creates_demo_records_once(ctx: Ctx, keep_seeded_analytics: None) -> None:
     """The app seed already ran with the real adapters: a second run adds nothing."""
     before = _planning_rows(ctx)
     assert before[0] >= 1 and before[1] >= 1  # the seed made demo records
