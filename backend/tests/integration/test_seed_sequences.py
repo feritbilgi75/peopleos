@@ -75,7 +75,9 @@ def test_postgres_sequences_are_at_or_above_max_id_after_seed(ctx: Ctx) -> None:
 def test_postgres_inserts_through_the_api_do_not_collide_with_seeded_ids(ctx: Ctx) -> None:
     hr = ctx.as_role("hr_specialist")
     cid = new_cycle(ctx, hr)
-    assert goal(ctx, hr, cid)["id"]  # ta_goal is seeded with explicit ids up to ~2000
+    # ta_goal is seeded with explicit ids up to ~2000; these two inserts must get fresh ids.
+    objective = goal(ctx, hr, cid, kind="objective", baseline=None, target=None, unit=None)
+    assert goal(ctx, hr, cid, parent_goal_id=objective["id"])["id"] != objective["id"]
     r = ctx.post(
         hr,
         "/api/v1/talent/recruiting/candidates",
