@@ -108,7 +108,7 @@ test.describe("Module 2: performance cycle", () => {
     await dialog.getByLabel("Parent objective").selectOption({ index: 1 }); // the objective just added
     await dialog.getByLabel("Target").fill("10");
     await dialog.getByRole("button", { name: "Save goal" }).click();
-    await expect(page.getByText(keyResult)).toBeVisible();
+    await expect(page.getByRole("list", { name: "Goal tree" }).getByText(keyResult)).toBeVisible(); // the toast repeats the title
 
     await page.getByRole("button", { name: `Check in on ${keyResult}` }).click();
     dialog = page.getByRole("dialog");
