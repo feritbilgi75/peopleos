@@ -136,13 +136,17 @@ export function LifecyclePage() {
       cell: (c) => (
         <Link to={`/lifecycle/${c.id}`} className="block hover:underline focus-visible:underline" aria-label={`Open the ${KIND_LABEL[c.kind as CaseKind].toLowerCase()} case of ${c.person_name}`}>
           <span className="block font-[550]">{c.person_name}</span>
-          <span className="block t-small text-muted">{c.job_title ?? c.department_name}</span>
+          <span className="block t-small text-muted">
+            <span className="md:hidden">{KIND_LABEL[c.kind as CaseKind]} · </span>
+            {c.job_title ?? c.department_name}
+          </span>
         </Link>
       ),
     },
     {
       key: "kind",
       header: "Type",
+      hideOnMobile: true,
       cell: (c) => <StatusPill tone={c.kind === "onboarding" ? "info" : "neutral"}>{KIND_LABEL[c.kind as CaseKind]}</StatusPill>,
     },
     {

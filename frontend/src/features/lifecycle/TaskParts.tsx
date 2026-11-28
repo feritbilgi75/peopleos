@@ -132,7 +132,7 @@ export function TaskLine({
 }) {
   return (
     <li className="enter flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
         <p className="font-[550]">{task.title}</p>
         <p className="t-small text-muted">
           {CATEGORY_LABEL[task.category] ?? task.category}

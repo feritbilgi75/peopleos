@@ -332,7 +332,7 @@ export function LifecycleCasePage() {
           <ul className="flex flex-col divide-y divide-line rounded-md border border-line bg-surface px-4">
             {c.planned.map((p, i) => (
               <li key={i} className="flex flex-wrap items-baseline justify-between gap-2 py-2.5">
-                <span className="font-[550]">{p.title}</span>
+                <span className="font-[550]">{p.document_type ? (DOCUMENT_LABEL[p.document_type] ?? p.title) : p.title}</span>
                 <span className="t-small text-muted">{CATEGORY_LABEL[p.category] ?? p.category} · {p.owner_label} · due {formatDate(p.due_date)}</span>
               </li>
             ))}
@@ -385,7 +385,13 @@ export function LifecycleCasePage() {
                 <span className="font-[550]">{a.system_name}</span>
                 <span className="inline-flex items-center gap-3">
                   <span className="t-small text-muted">
-                    {a.status === "revoked" ? `Removed ${formatDate(a.revoked_at)}` : a.granted_at ? `Given ${formatDate(a.granted_at)}` : "Not given yet"}
+                    {a.status === "revoked"
+                      ? `Removed ${formatDate(a.revoked_at)}`
+                      : a.granted_at
+                        ? `Given ${formatDate(a.granted_at)}`
+                        : a.status === "active"
+                          ? "In place before this case"
+                          : "Not given yet"}
                   </span>
                   <StatusPill tone={a.status === "active" ? "warning" : a.status === "revoked" ? "success" : "neutral"}>
                     {a.status === "active" ? "Access active" : a.status === "revoked" ? "Access removed" : "Requested"}

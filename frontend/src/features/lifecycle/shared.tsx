@@ -109,7 +109,7 @@ export function Progress({ done, total, text }: { done: number; total: number; t
       <span aria-hidden className="h-1.5 w-16 overflow-hidden rounded-sm bg-line">
         <span className="block h-full rounded-sm bg-ink" style={{ width: `${pct}%` }} />
       </span>
-      <span className="t-small tabular text-muted">{text}</span>
+      <span className="t-small tabular whitespace-nowrap text-muted">{text}</span>
     </span>
   );
 }
