@@ -174,6 +174,13 @@ class PayrollService:
         self._not_self(p, employee_id, f"employee:{employee_id}:pay")
         if effective_from < emp.hire_date:
             raise Unprocessable("The change cannot start before the hire date.", code="before_hire")
+        # A change that starts in, or before, an approved period would make the pay history
+        # disagree with payslips that are already locked.
+        if self._repo.approved_period_from(domain.period_of(effective_from)):
+            raise Conflict(
+                "The change reaches a period whose payroll run is approved and locked.",
+                code="period_locked",
+            )
         row = HrPayChange(
             employee_id=employee_id,
             effective_from=effective_from,
@@ -218,6 +225,8 @@ class PayrollService:
         _period(period)
         self._not_self(p, employee_id, f"employee:{employee_id}:bonus")
         self._period_open(period)
+        if self._repo.duplicate_bonus(employee_id, period, amount, reason) is not None:
+            raise Conflict("This bonus was already recorded.", code="duplicate")
         row = HrBonus(
             employee_id=employee_id,
             period=period,
@@ -253,6 +262,13 @@ class PayrollService:
                 raise Unprocessable("The end period is before the start.", code="period_order")
         self._not_self(p, employee_id, f"employee:{employee_id}:deduction")
         self._period_open(start_period)
+        if (
+            self._repo.duplicate_deduction(
+                employee_id, kind, monthly_amount, start_period, end_period
+            )
+            is not None
+        ):
+            raise Conflict("This deduction was already recorded.", code="duplicate")
         row = HrDeduction(
             employee_id=employee_id,
             kind=kind,
@@ -269,6 +285,31 @@ class PayrollService:
             {"deduction_id": row.id, "kind": kind},
         )
         return row
+
+    def delete_bonus(self, p: Principal, bonus_id: int) -> None:
+        row = self._repo.bonus(bonus_id)
+        if row is None:
+            raise NotFound("Bonus not found.")
+        target = f"employee:{row.employee_id}:bonus"
+        self._not_self(p, row.employee_id, target)
+        run = self._repo.run_by_period(row.period)
+        if run is not None and run.status == domain.APPROVED:
+            raise Conflict("The payroll run for this period is locked.", code="period_locked")
+        self._repo.delete_bonus(row)
+        self._record(p, events.BONUS_DELETED, target, {"bonus_id": bonus_id, "period": row.period})
+
+    def delete_deduction(self, p: Principal, deduction_id: int) -> None:
+        row = self._repo.deduction(deduction_id)
+        if row is None:
+            raise NotFound("Deduction not found.")
+        target = f"employee:{row.employee_id}:deduction"
+        self._not_self(p, row.employee_id, target)
+        if self._repo.approved_period_from(row.start_period, row.end_period):
+            raise Conflict(
+                "An approved payroll run already used this deduction.", code="period_locked"
+            )
+        self._repo.delete_deduction(row)
+        self._record(p, events.DEDUCTION_DELETED, target, {"deduction_id": deduction_id})
 
     # --- benefits ----------------------------------------------------------
 
@@ -300,6 +341,7 @@ class PayrollService:
     ) -> HrBenefitEnrollment:
         self._employee(employee_id)
         _period(start_period)
+        self._not_self(p, employee_id, f"employee:{employee_id}:benefit")
         plan = self._repo.plan(plan_id)
         if plan is None:
             raise NotFound("Benefit plan not found.")
@@ -327,6 +369,7 @@ class PayrollService:
         row = self._repo.enrollment(enrollment_id)
         if row is None:
             raise NotFound("Enrolment not found.")
+        self._not_self(p, row.employee_id, f"employee:{row.employee_id}:benefit")
         _period(end_period)
         if row.end_period is not None:
             raise Conflict("This enrolment has already ended.", code="already_ended")

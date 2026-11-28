@@ -108,6 +108,27 @@ class PayrollRepository:
             .all()
         )
 
+    def bonus(self, bonus_id: int) -> HrBonus | None:
+        return self.db.get(HrBonus, bonus_id)
+
+    def duplicate_bonus(
+        self, employee_id: int, period: str, amount: Decimal, reason: str
+    ) -> HrBonus | None:
+        return self.db.execute(
+            select(HrBonus)
+            .where(
+                HrBonus.employee_id == employee_id,
+                HrBonus.period == period,
+                HrBonus.amount == amount,
+                HrBonus.reason == reason,
+            )
+            .limit(1)
+        ).scalar_one_or_none()
+
+    def delete_bonus(self, bonus: HrBonus) -> None:
+        self.db.delete(bonus)
+        self.db.flush()
+
     def link_bonuses(self, period: str, run_id: int | None) -> None:
         self.db.execute(
             update(HrBonus).where(HrBonus.period == period).values(payroll_run_id=run_id)
@@ -123,6 +144,35 @@ class PayrollRepository:
             .scalars()
             .all()
         )
+
+    def deduction(self, deduction_id: int) -> HrDeduction | None:
+        return self.db.get(HrDeduction, deduction_id)
+
+    def duplicate_deduction(
+        self,
+        employee_id: int,
+        kind: str,
+        monthly_amount: Decimal,
+        start_period: str,
+        end_period: str | None,
+    ) -> HrDeduction | None:
+        return self.db.execute(
+            select(HrDeduction)
+            .where(
+                HrDeduction.employee_id == employee_id,
+                HrDeduction.kind == kind,
+                HrDeduction.monthly_amount == monthly_amount,
+                HrDeduction.start_period == start_period,
+                HrDeduction.end_period.is_(None)
+                if end_period is None
+                else HrDeduction.end_period == end_period,
+            )
+            .limit(1)
+        ).scalar_one_or_none()
+
+    def delete_deduction(self, deduction: HrDeduction) -> None:
+        self.db.delete(deduction)
+        self.db.flush()
 
     def deductions_active(self, period: str) -> Sequence[HrDeduction]:
         return (
@@ -207,6 +257,15 @@ class PayrollRepository:
         return self.db.execute(
             select(HrPayrollRun).where(HrPayrollRun.period == period)
         ).scalar_one_or_none()
+
+    def approved_period_from(self, first_period: str, last_period: str | None = None) -> bool:
+        """Is any run approved with ``first_period <= period <= last_period`` (open end)?"""
+        q = select(HrPayrollRun.id).where(
+            HrPayrollRun.status == "approved", HrPayrollRun.period >= first_period
+        )
+        if last_period is not None:
+            q = q.where(HrPayrollRun.period <= last_period)
+        return self.db.execute(q.limit(1)).first() is not None
 
     def runs_of_year(self, year: int) -> Sequence[HrPayrollRun]:
         return (
