@@ -27,7 +27,7 @@ const RecognitionPage = lazy(() => import("@/features/engagement/RecognitionPage
 const GrowthPage = lazy(() => import("@/features/growth/GrowthPage").then((m) => ({ default: m.GrowthPage })));
 const TalentPage = lazy(() => import("@/features/talent/TalentPage").then((m) => ({ default: m.TalentPage })));
 const RequestTypesPage = lazy(() => import("@/features/admin/RequestTypesPage").then((m) => ({ default: m.RequestTypesPage })));
-// Module 1 — Core HR (placeholders until WP-1a..1e replace the page files)
+// Module 1 — Core HR
 const HirePage = lazy(() => import("@/features/people/HirePage").then((m) => ({ default: m.HirePage })));
 const EmployeeFilePage = lazy(() => import("@/features/people/EmployeeFilePage").then((m) => ({ default: m.EmployeeFilePage })));
 const OrgPage = lazy(() => import("@/features/org/OrgPage").then((m) => ({ default: m.OrgPage })));
@@ -48,7 +48,7 @@ const MyProfilePage = lazy(() => import("@/features/me/MyProfilePage").then((m) 
 const MyDocumentsPage = lazy(() => import("@/features/me/MyDocumentsPage").then((m) => ({ default: m.MyDocumentsPage })));
 const MyPayslipsPage = lazy(() => import("@/features/me/MyPayslipsPage").then((m) => ({ default: m.MyPayslipsPage })));
 const MyTeamPage = lazy(() => import("@/features/me/MyTeamPage").then((m) => ({ default: m.MyTeamPage })));
-// Module 2 — Talent (placeholders until WP-2a..2e replace the page files)
+// Module 2 — Talent
 const RecruitingPage = lazy(() => import("@/features/recruiting/RecruitingPage").then((m) => ({ default: m.RecruitingPage })));
 const NewRequisitionPage = lazy(() => import("@/features/recruiting/NewRequisitionPage").then((m) => ({ default: m.NewRequisitionPage })));
 const RequisitionPage = lazy(() => import("@/features/recruiting/RequisitionPage").then((m) => ({ default: m.RequisitionPage })));
@@ -73,7 +73,7 @@ const CareersPage = lazy(() => import("@/features/careers/CareersPage").then((m)
 const OpeningsPage = lazy(() => import("@/features/careers/OpeningsPage").then((m) => ({ default: m.OpeningsPage })));
 const PotentialPage = lazy(() => import("@/features/careers/PotentialPage").then((m) => ({ default: m.PotentialPage })));
 const SuccessionPage = lazy(() => import("@/features/careers/SuccessionPage").then((m) => ({ default: m.SuccessionPage })));
-// Module 3 — People analytics (placeholders until WP-3e replaces the page files)
+// Module 3 — People analytics
 const IndicatorsPage = lazy(() => import("@/features/analytics/IndicatorsPage").then((m) => ({ default: m.IndicatorsPage })));
 const IndicatorPage = lazy(() => import("@/features/analytics/IndicatorPage").then((m) => ({ default: m.IndicatorPage })));
 const ForecastPage = lazy(() => import("@/features/analytics/ForecastPage").then((m) => ({ default: m.ForecastPage })));
@@ -118,13 +118,14 @@ function RequireAuth() {
  * UX guard only — the API enforces the same permission (FR-PLAT-003).
  * A list means "any of"; nest two guards for "all of".
  */
-function RequirePermission({ permission }: { permission: Permission | Permission[] }) {
+export function RequirePermission({ permission }: { permission: Permission | Permission[] }) {
   const { can } = useAuth();
   const allowed = Array.isArray(permission) ? permission.some(can) : can(permission);
   return allowed ? <Outlet /> : <ForbiddenPage />;
 }
 
-export const router = createBrowserRouter([
+/** Exported so tests can walk the route tree (app/routes.test.tsx). */
+export const routes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
   {
     element: <RequireAuth />,
@@ -228,4 +229,6 @@ export const router = createBrowserRouter([
       },
     ],
   },
-]);
+];
+
+export const router = createBrowserRouter(routes);

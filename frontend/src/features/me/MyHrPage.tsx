@@ -79,6 +79,9 @@ function Summary({ me }: { me: EssMe }) {
             },
           ]}
         />
+        <Link to="/me/documents" className="inline-flex min-h-[44px] w-fit items-center t-small font-[550] text-accent hover:underline sm:min-h-9">
+          My documents and qualifications
+        </Link>
       </Section>
       <Section id="me-contact" title="Contact details" description="HR and your manager see these." index={3}>
         <Facts
