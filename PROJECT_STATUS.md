@@ -18,7 +18,7 @@ There is no blocker now. The scope question of 2026-11-27 (all four modules) is 
 ## Pending
 
 1. **PostgreSQL, full backend package.** On 2026-11-28 the whole package ran on PostgreSQL 16.2 (embedded `pgserver`, port 54329). Result: [PG-TAM-PAKET]. Migrations are verified on PostgreSQL (see Test status).
-2. **End-to-end suite.** 78 `test(...)` blocks in 15 spec files. Result: [E2E-SONUCU]
+2. **End-to-end suite.** 78 `test(...)` blocks in 15 spec files. Result: SQLite: 78 of 78 passed twice on the main branch (commit a88fb82), with `alembic upgrade head` and `seed --reset --history` before each run. One run takes about 5.5 minutes. PostgreSQL 16.2: 78 of 78 passed in one run after `--reset --history`. In that run three outdated expectations had a temporary fix. We made the fixes permanent and checked them twice on SQLite. The permanent fixes have not run separately on PostgreSQL.
 3. **Report** (`docs/report/`): rewrite for four modules. Use the numbers in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md). Separate task.
 4. **Slides** (15 minutes at most) in `docs/presentation/`. The user writes them. Deadline 12 Dec 23:59.
 5. **Repository visibility.** The report links to the code. Whether the repository is visible to the instructor is the user's decision.
@@ -118,7 +118,7 @@ Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPO
 - **Backend on PostgreSQL 16.2** (embedded `pgserver`, port 54329), 2026-11-28: the full package ran. One test failed, `test_seed_is_deterministic`. It depends on the wall clock and always uses SQLite. Another change fixes it. Final result: [PG-TAM-PAKET]. An earlier run had 16 failures from seed id sequences. They are fixed (`sync_id_sequences` in `backend/app/seed.py`) and those 16 tests pass on PostgreSQL. The seed with `--history` took 9.1 s on PostgreSQL and the 5,000-employee mode took 133 s. The worker ran its three jobs without errors.
 - Backend coverage: **97.6 %** of 21,446 statements (513 missed), from an agent run of 2026-11-28, SQLite. Measured before the audit fixes and not re-measured.
 - Frontend (lead, main branch, 2026-11-28): **649 Vitest tests passed** in 52 files. `tsc` 0 errors. `vite build` clean.
-- End-to-end: 78 tests in 15 spec files. SQLite: an earlier run on the main branch passed 77 of 77, twice. The current 78 tests: [E2E-SONUCU]. PostgreSQL: 78 of 78 passed after `--reset --history`, with three outdated expectations corrected for that run.
+- End-to-end: 78 tests in 15 spec files. SQLite: 78 of 78 passed twice on the main branch, about 5.5 minutes per run, after `alembic upgrade head` and `seed --reset --history`. An older run passed 77 of 77 twice; the 78th test (pay change, bonus and deduction, commit 7ee28e5) came later. PostgreSQL: 78 of 78 passed once after `--reset --history`, with three outdated expectations on a temporary fix. We made the fixes permanent and checked them twice on SQLite. They have not run separately on PostgreSQL.
 - Mutation checks: six deliberate code changes (tax bracket, four eyes, IDOR on personnel files, AUC floor, protected attribute list, difference-attack suppression). Every one made tests fail. See the test report. The audit fixes of 2026-11-28 had no mutation check.
 - Performance, measured 2026-11-28 on a laptop: forecasts and scenarios on 5,000 employees took 215 to 551 ms (fakes only). Attrition training on 5,000 employees: the test takes 5.6 s. The demo seed for 5,000 employees took 62.8 s, and 76.2 s with `--history` (SQLite). Dashboard speed is not measured.
 - **CI:** five runs on 2026-11-27 succeeded. The Docker smoke test passed in the last one (run 46065953231). No run exists after that. This machine has no Docker, so `docker compose up --build` was never run here.
@@ -212,7 +212,7 @@ Used: the `frontend-design` skill, the built-in browser, Playwright, Graphviz, L
 
 ## Next actions
 
-1. Close the open results: the PostgreSQL full package ([PG-TAM-PAKET]) and the SQLite end-to-end run ([E2E-SONUCU]). Record them in the test report.
+1. Close the open results: the PostgreSQL full package ([PG-TAM-PAKET]) and the end-to-end suite on PostgreSQL with the permanent fixes. Record them in the test report.
 2. Push, and read the CI result for Modules 1–3.
 3. Rewrite the report for four modules. Write the slides. Use the `peopleos-release-audit` skill before submitting.
 4. Ask the instructor to confirm the scope in writing. Store the message in the repository.
