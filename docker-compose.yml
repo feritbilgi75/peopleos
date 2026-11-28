@@ -29,7 +29,8 @@ services:
 
   seed:
     build: ./backend
-    command: ["python", "-m", "app.seed", "--employees", "240"]
+    # --history adds 24 months of leavers: Module 3 needs it to train the attrition model and to forecast.
+    command: ["python", "-m", "app.seed", "--employees", "240", "--history"]
     env_file: [.env.example]
     environment:
       PEOPLEOS_DATABASE_URL: postgresql+psycopg://peopleos:${POSTGRES_PASSWORD:-peopleos-local-only}@db:5432/peopleos
@@ -44,7 +45,8 @@ services:
     depends_on: { seed: { condition: service_completed_successfully } }
     networks: [data, edge]
 
-  # Outbox relay (Module 4 notifications). Same image; safe to scale (SKIP LOCKED).
+  # Outbox relay (notifications) plus three scheduled jobs: certification expiry scan, overdue
+  # task reminders and the internal mobility scan. Same image; safe to scale (SKIP LOCKED).
   worker:
     build: ./backend
     command: ["python", "-m", "app.worker"]
