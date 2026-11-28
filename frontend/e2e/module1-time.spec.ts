@@ -55,8 +55,8 @@ test.describe("Module 1: time, leave and flexible work", () => {
     await expect(page.getByText(weekLabel(week))).toBeVisible();
 
     await page.getByRole("button", { name: "Add hours on Monday" }).click();
-    await page.getByLabel("From").fill("09:00");
-    await page.getByLabel("To").fill("17:30");
+    await page.getByLabel("From", { exact: true }).fill("09:00");
+    await page.getByLabel("To", { exact: true }).fill("17:30"); // "Go to a page" also contains "to"
     await page.getByRole("button", { name: "Add hours", exact: true }).click();
     await expect(page.getByText("8 h").first()).toBeVisible(); // 8.5 hours minus the 30-minute break
     await shot(page, "m1-time-my-week");

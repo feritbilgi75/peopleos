@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { apiAs, shot, signIn } from "./helpers";
+import { apiAs, shot, signIn, toast } from "./helpers";
 
 /**
  * Module 1 employee self-service, end to end. Written for the live stack; run it with the
@@ -67,7 +67,7 @@ test.describe("Module 1: employee self-service", () => {
     await touchTargetsAreBigEnough(page);
     await page.getByLabel("Mobile phone").fill(PHONE);
     await page.getByRole("button", { name: "Save details" }).click();
-    await expect(page.getByText("Details saved")).toBeVisible();
+    await expect(toast(page, "Details saved")).toBeVisible();
     await shot(page, "m1-ess-profile-390");
 
     await page.goto("/me");
@@ -112,8 +112,8 @@ test.describe("Module 1: employee self-service", () => {
     const dialog = page.getByRole("dialog", { name: "Change bank account" });
     await dialog.getByLabel("IBAN").fill(`${NEW_IBAN.slice(0, 4)} ${NEW_IBAN.slice(4)}`);
     await dialog.getByRole("button", { name: "Send to HR" }).click();
-    await expect(page.getByText("Change sent to HR")).toBeVisible();
-    await expect(page.getByRole("status")).toContainText("Waiting for HR");
+    await expect(toast(page, "Change sent to HR")).toBeVisible();
+    await expect(page.locator("main").getByRole("status")).toContainText("Waiting for HR"); // not the toast's live region
     await expect(page.getByRole("button", { name: "Change bank account" })).toBeDisabled();
     await expect(page.getByText(NEW_IBAN)).toHaveCount(0); // the full IBAN is never shown again
     await signOut(page);
@@ -122,7 +122,7 @@ test.describe("Module 1: employee self-service", () => {
     await page.goto("/hr/bank-changes");
     await page.getByRole("button", { name: "Review bank change for Ayla Demir" }).click();
     await page.getByRole("dialog", { name: "Bank change request" }).getByRole("button", { name: "Approve" }).click();
-    await expect(page.getByText("Bank change approved")).toBeVisible();
+    await expect(toast(page, "Bank change approved")).toBeVisible();
     await signOut(page);
 
     await signIn(page, "employee");
@@ -154,7 +154,7 @@ test.describe("Module 1: employee self-service", () => {
       buffer: Buffer.from("%PDF-1.4\n%fictional e2e file\n"),
     });
     await dialog.getByRole("button", { name: "Upload", exact: true }).click();
-    await expect(page.getByText("Document added")).toBeVisible();
+    await expect(toast(page, "Document added")).toBeVisible();
     const title = `first-aid-${run}`;
     await expect(page.getByText(title)).toBeVisible();
     const download = page.waitForEvent("download");

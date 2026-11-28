@@ -136,4 +136,20 @@ describe("MyHrPage", () => {
     expect(node!.className).toContain("max-sm:[&_a]:min-h-[44px]");
     expect(node!.className).toContain("max-sm:[&_input:not([type=file])]:min-h-[44px]");
   });
+
+  it("makes list links boxes, so the 44 px minimum height applies to them on a phone", async () => {
+    // min-height has no effect on an inline <a>; the e2e run measured these links at 19 px.
+    const note = { id: 1, title: "Mert Kaya recognised you", body: "Thanks.", link: "/recognition", created_at: "2026-11-20T09:00:00Z", read: false };
+    renderMe(<Route path="/" element={<MyHrPage />} />, {
+      handler: (c) => {
+        const p = c.url.pathname;
+        if (p === "/api/v1/hr/me") return me();
+        if (p === "/api/v1/workflows/requests/mine") return REQUESTS;
+        if (p === "/api/v1/notifications") return { items: [note], unread: 1 };
+        return null;
+      },
+    });
+    expect(await screen.findByRole("link", { name: "Annual leave 7 to 11 Dec" })).toHaveClass("inline-flex");
+    expect(await screen.findByRole("link", { name: "Mert Kaya recognised you" })).toHaveClass("inline-flex");
+  });
 });
