@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import Session
 
-from app.core.clock import Clock
+from app.core.clock import Clock, as_utc
 from app.core.exceptions import AppError, NotFound
 from app.modules.analytics.dashboard.metrics import (
     Facts,
@@ -701,7 +701,7 @@ class PlanningService:
             row.data_label,
             cost_allowed=cost_allowed,
         )
-        return SavedForecast(row.id, row.name, row.created_at, row.created_by_user_id, body)
+        return SavedForecast(row.id, row.name, as_utc(row.created_at), row.created_by_user_id, body)
 
     def list_forecasts(self, p: Principal, limit: int) -> list[ForecastListItem]:
         if not policy.can_forecast(p.permissions):
@@ -715,7 +715,7 @@ class PlanningService:
                 r.department_id,
                 r.method,
                 r.horizon,
-                r.created_at,
+                as_utc(r.created_at),
                 r.created_by_user_id,
                 r.mape,
             )
@@ -761,8 +761,8 @@ class PlanningService:
             row.as_of,
             row.owner_user_id,
             names.get(row.owner_user_id),
-            row.created_at,
-            row.updated_at,
+            as_utc(row.created_at),
+            as_utc(row.updated_at),
             policy.can_change_scenario(p.permissions, p.role, p.user_id, row.owner_user_id),
         )
 
