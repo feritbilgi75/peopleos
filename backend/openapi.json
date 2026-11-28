@@ -1896,7 +1896,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/StatusIn"
+        "$ref": "#/components/schemas/app__modules__experience__engagement__api__StatusIn"
        }
       }
      }
@@ -5256,6 +5256,1156 @@
     }
    }
   },
+  "/api/v1/talent/recruiting/skills": {
+   "get": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Skills",
+    "operationId": "skills_api_v1_talent_recruiting_skills_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SkillOption"
+         },
+         "type": "array",
+         "title": "Response Skills Api V1 Talent Recruiting Skills Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/positions": {
+   "get": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Positions",
+    "operationId": "positions_api_v1_talent_recruiting_positions_get",
+    "parameters": [
+     {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/PositionOption"
+         },
+         "title": "Response Positions Api V1 Talent Recruiting Positions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/requisitions": {
+   "get": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "List Requisitions",
+    "operationId": "list_requisitions_api_v1_talent_recruiting_requisitions_get",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 12
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/RequisitionSummaryView"
+         },
+         "title": "Response List Requisitions Api V1 Talent Recruiting Requisitions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Create Requisition",
+    "operationId": "create_requisition_api_v1_talent_recruiting_requisitions_post",
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "minLength": 8,
+         "maxLength": 64
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RequisitionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RequisitionView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/requisitions/{req_id}": {
+   "get": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Get Requisition",
+    "operationId": "get_requisition_api_v1_talent_recruiting_requisitions__req_id__get",
+    "parameters": [
+     {
+      "name": "req_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Req Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RequisitionView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Update Requisition",
+    "operationId": "update_requisition_api_v1_talent_recruiting_requisitions__req_id__patch",
+    "parameters": [
+     {
+      "name": "req_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Req Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RequisitionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RequisitionView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/requisitions/{req_id}/submit": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Submit Requisition",
+    "operationId": "submit_requisition_api_v1_talent_recruiting_requisitions__req_id__submit_post",
+    "parameters": [
+     {
+      "name": "req_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Req Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RequisitionView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/requisitions/{req_id}/approve": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Approve Requisition",
+    "operationId": "approve_requisition_api_v1_talent_recruiting_requisitions__req_id__approve_post",
+    "parameters": [
+     {
+      "name": "req_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Req Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RequisitionView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/requisitions/{req_id}/reject": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Reject Requisition",
+    "operationId": "reject_requisition_api_v1_talent_recruiting_requisitions__req_id__reject_post",
+    "parameters": [
+     {
+      "name": "req_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Req Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReasonIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RequisitionView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/requisitions/{req_id}/status": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Set Status",
+    "operationId": "set_status_api_v1_talent_recruiting_requisitions__req_id__status_post",
+    "parameters": [
+     {
+      "name": "req_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Req Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__modules__talent__recruiting__api__StatusIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RequisitionView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/requisitions/{req_id}/pipeline": {
+   "get": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Pipeline",
+    "operationId": "pipeline_api_v1_talent_recruiting_requisitions__req_id__pipeline_get",
+    "parameters": [
+     {
+      "name": "req_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Req Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/PipelineView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/candidates": {
+   "get": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "List Candidates",
+    "operationId": "list_candidates_api_v1_talent_recruiting_candidates_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 100
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 25,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CandidatePage"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Create Candidate",
+    "operationId": "create_candidate_api_v1_talent_recruiting_candidates_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CandidateIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CandidateView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/candidates/{candidate_id}": {
+   "get": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Get Candidate",
+    "operationId": "get_candidate_api_v1_talent_recruiting_candidates__candidate_id__get",
+    "parameters": [
+     {
+      "name": "candidate_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Candidate Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CandidateDetailView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/applications": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Create Application",
+    "operationId": "create_application_api_v1_talent_recruiting_applications_post",
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "minLength": 8,
+         "maxLength": 64
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApplicationIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/applications/{app_id}": {
+   "get": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Get Application",
+    "operationId": "get_application_api_v1_talent_recruiting_applications__app_id__get",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/applications/{app_id}/screen": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Screen Application",
+    "operationId": "screen_application_api_v1_talent_recruiting_applications__app_id__screen_post",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScreeningView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/applications/{app_id}/stage": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Move Stage",
+    "operationId": "move_stage_api_v1_talent_recruiting_applications__app_id__stage_post",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StageIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/applications/{app_id}/interviews": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Schedule Interview",
+    "operationId": "schedule_interview_api_v1_talent_recruiting_applications__app_id__interviews_post",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InterviewIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InterviewView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/applications/{app_id}/feedback": {
+   "get": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Application Feedback",
+    "operationId": "application_feedback_api_v1_talent_recruiting_applications__app_id__feedback_get",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/FeedbackView"
+         },
+         "title": "Response Application Feedback Api V1 Talent Recruiting Applications  App Id  Feedback Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/applications/{app_id}/decision": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Decide",
+    "operationId": "decide_api_v1_talent_recruiting_applications__app_id__decision_post",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__modules__talent__recruiting__api__DecisionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/interviews/mine": {
+   "get": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "My Interviews",
+    "operationId": "my_interviews_api_v1_talent_recruiting_interviews_mine_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/InterviewMineView"
+         },
+         "type": "array",
+         "title": "Response My Interviews Api V1 Talent Recruiting Interviews Mine Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/interviews/{interview_id}/feedback": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Submit Feedback",
+    "operationId": "submit_feedback_api_v1_talent_recruiting_interviews__interview_id__feedback_post",
+    "parameters": [
+     {
+      "name": "interview_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Interview Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FeedbackIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FeedbackView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/interviews/{interview_id}/cancel": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Cancel Interview",
+    "operationId": "cancel_interview_api_v1_talent_recruiting_interviews__interview_id__cancel_post",
+    "parameters": [
+     {
+      "name": "interview_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Interview Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InterviewView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/talent/learning/skills": {
    "get": {
     "tags": [
@@ -7822,6 +8972,235 @@
     ],
     "title": "AnalysisOut"
    },
+   "ApplicationIn": {
+    "properties": {
+     "candidate_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Candidate Id"
+     },
+     "requisition_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Requisition Id"
+     },
+     "cv_text": {
+      "type": "string",
+      "maxLength": 20000,
+      "title": "Cv Text",
+      "description": "Plain text. No file is stored.",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "candidate_id",
+     "requisition_id"
+    ],
+    "title": "ApplicationIn"
+   },
+   "ApplicationSummaryView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "applicant_name": {
+      "type": "string",
+      "title": "Applicant Name"
+     },
+     "applicant_kind": {
+      "type": "string",
+      "title": "Applicant Kind"
+     },
+     "stage": {
+      "type": "string",
+      "title": "Stage"
+     },
+     "applied_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Applied At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "latest_score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Latest Score"
+     },
+     "interviews": {
+      "type": "integer",
+      "title": "Interviews"
+     },
+     "allowed_moves": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Allowed Moves"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "applicant_name",
+     "applicant_kind",
+     "stage",
+     "applied_at",
+     "updated_at",
+     "latest_score",
+     "interviews",
+     "allowed_moves"
+    ],
+    "title": "ApplicationSummaryView"
+   },
+   "ApplicationView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "requisition_id": {
+      "type": "integer",
+      "title": "Requisition Id"
+     },
+     "requisition_title": {
+      "type": "string",
+      "title": "Requisition Title"
+     },
+     "requisition_status": {
+      "type": "string",
+      "title": "Requisition Status"
+     },
+     "applicant_name": {
+      "type": "string",
+      "title": "Applicant Name"
+     },
+     "applicant_kind": {
+      "type": "string",
+      "title": "Applicant Kind"
+     },
+     "candidate": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CandidateView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "stage": {
+      "type": "string",
+      "title": "Stage"
+     },
+     "cv_text": {
+      "type": "string",
+      "title": "Cv Text"
+     },
+     "applied_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Applied At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/EventView"
+      },
+      "type": "array",
+      "title": "History"
+     },
+     "screening": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ScreeningView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "interviews": {
+      "items": {
+       "$ref": "#/components/schemas/InterviewView"
+      },
+      "type": "array",
+      "title": "Interviews"
+     },
+     "decision": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/DecisionView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "allowed_moves": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Allowed Moves"
+     },
+     "can_screen": {
+      "type": "boolean",
+      "title": "Can Screen"
+     },
+     "can_move": {
+      "type": "boolean",
+      "title": "Can Move"
+     },
+     "can_schedule": {
+      "type": "boolean",
+      "title": "Can Schedule"
+     },
+     "can_decide": {
+      "type": "boolean",
+      "title": "Can Decide"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "requisition_id",
+     "requisition_title",
+     "requisition_status",
+     "applicant_name",
+     "applicant_kind",
+     "candidate",
+     "stage",
+     "cv_text",
+     "applied_at",
+     "updated_at",
+     "history",
+     "screening",
+     "interviews",
+     "decision",
+     "allowed_moves",
+     "can_screen",
+     "can_move",
+     "can_schedule",
+     "can_decide"
+    ],
+    "title": "ApplicationView"
+   },
    "ApproveIn": {
     "properties": {
      "version": {
@@ -8807,6 +10186,204 @@
     },
     "type": "object",
     "title": "CancelIn"
+   },
+   "CandidateApplicationView": {
+    "properties": {
+     "application_id": {
+      "type": "integer",
+      "title": "Application Id"
+     },
+     "requisition_id": {
+      "type": "integer",
+      "title": "Requisition Id"
+     },
+     "requisition_title": {
+      "type": "string",
+      "title": "Requisition Title"
+     },
+     "stage": {
+      "type": "string",
+      "title": "Stage"
+     },
+     "applied_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Applied At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "application_id",
+     "requisition_id",
+     "requisition_title",
+     "stage",
+     "applied_at"
+    ],
+    "title": "CandidateApplicationView"
+   },
+   "CandidateDetailView": {
+    "properties": {
+     "candidate": {
+      "$ref": "#/components/schemas/CandidateView"
+     },
+     "applications": {
+      "items": {
+       "$ref": "#/components/schemas/CandidateApplicationView"
+      },
+      "type": "array",
+      "title": "Applications"
+     }
+    },
+    "type": "object",
+    "required": [
+     "candidate",
+     "applications"
+    ],
+    "title": "CandidateDetailView"
+   },
+   "CandidateIn": {
+    "properties": {
+     "display_name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Display Name"
+     },
+     "email": {
+      "type": "string",
+      "format": "email",
+      "title": "Email"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "referral",
+       "job_board",
+       "agency",
+       "internal",
+       "other"
+      ],
+      "title": "Source",
+      "default": "other"
+     }
+    },
+    "type": "object",
+    "required": [
+     "display_name",
+     "email"
+    ],
+    "title": "CandidateIn"
+   },
+   "CandidatePage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/CandidateRow"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "CandidatePage"
+   },
+   "CandidateRow": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "email": {
+      "type": "string",
+      "title": "Email"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "applications": {
+      "type": "integer",
+      "title": "Applications"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "display_name",
+     "email",
+     "source",
+     "created_at",
+     "applications"
+    ],
+    "title": "CandidateRow"
+   },
+   "CandidateView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Email"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "display_name",
+     "email",
+     "source",
+     "created_at"
+    ],
+    "title": "CandidateView"
    },
    "CellOut": {
     "properties": {
@@ -10058,6 +11635,43 @@
      "rest"
     ],
     "title": "CoverageRowOut"
+   },
+   "DecisionView": {
+    "properties": {
+     "outcome": {
+      "type": "string",
+      "title": "Outcome"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     },
+     "start_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start Date"
+     },
+     "decided_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Decided At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "outcome",
+     "reason",
+     "start_date",
+     "decided_at"
+    ],
+    "title": "DecisionView"
    },
    "DeductionIn": {
     "properties": {
@@ -12646,6 +14260,49 @@
     ],
     "title": "EventOut"
    },
+   "EventView": {
+    "properties": {
+     "from_stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From Stage"
+     },
+     "to_stage": {
+      "type": "string",
+      "title": "To Stage"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "from_stage",
+     "to_stage",
+     "reason",
+     "at"
+    ],
+    "title": "EventView"
+   },
    "ExperienceSummary": {
     "properties": {
      "open_requests": {
@@ -12668,6 +14325,40 @@
      "surveys_to_answer"
     ],
     "title": "ExperienceSummary"
+   },
+   "FeedbackIn": {
+    "properties": {
+     "ratings": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Ratings",
+      "description": "technical, communication, collaboration and motivation, each 1 to 5."
+     },
+     "recommendation": {
+      "type": "string",
+      "enum": [
+       "strong_yes",
+       "yes",
+       "no",
+       "strong_no"
+      ],
+      "title": "Recommendation"
+     },
+     "notes": {
+      "type": "string",
+      "maxLength": 2000,
+      "title": "Notes",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "ratings",
+     "recommendation"
+    ],
+    "title": "FeedbackIn"
    },
    "FeedbackOut": {
     "properties": {
@@ -12696,6 +14387,58 @@
      "sentiment"
     ],
     "title": "FeedbackOut"
+   },
+   "FeedbackView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "interview_id": {
+      "type": "integer",
+      "title": "Interview Id"
+     },
+     "panelist_employee_id": {
+      "type": "integer",
+      "title": "Panelist Employee Id"
+     },
+     "panelist_name": {
+      "type": "string",
+      "title": "Panelist Name"
+     },
+     "ratings": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Ratings"
+     },
+     "recommendation": {
+      "type": "string",
+      "title": "Recommendation"
+     },
+     "notes": {
+      "type": "string",
+      "title": "Notes"
+     },
+     "submitted_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Submitted At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "interview_id",
+     "panelist_employee_id",
+     "panelist_name",
+     "ratings",
+     "recommendation",
+     "notes",
+     "submitted_at"
+    ],
+    "title": "FeedbackView"
    },
    "FieldIn": {
     "properties": {
@@ -14219,6 +15962,163 @@
     ],
     "title": "InstancePage"
    },
+   "InterviewIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "screening_call",
+       "technical",
+       "panel",
+       "culture"
+      ],
+      "title": "Kind"
+     },
+     "scheduled_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Scheduled At"
+     },
+     "duration_min": {
+      "type": "integer",
+      "maximum": 240.0,
+      "minimum": 15.0,
+      "title": "Duration Min",
+      "default": 45
+     },
+     "panelist_employee_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "maxItems": 5,
+      "minItems": 1,
+      "title": "Panelist Employee Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "scheduled_at",
+     "panelist_employee_ids"
+    ],
+    "title": "InterviewIn"
+   },
+   "InterviewMineView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "scheduled_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Scheduled At"
+     },
+     "duration_min": {
+      "type": "integer",
+      "title": "Duration Min"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "candidate_name": {
+      "type": "string",
+      "title": "Candidate Name"
+     },
+     "requisition_title": {
+      "type": "string",
+      "title": "Requisition Title"
+     },
+     "required_skills": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Required Skills"
+     },
+     "cv_text": {
+      "type": "string",
+      "title": "Cv Text"
+     },
+     "my_feedback": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/FeedbackView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "can_submit": {
+      "type": "boolean",
+      "title": "Can Submit"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "scheduled_at",
+     "duration_min",
+     "status",
+     "candidate_name",
+     "requisition_title",
+     "required_skills",
+     "cv_text",
+     "my_feedback",
+     "can_submit"
+    ],
+    "title": "InterviewMineView"
+   },
+   "InterviewView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "scheduled_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Scheduled At"
+     },
+     "duration_min": {
+      "type": "integer",
+      "title": "Duration Min"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "panelists": {
+      "items": {
+       "$ref": "#/components/schemas/PanelistView"
+      },
+      "type": "array",
+      "title": "Panelists"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "scheduled_at",
+     "duration_min",
+     "status",
+     "panelists"
+    ],
+    "title": "InterviewView"
+   },
    "JobHistoryOut": {
     "properties": {
      "id": {
@@ -14305,6 +16205,46 @@
      "termination_type"
     ],
     "title": "JobHistoryOut"
+   },
+   "KeywordIn": {
+    "properties": {
+     "term": {
+      "type": "string",
+      "maxLength": 60,
+      "minLength": 2,
+      "title": "Term"
+     },
+     "weight": {
+      "type": "integer",
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Weight",
+      "default": 2
+     }
+    },
+    "type": "object",
+    "required": [
+     "term"
+    ],
+    "title": "KeywordIn"
+   },
+   "KeywordView": {
+    "properties": {
+     "term": {
+      "type": "string",
+      "title": "Term"
+     },
+     "weight": {
+      "type": "integer",
+      "title": "Weight"
+     }
+    },
+    "type": "object",
+    "required": [
+     "term",
+     "weight"
+    ],
+    "title": "KeywordView"
    },
    "LeaveBalanceOut": {
     "properties": {
@@ -15543,6 +17483,29 @@
     "type": "object",
     "title": "OrgPositionPatch"
    },
+   "PanelistView": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "submitted": {
+      "type": "boolean",
+      "title": "Submitted"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "name",
+     "submitted"
+    ],
+    "title": "PanelistView"
+   },
    "PayChangeIn": {
     "properties": {
      "effective_from": {
@@ -15875,6 +17838,52 @@
     ],
     "title": "PayslipSummaryOut"
    },
+   "PipelineColumnView": {
+    "properties": {
+     "stage": {
+      "type": "string",
+      "title": "Stage"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     },
+     "applications": {
+      "items": {
+       "$ref": "#/components/schemas/ApplicationSummaryView"
+      },
+      "type": "array",
+      "title": "Applications"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stage",
+     "count",
+     "applications"
+    ],
+    "title": "PipelineColumnView"
+   },
+   "PipelineView": {
+    "properties": {
+     "requisition": {
+      "$ref": "#/components/schemas/RequisitionView"
+     },
+     "columns": {
+      "items": {
+       "$ref": "#/components/schemas/PipelineColumnView"
+      },
+      "type": "array",
+      "title": "Columns"
+     }
+    },
+    "type": "object",
+    "required": [
+     "requisition",
+     "columns"
+    ],
+    "title": "PipelineView"
+   },
    "PlanningOut": {
     "properties": {
      "growth_pct": {
@@ -16074,6 +18083,34 @@
      "published_at"
     ],
     "title": "PolicyOut"
+   },
+   "PositionOption": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "department_id": {
+      "type": "integer",
+      "title": "Department Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "title",
+     "department_id"
+    ],
+    "title": "PositionOption"
    },
    "ProgramCourseView": {
     "properties": {
@@ -16393,6 +18430,21 @@
     ],
     "title": "QuestionOut"
    },
+   "ReasonIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 500,
+      "minLength": 3,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "ReasonIn"
+   },
    "RecognitionIn": {
     "properties": {
      "to_employee_id": {
@@ -16656,6 +18708,337 @@
      "net"
     ],
     "title": "ReportRowOut"
+   },
+   "RequisitionIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 3,
+      "title": "Title"
+     },
+     "department_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Department Id"
+     },
+     "position_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Position Id"
+     },
+     "hiring_manager_employee_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Hiring Manager Employee Id"
+     },
+     "headcount": {
+      "type": "integer",
+      "maximum": 50.0,
+      "minimum": 1.0,
+      "title": "Headcount"
+     },
+     "visibility": {
+      "type": "string",
+      "enum": [
+       "external",
+       "internal",
+       "both"
+      ],
+      "title": "Visibility",
+      "default": "external"
+     },
+     "skills": {
+      "items": {
+       "$ref": "#/components/schemas/SkillIn"
+      },
+      "type": "array",
+      "maxItems": 12,
+      "minItems": 1,
+      "title": "Skills"
+     },
+     "keywords": {
+      "items": {
+       "$ref": "#/components/schemas/KeywordIn"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "Keywords"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "department_id",
+     "hiring_manager_employee_id",
+     "headcount",
+     "skills"
+    ],
+    "title": "RequisitionIn"
+   },
+   "RequisitionSummaryView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "department_id": {
+      "type": "integer",
+      "title": "Department Id"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "hiring_manager_employee_id": {
+      "type": "integer",
+      "title": "Hiring Manager Employee Id"
+     },
+     "hiring_manager_name": {
+      "type": "string",
+      "title": "Hiring Manager Name"
+     },
+     "headcount": {
+      "type": "integer",
+      "title": "Headcount"
+     },
+     "hired_count": {
+      "type": "integer",
+      "title": "Hired Count"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "visibility": {
+      "type": "string",
+      "title": "Visibility"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "applicants": {
+      "type": "integer",
+      "title": "Applicants"
+     },
+     "stage_counts": {
+      "items": {
+       "$ref": "#/components/schemas/StageCountView"
+      },
+      "type": "array",
+      "title": "Stage Counts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "department_id",
+     "department_name",
+     "hiring_manager_employee_id",
+     "hiring_manager_name",
+     "headcount",
+     "hired_count",
+     "status",
+     "visibility",
+     "created_at",
+     "applicants",
+     "stage_counts"
+    ],
+    "title": "RequisitionSummaryView"
+   },
+   "RequisitionView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "department_id": {
+      "type": "integer",
+      "title": "Department Id"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "position_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Position Id"
+     },
+     "position_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Position Title"
+     },
+     "hiring_manager_employee_id": {
+      "type": "integer",
+      "title": "Hiring Manager Employee Id"
+     },
+     "hiring_manager_name": {
+      "type": "string",
+      "title": "Hiring Manager Name"
+     },
+     "headcount": {
+      "type": "integer",
+      "title": "Headcount"
+     },
+     "hired_count": {
+      "type": "integer",
+      "title": "Hired Count"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "visibility": {
+      "type": "string",
+      "title": "Visibility"
+     },
+     "rejection_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rejection Reason"
+     },
+     "created_by_me": {
+      "type": "boolean",
+      "title": "Created By Me"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "opened_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Opened At"
+     },
+     "closed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closed At"
+     },
+     "skills": {
+      "items": {
+       "$ref": "#/components/schemas/SkillReqView"
+      },
+      "type": "array",
+      "title": "Skills"
+     },
+     "keywords": {
+      "items": {
+       "$ref": "#/components/schemas/KeywordView"
+      },
+      "type": "array",
+      "title": "Keywords"
+     },
+     "stage_counts": {
+      "items": {
+       "$ref": "#/components/schemas/StageCountView"
+      },
+      "type": "array",
+      "title": "Stage Counts"
+     },
+     "can_edit": {
+      "type": "boolean",
+      "title": "Can Edit"
+     },
+     "can_submit": {
+      "type": "boolean",
+      "title": "Can Submit"
+     },
+     "can_approve": {
+      "type": "boolean",
+      "title": "Can Approve"
+     },
+     "can_change_status": {
+      "type": "boolean",
+      "title": "Can Change Status"
+     },
+     "can_add_application": {
+      "type": "boolean",
+      "title": "Can Add Application"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "department_id",
+     "department_name",
+     "position_id",
+     "position_title",
+     "hiring_manager_employee_id",
+     "hiring_manager_name",
+     "headcount",
+     "hired_count",
+     "status",
+     "visibility",
+     "rejection_reason",
+     "created_by_me",
+     "created_at",
+     "opened_at",
+     "closed_at",
+     "skills",
+     "keywords",
+     "stage_counts",
+     "can_edit",
+     "can_submit",
+     "can_approve",
+     "can_change_status",
+     "can_add_application"
+    ],
+    "title": "RequisitionView"
    },
    "ResponseIn": {
     "properties": {
@@ -18011,6 +20394,73 @@
     ],
     "title": "ScopeOut"
    },
+   "ScreeningView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "score": {
+      "type": "number",
+      "title": "Score"
+     },
+     "rules_version": {
+      "type": "string",
+      "title": "Rules Version"
+     },
+     "computed_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Computed At"
+     },
+     "matched_weight": {
+      "type": "integer",
+      "title": "Matched Weight"
+     },
+     "total_weight": {
+      "type": "integer",
+      "title": "Total Weight"
+     },
+     "missing_required": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Missing Required"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "terms": {
+      "items": {
+       "$ref": "#/components/schemas/TermView"
+      },
+      "type": "array",
+      "title": "Terms"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "score",
+     "rules_version",
+     "computed_at",
+     "matched_weight",
+     "total_weight",
+     "missing_required",
+     "note",
+     "terms"
+    ],
+    "title": "ScreeningView"
+   },
    "SeriesPointOut": {
     "properties": {
      "month": {
@@ -18061,6 +20511,63 @@
      "levers"
     ],
     "title": "SimulateIn"
+   },
+   "SkillIn": {
+    "properties": {
+     "skill_key": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Skill Key"
+     },
+     "min_level": {
+      "type": "integer",
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Min Level",
+      "default": 1
+     },
+     "weight": {
+      "type": "integer",
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Weight",
+      "default": 3
+     },
+     "required": {
+      "type": "boolean",
+      "title": "Required",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "skill_key"
+    ],
+    "title": "SkillIn"
+   },
+   "SkillOption": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "name",
+     "category"
+    ],
+    "title": "SkillOption"
    },
    "SkillOut": {
     "properties": {
@@ -18146,6 +20653,39 @@
     ],
     "title": "SkillRefOut"
    },
+   "SkillReqView": {
+    "properties": {
+     "skill_key": {
+      "type": "string",
+      "title": "Skill Key"
+     },
+     "skill_name": {
+      "type": "string",
+      "title": "Skill Name"
+     },
+     "min_level": {
+      "type": "integer",
+      "title": "Min Level"
+     },
+     "weight": {
+      "type": "integer",
+      "title": "Weight"
+     },
+     "required": {
+      "type": "boolean",
+      "title": "Required"
+     }
+    },
+    "type": "object",
+    "required": [
+     "skill_key",
+     "skill_name",
+     "min_level",
+     "weight",
+     "required"
+    ],
+    "title": "SkillReqView"
+   },
    "SkillView": {
     "properties": {
      "key": {
@@ -18207,6 +20747,58 @@
     ],
     "title": "SnapshotOut"
    },
+   "StageCountView": {
+    "properties": {
+     "stage": {
+      "type": "string",
+      "title": "Stage"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stage",
+     "count"
+    ],
+    "title": "StageCountView"
+   },
+   "StageIn": {
+    "properties": {
+     "stage": {
+      "type": "string",
+      "enum": [
+       "applied",
+       "screening",
+       "interview",
+       "offer",
+       "hired",
+       "rejected",
+       "withdrawn"
+      ],
+      "title": "Stage"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stage"
+    ],
+    "title": "StageIn"
+   },
    "StartOut": {
     "properties": {
      "headcount": {
@@ -18229,23 +20821,6 @@
      "monthly_cost"
     ],
     "title": "StartOut"
-   },
-   "StatusIn": {
-    "properties": {
-     "status": {
-      "type": "string",
-      "enum": [
-       "open",
-       "closed"
-      ],
-      "title": "Status"
-     }
-    },
-    "type": "object",
-    "required": [
-     "status"
-    ],
-    "title": "StatusIn"
    },
    "StatutoryReportOut": {
     "properties": {
@@ -19038,6 +21613,59 @@
     ],
     "title": "TeamView"
    },
+   "TermView": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "weight": {
+      "type": "integer",
+      "title": "Weight"
+     },
+     "required": {
+      "type": "boolean",
+      "title": "Required"
+     },
+     "matched": {
+      "type": "boolean",
+      "title": "Matched"
+     },
+     "matched_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Matched On"
+     },
+     "snippets": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Snippets"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "label",
+     "weight",
+     "required",
+     "matched",
+     "matched_on",
+     "snippets"
+    ],
+    "title": "TermView"
+   },
    "TerminateIn": {
     "properties": {
      "termination_date": {
@@ -19490,6 +22118,23 @@
     ],
     "title": "DecisionIn"
    },
+   "app__modules__experience__engagement__api__StatusIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "closed"
+      ],
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "StatusIn"
+   },
    "app__modules__experience__workflows__api__DecisionIn": {
     "properties": {
      "action": {
@@ -19519,6 +22164,61 @@
      "action"
     ],
     "title": "DecisionIn"
+   },
+   "app__modules__talent__recruiting__api__DecisionIn": {
+    "properties": {
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "hire",
+       "reject"
+      ],
+      "title": "Outcome"
+     },
+     "reason": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 3,
+      "title": "Reason"
+     },
+     "start_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start Date"
+     }
+    },
+    "type": "object",
+    "required": [
+     "outcome",
+     "reason"
+    ],
+    "title": "DecisionIn"
+   },
+   "app__modules__talent__recruiting__api__StatusIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "on_hold",
+       "closed",
+       "cancelled"
+      ],
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "StatusIn"
    }
   }
  }
