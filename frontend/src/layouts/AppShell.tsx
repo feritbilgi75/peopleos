@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import * as TT from "@radix-ui/react-tooltip";
 import { Bell, ChevronDown, ChevronRight, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
 import { roleLabel, useAuth } from "@/app/auth";
-import { breadcrumbs, groupOf } from "@/app/breadcrumbs";
+import { breadcrumbs, groupOf, locate } from "@/app/breadcrumbs";
 import { visibleNav, type NavGroup } from "@/app/navigation";
 import { CommandPalette } from "@/components/ui/CommandPalette";
 import { Kbd } from "@/components/ui/Kbd";
@@ -88,6 +88,9 @@ function Rail({
   /** Build status of each module page, by route, from the platform catalogue. Marks only what is not built. */
   scope: Partial<Record<string, ScopeStatus>>;
 }) {
+  // One entry is current: the one `locate` names for this address (an exact menu entry, or the
+  // parent of a sub-page). A prefix match would also mark /time while on /time/team.
+  const current = locate(useLocation().pathname).nav;
   return (
     <nav aria-label="Main" className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-4">
       {groups.map((g) => {
@@ -113,30 +116,24 @@ function Rail({
           {open && <ul className={cn("flex flex-col gap-0.5", !g.fixed && !collapsed && "enter")}>
             {g.items.map((item) => {
               const link = (
-                <NavLink
+                <Link
                   to={item.to}
-                  end={item.to === "/"}
+                  aria-current={item.to === current ? "page" : undefined}
                   onClick={onNavigate}
-                  className={({ isActive }) =>
-                    cn(
-                      "group relative flex h-9 items-center gap-3 rounded-md px-2.5 t-body text-rail-ink transition-colors duration-[var(--dur-fast)]",
-                      "hover:bg-rail-active hover:text-rail-strong",
-                      isActive && "bg-rail-active text-rail-strong",
-                      collapsed && "justify-center px-0",
-                    )
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      {isActive && <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent-rail" />}
-                      <item.icon aria-hidden className="size-[18px] shrink-0" strokeWidth={1.75} />
-                      {!collapsed && <span className="truncate">{item.label}</span>}
-                      {!collapsed && scope[item.to] && scope[item.to] !== "implemented" && (
-                        <span className="ml-auto size-1.5 shrink-0 rounded-full bg-rail-ink/40" title={scopeLabel[scope[item.to]!]} />
-                      )}
-                    </>
+                  className={cn(
+                    "group relative flex h-9 items-center gap-3 rounded-md px-2.5 t-body text-rail-ink transition-colors duration-[var(--dur-fast)]",
+                    "hover:bg-rail-active hover:text-rail-strong",
+                    item.to === current && "bg-rail-active text-rail-strong",
+                    collapsed && "justify-center px-0",
                   )}
-                </NavLink>
+                >
+                  {item.to === current && <span aria-hidden className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent-rail" />}
+                  <item.icon aria-hidden className="size-[18px] shrink-0" strokeWidth={1.75} />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                  {!collapsed && scope[item.to] && scope[item.to] !== "implemented" && (
+                    <span className="ml-auto size-1.5 shrink-0 rounded-full bg-rail-ink/40" title={scopeLabel[scope[item.to]!]} />
+                  )}
+                </Link>
               );
               return <li key={item.to}>{collapsed ? <Tooltip content={item.label}>{link}</Tooltip> : link}</li>;
             })}
