@@ -1,0 +1,27 @@
+// Report copy of src/module-uses.dot (state 28 Nov 2026): same modules, edges and port names.
+// Changes for A4 print only: larger text, shorter lines, no title and no legend (both are in the caption).
+digraph uses_report {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=15, pad=0.02, nodesep=0.2, ranksep=0.32, newrank=true, compound=true];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=15, margin="0.07,0.03", fillcolor="#E5F3EC", color="#1F7A4D"];
+  edge [fontname="Helvetica", fontsize=14, color="#1F7A4D", arrowhead=vee];
+
+  subgraph cluster_business { label="Business modules"; labeljust=l; style="rounded"; color="#DCE0E4"; fontsize=15;
+    m3 [label="3. People Analytics\n(analytics)"];
+    m4 [label="4. HR Experience &\nAutomation\n(experience)"];
+    m2 [label="2. Talent\n(talent)"];
+    m1 [label="1. Core HR\n(core_hr)"];
+  }
+  plat [label=<<B>Shared platform</B> (public interfaces only)<BR/>Identity &amp; Access (permissions,<BR/>deps, accounts)<BR/>Audit (service, domain)<BR/>Notifications (service:<BR/>EventPublisher → outbox)>, shape=box];
+  k [label="Kernel (app.core)"];
+
+  m3 -> m4 [label="RoleMatcher", constraint=true];
+  m4 -> m2 [label="SkillsDirectory"];
+  m2 -> m1 [label="CoreHRDirectory,\nOrgDirectory,\nWorkforceFacts,\nEmployeeLifecycle\n(write)"];
+  m4 -> m1 [label="CoreHRDirectory,\nLeaveLedger (write)", constraint=false];
+  m3 -> m2 [label="SkillsDirectory,\nPerformanceFacts,\nPerformanceRecords,\nRecruitingPipeline", constraint=false];
+  m3 -> m1 [label="CoreHRDirectory,\nEmploymentHistory,\nAbsenceRecords,\nPayrollAggregates", constraint=false];
+
+  // every module uses identity and audit; only talent and experience also use notifications
+  m1 -> plat [ltail=cluster_business, label="all four modules: identity, audit\ntalent and experience also:\nnotifications", color="#8A93A1", arrowsize=0.7];
+  plat -> k [color="#8A93A1", arrowsize=0.7];
+}

@@ -24,7 +24,7 @@ API to language model & Optional HTTPS call with a minimal prompt. No ids, no cr
 \end{table}
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.74\linewidth]{../diagrams/rendered/cc-full.png}
+\includegraphics[width=1\linewidth]{../diagrams/rendered/report/cc-full.pdf}
 \caption{Component and connector view of the full architecture. It combines Client-Server, Shared Data, Publish-Subscribe and Communicating Processes.\newline  \textit{Links to:} QA-REL-002, QA-SEC-010, QA-PERF-001, ADR-001, ADR-006.}\label{f-ccfull}
 \end{figure}
 
@@ -32,8 +32,8 @@ API to language model & Optional HTTPS call with a minimal prompt. No ids, no cr
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=1\linewidth]{../diagrams/rendered/cc-prototype.png}
-\caption{Component and connector view of the running prototype. The API process and the worker process share only the database. The worker also runs three scheduled jobs of Module 2.\newline \textit{Links to:} FR-WORKFLOW-005, FR-AI-005, QA-REL-002, QA-MOD-002.}\label{f-ccproto}
+\includegraphics[width=1\linewidth]{../diagrams/rendered/report/cc-prototype.pdf}
+\caption{Component and connector view of the running prototype. The API process and the worker process share only the database. The worker also runs three scheduled jobs of Module 2. Each module box joins its routers and services. Full labels are in \code{cc-\allowbreak{}prototype.\allowbreak{}svg}.\newline \textit{Links to:} FR-WORKFLOW-005, FR-AI-005, QA-REL-002, QA-MOD-002.}\label{f-ccproto}
 \end{figure}
 
 A request follows eight steps in the prototype. The browser sends the call with its session cookie, and the middleware sets a request id and a timer. The code hashes the token, loads the session in one query and checks revocation, absolute expiry and idle time. The route checks the role permission, and the service then asks the owning module’s policy about the specific resource. A denial writes an audit row and commits it before the 403 leaves. The transaction commits before the response starts. Last, the middleware adds the security headers and writes one JSON log line without a body.
@@ -42,9 +42,9 @@ A request follows eight steps in the prototype. The browser sends the call with 
 Allocation views map software to things outside the software: machines, files and people. We give three: deployment, install and work assignment.
 
 \subsubsection*{Deployment}
-\begin{figure}[H]
+\begin{figure}[!htb]
 \centering
-\includegraphics[width=1\linewidth]{../diagrams/rendered/deployment-prototype.png}
+\includegraphics[width=0.86\linewidth]{../diagrams/rendered/report/deployment-prototype.pdf}
 \caption{Deployment of the prototype on one host with Docker Compose. Only the web container publishes a port. The data network has no outside access.\newline  \textit{Links to:} QA-SEC-*, FR-PLAT-007, ADR-009.}\label{f-depl-proto}
 \end{figure}
 
@@ -54,7 +54,7 @@ The command \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build} start
 \subsubsection*{Install}
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.62\linewidth]{../diagrams/rendered/install.png}
+\includegraphics[width=0.76\linewidth]{../diagrams/rendered/report/install.pdf}
 \caption{Install view. Source files become two images and a database schema.\newline \textit{Links to:} ADR-009, QA-TEST-001.}\label{f-install}
 \end{figure}
 
@@ -98,6 +98,35 @@ Module 4: workflow engine and engagement & Mert & Burakhan \\
 \end{table}
 \needspace{6\baselineskip}\subsection{Behavior: two approvers decide at once}\label{s4-6}
 The structural views do not show order in time. One case matters most for reliability: two managers approve the same leave request in the same moment. The risk is that both succeed and the leave days are booked twice. \autoref{c-lock} in section~\ref{s5-m4} shows the code.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+% Messages as in docs/architecture/BEHAVIOR_VIEWS.md, section 5 (Mermaid source). Smallest text 7 pt.
+\tikzset{seqp/.style={anchor=north,rounded corners=3pt,line width=0.5pt,minimum width=2.5cm,minimum height=0.6cm,align=center,inner sep=1pt,font=\fontsize{7.4}{8.8}\selectfont},
+  seqm/.style={anchor=south,font=\fontsize{7}{8.4}\selectfont,align=center,inner sep=1.5pt},
+  seql/.style={dashed,draw=linestrong,line width=0.5pt}}
+\node[seqp,draw=accentc,fill=accentsoft] at (1.4,-0.15) {\textbf{Approver A}};
+\node[seqp,draw=accentc,fill=accentsoft] at (4.3,-0.15) {\textbf{Approver B}};
+\node[seqp,draw=successc,fill=successsoft,minimum width=2.8cm] at (8.0,-0.15) {\textbf{Workflow API}};
+\node[seqp,draw=successc,fill=successsoft,minimum width=2.8cm] at (11.6,-0.15) {\textbf{Assignment policy}};
+\node[seqp,draw=neutralc,fill=sunken] at (15.9,-0.15) {\textbf{PostgreSQL}};
+\foreach \x in {1.4,4.3,8.0,11.6,15.9} {\draw[seql] (\x,-0.75) -- (\x,-6.45);}
+% par block: both requests arrive at the same time
+\draw[draw=neutralc,line width=0.5pt] (0.5,-0.95) rectangle (8.4,-2.3);
+\node[anchor=north west,draw=neutralc,fill=white,line width=0.5pt,inner sep=1.5pt,font=\fontsize{7}{8.4}\selectfont] at (0.5,-0.95) {\textbf{par}};
+\draw[->,line width=0.5pt] (1.4,-1.55) -- (8.0,-1.55);\node[seqm] at (5.15,-1.55) {POST /tasks/7/decision approve};
+\draw[dashed,draw=neutralc,line width=0.5pt] (0.5,-1.72) -- (8.4,-1.72);\node[anchor=north west,font=\fontsize{7}{8.4}\selectfont,inner sep=1.5pt] at (0.5,-1.72) {\textbf{and}};
+\draw[->,line width=0.5pt] (4.3,-2.15) -- (8.0,-2.15);\node[seqm] at (6.15,-2.15) {POST /tasks/7/decision approve};
+\draw[->,line width=0.5pt] (8.0,-2.8) -- (15.9,-2.8);\node[seqm] at (11.95,-2.8) {SELECT instance FOR UPDATE ({\color{warningc}B waits})};
+\draw[->,line width=0.5pt] (8.0,-3.6) -- (11.6,-3.6);\node[seqm] at (9.8,-3.6) {can\_act(A)? permission,\\not own request, is assignee};
+\draw[->,line width=0.5pt] (8.0,-4.4) -- (15.9,-4.4);\node[seqm] at (12.4,-4.4) {task approved, next step or final state, leave booked\\via LeaveLedger, history, audit, outbox};
+\draw[->,dashed,line width=0.5pt] (8.0,-5.0) -- (1.4,-5.0);\node[seqm] at (4.7,-5.0) {200 (commit releases the lock)};
+\draw[->,line width=0.5pt] (8.0,-5.6) -- (15.9,-5.6);\node[seqm] at (11.95,-5.6) {B re-reads task: already decided};
+\draw[->,dashed,line width=0.5pt] (8.0,-6.2) -- (4.3,-6.2);\node[seqm] at (6.15,-6.2) {409 already\_decided};
+\end{tikzpicture}
+\caption{Sequence of two concurrent approvals of one step. The messages are those of \code{docs/\allowbreak{}architecture/\allowbreak{}BEHAVIOR\_\allowbreak{}VIEWS.\allowbreak{}md}, section 5. The row lock turns a race into an order.\newline \textit{Links to:} FR-WORKFLOW-003, FR-WORKFLOW-004, QA-REL-003, QAS-REL-3, ADR-006.}\label{f-seq}
+\end{figure}
 
 The service locks the request row before it checks anything, so the second approver waits. When the lock frees, that approver reads the task, finds it already decided and gets 409. Leave is booked once. A concurrency test with four parallel approvers checks this on PostgreSQL. The repository holds eight sequence diagrams. One of them draws this case. The others cover sign-in, a sensitive read, a Copilot question, a request submission, the outbox relay, an anonymous survey response and a role match.
 
