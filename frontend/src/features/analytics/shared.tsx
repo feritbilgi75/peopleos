@@ -4,7 +4,9 @@ import { useAuth, type Permission } from "@/app/auth";
 import { api, ApiError } from "@/services/api";
 import { SelectField } from "@/components/ui/Fields";
 import { Skeleton } from "@/components/ui/States";
+import { StatusPill } from "@/components/ui/StatusPill";
 import { ForbiddenPage } from "@/features/modules/StatusPages";
+import { BAND_LABEL } from "./format";
 import "./analytics.css";
 
 /**
@@ -41,6 +43,25 @@ export function DepartmentSelect({ value, onChange, label = "Department", allLab
   return (
     <SelectField label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={allLabel} className={className}
       options={(q.data ?? []).map((d) => ({ value: String(d.id), label: d.name }))} />
+  );
+}
+
+const BAND_TONE = { low: "neutral", medium: "warning", high: "danger" } as const;
+
+/** A risk band as text plus colour, never colour alone. */
+export function BandPill({ band }: { band: string }) {
+  return <StatusPill tone={BAND_TONE[band as keyof typeof BAND_TONE] ?? "neutral"}>{BAND_LABEL[band] ?? band} risk</StatusPill>;
+}
+
+export const SYNTHETIC_NOTICE = "Trained on synthetic demo data. These numbers say nothing about real people.";
+
+/** Shown on every attrition screen, with or without a model: the data behind it is made up. */
+export function SyntheticNotice({ text }: { text?: string }) {
+  return (
+    <div role="note" className="enter flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-warning-soft px-4 py-3 t-small text-ink">
+      <StatusPill tone="warning">Synthetic data</StatusPill>
+      <span className="measure">{text ?? SYNTHETIC_NOTICE}</span>
+    </div>
   );
 }
 

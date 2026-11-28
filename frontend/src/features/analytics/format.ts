@@ -12,6 +12,9 @@ export const fmtOne = (n: number) => one.format(n);
 export const fmtMoney = (n: number) => `${CURRENCY} ${int.format(n)}`;
 export const fmtPct = (n: number) => `${one.format(n)}%`;
 
+/** A probability from the API (0 to 1) as a percentage. */
+export const fmtProb = (p: number) => fmtPct(p * 100);
+
 export const signed = (n: number, text: string) => (n > 0 ? `+${text}` : n < 0 ? `−${text.replace(/^-/, "")}` : text);
 
 /** The value of an indicator in its own unit (the API names the unit; it never sends a formatted string). */
