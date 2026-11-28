@@ -156,11 +156,10 @@ export function SuccessionPage() {
       ) : (
         <div className="enter flex flex-col gap-3">
           <p className="t-body measure">
-            <span className="tabular">{q.data.pool.critical_total}</span> critical positions. <span className="tabular">{q.data.pool.with_plan}</span> have a plan and{" "}
-            <span className="tabular">{q.data.pool.with_ready_successor}</span> have a successor who is ready now.{" "}
+            <span className="tabular">{q.data.pool.critical_total}</span> critical positions. <span className="tabular">{q.data.pool.with_plan}</span> have a plan.{" "}
             {q.data.pool.without_ready_successor > 0
-              ? `${q.data.pool.without_ready_successor} still have nobody ready.`
-              : "Every one has somebody ready."}
+              ? `${q.data.pool.without_ready_successor} still have nobody ready now.`
+              : "Every one has somebody ready now."}
           </p>
           <DataTable caption="Critical positions" columns={columns} rows={q.data.items} rowKey={(c) => c.position_id} />
         </div>

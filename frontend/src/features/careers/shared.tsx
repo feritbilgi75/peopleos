@@ -122,7 +122,17 @@ export function StagePill({ stage }: { stage: string }) {
 }
 
 /** Find a person by name, then choose them from a list. Used by HR and manager forms. */
-export function PersonPicker({ value, onChange, label = "Person" }: { value: number | null; onChange: (id: number | null, label?: string) => void; label?: string }) {
+export function PersonPicker({
+  value,
+  onChange,
+  label = "Person",
+  searchLabel,
+}: {
+  value: number | null;
+  onChange: (id: number | null, label?: string) => void;
+  label?: string;
+  searchLabel?: string;
+}) {
   const [q, setQ] = useState("");
   const [chosen, setChosen] = useState<{ value: string; label: string } | null>(null);
   const found = useQuery({
@@ -135,7 +145,7 @@ export function PersonPicker({ value, onChange, label = "Person" }: { value: num
   if (value !== null && chosen && String(value) === chosen.value && !options.some((o) => o.value === chosen.value)) options.unshift(chosen);
   return (
     <div className="flex flex-col gap-3">
-      <TextField label={`Find ${label.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a name or job title" autoComplete="off" />
+      <TextField label={searchLabel ?? `Find ${label.toLowerCase()}`} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Type a name or job title" autoComplete="off" />
       <SelectField
         label={label}
         value={value === null ? "" : String(value)}

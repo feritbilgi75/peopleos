@@ -113,6 +113,7 @@ export function PlanEditor({
           <p className="t-body">{incumbent === null ? "No incumbent named" : incumbentName || `Employee ${incumbent}`}</p>
           <PersonPicker
             label="New incumbent"
+            searchLabel="Search for the incumbent"
             value={incumbent}
             onChange={(id, label) => {
               setIncumbent(id);
@@ -150,7 +151,7 @@ export function PlanEditor({
           </ol>
           {rows.length < MAX_SUCCESSORS ? (
             <div className="flex flex-col gap-2">
-              <PersonPicker label="Add a successor" value={adding} onChange={(id, label) => (id === null ? setAdding(null) : add(id, label))} />
+              <PersonPicker label="Add a successor" searchLabel="Search for a successor" value={adding} onChange={(id, label) => (id === null ? setAdding(null) : add(id, label))} />
             </div>
           ) : (
             <p className="t-small text-muted">A plan has at most {MAX_SUCCESSORS} successors.</p>
