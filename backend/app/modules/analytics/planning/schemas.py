@@ -222,7 +222,7 @@ class TotalsOut(BaseModel):
     one_off_total: float
 
 
-class RunOut(BaseModel):
+class ScenarioRunOut(BaseModel):
     series: list[SeriesPointOut]
     totals: TotalsOut
 
@@ -257,8 +257,8 @@ class EventOut(BaseModel):
 class ScenarioResultOut(BaseModel):
     first_month: str
     start: StartOut
-    baseline: RunOut
-    scenario: RunOut
+    baseline: ScenarioRunOut
+    scenario: ScenarioRunOut
     deltas: TotalsOut
     departments: list[DepartmentResultOut]
     events: list[EventOut]
