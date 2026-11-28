@@ -321,13 +321,23 @@ def test_snapshot_needs_plan_permission_and_a_finished_month(ctx: Ctx, fp: FakeP
     assert _snapshot_count(ctx) == 0
 
 
-def test_seed_freezes_twelve_months_once_and_skips_stub_adapters(ctx: Ctx, fp: FakePorts) -> None:
+def test_seed_freezes_twelve_months_once_and_skips_stub_adapters(
+    ctx: Ctx, fp: FakePorts, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import random
 
     from app.container import Ports
 
+    # The real Module 1 and 2 adapters exist now, so "a stub adapter" is simulated: one
+    # source raises NotImplementedError, as the old stubs did, and the seed writes nothing.
+    stubbed = FakePorts(workforce())
+
+    def stub(**_: Any) -> list[Any]:
+        raise NotImplementedError
+
+    monkeypatch.setattr(stubbed.employment_history, "spells", stub)
     with ctx.db() as db, db.begin():
-        assert seed_dashboard(db, random.Random(1), Ports(), today=TODAY) == 0  # stubs
+        assert seed_dashboard(db, random.Random(1), stubbed.ports(Ports()), today=TODAY) == 0
         assert seed_dashboard(db, random.Random(1), fp.ports(Ports()), today=TODAY) == 12 * 108
     with ctx.db() as db, db.begin():
         assert seed_dashboard(db, random.Random(1), fp.ports(Ports()), today=TODAY) == 0
