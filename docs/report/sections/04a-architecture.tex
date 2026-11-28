@@ -253,7 +253,7 @@ Every module has the same layers, and a layer may use only the layers below it. 
 \subsubsection*{Data model}
 Each module owns tables with its own prefix. The platform has six tables (\code{identity\_\allowbreak{}}, \code{audit\_\allowbreak{}}, \code{ntf\_\allowbreak{}}). Module 1 has 24 tables (\code{hr\_\allowbreak{}}), Module 2 has 45 (\code{ta\_\allowbreak{}}), Module 3 has 7 (\code{pa\_\allowbreak{}}) and Module 4 has 17 (\code{xp\_\allowbreak{}}). That makes 99 tables. A foreign key may point only to a table of the same module. A reference to another module is a plain id, for example the employee id in a requisition. This costs us database-checked integrity across modules, so we check it in application code. In return, any module can move to its own database later.
 
-The schema grows through 15 Alembic migrations in one chain. A test fails the build when the chain has more than one head. The head is \code{m2\_\allowbreak{}career}. \autoref{f-erd1} and \autoref{f-erd23} show the tables of Modules 1 to 3, drawn with Graphviz. They show key columns only. Module 4 has its own diagram in the repository.
+The schema grows through 15 Alembic migrations in one chain. A test fails the build when the chain has more than one head. The head is \code{m2\_\allowbreak{}career}. \autoref{f-erd1}, \autoref{f-erd23} and \autoref{f-erd4} show the tables of the four modules, drawn with Graphviz. They show key columns only.
 
 \begin{figure}[!htb]
 \centering
@@ -268,4 +268,10 @@ The schema grows through 15 Alembic migrations in one chain. A test fails the bu
 \end{figure}
 
 Two parts of the model protect privacy. A survey answer has a random UUID and a date but no user. A separate participation table records who has answered, with no key to the answer. A 360 feedback answer has no column for the respondent either. A database administrator can still try to match rows by their physical order or through the request rows. We accept this risk in the prototype. Workflow definitions are data, and a new version never changes a running request.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[height=14cm]{../diagrams/rendered/erd-module4.png}
+\caption{Data model of Module 4 (prefix \code{xp\_\allowbreak{}}) with the notification tables (prefix \code{ntf\_\allowbreak{}}). The Module 2 skills tables are read through a port. Survey participation and survey responses are deliberately unlinked.\newline \textit{Links to:} FR-ENGAGE-005, FR-WORKFLOW-001, QA-PRIV-003, ADR-004.}\label{f-erd4}
+\end{figure}
 
