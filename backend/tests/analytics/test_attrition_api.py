@@ -514,7 +514,8 @@ def test_seed_trains_and_activates_on_the_fake_company(ctx: Ctx, fp: FakePorts) 
         assert seed_attrition(db, random.Random(4143), container.ports) is None  # once only
 
 
-def test_seed_does_nothing_while_adapters_are_stubs(ctx: Ctx) -> None:
+def test_seed_does_nothing_without_enough_leavers(ctx: Ctx) -> None:
+    # The real adapters on the small test seed: fewer than 50 leavers, so NotEnoughData.
     with ctx.db() as db, db.begin():
         assert seed_attrition(db, random.Random(4143), ctx.client.app.state.container.ports) is None
         assert AttritionRepository(db).runs() == []

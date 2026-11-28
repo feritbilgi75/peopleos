@@ -4,9 +4,10 @@ The dashboard computes live, so it needs no seed rows. The forecast slice reads 
 month-end values when they exist, so the seed freezes the 12 finished months before
 today. Rules: own tables only, other modules through ``ports``.
 
-While the Module 1 and 2 adapters are still stubs they raise ``NotImplementedError``;
-then there is nothing to freeze and the seed does nothing. ``rng`` is unused: snapshot
-values come from the other modules' data, not from chance.
+The real Module 1 and 2 adapters do not raise ``NotImplementedError`` any more. The guard
+below stays for a port that leaves a read unimplemented: then there is nothing to freeze and
+the seed does nothing (``test_dashboard_api.py`` simulates such a source). ``rng`` is unused:
+snapshot values come from the other modules' data, not from chance.
 """
 
 from __future__ import annotations
@@ -60,4 +61,4 @@ def seed_dashboard(
             )
         return written
     except NotImplementedError:
-        return 0  # Module 1 or 2 adapters not built yet
+        return 0  # a port leaves a read unimplemented: nothing to freeze

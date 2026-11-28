@@ -4,10 +4,9 @@ The seed runs a real training on the leaver history from the Module 1 and 2 port
 same code as the API. If test AUC reaches the floor, it activates the run and scores the
 people employed today. No model values are made up.
 
-While the Module 1 and 2 adapters are still stubs they raise ``NotImplementedError``;
-then there is no history and the seed does nothing. The same happens when there are
-fewer than 50 voluntary leavers (for example the small test seed). ``rng`` is unused:
-training is deterministic (seed 411 inside ``ml.py``).
+When there are fewer than 50 voluntary leavers (for example the small test seed) the
+service raises ``NotEnoughData`` and the seed does nothing. ``rng`` is unused: training is
+deterministic (seed 411 inside ``ml.py``).
 """
 
 from __future__ import annotations
@@ -58,8 +57,8 @@ def seed_attrition(db: Session, rng: random.Random, ports: Ports) -> int | None:
     )
     try:
         run = svc.train(SEED_ACTOR)
-    except (NotImplementedError, NotEnoughData):
-        return None  # no leaver history yet
+    except NotEnoughData:
+        return None  # too few leavers to train on
     with suppress(Conflict):  # AUC below the floor: the run stays a candidate, as in the UI
         svc.activate(SEED_ACTOR, run.id)
     return run.id

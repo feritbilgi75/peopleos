@@ -69,7 +69,7 @@ class Ports:
     core_hr: Callable[[Session], CoreHRDirectory] = SqlCoreHRDirectory
     leave_ledger: Callable[[Session], LeaveLedger] = SqlLeaveLedger
     skills: Callable[[Session], SkillsDirectory] = SqlSkillsDirectory
-    # Module 1 ports (adapter bodies land with WP-1a..1d)
+    # Module 1 ports (SQL adapters in core_hr)
     org: Callable[[Session], OrgDirectory] = SqlOrgDirectory
     employee_lifecycle: Callable[[Session], EmployeeLifecycle] = SqlEmployeeLifecycle
     qualifications: Callable[[Session], QualificationDirectory] = SqlQualificationDirectory
@@ -79,7 +79,7 @@ class Ports:
     absence: Callable[[Session], AbsenceRecords] = SqlAbsenceRecords
     payroll_totals: Callable[[Session], PayrollTotals] = SqlPayrollTotals
     payroll_aggregates: Callable[[Session], PayrollAggregates] = SqlPayrollAggregates
-    # Module 2 ports (adapter bodies land with WP-2a, 2c, 2d, 2e)
+    # Module 2 ports (SQL adapters in talent)
     recruiting_facts: Callable[[Session], RecruitingFacts] = SqlRecruitingFacts
     recruiting_pipeline: Callable[[Session], RecruitingPipeline] = SqlRecruitingPipeline
     performance_facts: Callable[[Session], PerformanceFacts] = SqlPerformanceFacts

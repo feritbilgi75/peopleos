@@ -4,8 +4,10 @@ Seeds one saved company headcount forecast and two saved scenarios, so the plann
 are not empty after ``seed.py``. Everything is computed from the other modules' data through
 ``ports`` by the same engine the API uses; no number is typed in.
 
-While the Module 1 and 2 adapters are still stubs they raise ``NotImplementedError``, and a
-company with less than a year of history cannot be forecast; then the seed does nothing.
+A company with less than a year of history cannot be forecast (``NotEnoughHistory``); then
+the seed does nothing. It also does nothing when a port leaves a read unimplemented
+(``NotImplementedError``): the real adapters do not raise it any more, the guard stays and
+``test_forecast_api.py`` simulates such a source.
 The owner is the first HR admin account. ``rng`` only picks the size of the demo hiring plan.
 """
 
