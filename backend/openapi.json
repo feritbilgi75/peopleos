@@ -6406,6 +6406,857 @@
     }
    }
   },
+  "/api/v1/talent/lifecycle/options": {
+   "get": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Options",
+    "operationId": "options_api_v1_talent_lifecycle_options_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleOptionsView"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/templates": {
+   "get": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "List Templates",
+    "operationId": "list_templates_api_v1_talent_lifecycle_templates_get",
+    "parameters": [
+     {
+      "name": "include_inactive",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Include Inactive"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/LifecycleTemplateView"
+         },
+         "title": "Response List Templates Api V1 Talent Lifecycle Templates Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Create Template",
+    "operationId": "create_template_api_v1_talent_lifecycle_templates_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LifecycleTemplateCreateIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleTemplateView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/templates/{template_id}": {
+   "put": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Update Template",
+    "operationId": "update_template_api_v1_talent_lifecycle_templates__template_id__put",
+    "parameters": [
+     {
+      "name": "template_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Template Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LifecycleTemplateUpdateIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleTemplateView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/cases": {
+   "get": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "List Cases",
+    "operationId": "list_cases_api_v1_talent_lifecycle_cases_get",
+    "parameters": [
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "onboarding",
+          "offboarding"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "draft",
+          "pending_approval",
+          "active",
+          "completed",
+          "cancelled",
+          "rejected"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleCasePage"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Create Case",
+    "operationId": "create_case_api_v1_talent_lifecycle_cases_post",
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "minLength": 8,
+         "maxLength": 64
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LifecycleCaseIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleCaseView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/cases/{case_id}": {
+   "get": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Get Case",
+    "operationId": "get_case_api_v1_talent_lifecycle_cases__case_id__get",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleCaseView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/cases/{case_id}/submit": {
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Submit Case",
+    "operationId": "submit_case_api_v1_talent_lifecycle_cases__case_id__submit_post",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleCaseView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/cases/{case_id}/approve": {
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Approve Case",
+    "operationId": "approve_case_api_v1_talent_lifecycle_cases__case_id__approve_post",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleCaseView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/cases/{case_id}/reject": {
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Reject Case",
+    "operationId": "reject_case_api_v1_talent_lifecycle_cases__case_id__reject_post",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LifecycleReasonIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleCaseView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/cases/{case_id}/cancel": {
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Cancel Case",
+    "operationId": "cancel_case_api_v1_talent_lifecycle_cases__case_id__cancel_post",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleCaseView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/cases/{case_id}/complete": {
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Complete Case",
+    "operationId": "complete_case_api_v1_talent_lifecycle_cases__case_id__complete_post",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleCaseView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/tasks/mine": {
+   "get": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "My Tasks",
+    "operationId": "my_tasks_api_v1_talent_lifecycle_tasks_mine_get",
+    "parameters": [
+     {
+      "name": "include_closed",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Include Closed"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/LifecycleMyTaskView"
+         },
+         "title": "Response My Tasks Api V1 Talent Lifecycle Tasks Mine Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/tasks/{task_id}/status": {
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Set Task Status",
+    "operationId": "set_task_status_api_v1_talent_lifecycle_tasks__task_id__status_post",
+    "parameters": [
+     {
+      "name": "task_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Task Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LifecycleTaskStatusIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleTaskView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/tasks/{task_id}/assign": {
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Assign Task",
+    "operationId": "assign_task_api_v1_talent_lifecycle_tasks__task_id__assign_post",
+    "parameters": [
+     {
+      "name": "task_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Task Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LifecycleAssignIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleTaskView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/documents/{document_id}/status": {
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Set Document Status",
+    "operationId": "set_document_status_api_v1_talent_lifecycle_documents__document_id__status_post",
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Document Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LifecycleDocumentStatusIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleDocumentView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/access": {
+   "get": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "List Access",
+    "operationId": "list_access_api_v1_talent_lifecycle_access_get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/LifecycleAccessView"
+         },
+         "title": "Response List Access Api V1 Talent Lifecycle Access Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/overdue/notify": {
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Notify Overdue",
+    "operationId": "notify_overdue_api_v1_talent_lifecycle_overdue_notify_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleOverdueResult"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/talent/performance/cycles": {
    "get": {
     "tags": [
@@ -18490,6 +19341,1208 @@
     "additionalProperties": false,
     "type": "object",
     "title": "LeversIn"
+   },
+   "LifecycleAccessView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "system_key": {
+      "type": "string",
+      "title": "System Key"
+     },
+     "system_name": {
+      "type": "string",
+      "title": "System Name"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "case_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Case Id"
+     },
+     "granted_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Granted At"
+     },
+     "revoked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Revoked At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "employee_id",
+     "system_key",
+     "system_name",
+     "status",
+     "case_id",
+     "granted_at",
+     "revoked_at"
+    ],
+    "title": "LifecycleAccessView"
+   },
+   "LifecycleAssignIn": {
+    "properties": {
+     "assignee_employee_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assignee Employee Id"
+     }
+    },
+    "type": "object",
+    "title": "LifecycleAssignIn",
+    "description": "``assignee_employee_id`` null sends the task to the HR group."
+   },
+   "LifecycleCaseIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "onboarding",
+       "offboarding"
+      ],
+      "title": "Kind"
+     },
+     "employee_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Employee Id"
+     },
+     "effective_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Effective Date"
+     },
+     "exit_reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 20
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exit Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "employee_id",
+     "effective_date"
+    ],
+    "title": "LifecycleCaseIn"
+   },
+   "LifecycleCasePage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/LifecycleCaseSummary"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "LifecycleCasePage"
+   },
+   "LifecycleCaseSummary": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "employee_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employee Id"
+     },
+     "person_name": {
+      "type": "string",
+      "title": "Person Name"
+     },
+     "job_title": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Job Title"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "effective_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Effective Date"
+     },
+     "progress_done": {
+      "type": "integer",
+      "title": "Progress Done"
+     },
+     "progress_total": {
+      "type": "integer",
+      "title": "Progress Total"
+     },
+     "progress_text": {
+      "type": "string",
+      "title": "Progress Text"
+     },
+     "template_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Name"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "status",
+     "employee_id",
+     "person_name",
+     "job_title",
+     "department_name",
+     "effective_date",
+     "progress_done",
+     "progress_total",
+     "progress_text",
+     "template_name",
+     "created_at"
+    ],
+    "title": "LifecycleCaseSummary"
+   },
+   "LifecycleCaseView": {
+    "properties": {
+     "summary": {
+      "$ref": "#/components/schemas/LifecycleCaseSummary"
+     },
+     "view_level": {
+      "type": "string",
+      "title": "View Level"
+     },
+     "manager_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Manager Name"
+     },
+     "exit_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Exit Reason"
+     },
+     "rejection_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rejection Reason"
+     },
+     "created_by_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created By Name"
+     },
+     "submitted_by_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitted By Name"
+     },
+     "decided_by_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided By Name"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "activated_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Activated At"
+     },
+     "closed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Closed At"
+     },
+     "termination_applied": {
+      "type": "boolean",
+      "title": "Termination Applied"
+     },
+     "template_version": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Template Version"
+     },
+     "tasks": {
+      "items": {
+       "$ref": "#/components/schemas/LifecycleTaskView"
+      },
+      "type": "array",
+      "title": "Tasks"
+     },
+     "documents": {
+      "items": {
+       "$ref": "#/components/schemas/LifecycleDocumentView"
+      },
+      "type": "array",
+      "title": "Documents"
+     },
+     "access": {
+      "items": {
+       "$ref": "#/components/schemas/LifecycleAccessView"
+      },
+      "type": "array",
+      "title": "Access"
+     },
+     "planned": {
+      "items": {
+       "$ref": "#/components/schemas/LifecyclePlannedItemView"
+      },
+      "type": "array",
+      "title": "Planned"
+     },
+     "blocker_code": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocker Code"
+     },
+     "blocker_message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Blocker Message"
+     },
+     "can_submit": {
+      "type": "boolean",
+      "title": "Can Submit"
+     },
+     "can_approve": {
+      "type": "boolean",
+      "title": "Can Approve"
+     },
+     "can_cancel": {
+      "type": "boolean",
+      "title": "Can Cancel"
+     },
+     "can_complete": {
+      "type": "boolean",
+      "title": "Can Complete"
+     },
+     "can_assign": {
+      "type": "boolean",
+      "title": "Can Assign"
+     }
+    },
+    "type": "object",
+    "required": [
+     "summary",
+     "view_level",
+     "manager_name",
+     "exit_reason",
+     "rejection_reason",
+     "created_by_name",
+     "submitted_by_name",
+     "decided_by_name",
+     "decided_at",
+     "activated_at",
+     "closed_at",
+     "termination_applied",
+     "template_version",
+     "tasks",
+     "documents",
+     "access",
+     "planned",
+     "blocker_code",
+     "blocker_message",
+     "can_submit",
+     "can_approve",
+     "can_cancel",
+     "can_complete",
+     "can_assign"
+    ],
+    "title": "LifecycleCaseView"
+   },
+   "LifecycleDocumentStatusIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "missing",
+       "received",
+       "verified",
+       "waived"
+      ],
+      "title": "Status"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 300,
+      "title": "Note",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "LifecycleDocumentStatusIn"
+   },
+   "LifecycleDocumentView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "document_type": {
+      "type": "string",
+      "title": "Document Type"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "due_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Due Date"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "checked_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Checked At"
+     },
+     "can_update": {
+      "type": "boolean",
+      "title": "Can Update"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "document_type",
+     "status",
+     "due_date",
+     "note",
+     "checked_at",
+     "can_update"
+    ],
+    "title": "LifecycleDocumentView"
+   },
+   "LifecycleItemIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Title"
+     },
+     "category": {
+      "type": "string",
+      "enum": [
+       "task",
+       "document",
+       "access_grant",
+       "access_revoke"
+      ],
+      "title": "Category",
+      "default": "task"
+     },
+     "owner_kind": {
+      "type": "string",
+      "enum": [
+       "hr",
+       "manager",
+       "self",
+       "department"
+      ],
+      "title": "Owner Kind",
+      "default": "hr"
+     },
+     "owner_department_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Department Id"
+     },
+     "offset_days": {
+      "type": "integer",
+      "maximum": 365.0,
+      "minimum": -90.0,
+      "title": "Offset Days",
+      "default": 0
+     },
+     "system_key": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "System Key"
+     },
+     "document_type": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Type"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title"
+    ],
+    "title": "LifecycleItemIn"
+   },
+   "LifecycleMyTaskView": {
+    "properties": {
+     "task": {
+      "$ref": "#/components/schemas/LifecycleTaskView"
+     },
+     "case_id": {
+      "type": "integer",
+      "title": "Case Id"
+     },
+     "case_kind": {
+      "type": "string",
+      "title": "Case Kind"
+     },
+     "person_name": {
+      "type": "string",
+      "title": "Person Name"
+     },
+     "for_hr_group": {
+      "type": "boolean",
+      "title": "For Hr Group"
+     }
+    },
+    "type": "object",
+    "required": [
+     "task",
+     "case_id",
+     "case_kind",
+     "person_name",
+     "for_hr_group"
+    ],
+    "title": "LifecycleMyTaskView"
+   },
+   "LifecycleNamed": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "LifecycleNamed"
+   },
+   "LifecycleOptionsView": {
+    "properties": {
+     "departments": {
+      "items": {
+       "$ref": "#/components/schemas/LifecycleNamed"
+      },
+      "type": "array",
+      "title": "Departments"
+     },
+     "systems": {
+      "items": {
+       "$ref": "#/components/schemas/LifecycleSystemOption"
+      },
+      "type": "array",
+      "title": "Systems"
+     },
+     "document_types": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Document Types"
+     },
+     "exit_reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Exit Reasons"
+     }
+    },
+    "type": "object",
+    "required": [
+     "departments",
+     "systems",
+     "document_types",
+     "exit_reasons"
+    ],
+    "title": "LifecycleOptionsView"
+   },
+   "LifecycleOverdueResult": {
+    "properties": {
+     "tasks": {
+      "type": "integer",
+      "title": "Tasks"
+     },
+     "notified_people": {
+      "type": "integer",
+      "title": "Notified People"
+     }
+    },
+    "type": "object",
+    "required": [
+     "tasks",
+     "notified_people"
+    ],
+    "title": "LifecycleOverdueResult"
+   },
+   "LifecyclePlannedItemView": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "owner_label": {
+      "type": "string",
+      "title": "Owner Label"
+     },
+     "due_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Due Date"
+     },
+     "document_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Type"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "category",
+     "owner_label",
+     "due_date",
+     "document_type"
+    ],
+    "title": "LifecyclePlannedItemView"
+   },
+   "LifecycleReasonIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 500,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "reason"
+    ],
+    "title": "LifecycleReasonIn"
+   },
+   "LifecycleSystemOption": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "owner_department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Department Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "name",
+     "owner_department_id"
+    ],
+    "title": "LifecycleSystemOption"
+   },
+   "LifecycleTaskStatusIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "open",
+       "done",
+       "blocked",
+       "skipped"
+      ],
+      "title": "Status"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500,
+      "title": "Note",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "LifecycleTaskStatusIn"
+   },
+   "LifecycleTaskView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "assignee_employee_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assignee Employee Id"
+     },
+     "assignee_name": {
+      "type": "string",
+      "title": "Assignee Name"
+     },
+     "due_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Due Date"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "system_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "System Key"
+     },
+     "system_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "System Name"
+     },
+     "overdue": {
+      "type": "boolean",
+      "title": "Overdue"
+     },
+     "done_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Done At"
+     },
+     "can_update": {
+      "type": "boolean",
+      "title": "Can Update"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "category",
+     "assignee_employee_id",
+     "assignee_name",
+     "due_date",
+     "status",
+     "note",
+     "system_key",
+     "system_name",
+     "overdue",
+     "done_at",
+     "can_update"
+    ],
+    "title": "LifecycleTaskView"
+   },
+   "LifecycleTemplateCreateIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "onboarding",
+       "offboarding"
+      ],
+      "title": "Kind"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 2,
+      "title": "Name"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/LifecycleItemIn"
+      },
+      "type": "array",
+      "maxItems": 60,
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "name",
+     "items"
+    ],
+    "title": "LifecycleTemplateCreateIn"
+   },
+   "LifecycleTemplateItemView": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "owner_kind": {
+      "type": "string",
+      "title": "Owner Kind"
+     },
+     "owner_department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Department Id"
+     },
+     "owner_label": {
+      "type": "string",
+      "title": "Owner Label"
+     },
+     "offset_days": {
+      "type": "integer",
+      "title": "Offset Days"
+     },
+     "system_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "System Key"
+     },
+     "system_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "System Name"
+     },
+     "document_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Document Type"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "category",
+     "owner_kind",
+     "owner_department_id",
+     "owner_label",
+     "offset_days",
+     "system_key",
+     "system_name",
+     "document_type"
+    ],
+    "title": "LifecycleTemplateItemView"
+   },
+   "LifecycleTemplateUpdateIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 2,
+      "title": "Name"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/LifecycleItemIn"
+      },
+      "type": "array",
+      "maxItems": 60,
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "items"
+    ],
+    "title": "LifecycleTemplateUpdateIn"
+   },
+   "LifecycleTemplateView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "family_id": {
+      "type": "integer",
+      "title": "Family Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "department_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Name"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/LifecycleTemplateItemView"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "family_id",
+     "kind",
+     "name",
+     "department_id",
+     "department_name",
+     "active",
+     "version",
+     "created_at",
+     "items"
+    ],
+    "title": "LifecycleTemplateView"
    },
    "LoginRequest": {
     "properties": {

@@ -2140,6 +2140,280 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/talent/lifecycle/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Options */
+        get: operations["options_api_v1_talent_lifecycle_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Templates */
+        get: operations["list_templates_api_v1_talent_lifecycle_templates_get"];
+        put?: never;
+        /** Create Template */
+        post: operations["create_template_api_v1_talent_lifecycle_templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Template */
+        put: operations["update_template_api_v1_talent_lifecycle_templates__template_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cases */
+        get: operations["list_cases_api_v1_talent_lifecycle_cases_get"];
+        put?: never;
+        /** Create Case */
+        post: operations["create_case_api_v1_talent_lifecycle_cases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/cases/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Case */
+        get: operations["get_case_api_v1_talent_lifecycle_cases__case_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/cases/{case_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Case */
+        post: operations["submit_case_api_v1_talent_lifecycle_cases__case_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/cases/{case_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Case */
+        post: operations["approve_case_api_v1_talent_lifecycle_cases__case_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/cases/{case_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Case */
+        post: operations["reject_case_api_v1_talent_lifecycle_cases__case_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/cases/{case_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Case */
+        post: operations["cancel_case_api_v1_talent_lifecycle_cases__case_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/cases/{case_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Case */
+        post: operations["complete_case_api_v1_talent_lifecycle_cases__case_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/tasks/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Tasks */
+        get: operations["my_tasks_api_v1_talent_lifecycle_tasks_mine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/tasks/{task_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Task Status */
+        post: operations["set_task_status_api_v1_talent_lifecycle_tasks__task_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/tasks/{task_id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assign Task */
+        post: operations["assign_task_api_v1_talent_lifecycle_tasks__task_id__assign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/documents/{document_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Document Status */
+        post: operations["set_document_status_api_v1_talent_lifecycle_documents__document_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Access */
+        get: operations["list_access_api_v1_talent_lifecycle_access_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/overdue/notify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Notify Overdue */
+        post: operations["notify_overdue_api_v1_talent_lifecycle_overdue_notify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/talent/performance/cycles": {
         parameters: {
             query?: never;
@@ -6036,6 +6310,387 @@ export interface components {
             restructuring?: components["schemas"]["RestructuringIn"][];
             /** Compensation */
             compensation?: components["schemas"]["CompensationIn"][];
+        };
+        /** LifecycleAccessView */
+        LifecycleAccessView: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** System Key */
+            system_key: string;
+            /** System Name */
+            system_name: string;
+            /** Status */
+            status: string;
+            /** Case Id */
+            case_id: number | null;
+            /** Granted At */
+            granted_at: string | null;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
+        /**
+         * LifecycleAssignIn
+         * @description ``assignee_employee_id`` null sends the task to the HR group.
+         */
+        LifecycleAssignIn: {
+            /** Assignee Employee Id */
+            assignee_employee_id?: number | null;
+        };
+        /** LifecycleCaseIn */
+        LifecycleCaseIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "onboarding" | "offboarding";
+            /** Employee Id */
+            employee_id: number;
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /** Exit Reason */
+            exit_reason?: string | null;
+        };
+        /** LifecycleCasePage */
+        LifecycleCasePage: {
+            /** Items */
+            items: components["schemas"]["LifecycleCaseSummary"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** LifecycleCaseSummary */
+        LifecycleCaseSummary: {
+            /** Id */
+            id: number;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Employee Id */
+            employee_id: number | null;
+            /** Person Name */
+            person_name: string;
+            /** Job Title */
+            job_title: string | null;
+            /** Department Name */
+            department_name: string;
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /** Progress Done */
+            progress_done: number;
+            /** Progress Total */
+            progress_total: number;
+            /** Progress Text */
+            progress_text: string;
+            /** Template Name */
+            template_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** LifecycleCaseView */
+        LifecycleCaseView: {
+            summary: components["schemas"]["LifecycleCaseSummary"];
+            /** View Level */
+            view_level: string;
+            /** Manager Name */
+            manager_name: string | null;
+            /** Exit Reason */
+            exit_reason: string | null;
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /** Created By Name */
+            created_by_name: string | null;
+            /** Submitted By Name */
+            submitted_by_name: string | null;
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Activated At */
+            activated_at: string | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Termination Applied */
+            termination_applied: boolean;
+            /** Template Version */
+            template_version: number | null;
+            /** Tasks */
+            tasks: components["schemas"]["LifecycleTaskView"][];
+            /** Documents */
+            documents: components["schemas"]["LifecycleDocumentView"][];
+            /** Access */
+            access: components["schemas"]["LifecycleAccessView"][];
+            /** Planned */
+            planned: components["schemas"]["LifecyclePlannedItemView"][];
+            /** Blocker Code */
+            blocker_code: string | null;
+            /** Blocker Message */
+            blocker_message: string | null;
+            /** Can Submit */
+            can_submit: boolean;
+            /** Can Approve */
+            can_approve: boolean;
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Complete */
+            can_complete: boolean;
+            /** Can Assign */
+            can_assign: boolean;
+        };
+        /** LifecycleDocumentStatusIn */
+        LifecycleDocumentStatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "missing" | "received" | "verified" | "waived";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** LifecycleDocumentView */
+        LifecycleDocumentView: {
+            /** Id */
+            id: number;
+            /** Document Type */
+            document_type: string;
+            /** Status */
+            status: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Note */
+            note: string | null;
+            /** Checked At */
+            checked_at: string | null;
+            /** Can Update */
+            can_update: boolean;
+        };
+        /** LifecycleItemIn */
+        LifecycleItemIn: {
+            /** Title */
+            title: string;
+            /**
+             * Category
+             * @default task
+             * @enum {string}
+             */
+            category: "task" | "document" | "access_grant" | "access_revoke";
+            /**
+             * Owner Kind
+             * @default hr
+             * @enum {string}
+             */
+            owner_kind: "hr" | "manager" | "self" | "department";
+            /** Owner Department Id */
+            owner_department_id?: number | null;
+            /**
+             * Offset Days
+             * @default 0
+             */
+            offset_days: number;
+            /** System Key */
+            system_key?: string | null;
+            /** Document Type */
+            document_type?: string | null;
+        };
+        /** LifecycleMyTaskView */
+        LifecycleMyTaskView: {
+            task: components["schemas"]["LifecycleTaskView"];
+            /** Case Id */
+            case_id: number;
+            /** Case Kind */
+            case_kind: string;
+            /** Person Name */
+            person_name: string;
+            /** For Hr Group */
+            for_hr_group: boolean;
+        };
+        /** LifecycleNamed */
+        LifecycleNamed: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
+        /** LifecycleOptionsView */
+        LifecycleOptionsView: {
+            /** Departments */
+            departments: components["schemas"]["LifecycleNamed"][];
+            /** Systems */
+            systems: components["schemas"]["LifecycleSystemOption"][];
+            /** Document Types */
+            document_types: string[];
+            /** Exit Reasons */
+            exit_reasons: string[];
+        };
+        /** LifecycleOverdueResult */
+        LifecycleOverdueResult: {
+            /** Tasks */
+            tasks: number;
+            /** Notified People */
+            notified_people: number;
+        };
+        /** LifecyclePlannedItemView */
+        LifecyclePlannedItemView: {
+            /** Title */
+            title: string;
+            /** Category */
+            category: string;
+            /** Owner Label */
+            owner_label: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Document Type */
+            document_type: string | null;
+        };
+        /** LifecycleReasonIn */
+        LifecycleReasonIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** LifecycleSystemOption */
+        LifecycleSystemOption: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Owner Department Id */
+            owner_department_id: number | null;
+        };
+        /** LifecycleTaskStatusIn */
+        LifecycleTaskStatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "done" | "blocked" | "skipped";
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** LifecycleTaskView */
+        LifecycleTaskView: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Category */
+            category: string;
+            /** Assignee Employee Id */
+            assignee_employee_id: number | null;
+            /** Assignee Name */
+            assignee_name: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /** Status */
+            status: string;
+            /** Note */
+            note: string | null;
+            /** System Key */
+            system_key: string | null;
+            /** System Name */
+            system_name: string | null;
+            /** Overdue */
+            overdue: boolean;
+            /** Done At */
+            done_at: string | null;
+            /** Can Update */
+            can_update: boolean;
+        };
+        /** LifecycleTemplateCreateIn */
+        LifecycleTemplateCreateIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "onboarding" | "offboarding";
+            /** Name */
+            name: string;
+            /** Department Id */
+            department_id?: number | null;
+            /** Items */
+            items: components["schemas"]["LifecycleItemIn"][];
+        };
+        /** LifecycleTemplateItemView */
+        LifecycleTemplateItemView: {
+            /** Title */
+            title: string;
+            /** Category */
+            category: string;
+            /** Owner Kind */
+            owner_kind: string;
+            /** Owner Department Id */
+            owner_department_id: number | null;
+            /** Owner Label */
+            owner_label: string;
+            /** Offset Days */
+            offset_days: number;
+            /** System Key */
+            system_key: string | null;
+            /** System Name */
+            system_name: string | null;
+            /** Document Type */
+            document_type: string | null;
+        };
+        /** LifecycleTemplateUpdateIn */
+        LifecycleTemplateUpdateIn: {
+            /** Name */
+            name: string;
+            /** Items */
+            items: components["schemas"]["LifecycleItemIn"][];
+        };
+        /** LifecycleTemplateView */
+        LifecycleTemplateView: {
+            /** Id */
+            id: number;
+            /** Family Id */
+            family_id: number;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+            /** Department Id */
+            department_id: number | null;
+            /** Department Name */
+            department_name: string | null;
+            /** Active */
+            active: boolean;
+            /** Version */
+            version: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Items */
+            items: components["schemas"]["LifecycleTemplateItemView"][];
         };
         /** LoginRequest */
         LoginRequest: {
@@ -12662,6 +13317,571 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    options_api_v1_talent_lifecycle_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleOptionsView"];
+                };
+            };
+        };
+    };
+    list_templates_api_v1_talent_lifecycle_templates_get: {
+        parameters: {
+            query?: {
+                include_inactive?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleTemplateView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_template_api_v1_talent_lifecycle_templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleTemplateCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleTemplateView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_template_api_v1_talent_lifecycle_templates__template_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                template_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleTemplateUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleTemplateView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cases_api_v1_talent_lifecycle_cases_get: {
+        parameters: {
+            query?: {
+                kind?: ("onboarding" | "offboarding") | null;
+                status?: ("draft" | "pending_approval" | "active" | "completed" | "cancelled" | "rejected") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleCasePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_case_api_v1_talent_lifecycle_cases_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleCaseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleCaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_case_api_v1_talent_lifecycle_cases__case_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleCaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_case_api_v1_talent_lifecycle_cases__case_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleCaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_case_api_v1_talent_lifecycle_cases__case_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleCaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_case_api_v1_talent_lifecycle_cases__case_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleCaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_case_api_v1_talent_lifecycle_cases__case_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleCaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_case_api_v1_talent_lifecycle_cases__case_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleCaseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_tasks_api_v1_talent_lifecycle_tasks_mine_get: {
+        parameters: {
+            query?: {
+                include_closed?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleMyTaskView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_task_status_api_v1_talent_lifecycle_tasks__task_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleTaskStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleTaskView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_task_api_v1_talent_lifecycle_tasks__task_id__assign_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleAssignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleTaskView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_document_status_api_v1_talent_lifecycle_documents__document_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LifecycleDocumentStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleDocumentView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_access_api_v1_talent_lifecycle_access_get: {
+        parameters: {
+            query: {
+                employee_id: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleAccessView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notify_overdue_api_v1_talent_lifecycle_overdue_notify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleOverdueResult"];
                 };
             };
         };
