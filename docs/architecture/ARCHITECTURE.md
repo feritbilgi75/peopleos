@@ -64,11 +64,11 @@ Terminology follows the course:
 | State Machine | Pattern | Allow only valid workflow transitions | `modules/experience/workflows/state_machine.py` (transition table as data), exhaustive test | Implemented |
 | Strategy | Design pattern | Interchangeable LLM providers | `providers/deterministic.py`, `providers/openai_compatible.py`, chosen by `providers/factory.py` | Implemented |
 | Idempotency key | Pattern (reliability tactic) | Safe retries when a request is submitted | `Idempotency-Key` header, unique `(requester, key)`. Module 2 uses it for requisitions, applications and lifecycle cases. Forecast saves have none (FR-FORECAST-009). | Implemented |
-| Pessimistic row lock | Concurrency tactic | One decision per approval step. One booking at a time per leave balance. | `workflows/repository.py: instance(for_update=True)`, `tests/reliability/test_workflow_concurrency.py`; `core_hr/adapters.py: SqlLeaveLedger.book`, `tests/reliability/test_leave_ledger_concurrency.py` (PostgreSQL only, not run yet) | Implemented. The new test has not run on PostgreSQL. |
+| Pessimistic row lock | Concurrency tactic | One decision per approval step. One booking at a time per leave balance. | `workflows/repository.py: instance(for_update=True)`, `tests/reliability/test_workflow_concurrency.py`; `core_hr/adapters.py: SqlLeaveLedger.book`, `tests/reliability/test_leave_ledger_concurrency.py` (PostgreSQL only) | Implemented. The leave ledger test needs PostgreSQL; its result is in the full-package PostgreSQL run: [PG-TAM-PAKET] |
 | Communicating Processes | C&C style | Separate the API from background workers | The API and `app/worker.py` talk through the outbox table. The worker also runs three scheduled jobs. | Implemented |
 | Four eyes (separation of duties) | Security tactic | The person who prepares a money, hiring or people decision cannot approve it | Payroll run (`payroll/domain.py: approval_block`), bank change, requisition, lifecycle case, potential nomination, timesheet, recommendation. Tests: QA-SEC-011 in the requirements. | Implemented |
 | Append-only ledger | Pattern | Every change to a leave balance leaves a line, and the lines add up to the balance | `hr_leave_entry`, `core_hr/adapters.py: SqlLeaveLedger`, `core_hr/test_leave_ledger.py` | Implemented |
-| Small-group suppression | Privacy tactic | Never show a value built from fewer than 5 people, and stop subtraction attacks | `analytics/domain.py: suppress_cells`; Module 4 `engagement/aggregation.py`; 360 feedback uses 3 | Implemented |
+| Small-group suppression | Privacy tactic | Never show a value built from fewer than 5 people, and stop subtraction attacks | `analytics/domain.py: suppress_cells`; Module 4 `engagement/aggregation.py`; 360 feedback uses 5 (`talent/performance/feedback.py: MIN_RESPONSES`) | Implemented |
 | Rule-based and linear models with human review | Design pattern | Explainable advice that never acts alone | CV screening, role matching, potential suggestions and the attrition model (pure-Python logistic regression, `attrition/ml.py`) | Implemented |
 
 Patterns marked "architecture only" are **not** claimed as implemented anywhere in the report.
@@ -122,9 +122,9 @@ Patterns marked "architecture only" are **not** claimed as implemented anywhere 
 | View | Style | Document | Diagram(s) |
 |---|---|---|---|
 | Module | Decomposition | [MODULE_VIEWS.md §1](MODULE_VIEWS.md#1-decomposition-style) | [module-decomposition](../diagrams/rendered/module-decomposition.svg) |
-| Module | Uses | [MODULE_VIEWS.md §2](MODULE_VIEWS.md#2-uses-style) | [module-uses](../diagrams/rendered/module-uses.svg) (drawn before Modules 1–3; the matrix in the document is current) |
+| Module | Uses | [MODULE_VIEWS.md §2](MODULE_VIEWS.md#2-uses-style) | [module-uses](../diagrams/rendered/module-uses.svg) (redrawn on 2026-11-28 from the dependency matrix) |
 | Module | Layered | [MODULE_VIEWS.md §3](MODULE_VIEWS.md#3-layered-style) | [layered](../diagrams/rendered/layered.svg) |
-| Module | Data model | [MODULE_VIEWS.md §4](MODULE_VIEWS.md#4-data-model-style) | [erd](../diagrams/rendered/erd.svg) |
+| Module | Data model | [MODULE_VIEWS.md §4](MODULE_VIEWS.md#4-data-model-style) | [erd](../diagrams/rendered/erd.svg) (overview), [erd-module1](../diagrams/rendered/erd-module1.svg), [erd-module2](../diagrams/rendered/erd-module2.svg) with five sub-module sheets, [erd-module3](../diagrams/rendered/erd-module3.svg), [erd-module4](../diagrams/rendered/erd-module4.svg) |
 | C&C | Client-Server, Shared Data, Pub-Sub, Communicating Processes | [CC_VIEWS.md](CC_VIEWS.md) | [cc-full](../diagrams/rendered/cc-full.svg), [cc-prototype](../diagrams/rendered/cc-prototype.svg) |
 | Allocation | Deployment, Install, Work assignment | [ALLOCATION_VIEWS.md](ALLOCATION_VIEWS.md) | [deployment-production](../diagrams/rendered/deployment-production.svg), [deployment-prototype](../diagrams/rendered/deployment-prototype.svg), [install](../diagrams/rendered/install.svg) |
 | Behaviour | Sequence | [BEHAVIOR_VIEWS.md](BEHAVIOR_VIEWS.md) | Mermaid (inline) |

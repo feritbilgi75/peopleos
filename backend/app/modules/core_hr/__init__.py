@@ -1,6 +1,7 @@
-"""Core HR & Workforce Administration (Module 1) — ARCHITECTURE ONLY.
+"""Core HR & Workforce Administration (Module 1).
 
-The prototype contains only a read-only *port* (``ports.CoreHRDirectory``) and an adapter
-over clearly-labelled synthetic tables, so the platform and the proposed Module 4 have
-realistic data to work with. No HRIS write functionality is implemented.
+Implemented on 2026-11-28 in five slices: HRIS (``hris``), organisation (``org``), time and
+leave (``attendance``), payroll and benefits (``payroll``) and employee self-service
+(``ess``). Other modules read it only through the ports in ``ports.py``. All data is
+fictional and comes from the seed.
 """

@@ -56,7 +56,7 @@ METRICS: tuple[MetricDef, ...] = (
         False,
         False,
         "Sum of FTE on the last day of the month. Full time counts 1.0, part time 0.5. "
-        "Contractors are left out.",
+        "A contractor counts 1.0, as in the HRIS and the organisation headcount.",
     ),
     MetricDef(
         "turnover_rate",
@@ -166,7 +166,7 @@ def headcount(spells: Sequence[EmploymentSpellDTO], d: date) -> MetricValue:
 
 
 def fte(spells: Sequence[EmploymentSpellDTO], d: date) -> MetricValue:
-    """Sum of FTE of people employed on ``d``. Contractors (FTE 0) are left out."""
+    """Sum of FTE of people employed on ``d``. A contractor counts 1.0."""
     by_person: dict[int, Decimal] = {}
     for s in spells:
         if _active(s, d) and s.fte > 0:
@@ -214,8 +214,8 @@ def absenteeism_rate(
     """Unplanned absence days ÷ scheduled working days × 100 in the month of ``period_end``.
 
     Scheduled days per person = weekdays employed in ``[first of month, period_end]`` × FTE.
-    Planned days (annual leave) are ignored. People with no scheduled days (contractors,
-    people not employed in the month) add nothing to either side.
+    Planned days (annual leave) are ignored. People with no scheduled days
+    (not employed in the month) add nothing to either side.
     """
     start = month_start(period_end)
     scheduled: dict[int, float] = {}

@@ -4,11 +4,11 @@ _Last updated: 2026-11-28. Deadlines (PDF p.4): report + code **11 Dec 23:59**, 
 
 ## Current phase
 
-All four HRM modules are implemented. Module 4 was built on 2026-11-24. On 2026-11-27 the instructor wrote that all four modules should be implemented (RC-001 superseded, see [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md)). On 2026-11-28 Modules 1, 2 and 3 were built in 15 slices, one for each PDF item (1.2.1–1.2.5, 2.2.1–2.2.5, 3.2.1–3.2.5). The plans are in `docs/architecture/plans/`. File ownership of the work packages is in `plans/OWNERSHIP.md`. The design decision for Module 3 is [ADR-012](docs/adr/ADR-012-analytics-reads-through-ports.md).
+All four HRM modules are implemented. Module 4 was built on 2026-11-24. On 2026-11-27 the instructor wrote that all four modules should be implemented (RC-001 superseded, see [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md)). On 2026-11-28 Modules 1, 2 and 3 were built in 15 slices, one for each PDF item (1.2.1–1.2.5, 2.2.1–2.2.5, 3.2.1–3.2.5). A security audit of the same day found problems in Modules 1 and 2. They are fixed, each with a test (T45–T50 in the threat model, and changes to T12, T32 and T35). The payroll screens for pay history, change pay, bonus, deduction and delete were added. The plans are in `docs/architecture/plans/`. File ownership of the work packages is in `plans/OWNERSHIP.md`. The design decision for Module 3 is [ADR-012](docs/adr/ADR-012-analytics-reads-through-ports.md).
 
 - Phase 9, report and presentation:
-  - **Report: exists but is out of date.** `docs/report/PeopleOS_Report.pdf` (LaTeX, 30 pages) still says that Modules 1–3 are architecture only. It must be rewritten for four modules.
-  - **Slides: not started.** `docs/presentation/` does not exist. The user will write them later.
+  - **Report: exists but is out of date.** `docs/report/PeopleOS_Report.pdf` (LaTeX, 30 pages) still says that Modules 1–3 are architecture only. It is rewritten for four modules in a separate task.
+  - **Slides: not started.** `docs/presentation/` does not exist. The user writes them.
 - Phase 10, final audit: pending.
 
 ## Blocker
@@ -17,25 +17,25 @@ There is no blocker now. The scope question of 2026-11-27 (all four modules) is 
 
 ## Pending
 
-1. **Run the tests of Modules 1–3 on PostgreSQL.** They have never run there. The last PostgreSQL run (2026-11-27, embedded 16.2) had 390 tests, before the new modules. Five tests need PostgreSQL and are skipped on SQLite. Also run `alembic upgrade head` and `alembic check` on PostgreSQL.
-2. **Run the end-to-end suite again.** There are 77 `test(...)` blocks in 15 spec files. 26 of them (platform and Module 4) were green on 2026-11-27. The other 51 are in 12 new spec files. Result: [e2e sonucu şef tarafından eklenecek]
-3. **Rewrite the report** (`docs/report/`) for four modules. Use the numbers in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md).
-4. **Write the slides** (15 minutes at most) in `docs/presentation/`.
-5. **Get the instructor's confirmation by e-mail** of the four-module scope and the depth we chose. The 2026-11-27 message gave no depth or grading detail. The original message is not stored in the repository.
-6. **Push and read a CI run.** No CI run exists after 2026-11-27 20:46 UTC, so none has seen Modules 1–3.
-7. **Re-measure backend coverage** with `cd backend && uv run python -m pytest --cov=app` (about 50 minutes). The last value (97.6 %) comes from an agent run of 2026-11-28.
-8. Update the diagrams in `docs/diagrams/`. A data model diagram for Modules 1–3 is missing. Seven existing diagrams still describe Modules 1–3 as architecture only or synthetic.
+1. **PostgreSQL, full backend package.** On 2026-11-28 the whole package ran on PostgreSQL 16.2 (embedded `pgserver`, port 54329). Result: [PG-TAM-PAKET]. Migrations are verified on PostgreSQL (see Test status).
+2. **End-to-end suite.** 78 `test(...)` blocks in 15 spec files. Result: [E2E-SONUCU]
+3. **Report** (`docs/report/`): rewrite for four modules. Use the numbers in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md). Separate task.
+4. **Slides** (15 minutes at most) in `docs/presentation/`. The user writes them. Deadline 12 Dec 23:59.
+5. **Repository visibility.** The report links to the code. Whether the repository is visible to the instructor is the user's decision.
+6. **Get the instructor's confirmation by e-mail** of the four-module scope and the depth we chose. The 2026-11-27 message gave no depth or grading detail. The original message is not stored in the repository.
+7. **Push and read a CI run.** No CI run exists after 2026-11-27 20:46 UTC (checked on 2026-11-28), so none has seen Modules 1–3.
+8. **Re-measure backend coverage** with `cd backend && uv run python -m pytest --cov=app` (about 50 minutes). The last value (97.6 %) comes from an agent run of 2026-11-28, before the audit fixes.
 9. Automated accessibility audit (axe). Not done.
 10. Optional: try the OpenAI-compatible adapter against a real or local model. This needs a decision on provider and data agreement. Only a fake transport has been tested.
-11. Optional: repeat the PostgreSQL suite on a standard PostgreSQL 16 install or the Docker image. The embedded 16.2 build passed on 2026-11-27 for the 390 older tests.
+11. Optional: run the Docker path (`docker compose up --build`). This machine has no Docker.
 
 ## Done
 
 - Assignment read. The Project #1 login design (scrypt, lockout, timing equalisation, hash-chained audit) was reviewed and ported.
 - Requirements: clarifications, stakeholders and traceability, FR/QA catalogue with acceptance criteria, quality attribute scenarios, a light ATAM-style trade-off analysis. [REQUIREMENTS.md](docs/requirements/REQUIREMENTS.md) now lists every one of the 15 PDF items of Modules 1–3 as rows, each with real test names.
-- Architecture: alternatives and rationale, patterns with evidence, and a module catalogue for all four modules. Views: module, C&C and allocation. Also 8 sequence diagrams and 12 ADRs. The data dictionary covers 99 tables. The threat model has T1–T44. The permission matrix has 52 permissions, and a test checks all of them against the code.
-- 10 Graphviz diagrams (source, SVG and PNG).
-- Backend: Python 3.12, FastAPI, SQLAlchemy, Alembic and PostgreSQL. 263 REST operations. 15 Alembic revisions, head `m2_career`.
+- Architecture: alternatives and rationale, patterns with evidence, and a module catalogue for all four modules. Views: module, C&C and allocation. Also 8 sequence diagrams and 12 ADRs. The data dictionary covers 99 tables. The threat model has T1–T50. The permission matrix has 52 permissions, and a test checks all of them against the code.
+- 18 Graphviz diagrams (source, SVG and PNG). They include data models for Modules 1–4 and were redrawn on 2026-11-28.
+- Backend: Python 3.12, FastAPI, SQLAlchemy, Alembic and PostgreSQL. 265 REST operations. 15 Alembic revisions, head `m2_career`.
 - Frontend: React, TypeScript, Tailwind, Radix and TanStack Query. Screens for every slice of the four modules, with menu groups and breadcrumbs.
 - Independent audit by a separate reviewer agent. All high and medium findings are fixed or documented in [AUDIT_FINDINGS.md](docs/testing/AUDIT_FINDINGS.md).
 - Benchmarks (Locust, 10, 50 and 100 users, login) and a market comparison with sources. They cover the platform and Module 4 only.
@@ -46,9 +46,9 @@ There is no blocker now. The scope question of 2026-11-27 (all four modules) is 
 - HRIS: hire, edit with job history, contracts, qualifications, personnel documents, termination. Contracts and documents are self or HR only.
 - Organisation: department tree, positions with budgeted FTE, reporting lines, headcount. Module 4 approval routing follows a changed reporting line.
 - Time and leave: clock and manual time, timesheets with overtime, absences, flexible work, an append-only leave ledger, yearly entitlement.
-- Payroll: pay changes, bonuses, deductions, benefits, monthly runs with ten fixed steps, four-eyes approval, payslips, statutory report. Rates are fictional.
+- Payroll: pay changes, bonuses, deductions (create and delete, with a duplicate guard), benefits, monthly runs with ten fixed steps, four-eyes approval, payslips, statutory report. The Pay tab shows pay history and has the change pay, bonus, deduction and remove dialogs. Rates are fictional.
 - Self-service: "My HR", own time, payslips, documents, bank change request with HR approval, team view for managers.
-- 69 REST operations under `/api/v1/hr`. 20 new tables.
+- 71 REST operations under `/api/v1/hr`. 20 new tables.
 
 ### Module 2: Talent (built 2026-11-28, 5 slices)
 
@@ -82,7 +82,7 @@ There is no blocker now. The scope question of 2026-11-27 (all four modules) is 
 - Decision support: skill scoring, training suggestions, role matching, human review. Skills now come from the real Module 2 data.
 - Engagement: anonymous surveys with k = 5 suppression, feedback inbox, recognition, lexicon sentiment.
 - 13 frontend screens and a notification bell.
-- 26 screenshots in `docs/screenshots` (Module 4 and platform only).
+- `docs/screenshots` holds 66 PNG files for the platform and all four modules (counted with `ls docs/screenshots | wc -l`). Screenshots 27–66 were added for Modules 1–3.
 
 ### Fixes of 2026-11-27 (in the code, with tests)
 
@@ -92,6 +92,20 @@ There is no blocker now. The scope question of 2026-11-27 (all four modules) is 
 - **Surveys:** departments with fewer than 5 respondents are pooled in "Other departments". The smallest visible department joins the pool when the pool is still too small. A manager without `engagement:manage` sees results only after the survey closes. A draft survey's results return 404 for that role. Anonymous answers write no `survey.responded` audit event. Opening a survey for one department uses a constant number of queries.
 - **CI end-to-end job:** `wait-on` now polls `http-get://127.0.0.1:8000/health/ready`, and uvicorn binds to 127.0.0.1.
 - **Frontend:** accessible heading links, paging, empty and error states, a Talent "Employee analysis" tab and a mobile Copilot history page.
+
+### Fixes of 2026-11-28 (security audit, in the code, with tests)
+
+Each item has its tests in the [threat model](docs/security/THREAT_MODEL.md) (T45–T50) and the [requirements](docs/requirements/REQUIREMENTS.md).
+
+- **360 feedback anonymity:** the person who asks and the managers above the subject cannot answer. Nobody, HR included, reads the summary until the feedback phase closes. A summary needs at least 5 answers (it was 3).
+- **Benefits:** HR cannot enrol themself in a plan or end their own enrolment (403).
+- **Payroll:** a pay change that reaches an approved period returns 409 `period_locked`. The same bonus or deduction twice returns 409 `duplicate`. A bonus or deduction can be deleted until an approved run used it.
+- **Documents:** a title over 160 characters returns 422. An employee keeps at most 25 files and 25 MB.
+- **Recruiting:** a hire decision locks the requisition, so two parallel hires cannot exceed the headcount (409 `requisition_full`).
+- **Careers:** reading the openings or my applications (GET) no longer runs the mobility scan. The worker and HR's sync run it.
+- **Learning:** `%`, `_` and `\` in the course search are plain text.
+- **FTE:** one rule for the org headcount, the HRIS spells and Module 3. A full-time person counts 1.0, a part-time person 0.5 and a contractor 1.0 (`core_hr/test_fte_rule.py`).
+- **Compose and CI:** the demo seed and the e2e job use `--history`.
 
 ## Test status
 
@@ -130,19 +144,17 @@ These are open. None of them is fixed.
 - Expired sessions are not purged. The limiter key map has no bound when many distinct IPs appear.
 - The audit chain detects tampering but cannot prevent it. There is no external anchor.
 - Notifications are in-app only. There is no e-mail sender, and the worker process must run. There is no alert on outbox age.
-- The Docker path was not run on the development machine. The `seed` job in `docker-compose.yml` does not pass `--history`.
-- The comments in `app/container.py` still say "adapter bodies land with WP-…". The adapters are written.
+- The Docker path was not run on the development machine. The `seed` job in `docker-compose.yml` passes `--history`.
 
 ### Module 1: Core HR
 
 - Pay for part of a month is not calculated. A person who joins or leaves mid-month gets a full month (FR-PAY-009).
 - Payroll reads no time data. Overtime and unpaid absence do not change pay.
 - Payroll rates and brackets are fictional constants.
-- Bonuses and deductions can be created but not edited or deleted.
+- Bonuses and deductions can be created and deleted, not edited. A delete is refused once an approved run used the entry.
 - There is no public holiday calendar. Working days are Monday to Friday.
 - There is no HR-approved change of name or work e-mail (FR-ESS-009).
-- Org headcount counts a contractor as 1 FTE, and the HRIS table counts a contractor as 0.
-- Personnel documents are stored in the database with a 2 MB limit. There is no virus scan.
+- Personnel documents are stored in the database: 2 MB per file, 25 files and 25 MB per employee. There is no virus scan.
 - Leave requests and approval stay in Module 4 on purpose (FR-TIME-009).
 - The concurrency test for the leave ledger needs PostgreSQL and has never run there (FR-TIME-006).
 
@@ -153,7 +165,7 @@ These are open. None of them is fixed.
 - Access grants are records. No IT system is called when access is granted or revoked.
 - Onboarding and offboarding documents have a status, not a file.
 - Approval of onboarding and offboarding is a step inside Module 2. It does not use the Module 4 workflow engine.
-- 360 feedback has limits. The request row says who answered. Comments can reveal their writer.
+- 360 feedback has limits. The request row says who answered, so a database administrator can see it. Comments can reveal their writer.
 - No job reminds people of late reviews.
 - A course is a catalogue entry. It has no content and no link to a learning platform.
 - An internal hire sends `employee.moved` but does not change the employee record in Module 1 (FR-CAREER-005).
@@ -172,11 +184,11 @@ These are open. None of them is fixed.
 - A pay-grade raise in a scenario does not cover hires made by the plan.
 - Public holidays are not modelled in the absenteeism indicator.
 - The speed of the dashboard is not measured. The target in ADR-012 is p95 under 500 ms at 5,000 employees.
-- Docstrings in four analytics test files still say the Module 1 and 2 adapters are stubs.
 
 ### Module 4
 
 - The Copilot is rule-based by default. No real language model has been evaluated.
+- The Copilot helps with leave and benefits in a limited way. For leave it reads the asker's balances. For benefits it answers from the policy text only and does not read the asker's enrolments or payslips. It cannot book leave or enrol anyone (FR-AI-001).
 - There is no circuit breaker on the optional provider.
 - The Copilot rate limit works in one process only.
 - The workflow builder is form-based, not drag and drop. There is no `failed` workflow state.
