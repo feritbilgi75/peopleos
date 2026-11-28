@@ -3905,7 +3905,7 @@
        "application/json": {
         "schema": {
          "items": {
-          "$ref": "#/components/schemas/RunOut"
+          "$ref": "#/components/schemas/app__modules__core_hr__payroll__api__RunOut"
          },
          "type": "array",
          "title": "Response List Runs Api V1 Hr Payroll Runs Get"
@@ -3937,7 +3937,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/RunOut"
+         "$ref": "#/components/schemas/app__modules__core_hr__payroll__api__RunOut"
         }
        }
       }
@@ -4023,7 +4023,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/RunOut"
+         "$ref": "#/components/schemas/app__modules__core_hr__payroll__api__RunOut"
         }
        }
       }
@@ -4076,7 +4076,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/RunOut"
+         "$ref": "#/components/schemas/app__modules__core_hr__payroll__api__RunOut"
         }
        }
       }
@@ -4512,6 +4512,480 @@
         }
        }
       }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/forecasts/preview": {
+   "post": {
+    "tags": [
+     "analytics-planning"
+    ],
+    "summary": "Preview Forecast",
+    "operationId": "preview_forecast_api_v1_analytics_forecasts_preview_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ForecastIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ForecastOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/forecasts": {
+   "post": {
+    "tags": [
+     "analytics-planning"
+    ],
+    "summary": "Save Forecast",
+    "operationId": "save_forecast_api_v1_analytics_forecasts_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ForecastSaveIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedForecastOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "analytics-planning"
+    ],
+    "summary": "List Forecasts",
+    "operationId": "list_forecasts_api_v1_analytics_forecasts_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ForecastListItemOut"
+         },
+         "title": "Response List Forecasts Api V1 Analytics Forecasts Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/forecasts/{forecast_id}": {
+   "get": {
+    "tags": [
+     "analytics-planning"
+    ],
+    "summary": "Get Forecast",
+    "operationId": "get_forecast_api_v1_analytics_forecasts__forecast_id__get",
+    "parameters": [
+     {
+      "name": "forecast_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Forecast Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SavedForecastOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/scenarios/simulate": {
+   "post": {
+    "tags": [
+     "analytics-planning"
+    ],
+    "summary": "Simulate Scenario",
+    "operationId": "simulate_scenario_api_v1_analytics_scenarios_simulate_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SimulateIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScenarioResultOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/scenarios": {
+   "post": {
+    "tags": [
+     "analytics-planning"
+    ],
+    "summary": "Save Scenario",
+    "operationId": "save_scenario_api_v1_analytics_scenarios_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ScenarioIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScenarioOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "analytics-planning"
+    ],
+    "summary": "List Scenarios",
+    "operationId": "list_scenarios_api_v1_analytics_scenarios_get",
+    "parameters": [
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/ScenarioListItemOut"
+         },
+         "title": "Response List Scenarios Api V1 Analytics Scenarios Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/scenarios/compare": {
+   "get": {
+    "tags": [
+     "analytics-planning"
+    ],
+    "summary": "Compare Scenarios",
+    "operationId": "compare_scenarios_api_v1_analytics_scenarios_compare_get",
+    "parameters": [
+     {
+      "name": "ids",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^\\d+(,\\d+){0,9}$",
+       "description": "2 to 4 ids, comma separated",
+       "title": "Ids"
+      },
+      "description": "2 to 4 ids, comma separated"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ComparisonOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/scenarios/{scenario_id}": {
+   "get": {
+    "tags": [
+     "analytics-planning"
+    ],
+    "summary": "Get Scenario",
+    "operationId": "get_scenario_api_v1_analytics_scenarios__scenario_id__get",
+    "parameters": [
+     {
+      "name": "scenario_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Scenario Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScenarioOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "analytics-planning"
+    ],
+    "summary": "Update Scenario",
+    "operationId": "update_scenario_api_v1_analytics_scenarios__scenario_id__put",
+    "parameters": [
+     {
+      "name": "scenario_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Scenario Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ScenarioIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ScenarioOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "analytics-planning"
+    ],
+    "summary": "Delete Scenario",
+    "operationId": "delete_scenario_api_v1_analytics_scenarios__scenario_id__delete",
+    "parameters": [
+     {
+      "name": "scenario_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Scenario Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
      },
      "422": {
       "description": "Validation Error",
@@ -6329,6 +6803,134 @@
     ],
     "title": "CitationOut"
    },
+   "ComparisonColumnOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "headcount_end": {
+      "type": "number",
+      "title": "Headcount End"
+     },
+     "headcount_delta": {
+      "type": "number",
+      "title": "Headcount Delta"
+     },
+     "cost_12_months": {
+      "type": "number",
+      "title": "Cost 12 Months"
+     },
+     "cost_delta": {
+      "type": "number",
+      "title": "Cost Delta"
+     },
+     "capacity_12_months": {
+      "type": "number",
+      "title": "Capacity 12 Months"
+     },
+     "capacity_delta": {
+      "type": "number",
+      "title": "Capacity Delta"
+     },
+     "series": {
+      "items": {
+       "$ref": "#/components/schemas/SeriesPointOut"
+      },
+      "type": "array",
+      "title": "Series"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "as_of",
+     "headcount_end",
+     "headcount_delta",
+     "cost_12_months",
+     "cost_delta",
+     "capacity_12_months",
+     "capacity_delta",
+     "series"
+    ],
+    "title": "ComparisonColumnOut"
+   },
+   "ComparisonOut": {
+    "properties": {
+     "same_as_of": {
+      "type": "boolean",
+      "title": "Same As Of"
+     },
+     "columns": {
+      "items": {
+       "$ref": "#/components/schemas/ComparisonColumnOut"
+      },
+      "type": "array",
+      "title": "Columns"
+     }
+    },
+    "type": "object",
+    "required": [
+     "same_as_of",
+     "columns"
+    ],
+    "title": "ComparisonOut"
+   },
+   "CompensationIn": {
+    "properties": {
+     "percent": {
+      "type": "number",
+      "maximum": 30.0,
+      "minimum": 0.0,
+      "title": "Percent"
+     },
+     "scope": {
+      "type": "string",
+      "enum": [
+       "all",
+       "department",
+       "pay_grade"
+      ],
+      "title": "Scope"
+     },
+     "scope_value": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scope Value"
+     },
+     "month": {
+      "type": "integer",
+      "maximum": 12.0,
+      "minimum": 1.0,
+      "title": "Month"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "percent",
+     "scope",
+     "month"
+    ],
+    "title": "CompensationIn"
+   },
    "CompensationOut": {
     "properties": {
      "employee_id": {
@@ -6930,6 +7532,125 @@
     ],
     "title": "DepartmentOut"
    },
+   "DepartmentResultOut": {
+    "properties": {
+     "department_id": {
+      "type": "integer",
+      "title": "Department Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "suppressed": {
+      "type": "boolean",
+      "title": "Suppressed"
+     },
+     "start_headcount": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start Headcount"
+     },
+     "start_monthly_cost": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start Monthly Cost"
+     },
+     "turnover_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Turnover Pct"
+     },
+     "absenteeism_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Absenteeism Pct"
+     },
+     "baseline_end_headcount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baseline End Headcount"
+     },
+     "scenario_end_headcount": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario End Headcount"
+     },
+     "baseline_end_cost": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baseline End Cost"
+     },
+     "scenario_end_cost": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario End Cost"
+     }
+    },
+    "type": "object",
+    "required": [
+     "department_id",
+     "name",
+     "suppressed",
+     "start_headcount",
+     "start_monthly_cost",
+     "turnover_pct",
+     "absenteeism_pct",
+     "baseline_end_headcount",
+     "scenario_end_headcount",
+     "baseline_end_cost",
+     "scenario_end_cost"
+    ],
+    "title": "DepartmentResultOut"
+   },
    "EmployeePage": {
     "properties": {
      "items": {
@@ -7312,6 +8033,49 @@
     ],
     "title": "EntryIn"
    },
+   "EventOut": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "detail": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "kind",
+     "department_id",
+     "detail"
+    ],
+    "title": "EventOut"
+   },
    "ExperienceSummary": {
     "properties": {
      "open_requests": {
@@ -7451,6 +8215,53 @@
      "required"
     ],
     "title": "FieldOut"
+   },
+   "FitOut": {
+    "properties": {
+     "alpha": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Alpha"
+     },
+     "beta": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Beta"
+     },
+     "sigma": {
+      "type": "number",
+      "title": "Sigma"
+     },
+     "holdout_months": {
+      "type": "integer",
+      "title": "Holdout Months"
+     },
+     "n_history": {
+      "type": "integer",
+      "title": "N History"
+     }
+    },
+    "type": "object",
+    "required": [
+     "alpha",
+     "beta",
+     "sigma",
+     "holdout_months",
+     "n_history"
+    ],
+    "title": "FitOut"
    },
    "FlexArrangementView": {
     "properties": {
@@ -7626,6 +8437,356 @@
      "start_date"
     ],
     "title": "FlexIn"
+   },
+   "ForecastIn": {
+    "properties": {
+     "target": {
+      "type": "string",
+      "enum": [
+       "headcount",
+       "fte",
+       "labour_cost"
+      ],
+      "title": "Target"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id",
+      "description": "Omit for the whole company"
+     },
+     "horizon": {
+      "type": "integer",
+      "maximum": 24.0,
+      "minimum": 1.0,
+      "title": "Horizon",
+      "description": "Months to forecast",
+      "default": 12
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "moving_average",
+       "holt"
+      ],
+      "title": "Method",
+      "default": "auto"
+     },
+     "growth_pct": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": -50.0,
+      "title": "Growth Pct",
+      "description": "Business objective: growth in %",
+      "default": 0
+     },
+     "raise_pct": {
+      "type": "number",
+      "maximum": 30.0,
+      "minimum": 0.0,
+      "title": "Raise Pct",
+      "description": "Pay raise in %",
+      "default": 0
+     },
+     "raise_month": {
+      "type": "integer",
+      "maximum": 24.0,
+      "minimum": 1.0,
+      "title": "Raise Month",
+      "description": "Forecast month the raise starts in",
+      "default": 1
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "target"
+    ],
+    "title": "ForecastIn"
+   },
+   "ForecastListItemOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "target": {
+      "type": "string",
+      "title": "Target"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "method": {
+      "type": "string",
+      "title": "Method"
+     },
+     "horizon": {
+      "type": "integer",
+      "title": "Horizon"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "created_by_user_id": {
+      "type": "integer",
+      "title": "Created By User Id"
+     },
+     "mape": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/MapeOut"
+      },
+      "type": "object",
+      "title": "Mape"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "target",
+     "department_id",
+     "method",
+     "horizon",
+     "created_at",
+     "created_by_user_id",
+     "mape"
+    ],
+    "title": "ForecastListItemOut"
+   },
+   "ForecastOut": {
+    "properties": {
+     "target": {
+      "type": "string",
+      "title": "Target"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "horizon": {
+      "type": "integer",
+      "title": "Horizon"
+     },
+     "method": {
+      "type": "string",
+      "title": "Method"
+     },
+     "requested_method": {
+      "type": "string",
+      "title": "Requested Method"
+     },
+     "as_of": {
+      "type": "string",
+      "title": "As Of"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/HistoryPointOut"
+      },
+      "type": "array",
+      "title": "History"
+     },
+     "forecast": {
+      "items": {
+       "$ref": "#/components/schemas/ForecastPointOut"
+      },
+      "type": "array",
+      "title": "Forecast"
+     },
+     "mape": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/MapeOut"
+      },
+      "type": "object",
+      "title": "Mape"
+     },
+     "fit": {
+      "$ref": "#/components/schemas/FitOut"
+     },
+     "interval_note": {
+      "type": "string",
+      "title": "Interval Note"
+     },
+     "filled_months": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Filled Months"
+     },
+     "planning": {
+      "$ref": "#/components/schemas/PlanningOut"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Notes"
+     },
+     "data_label": {
+      "type": "string",
+      "title": "Data Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "target",
+     "department_id",
+     "horizon",
+     "method",
+     "requested_method",
+     "as_of",
+     "history",
+     "forecast",
+     "mape",
+     "fit",
+     "interval_note",
+     "filled_months",
+     "planning",
+     "notes",
+     "data_label"
+    ],
+    "title": "ForecastOut"
+   },
+   "ForecastPointOut": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "lower": {
+      "type": "number",
+      "title": "Lower"
+     },
+     "upper": {
+      "type": "number",
+      "title": "Upper"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "value",
+     "lower",
+     "upper"
+    ],
+    "title": "ForecastPointOut"
+   },
+   "ForecastSaveIn": {
+    "properties": {
+     "target": {
+      "type": "string",
+      "enum": [
+       "headcount",
+       "fte",
+       "labour_cost"
+      ],
+      "title": "Target"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id",
+      "description": "Omit for the whole company"
+     },
+     "horizon": {
+      "type": "integer",
+      "maximum": 24.0,
+      "minimum": 1.0,
+      "title": "Horizon",
+      "description": "Months to forecast",
+      "default": 12
+     },
+     "method": {
+      "type": "string",
+      "enum": [
+       "auto",
+       "moving_average",
+       "holt"
+      ],
+      "title": "Method",
+      "default": "auto"
+     },
+     "growth_pct": {
+      "type": "number",
+      "maximum": 100.0,
+      "minimum": -50.0,
+      "title": "Growth Pct",
+      "description": "Business objective: growth in %",
+      "default": 0
+     },
+     "raise_pct": {
+      "type": "number",
+      "maximum": 30.0,
+      "minimum": 0.0,
+      "title": "Raise Pct",
+      "description": "Pay raise in %",
+      "default": 0
+     },
+     "raise_month": {
+      "type": "integer",
+      "maximum": 24.0,
+      "minimum": 1.0,
+      "title": "Raise Month",
+      "description": "Forecast month the raise starts in",
+      "default": 1
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "target",
+     "name"
+    ],
+    "title": "ForecastSaveIn"
    },
    "GapOut": {
     "properties": {
@@ -7831,6 +8992,42 @@
     "type": "object",
     "title": "HTTPValidationError"
    },
+   "HirePlanIn": {
+    "properties": {
+     "department_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Department Id"
+     },
+     "month": {
+      "type": "integer",
+      "maximum": 12.0,
+      "minimum": 1.0,
+      "title": "Month"
+     },
+     "count": {
+      "type": "integer",
+      "maximum": 500.0,
+      "minimum": 1.0,
+      "title": "Count"
+     },
+     "annual_cost_per_hire": {
+      "type": "number",
+      "maximum": 100000000.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Annual Cost Per Hire"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "department_id",
+     "month",
+     "count",
+     "annual_cost_per_hire"
+    ],
+    "title": "HirePlanIn"
+   },
    "HistoryOut": {
     "properties": {
      "from_state": {
@@ -7883,6 +9080,29 @@
      "at"
     ],
     "title": "HistoryOut"
+   },
+   "HistoryPointOut": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "filled": {
+      "type": "boolean",
+      "title": "Filled"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "value",
+     "filled"
+    ],
+    "title": "HistoryPointOut"
    },
    "InboxItemOut": {
     "properties": {
@@ -8376,6 +9596,37 @@
     ],
     "title": "LeaveLedgerView"
    },
+   "LeversIn": {
+    "properties": {
+     "hiring": {
+      "items": {
+       "$ref": "#/components/schemas/HirePlanIn"
+      },
+      "type": "array",
+      "maxItems": 50,
+      "title": "Hiring"
+     },
+     "restructuring": {
+      "items": {
+       "$ref": "#/components/schemas/RestructuringIn"
+      },
+      "type": "array",
+      "maxItems": 50,
+      "title": "Restructuring"
+     },
+     "compensation": {
+      "items": {
+       "$ref": "#/components/schemas/CompensationIn"
+      },
+      "type": "array",
+      "maxItems": 50,
+      "title": "Compensation"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "LeversIn"
+   },
    "LoginRequest": {
     "properties": {
      "email": {
@@ -8396,6 +9647,48 @@
      "password"
     ],
     "title": "LoginRequest"
+   },
+   "MapeOut": {
+    "properties": {
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "used": {
+      "type": "integer",
+      "title": "Used"
+     },
+     "skipped_zero": {
+      "type": "integer",
+      "title": "Skipped Zero"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "used",
+     "skipped_zero",
+     "reason"
+    ],
+    "title": "MapeOut"
    },
    "MarkRead": {
     "properties": {
@@ -8568,6 +9861,42 @@
      "created_at"
     ],
     "title": "MessageOut"
+   },
+   "MonthHoursOut": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "hours": {
+      "type": "number",
+      "title": "Hours"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "hours"
+    ],
+    "title": "MonthHoursOut"
+   },
+   "MonthValueOut": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "value"
+    ],
+    "title": "MonthValueOut"
    },
    "MySkillOut": {
     "properties": {
@@ -9650,6 +10979,62 @@
     ],
     "title": "PayslipSummaryOut"
    },
+   "PlanningOut": {
+    "properties": {
+     "growth_pct": {
+      "type": "number",
+      "title": "Growth Pct"
+     },
+     "forecast_headcount_end": {
+      "type": "number",
+      "title": "Forecast Headcount End"
+     },
+     "required_headcount": {
+      "type": "number",
+      "title": "Required Headcount"
+     },
+     "staffing_gap": {
+      "type": "number",
+      "title": "Staffing Gap"
+     },
+     "absenteeism_pct": {
+      "type": "number",
+      "title": "Absenteeism Pct"
+     },
+     "capacity_hours": {
+      "items": {
+       "$ref": "#/components/schemas/MonthHoursOut"
+      },
+      "type": "array",
+      "title": "Capacity Hours"
+     },
+     "personnel_cost": {
+      "anyOf": [
+       {
+        "items": {
+         "$ref": "#/components/schemas/MonthValueOut"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Personnel Cost"
+     }
+    },
+    "type": "object",
+    "required": [
+     "growth_pct",
+     "forecast_headcount_end",
+     "required_headcount",
+     "staffing_gap",
+     "absenteeism_pct",
+     "capacity_hours",
+     "personnel_cost"
+    ],
+    "title": "PlanningOut"
+   },
    "PointOut": {
     "properties": {
      "month": {
@@ -10126,6 +11511,54 @@
     ],
     "title": "ResponseIn",
     "description": "Question id \u2192 answer (1\u20135 for scale questions, text for written ones)."
+   },
+   "RestructuringIn": {
+    "properties": {
+     "from_department_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "From Department Id"
+     },
+     "to_department_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "To Department Id"
+     },
+     "positions_removed": {
+      "type": "integer",
+      "maximum": 100000.0,
+      "minimum": 0.0,
+      "title": "Positions Removed",
+      "default": 0
+     },
+     "month": {
+      "type": "integer",
+      "maximum": 12.0,
+      "minimum": 1.0,
+      "title": "Month"
+     },
+     "severance_months": {
+      "type": "integer",
+      "maximum": 12.0,
+      "minimum": 0.0,
+      "title": "Severance Months",
+      "default": 0
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "from_department_id",
+     "month"
+    ],
+    "title": "RestructuringIn"
    },
    "ResultsOut": {
     "properties": {
@@ -10859,109 +12292,6 @@
     ],
     "title": "RunIn"
    },
-   "RunOut": {
-    "properties": {
-     "id": {
-      "type": "integer",
-      "title": "Id"
-     },
-     "period": {
-      "type": "string",
-      "title": "Period"
-     },
-     "status": {
-      "type": "string",
-      "title": "Status"
-     },
-     "version": {
-      "type": "integer",
-      "title": "Version"
-     },
-     "calculated_by_user_id": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Calculated By User Id"
-     },
-     "calculated_at": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "date-time"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Calculated At"
-     },
-     "approved_by_user_id": {
-      "anyOf": [
-       {
-        "type": "integer"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Approved By User Id"
-     },
-     "approved_at": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "date-time"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Approved At"
-     },
-     "employee_count": {
-      "type": "integer",
-      "title": "Employee Count"
-     },
-     "total_gross": {
-      "type": "string",
-      "title": "Total Gross"
-     },
-     "total_net": {
-      "type": "string",
-      "title": "Total Net"
-     },
-     "total_employer_cost": {
-      "type": "string",
-      "title": "Total Employer Cost"
-     },
-     "data_notice": {
-      "type": "string",
-      "title": "Data Notice",
-      "default": "Fictional demo data. Rates are simplified and not legal payroll advice."
-     }
-    },
-    "type": "object",
-    "required": [
-     "id",
-     "period",
-     "status",
-     "version",
-     "calculated_by_user_id",
-     "calculated_at",
-     "approved_by_user_id",
-     "approved_at",
-     "employee_count",
-     "total_gross",
-     "total_net",
-     "total_employer_cost"
-    ],
-    "title": "RunOut"
-   },
    "RunPayslipOut": {
     "properties": {
      "id": {
@@ -11022,6 +12352,347 @@
     ],
     "title": "RunPayslipOut"
    },
+   "SavedForecastOut": {
+    "properties": {
+     "target": {
+      "type": "string",
+      "title": "Target"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "horizon": {
+      "type": "integer",
+      "title": "Horizon"
+     },
+     "method": {
+      "type": "string",
+      "title": "Method"
+     },
+     "requested_method": {
+      "type": "string",
+      "title": "Requested Method"
+     },
+     "as_of": {
+      "type": "string",
+      "title": "As Of"
+     },
+     "history": {
+      "items": {
+       "$ref": "#/components/schemas/HistoryPointOut"
+      },
+      "type": "array",
+      "title": "History"
+     },
+     "forecast": {
+      "items": {
+       "$ref": "#/components/schemas/ForecastPointOut"
+      },
+      "type": "array",
+      "title": "Forecast"
+     },
+     "mape": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/MapeOut"
+      },
+      "type": "object",
+      "title": "Mape"
+     },
+     "fit": {
+      "$ref": "#/components/schemas/FitOut"
+     },
+     "interval_note": {
+      "type": "string",
+      "title": "Interval Note"
+     },
+     "filled_months": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Filled Months"
+     },
+     "planning": {
+      "$ref": "#/components/schemas/PlanningOut"
+     },
+     "notes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Notes"
+     },
+     "data_label": {
+      "type": "string",
+      "title": "Data Label"
+     },
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "created_by_user_id": {
+      "type": "integer",
+      "title": "Created By User Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "target",
+     "department_id",
+     "horizon",
+     "method",
+     "requested_method",
+     "as_of",
+     "history",
+     "forecast",
+     "mape",
+     "fit",
+     "interval_note",
+     "filled_months",
+     "planning",
+     "notes",
+     "data_label",
+     "id",
+     "name",
+     "created_at",
+     "created_by_user_id"
+    ],
+    "title": "SavedForecastOut"
+   },
+   "ScenarioIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name"
+     },
+     "levers": {
+      "$ref": "#/components/schemas/LeversIn"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "levers"
+    ],
+    "title": "ScenarioIn"
+   },
+   "ScenarioListItemOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "owner_user_id": {
+      "type": "integer",
+      "title": "Owner User Id"
+     },
+     "owner_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Name"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "can_edit": {
+      "type": "boolean",
+      "title": "Can Edit"
+     },
+     "lever_kinds": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Lever Kinds"
+     },
+     "headcount_delta": {
+      "type": "number",
+      "title": "Headcount Delta"
+     },
+     "cost_delta": {
+      "type": "number",
+      "title": "Cost Delta"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "as_of",
+     "owner_user_id",
+     "owner_name",
+     "updated_at",
+     "can_edit",
+     "lever_kinds",
+     "headcount_delta",
+     "cost_delta"
+    ],
+    "title": "ScenarioListItemOut"
+   },
+   "ScenarioOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "levers": {
+      "$ref": "#/components/schemas/LeversIn"
+     },
+     "result": {
+      "$ref": "#/components/schemas/ScenarioResultOut"
+     },
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "owner_user_id": {
+      "type": "integer",
+      "title": "Owner User Id"
+     },
+     "owner_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Name"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "can_edit": {
+      "type": "boolean",
+      "title": "Can Edit"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "levers",
+     "result",
+     "as_of",
+     "owner_user_id",
+     "owner_name",
+     "created_at",
+     "updated_at",
+     "can_edit"
+    ],
+    "title": "ScenarioOut"
+   },
+   "ScenarioResultOut": {
+    "properties": {
+     "first_month": {
+      "type": "string",
+      "title": "First Month"
+     },
+     "start": {
+      "$ref": "#/components/schemas/StartOut"
+     },
+     "baseline": {
+      "$ref": "#/components/schemas/app__modules__analytics__planning__schemas__RunOut"
+     },
+     "scenario": {
+      "$ref": "#/components/schemas/app__modules__analytics__planning__schemas__RunOut"
+     },
+     "deltas": {
+      "$ref": "#/components/schemas/TotalsOut"
+     },
+     "departments": {
+      "items": {
+       "$ref": "#/components/schemas/DepartmentResultOut"
+      },
+      "type": "array",
+      "title": "Departments"
+     },
+     "events": {
+      "items": {
+       "$ref": "#/components/schemas/EventOut"
+      },
+      "type": "array",
+      "title": "Events"
+     },
+     "warnings": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Warnings"
+     },
+     "assumptions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Assumptions"
+     }
+    },
+    "type": "object",
+    "required": [
+     "first_month",
+     "start",
+     "baseline",
+     "scenario",
+     "deltas",
+     "departments",
+     "events",
+     "warnings",
+     "assumptions"
+    ],
+    "title": "ScenarioResultOut"
+   },
    "ScopeOut": {
     "properties": {
      "kind": {
@@ -11046,6 +12717,57 @@
      "department_id"
     ],
     "title": "ScopeOut"
+   },
+   "SeriesPointOut": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "headcount": {
+      "type": "number",
+      "title": "Headcount"
+     },
+     "fte": {
+      "type": "number",
+      "title": "Fte"
+     },
+     "cost": {
+      "type": "number",
+      "title": "Cost"
+     },
+     "capacity_hours": {
+      "type": "number",
+      "title": "Capacity Hours"
+     },
+     "one_off_cost": {
+      "type": "number",
+      "title": "One Off Cost"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "headcount",
+     "fte",
+     "cost",
+     "capacity_hours",
+     "one_off_cost"
+    ],
+    "title": "SeriesPointOut"
+   },
+   "SimulateIn": {
+    "properties": {
+     "levers": {
+      "$ref": "#/components/schemas/LeversIn"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "levers"
+    ],
+    "title": "SimulateIn"
    },
    "SkillOut": {
     "properties": {
@@ -11168,6 +12890,29 @@
      "created"
     ],
     "title": "SnapshotOut"
+   },
+   "StartOut": {
+    "properties": {
+     "headcount": {
+      "type": "integer",
+      "title": "Headcount"
+     },
+     "fte": {
+      "type": "number",
+      "title": "Fte"
+     },
+     "monthly_cost": {
+      "type": "number",
+      "title": "Monthly Cost"
+     }
+    },
+    "type": "object",
+    "required": [
+     "headcount",
+     "fte",
+     "monthly_cost"
+    ],
+    "title": "StartOut"
    },
    "StatusIn": {
     "properties": {
@@ -12059,6 +13804,44 @@
     ],
     "title": "TimesheetWeekView"
    },
+   "TotalsOut": {
+    "properties": {
+     "headcount_end": {
+      "type": "number",
+      "title": "Headcount End"
+     },
+     "fte_end": {
+      "type": "number",
+      "title": "Fte End"
+     },
+     "cost_month_12": {
+      "type": "number",
+      "title": "Cost Month 12"
+     },
+     "cost_12_months": {
+      "type": "number",
+      "title": "Cost 12 Months"
+     },
+     "capacity_12_months": {
+      "type": "number",
+      "title": "Capacity 12 Months"
+     },
+     "one_off_total": {
+      "type": "number",
+      "title": "One Off Total"
+     }
+    },
+    "type": "object",
+    "required": [
+     "headcount_end",
+     "fte_end",
+     "cost_month_12",
+     "cost_12_months",
+     "capacity_12_months",
+     "one_off_total"
+    ],
+    "title": "TotalsOut"
+   },
    "ValidationError": {
     "properties": {
      "loc": {
@@ -12099,6 +13882,26 @@
     ],
     "title": "ValidationError"
    },
+   "app__modules__analytics__planning__schemas__RunOut": {
+    "properties": {
+     "series": {
+      "items": {
+       "$ref": "#/components/schemas/SeriesPointOut"
+      },
+      "type": "array",
+      "title": "Series"
+     },
+     "totals": {
+      "$ref": "#/components/schemas/TotalsOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "series",
+     "totals"
+    ],
+    "title": "RunOut"
+   },
    "app__modules__core_hr__attendance__api__DecisionIn": {
     "properties": {
      "decision": {
@@ -12127,6 +13930,109 @@
      "decision"
     ],
     "title": "DecisionIn"
+   },
+   "app__modules__core_hr__payroll__api__RunOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "period": {
+      "type": "string",
+      "title": "Period"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "calculated_by_user_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calculated By User Id"
+     },
+     "calculated_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calculated At"
+     },
+     "approved_by_user_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved By User Id"
+     },
+     "approved_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approved At"
+     },
+     "employee_count": {
+      "type": "integer",
+      "title": "Employee Count"
+     },
+     "total_gross": {
+      "type": "string",
+      "title": "Total Gross"
+     },
+     "total_net": {
+      "type": "string",
+      "title": "Total Net"
+     },
+     "total_employer_cost": {
+      "type": "string",
+      "title": "Total Employer Cost"
+     },
+     "data_notice": {
+      "type": "string",
+      "title": "Data Notice",
+      "default": "Fictional demo data. Rates are simplified and not legal payroll advice."
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "period",
+     "status",
+     "version",
+     "calculated_by_user_id",
+     "calculated_at",
+     "approved_by_user_id",
+     "approved_at",
+     "employee_count",
+     "total_gross",
+     "total_net",
+     "total_employer_cost"
+    ],
+    "title": "RunOut"
    },
    "app__modules__experience__workflows__api__DecisionIn": {
     "properties": {
