@@ -243,7 +243,8 @@ def _certifications(
         emp = demo["employee"][0]
         add(emp, "first-aid", today - timedelta(days=700), expires=today + timedelta(days=25))
         add(emp, "data-protection", today - timedelta(days=330), expires=today + timedelta(days=40))
-    for emp in demo["reports"][:3]:
+    others = [e for e in demo["reports"] if e not in demo["employee"]]
+    for emp in others[:3]:
         add(emp, "data-protection", today - timedelta(days=400), expires=today - timedelta(days=35))
     taken = {(r["employee_id"], r["type_key"]) for r in rows}
     for emp in people:

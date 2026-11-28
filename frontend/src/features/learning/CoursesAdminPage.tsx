@@ -188,7 +188,7 @@ export function CoursesAdminPage() {
         </div>
       ),
     },
-    { key: "level", header: "Reaches", cell: (c) => <span className="tabular">Level {c.target_level}</span> },
+    { key: "level", header: "Reaches", hideOnMobile: true, cell: (c) => <span className="tabular">Level {c.target_level}</span> },
     { key: "hours", header: "Hours", hideOnMobile: true, cell: (c) => <span className="tabular">{c.hours} h</span> },
     {
       key: "seats",

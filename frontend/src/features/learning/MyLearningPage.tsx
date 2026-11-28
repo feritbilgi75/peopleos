@@ -21,6 +21,13 @@ const SOURCE: Record<string, string> = {
   certification: "Certification",
   self: "You",
 };
+/** How the current level came about, as a phrase that reads on its own. */
+const SET_BY: Record<string, string> = {
+  seed: "Imported level",
+  manager: "Set by your manager",
+  course: "Set by a passed course",
+  certification: "Set by a certification",
+};
 
 function SkillsSection({ employeeId }: { employeeId: number }) {
   const [rating, setRating] = useState(false);
@@ -36,7 +43,7 @@ function SkillsSection({ employeeId }: { employeeId: number }) {
           <LevelMeter value={s.current_level} label={s.current_level ? `Current level ${s.current_level} of 5` : "No current level"} />
           {s.current_source && (
             <p className="mt-0.5 t-small text-muted">
-              Set by {SOURCE[s.current_source]?.toLowerCase() ?? s.current_source}
+              {SET_BY[s.current_source] ?? s.current_source}
               {s.assessed_at ? `, ${formatDate(s.assessed_at)}` : ""}
             </p>
           )}

@@ -221,7 +221,7 @@ describe("My learning", () => {
     expect(screen.getByRole("img", { name: "Current level 3 of 5" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Your own rating 5 of 5" })).toBeInTheDocument();
     expect(screen.getByText("Not rated")).toBeInTheDocument();
-    expect(screen.getByText(/Set by manager/)).toBeInTheDocument();
+    expect(screen.getByText(/Set by your manager/)).toBeInTheDocument();
   });
 
   it("shows gaps with the level numbers, and suggestions with their reason", async () => {
@@ -308,7 +308,7 @@ describe("Team learning", () => {
   it("lists the shared gaps and every person with text for what needs attention", async () => {
     renderApp(<Route path="/" element={withToasts(<TeamLearningPage />)} />, { permissions: ["learning:use", "learning:team"], handler });
     expect(await screen.findByText("Skills the team lacks")).toBeInTheDocument();
-    expect(screen.getByText(/1 of 2 people below the target, 2 levels short in total/)).toBeInTheDocument();
+    expect(screen.getByText(/1 person is below the target, 2 levels short in total/)).toBeInTheDocument();
     expect(screen.getByText("1 to renew")).toBeInTheDocument();
     expect(screen.getByText("No target set")).toBeInTheDocument();
     expect(screen.getByText(/2 gaps: Data analysis, SQL/)).toBeInTheDocument();

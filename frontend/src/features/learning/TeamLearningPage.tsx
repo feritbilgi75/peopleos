@@ -110,7 +110,7 @@ function MemberSheet({ member, onClose }: { member: TeamMember; onClose: () => v
   );
 }
 
-function TeamGaps({ gaps, people }: { gaps: TeamGap[]; people: number }) {
+function TeamGaps({ gaps }: { gaps: TeamGap[] }) {
   if (gaps.length === 0) {
     return (
       <EmptyState title="No shared skill gaps">
@@ -124,7 +124,7 @@ function TeamGaps({ gaps, people }: { gaps: TeamGap[]; people: number }) {
         <li key={g.skill_key} className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3">
           <span className="font-[550]">{g.skill_name}</span>
           <span className="t-body text-muted tabular">
-            {g.people} of {people} {people === 1 ? "person" : "people"} below the target, {g.total_gap} levels short in total
+            {g.people} {g.people === 1 ? "person is" : "people are"} below the target, {g.total_gap} levels short in total
           </span>
         </li>
       ))}
@@ -186,7 +186,7 @@ export function TeamLearningPage() {
               <h2 id="team-gaps" className="t-heading">Skills the team lacks</h2>
               <p className="t-small text-muted measure">Each person is compared with their own career target. People without a target are not counted.</p>
             </div>
-            <TeamGaps gaps={team.data.gaps} people={team.data.members.length} />
+            <TeamGaps gaps={team.data.gaps} />
           </section>
           <section className="enter flex flex-col gap-3" aria-labelledby="team-people">
             <h2 id="team-people" className="t-heading">People</h2>
