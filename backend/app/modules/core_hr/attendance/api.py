@@ -25,8 +25,8 @@ from app.modules.core_hr.attendance.service import (
     LeaveEntitlementResult,
     LeaveLedgerView,
     TimeEntryView,
-    TimesheetWeekView,
     TimeService,
+    TimesheetWeekView,
     TimeTeamWeek,
 )
 from app.modules.core_hr.service import AccessDeniedAudited
@@ -55,7 +55,12 @@ def get_time(
     meta: RequestMeta = Depends(request_meta),
 ) -> TimeService:
     return TimeService(
-        TimeRepository(db), c.ports.core_hr(db), LeaveBalanceStore(db, c.clock), audit, c.clock, meta
+        TimeRepository(db),
+        c.ports.core_hr(db),
+        LeaveBalanceStore(db, c.clock),
+        audit,
+        c.clock,
+        meta,
     )
 
 
@@ -222,9 +227,7 @@ def list_absences(
     svc: TimeService = Depends(get_time),
     db: Session = DB,
 ) -> AbsenceRecordPage:
-    return _committing_denials(
-        db, lambda: svc.list_absences(p, employee_id, year, limit, offset)
-    )
+    return _committing_denials(db, lambda: svc.list_absences(p, employee_id, year, limit, offset))
 
 
 # --- Leave ledger, adjustments, yearly entitlement --------------------------------------

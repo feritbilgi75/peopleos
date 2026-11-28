@@ -183,9 +183,7 @@ class TimeRepository:
         ).scalars()
         return {t.employee_id: t for t in rows}
 
-    def overtime_minutes_in_year(
-        self, employee_id: int, iso_year: int, *, exclude_id: int
-    ) -> int:
+    def overtime_minutes_in_year(self, employee_id: int, iso_year: int, *, exclude_id: int) -> int:
         total = self._db.execute(
             select(func.coalesce(func.sum(HrTimesheet.overtime_minutes), 0)).where(
                 HrTimesheet.employee_id == employee_id,
@@ -269,9 +267,14 @@ class TimeRepository:
             cond.append(HrAbsence.employee_id == employee_id)
         if year is not None:
             cond.append(
-                and_(HrAbsence.start_date <= date(year, 12, 31), HrAbsence.end_date >= date(year, 1, 1))
+                and_(
+                    HrAbsence.start_date <= date(year, 12, 31),
+                    HrAbsence.end_date >= date(year, 1, 1),
+                )
             )
-        base = select(HrAbsence, HrEmployee).join(HrEmployee, HrEmployee.id == HrAbsence.employee_id)
+        base = select(HrAbsence, HrEmployee).join(
+            HrEmployee, HrEmployee.id == HrAbsence.employee_id
+        )
         total = self._db.execute(
             select(func.count()).select_from(select(HrAbsence.id).where(*cond).subquery())
         ).scalar_one()
@@ -336,9 +339,7 @@ class TimeRepository:
         self._db.flush()
         return flex
 
-    def overlapping_flex(
-        self, employee_id: int, kind: str, start: date, end: date | None
-    ) -> bool:
+    def overlapping_flex(self, employee_id: int, kind: str, start: date, end: date | None) -> bool:
         far = date(9999, 12, 31)
         found = self._db.execute(
             select(HrFlexArrangement.id)

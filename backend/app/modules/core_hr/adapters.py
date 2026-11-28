@@ -13,7 +13,6 @@ from app.modules.core_hr.ports import (
     CompensationDTO,
     DepartmentDTO,
     EmployeeDTO,
-    InsufficientLeave,
     LeaveBalanceDTO,
 )
 

@@ -115,9 +115,9 @@ def test_ledger_sum_equals_used_days_after_seed(ctx: Ctx) -> None:
     with ctx.db() as db:
         balances = db.execute(select(func.count()).select_from(HrLeaveBalance)).scalar_one()
         opening = db.execute(
-            select(func.count()).select_from(HrLeaveEntry).where(
-                HrLeaveEntry.reason == "opening balance"
-            )
+            select(func.count())
+            .select_from(HrLeaveEntry)
+            .where(HrLeaveEntry.reason == "opening balance")
         ).scalar_one()
     assert balances == 40 * 3
     assert opening >= balances  # one grant line per balance, plus a use line when days were used
@@ -143,8 +143,13 @@ def test_ledger_invariant_holds_after_every_write_path(ctx: Ctx) -> None:
         r = ctx.post(
             hr,
             f"{API}/leave/adjustments",
-            {"employee_id": emp, "leave_type": "annual", "year": 2026, "delta_days": delta,
-             "reason": "Carry-over agreed with manager"},
+            {
+                "employee_id": emp,
+                "leave_type": "annual",
+                "year": 2026,
+                "delta_days": delta,
+                "reason": "Carry-over agreed with manager",
+            },
         )
         assert r.status_code == 200, r.text
         assert not broken_balances(ctx)
@@ -159,8 +164,13 @@ def test_ledger_invariant_holds_after_every_write_path(ctx: Ctx) -> None:
     refused = ctx.post(
         hr,
         f"{API}/leave/adjustments",
-        {"employee_id": emp, "leave_type": "personal", "year": 2026, "delta_days": "-99",
-         "reason": "Far too many days"},
+        {
+            "employee_id": emp,
+            "leave_type": "personal",
+            "year": 2026,
+            "delta_days": "-99",
+            "reason": "Far too many days",
+        },
     )
     assert refused.status_code == 422
     assert not broken_balances(ctx)
@@ -219,7 +229,11 @@ def test_negative_adjustment_consumes_days_within_the_entitlement(ctx: Ctx) -> N
 
 def test_adjustment_value_rules(ctx: Ctx) -> None:
     hr = ctx.as_role("hr_specialist")
-    for delta, expected in (("0", "zero_adjustment"), ("61", "adjustment_too_large"), ("0.3", "half_days_only")):
+    for delta, expected in (
+        ("0", "zero_adjustment"),
+        ("61", "adjustment_too_large"),
+        ("0.3", "half_days_only"),
+    ):
         r = adjust(ctx, hr, delta_days=delta)
         assert r.status_code == 422, delta
         assert r.json()["error"]["code"] in (expected, "validation_error")
@@ -260,9 +274,9 @@ def test_entitlement_run_is_idempotent(ctx: Ctx) -> None:
             select(func.count()).select_from(HrLeaveBalance).where(HrLeaveBalance.year == 2027)
         ).scalar_one()
         lines = db.execute(
-            select(func.count()).select_from(HrLeaveEntry).where(
-                HrLeaveEntry.year == 2027, HrLeaveEntry.source == "entitlement"
-            )
+            select(func.count())
+            .select_from(HrLeaveEntry)
+            .where(HrLeaveEntry.year == 2027, HrLeaveEntry.source == "entitlement")
         ).scalar_one()
     assert (rows, lines) == (120, 120)
     assert len(events(ctx, "hr.leave.entitlement_run")) == 3
@@ -270,12 +284,21 @@ def test_entitlement_run_is_idempotent(ctx: Ctx) -> None:
 
 
 def test_entitlement_tenure_bands(ctx: Ctx) -> None:
-    hires = {"employee": date(2024, 6, 1), "manager": date(2015, 3, 1), "hr_specialist": date(2005, 1, 1)}
+    hires = {
+        "employee": date(2024, 6, 1),
+        "manager": date(2015, 3, 1),
+        "hr_specialist": date(2005, 1, 1),
+    }
     ids = {role: ctx.employee_id(role) for role in hires}  # look up before the transaction opens
     with ctx.db() as db, db.begin():
         for role, hired in hires.items():
             db.execute(update(HrEmployee).where(HrEmployee.id == ids[role]).values(hire_date=hired))
-    assert ctx.post(ctx.as_role("hr_admin"), f"{API}/leave/entitlements/run", {"year": 2027}).status_code == 200
+    assert (
+        ctx.post(
+            ctx.as_role("hr_admin"), f"{API}/leave/entitlements/run", {"year": 2027}
+        ).status_code
+        == 200
+    )
     got = {role: balance(ctx, role, "annual", 2027).entitled_days for role in hires}
     assert got == {"employee": Decimal(14), "manager": Decimal(20), "hr_specialist": Decimal(26)}
     assert balance(ctx, "employee", "sick", 2027).entitled_days == Decimal(10)
@@ -299,7 +322,12 @@ def test_entitlement_run_year_range_and_permission(ctx: Ctx) -> None:
     hr = ctx.as_role("hr_admin")
     assert ctx.post(hr, f"{API}/leave/entitlements/run", {"year": 2025}).status_code == 422
     assert ctx.post(hr, f"{API}/leave/entitlements/run", {"year": 2028}).status_code == 422
-    assert ctx.post(ctx.as_role("manager"), f"{API}/leave/entitlements/run", {"year": 2027}).status_code == 403
+    assert (
+        ctx.post(
+            ctx.as_role("manager"), f"{API}/leave/entitlements/run", {"year": 2027}
+        ).status_code
+        == 403
+    )
 
 
 # --- reading the ledger -----------------------------------------------------------------
@@ -313,7 +341,11 @@ def test_ledger_lists_balances_and_lines_newest_first(ctx: Ctx) -> None:
     body = ayla.get(f"{API}/leave/{ctx.employee_id('employee')}/ledger").json()
     assert body["year"] == 2026
     annual = next(b for b in body["balances"] if b["leave_type"] == "annual")
-    assert (Decimal(annual["entitled_days"]), Decimal(annual["used_days"]), Decimal(annual["remaining_days"])) == (
+    assert (
+        Decimal(annual["entitled_days"]),
+        Decimal(annual["used_days"]),
+        Decimal(annual["remaining_days"]),
+    ) == (
         Decimal(14),
         Decimal(7),
         Decimal(7),
@@ -322,19 +354,25 @@ def test_ledger_lists_balances_and_lines_newest_first(ctx: Ctx) -> None:
     assert annual_lines[0]["source"] == "workflow"
     assert [e["source"] for e in annual_lines[1:]] == ["adjustment", "adjustment"]
     assert "created_by_user_id" not in annual_lines[0]
-    other_year = ayla.get(f"{API}/leave/{ctx.employee_id('employee')}/ledger", params={"year": 2024}).json()
+    other_year = ayla.get(
+        f"{API}/leave/{ctx.employee_id('employee')}/ledger", params={"year": 2024}
+    ).json()
     assert other_year["balances"] == []
     assert other_year["entries"] == []
 
 
 def test_ledger_access_rules(ctx: Ctx) -> None:
     ayla_id = ctx.employee_id("employee")
-    assert ctx.as_role("manager").get(f"{API}/leave/{ayla_id}/ledger").status_code == 200  # a report
+    assert (
+        ctx.as_role("manager").get(f"{API}/leave/{ayla_id}/ledger").status_code == 200
+    )  # a report
     assert ctx.as_role("hr_specialist").get(f"{API}/leave/{ayla_id}/ledger").status_code == 200
     colleague = ctx.as_role("employee").get(f"{API}/leave/{ctx.employee_id('manager')}/ledger")
     assert colleague.status_code == 403
     assert denials(ctx)[-1].details["reason"] == "not_self_team_or_hr"
-    not_report = ctx.as_role("manager").get(f"{API}/leave/{ctx.employee_id('hr_specialist')}/ledger")
+    not_report = ctx.as_role("manager").get(
+        f"{API}/leave/{ctx.employee_id('hr_specialist')}/ledger"
+    )
     assert not_report.status_code == 403
     assert ctx.as_role("hr_admin").get(f"{API}/leave/999999/ledger").status_code == 404
     assert ctx.as_role("auditor").get(f"{API}/leave/{ayla_id}/ledger").status_code == 403
@@ -343,9 +381,11 @@ def test_ledger_access_rules(ctx: Ctx) -> None:
 def test_directory_leave_balances_keep_their_shape(ctx: Ctx) -> None:
     """Module 4 and the directory read the same balances as before the ledger existed."""
     set_balance(ctx, "employee", "annual", 14, 4)
-    rows = ctx.as_role("employee").get(
-        f"/api/v1/directory/employees/{ctx.employee_id('employee')}/leave-balances"
-    ).json()
+    rows = (
+        ctx.as_role("employee")
+        .get(f"/api/v1/directory/employees/{ctx.employee_id('employee')}/leave-balances")
+        .json()
+    )
     annual = next(r for r in rows if r["leave_type"] == "annual")
     assert set(annual) == {"leave_type", "year", "entitled_days", "used_days", "remaining_days"}
     assert Decimal(annual["remaining_days"]) == Decimal(10)
@@ -358,8 +398,12 @@ def test_absence_rows_exist_only_for_recorded_absences(ctx: Ctx) -> None:
     r = ctx.post(
         ctx.as_role("hr_specialist"),
         f"{API}/absences",
-        {"employee_id": ctx.employee_id("employee"), "kind": "sick",
-         "start_date": "2026-11-23", "end_date": "2026-11-23"},
+        {
+            "employee_id": ctx.employee_id("employee"),
+            "kind": "sick",
+            "start_date": "2026-11-23",
+            "end_date": "2026-11-23",
+        },
     )
     line = lines_of(ctx, "employee", "sick")[-1]
     with ctx.db() as db:

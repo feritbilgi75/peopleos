@@ -408,7 +408,9 @@ class TimeService:
         sunday = monday + timedelta(days=6)
         sheet = self._repo.timesheet(employee_id, iso_year, iso_week)
         entries = self._repo.entries_between(employee_id, monday, sunday)
-        by_day: dict[date, list[TimeEntryView]] = {d: [] for d in rules.week_days(iso_year, iso_week)}
+        by_day: dict[date, list[TimeEntryView]] = {
+            d: [] for d in rules.week_days(iso_year, iso_week)
+        }
         for e in entries:
             by_day[e.work_date].append(_entry_view(e))
         days = [TimeDayView(d, sum(v.minutes for v in vs), vs) for d, vs in by_day.items()]
@@ -465,7 +467,9 @@ class TimeService:
             f"timesheet:{sheet.id}",
             {"iso_year": sheet.iso_year, "iso_week": sheet.iso_week},
         )
-        return self.week_view(p, sheet.employee_id, rules.format_week(sheet.iso_year, sheet.iso_week))
+        return self.week_view(
+            p, sheet.employee_id, rules.format_week(sheet.iso_year, sheet.iso_week)
+        )
 
     def decide(
         self, p: Principal, timesheet_id: int, decision: str, note: str | None
@@ -492,11 +496,11 @@ class TimeService:
             f"timesheet:{sheet.id}",
             {"iso_year": sheet.iso_year, "iso_week": sheet.iso_week},
         )
-        return self.week_view(p, sheet.employee_id, rules.format_week(sheet.iso_year, sheet.iso_week))
+        return self.week_view(
+            p, sheet.employee_id, rules.format_week(sheet.iso_year, sheet.iso_week)
+        )
 
-    def team_week(
-        self, p: Principal, week: str | None, department_id: int | None
-    ) -> TimeTeamWeek:
+    def team_week(self, p: Principal, week: str | None, department_id: int | None) -> TimeTeamWeek:
         iso_year, iso_week = self._week(week)
         team = self._team(p)
         if rules.is_hr(p):
@@ -698,7 +702,9 @@ class TimeService:
             raise InvalidTime("Unknown leave type.", code="invalid_leave_type", field="leave_type")
         reason = reason.strip()
         if len(reason) < 5:
-            raise InvalidTime("Give a reason of at least 5 characters.", code="reason_required", field="reason")
+            raise InvalidTime(
+                "Give a reason of at least 5 characters.", code="reason_required", field="reason"
+            )
         row = self._store.lock(employee_id, leave_type, year)
         if row is None:
             raise NotFound(
@@ -814,7 +820,9 @@ class TimeService:
         with _rules():
             rules.validate_flex(kind, weekdays, weekly_hours, start, end, self._today())
         if self._repo.overlapping_flex(emp.id, kind, start, end):
-            raise Conflict("You already have this arrangement for these dates.", code="flex_overlap")
+            raise Conflict(
+                "You already have this arrangement for these dates.", code="flex_overlap"
+            )
         ordered = ",".join(d for d in rules.WEEKDAYS if d in weekdays)
         flex = self._repo.add_flex(
             HrFlexArrangement(

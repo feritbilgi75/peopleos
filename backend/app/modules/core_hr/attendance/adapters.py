@@ -61,8 +61,14 @@ class SqlTimeFacts:
             .where(
                 HrTimesheet.status == "approved",
                 HrTimesheet.overtime_minutes > 0,
-                or_(HrTimesheet.iso_year > sy, and_(HrTimesheet.iso_year == sy, HrTimesheet.iso_week >= sw)),
-                or_(HrTimesheet.iso_year < ey, and_(HrTimesheet.iso_year == ey, HrTimesheet.iso_week <= ew)),
+                or_(
+                    HrTimesheet.iso_year > sy,
+                    and_(HrTimesheet.iso_year == sy, HrTimesheet.iso_week >= sw),
+                ),
+                or_(
+                    HrTimesheet.iso_year < ey,
+                    and_(HrTimesheet.iso_year == ey, HrTimesheet.iso_week <= ew),
+                ),
             )
             .order_by(HrTimesheet.iso_year, HrTimesheet.iso_week, HrTimesheet.employee_id)
         ).all()
@@ -91,8 +97,9 @@ class SqlAbsenceRecords:
 
     def monthly_absence(self, *, start: date, end: date) -> list[MonthlyAbsenceDTO]:
         rows = self._db.execute(
-            select(HrAbsence.employee_id, HrAbsence.kind, HrAbsence.start_date, HrAbsence.end_date)
-            .where(HrAbsence.start_date <= end, HrAbsence.end_date >= start)
+            select(
+                HrAbsence.employee_id, HrAbsence.kind, HrAbsence.start_date, HrAbsence.end_date
+            ).where(HrAbsence.start_date <= end, HrAbsence.end_date >= start)
         ).all()
         planned: dict[tuple[int, date], int] = {}
         unplanned: dict[tuple[int, date], int] = {}

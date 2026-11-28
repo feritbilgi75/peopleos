@@ -101,9 +101,7 @@ def _absence_row(employee_id: int, kind: str, start: date, end: date) -> dict[st
 
 def _opening_ledger(db: Session) -> list[HrLeaveBalance]:
     """One grant line and, when days were used, one use line per existing balance."""
-    balances = list(
-        db.execute(select(HrLeaveBalance).order_by(HrLeaveBalance.id)).scalars()
-    )
+    balances = list(db.execute(select(HrLeaveBalance).order_by(HrLeaveBalance.id)).scalars())
     lines: list[dict[str, object]] = []
     for b in balances:
         base = {
@@ -186,15 +184,22 @@ def _seed_absences(
     january = date(year, 1, 1)
     to_anchor = [
         d
-        for d in (january + timedelta(days=i) for i in range((min(anchor, date(year, 12, 31)) - january).days + 1))
+        for d in (
+            january + timedelta(days=i)
+            for i in range((min(anchor, date(year, 12, 31)) - january).days + 1)
+        )
         if rules.is_working_day(d)
     ]
     # Spread over the whole year when the anchor is too early to hold a full year of leave.
-    year_days = to_anchor if len(to_anchor) >= 30 else [
-        d
-        for d in (january + timedelta(days=i) for i in range(365 if year % 4 else 366))
-        if rules.is_working_day(d)
-    ]
+    year_days = (
+        to_anchor
+        if len(to_anchor) >= 30
+        else [
+            d
+            for d in (january + timedelta(days=i) for i in range(365 if year % 4 else 366))
+            if rules.is_working_day(d)
+        ]
+    )
     rows: list[dict[str, object]] = []
     for e in employees:
         rows.extend(_past_absences(rng, e, anchor, date(year - 1, 12, 31)))
@@ -335,13 +340,35 @@ def _seed_flex(
             continue
         if e.employment_type == "part_time":
             hours = Decimal(rng.choice((20, 24, 30)))
-            rows.append(_flex_row(e.id, "reduced_hours", "", hours, e.hire_date, "approved", long_ago))
+            rows.append(
+                _flex_row(e.id, "reduced_hours", "", hours, e.hire_date, "approved", long_ago)
+            )
         elif rng.random() < 0.03:
             days = ",".join(rng.sample(("MON", "TUE", "WED", "THU", "FRI"), 2)).split(",")
             ordered = ",".join(d for d in rules.WEEKDAYS if d in days)
-            rows.append(_flex_row(e.id, "remote_days", ordered, None, anchor - timedelta(days=60), "approved", long_ago))
+            rows.append(
+                _flex_row(
+                    e.id,
+                    "remote_days",
+                    ordered,
+                    None,
+                    anchor - timedelta(days=60),
+                    "approved",
+                    long_ago,
+                )
+            )
     if demo is not None:
-        rows.append(_flex_row(demo.id, "remote_days", "MON,FRI", None, anchor - timedelta(days=120), "approved", long_ago))
+        rows.append(
+            _flex_row(
+                demo.id,
+                "remote_days",
+                "MON,FRI",
+                None,
+                anchor - timedelta(days=120),
+                "approved",
+                long_ago,
+            )
+        )
     if report_ids:
         # Waiting for the manager: lets the approval screen show a real request.
         rows.append(
@@ -372,9 +399,7 @@ def seed_attendance(db: Session, rng: random.Random, ports: Ports) -> None:
 
     demo = by_email.get(DEMO_EMPLOYEE)
     manager = by_email.get(DEMO_MANAGER)
-    team_ids = (
-        sorted(ports.core_hr(db).reports_of(manager.id))[:DETAIL_REPORTS] if manager else []
-    )
+    team_ids = sorted(ports.core_hr(db).reports_of(manager.id))[:DETAIL_REPORTS] if manager else []
     group = [by_email[m] for m in DEMO_PEOPLE if m in by_email]
     group += [e for e in employees if e.id in set(team_ids) and e not in group]
     skip = {(e.id, y, w) for e in group for y, w, _ in _completed_weeks(anchor, DETAIL_WEEKS)}

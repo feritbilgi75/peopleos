@@ -452,9 +452,9 @@ def test_sick_absence_beyond_balance_returns_409(ctx: Ctx) -> None:
     assert balance(ctx, "employee", "sick").used_days == Decimal(9)
     with ctx.db() as db:  # nothing was kept: the absence row rolled back with the booking
         count = db.execute(
-            select(func.count()).select_from(HrAbsence).where(
-                HrAbsence.employee_id == ctx.employee_id("employee")
-            )
+            select(func.count())
+            .select_from(HrAbsence)
+            .where(HrAbsence.employee_id == ctx.employee_id("employee"))
         ).scalar_one()
     assert count == 0
 
@@ -499,14 +499,23 @@ def test_absence_validation(ctx: Ctx) -> None:
     bad_kind = ctx.post(
         hr,
         f"{API}/absences",
-        {"employee_id": ctx.employee_id("employee"), "kind": "holiday",
-         "start_date": "2026-11-03", "end_date": "2026-11-03"},
+        {
+            "employee_id": ctx.employee_id("employee"),
+            "kind": "holiday",
+            "start_date": "2026-11-03",
+            "end_date": "2026-11-03",
+        },
     )
     assert bad_kind.status_code == 422
     unknown = ctx.post(
         hr,
         f"{API}/absences",
-        {"employee_id": 999999, "kind": "sick", "start_date": "2026-11-03", "end_date": "2026-11-03"},
+        {
+            "employee_id": 999999,
+            "kind": "sick",
+            "start_date": "2026-11-03",
+            "end_date": "2026-11-03",
+        },
     )
     assert unknown.status_code == 404
 
@@ -523,7 +532,9 @@ def test_hr_cannot_record_own_absence_and_managers_cannot_record(ctx: Ctx) -> No
 def test_manager_sees_absence_without_kind(ctx: Ctx) -> None:
     wipe_time(ctx, "employee", absences=True)
     set_balance(ctx, "employee", "sick", 10, 0)
-    record(ctx, ctx.as_role("hr_specialist"), "employee", "sick", "2026-11-23", "2026-11-23", "private")
+    record(
+        ctx, ctx.as_role("hr_specialist"), "employee", "sick", "2026-11-23", "2026-11-23", "private"
+    )
     ayla_id = ctx.employee_id("employee")
 
     def first(client):  # type: ignore[no-untyped-def]
@@ -569,14 +580,20 @@ def test_flex_request_decided_by_manager_only(ctx: Ctx) -> None:
     assert created.json()["status"] == "requested"
     assert created.json()["weekdays"] == ["MON", "FRI"]
 
-    assert ctx.post(ayla, f"{API}/flex/{flex_id}/decide", {"decision": "approve"}).status_code == 403
+    assert (
+        ctx.post(ayla, f"{API}/flex/{flex_id}/decide", {"decision": "approve"}).status_code == 403
+    )
     assert denials(ctx)[-1].details["reason"] == "missing_permission"
 
     # A manager of another team may not decide it, but the line manager may.
     selin = ctx.as_role("hr_specialist")
-    selin_request = flex(ctx, selin, kind="compressed_week", weekdays=["MON", "TUE", "WED", "THU"], weekly_hours=40)
+    selin_request = flex(
+        ctx, selin, kind="compressed_week", weekdays=["MON", "TUE", "WED", "THU"], weekly_hours=40
+    )
     refused = ctx.post(
-        ctx.as_role("manager"), f"{API}/flex/{selin_request.json()['id']}/decide", {"decision": "approve"}
+        ctx.as_role("manager"),
+        f"{API}/flex/{selin_request.json()['id']}/decide",
+        {"decision": "approve"},
     )
     assert refused.status_code == 403
     assert denials(ctx)[-1].details["reason"] == "not_in_scope"
@@ -624,7 +641,10 @@ def test_flex_visibility(ctx: Ctx) -> None:
     flex(ctx, ayla)
     ayla_id = ctx.employee_id("employee")
     assert len(ayla.get(f"{API}/flex").json()) == 1
-    assert ayla.get(f"{API}/flex", params={"employee_id": ctx.employee_id("manager")}).status_code == 403
+    assert (
+        ayla.get(f"{API}/flex", params={"employee_id": ctx.employee_id("manager")}).status_code
+        == 403
+    )
     assert ayla.get(f"{API}/flex", params={"scope": "team"}).status_code == 403
     mert = ctx.as_role("manager")
     assert len(mert.get(f"{API}/flex", params={"employee_id": ayla_id}).json()) == 1

@@ -101,9 +101,7 @@ def test_working_days_between_matches_a_day_by_day_count() -> None:
         for shift in range(7):
             a = start + timedelta(days=shift)
             b = a + timedelta(days=length)
-            slow = sum(
-                1 for i in range((b - a).days + 1) if (a + timedelta(days=i)).weekday() < 5
-            )
+            slow = sum(1 for i in range((b - a).days + 1) if (a + timedelta(days=i)).weekday() < 5)
             assert d.working_days_between(a, b) == slow
 
 
@@ -141,7 +139,9 @@ def test_ledger_totals_split_grants_and_use() -> None:
 def test_flex_rules() -> None:
     today = date(2026, 11, 24)
     d.validate_flex("remote_days", ["MON", "FRI"], None, date(2026, 12, 1), None, today)
-    d.validate_flex("compressed_week", ["MON", "TUE", "WED", "THU"], Decimal(40), today, None, today)
+    d.validate_flex(
+        "compressed_week", ["MON", "TUE", "WED", "THU"], Decimal(40), today, None, today
+    )
     for args, code in [
         (("remote_days", [], None, today, None), "weekdays_required"),
         (("remote_days", ["MON", "MON"], None, today, None), "invalid_weekdays"),
@@ -161,7 +161,11 @@ def test_flex_rules() -> None:
 
 
 def test_read_policy_self_report_hr_and_others() -> None:
-    employee, manager, hr = principal(Role.EMPLOYEE), principal(Role.MANAGER), principal(Role.HR_SPECIALIST)
+    employee, manager, hr = (
+        principal(Role.EMPLOYEE),
+        principal(Role.MANAGER),
+        principal(Role.HR_SPECIALIST),
+    )
     assert d.can_read_time(employee, 10, frozenset())  # self
     assert not d.can_read_time(employee, 11, frozenset({11}))  # an employee has no team
     assert d.can_read_time(manager, 11, frozenset({11}))
@@ -180,7 +184,11 @@ def test_decision_policy_never_allows_own_decision() -> None:
 
 
 def test_absence_kind_is_hidden_from_managers() -> None:
-    manager, hr, employee = principal(Role.MANAGER), principal(Role.HR_ADMIN), principal(Role.EMPLOYEE)
+    manager, hr, employee = (
+        principal(Role.MANAGER),
+        principal(Role.HR_ADMIN),
+        principal(Role.EMPLOYEE),
+    )
     assert d.absence_kind_shown(manager, 11, "sick") == "absent"
     assert d.absence_kind_shown(manager, 11, "unexcused") == "absent"
     assert d.absence_kind_shown(manager, 11, "leave") == "leave"
