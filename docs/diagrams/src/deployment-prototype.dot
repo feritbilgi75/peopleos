@@ -11,8 +11,8 @@ digraph deploy_proto {
     be [label="backend container\nuvicorn ×2 workers :8000\n(edge + data networks)"];
     subgraph cluster_data { label="network: data (internal: true)"; style="dashed"; color="#B42318";
       db [label="db container\npostgres:16-alpine\nvolume pgdata", shape=cylinder, fillcolor="#F5F6F3"];
-      jobs [label="migrate + seed\none-shot containers"];
-      wk [label="worker container\npython -m app.worker\n(outbox relay, data network only)"]; }
+      jobs [label="migrate + seed\none-shot containers\n(alembic upgrade head; demo data\nfor all four modules, 240 employees)"];
+      wk [label="worker container\npython -m app.worker\noutbox relay + 3 scheduled jobs:\ncertification expiry, overdue tasks,\ninternal mobility sync\n(data network only)"]; }
   }
   br -> web [label="HTTP :8080"]; web -> be [label="HTTP :8000"]; be -> db [label="5432"]; jobs -> db [label="5432 (alembic, seed)"]; wk -> db [label="5432"];
 }
