@@ -1,0 +1,120 @@
+import type { EssBankAccount, EssDocument, EssMe, EssTeam } from "@/services/hr/ess";
+
+/** A "My HR" answer for a fictional employee. Pass overrides for the part a test cares about. */
+export function me(over: Partial<EssMe> = {}): EssMe {
+  return {
+    profile: {
+      id: 11,
+      employee_number: "CV-10011",
+      first_name: "Ayla",
+      last_name: "Demir",
+      job_title: "Software Engineer",
+      department_name: "Engineering",
+      location: "Berlin Office",
+      work_email: "ayla.demir@corvane.example",
+      hire_date: "2022-01-23",
+      employment_type: "full_time",
+      phone: "+90 533 269 2944",
+      home_city: "Berlin",
+      emergency_contact_name: null,
+      emergency_contact_phone: null,
+      status: "active",
+      manager: { id: 10, name: "Mert Kaya", job_title: "Engineering Manager" },
+    },
+    contract: { contract_type: "permanent", start_date: "2022-01-23", end_date: null, weekly_hours: "40.0", probation_end: "2022-07-22" },
+    leave_balances: [
+      { leave_type: "annual", year: 2026, entitled_days: "14.0", used_days: "4.0", remaining_days: "10.0" },
+      { leave_type: "sick", year: 2026, entitled_days: "10.0", used_days: "3.0", remaining_days: "7.0" },
+    ],
+    week: {
+      week: "2026-W48",
+      week_start: "2026-11-23",
+      week_end: "2026-11-29",
+      status: "none",
+      timesheet_id: null,
+      total_minutes: 0,
+      overtime_minutes: 0,
+      weekly_limit_minutes: 2700,
+      decision_note: null,
+      clocked_in: false,
+      can_submit: false,
+    },
+    latest_payslip: { id: 451, period: "2026-10", gross: "44333.33", net: "27172.34" },
+    open_items: [],
+    alerts: [],
+    shortcuts: [
+      { key: "leave_request", label: "Request leave", path: "/requests/new/leave_request", enabled: true },
+      { key: "general_request", label: "Ask HR for a change", path: "/requests/new/general_request", enabled: true },
+      { key: "submit_timesheet", label: "Submit this week's hours", path: "/time", enabled: false },
+    ],
+    data_notice: "Fictional demo data. Pay figures are simplified and not legal payroll advice.",
+    ...over,
+  };
+}
+
+export const bank = (over: Partial<EssBankAccount> = {}): EssBankAccount => ({
+  has_account: true,
+  iban_masked: "TR** **** **** **** **** **09 81",
+  holder_name: "Ayla Demir",
+  updated_at: "2022-01-23T09:00:00Z",
+  pending_change: null,
+  changes: [],
+  ...over,
+});
+
+export const doc = (id: number, over: Partial<EssDocument> = {}): EssDocument => ({
+  id,
+  category: "certificate",
+  title: `Document ${id}`,
+  filename: `doc-${id}.pdf`,
+  content_type: "application/pdf",
+  size_bytes: 20480,
+  uploaded_at: "2026-11-20T09:00:00Z",
+  uploaded_by_me: true,
+  can_delete: true,
+  ...over,
+});
+
+export const team = (over: Partial<EssTeam> = {}): EssTeam => ({
+  week: "2026-W48",
+  week_start: "2026-11-23",
+  week_end: "2026-11-29",
+  window_start: "2026-11-17",
+  window_end: "2026-12-29",
+  members: [
+    {
+      id: 11,
+      first_name: "Ayla",
+      last_name: "Demir",
+      job_title: "Software Engineer",
+      department_name: "Engineering",
+      location: "Berlin Office",
+      work_email: "ayla.demir@corvane.example",
+      direct: true,
+      annual_entitled_days: "14.0",
+      annual_remaining_days: "10.0",
+      week_status: "submitted",
+      week_total_minutes: 2310,
+      pending_flex: 0,
+    },
+    {
+      id: 21,
+      first_name: "Zeynep",
+      last_name: "Okafor",
+      job_title: "QA Engineer",
+      department_name: "Engineering",
+      location: "Berlin Office",
+      work_email: "zeynep.okafor.21@corvane.example",
+      direct: false,
+      annual_entitled_days: null,
+      annual_remaining_days: null,
+      week_status: "none",
+      week_total_minutes: 0,
+      pending_flex: 1,
+    },
+  ],
+  calendar: [{ employee_id: 21, employee_name: "Zeynep Okafor", kind: "absent", start_date: "2026-11-27", end_date: "2026-11-27", days: "1.0" }],
+  pending_timesheets: [{ timesheet_id: 204, employee_id: 11, employee_name: "Ayla Demir", week: "2026-W47", total_minutes: 2310, overtime_minutes: 0 }],
+  pending_flex: [{ id: 7, employee_id: 21, employee_name: "Zeynep Okafor", kind: "compressed_week", weekdays: ["MON", "TUE"], start_date: "2026-12-12", end_date: null }],
+  ...over,
+});
