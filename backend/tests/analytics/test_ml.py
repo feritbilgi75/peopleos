@@ -213,7 +213,10 @@ def test_model_recovers_signs_of_planted_coefficients() -> None:
     """The simulated company plants an exit rule; the model finds its direction."""
     rows = training_rows(clear_workforce(4))
     model = fit_model(
-        FEATURES, [r.values for r in rows], [r.label or 0 for r in rows], [r.employee_id for r in rows]
+        FEATURES,
+        [r.values for r in rows],
+        [r.label or 0 for r in rows],
+        [r.employee_id for r in rows],
     )
     for name, coef in zip(FEATURES, model.coefficients, strict=True):
         sign = PLANTED_SIGNS[name]
@@ -268,7 +271,10 @@ def test_training_time_on_5000_employees() -> None:
     assert len(rows) > 20000
     start = time.perf_counter()
     model = fit_model(
-        FEATURES, [r.values for r in rows], [r.label or 0 for r in rows], [r.employee_id for r in rows]
+        FEATURES,
+        [r.values for r in rows],
+        [r.label or 0 for r in rows],
+        [r.employee_id for r in rows],
     )
     elapsed = time.perf_counter() - start
     assert elapsed < 20, f"training took {elapsed:.1f} s"
