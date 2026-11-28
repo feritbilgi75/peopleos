@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { apiAs, refusal, shot, signIn, toast } from "./helpers";
+import { apiAs, numberedShot, refusal, signIn, toast } from "./helpers";
 
 /**
  * Module 2 learning and development, end to end (MODULE2_PLAN.md 3.4). Written for the
@@ -72,7 +72,7 @@ test.describe("Module 2: learning and development", () => {
     const pythonRow = page.getByRole("row", { name: /^Python / }); // other skills also sit at level 1
     await expect(pythonRow.getByRole("img", { name: "Your own rating 5 of 5" })).toBeVisible();
     await expect(pythonRow.getByRole("img", { name: "Current level 1 of 5" })).toBeVisible();
-    await shot(page, "learning-my-skills");
+    await numberedShot(page, 52, "learning-my-skills");
 
     // Gaps and suggestions need a career step; skip that part when none exists yet.
     const steps = page.getByLabel("Career step").locator("option");
@@ -95,7 +95,7 @@ test.describe("Module 2: learning and development", () => {
     const courseRow = sheet.getByRole("listitem").filter({ hasText: COURSE_TITLE });
     await expect(courseRow.getByRole("button", { name: `Mark ${COURSE_TITLE} as passed` })).toHaveCount(0);
     await expect(courseRow.getByText("Passed", { exact: true }).first()).toBeVisible(); // reruns keep earlier passes
-    await shot(page, "learning-team");
+    await numberedShot(page, 53, "learning-team");
     // The open sheet blocks the account menu. Escape would close the newer toast first, so use Close.
     await sheet.getByRole("button", { name: "Close" }).click();
     await expect(sheet).toHaveCount(0);
@@ -138,13 +138,13 @@ test.describe("Module 2: learning and development", () => {
     await dialog.getByLabel("Skill").selectOption({ label: "Python" });
     await dialog.getByRole("button", { name: "Add course" }).click();
     await expect(page.locator("main").getByText(`End to end course ${key}`)).toBeVisible(); // the toast repeats the title
-    await shot(page, "learning-admin-courses");
+    await numberedShot(page, 54, "learning-admin-courses");
 
     await page.goto("/learning/certifications");
     await page.getByRole("tab", { name: "Everyone" }).click();
     await expect(page.getByRole("heading", { name: "Certifications", level: 1 })).toBeVisible();
     await page.getByLabel("Status").selectOption("expiring");
     await expect(page.getByRole("table", { name: "Certifications" })).toBeVisible();
-    await shot(page, "learning-certifications");
+    await numberedShot(page, 55, "learning-certifications");
   });
 });

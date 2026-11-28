@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { apiAs, shot, signIn, toast } from "./helpers";
+import { apiAs, numberedShot, signIn, toast } from "./helpers";
 
 /**
  * Module 2 performance, end to end: HR opens a review cycle and moves it through every
@@ -81,7 +81,7 @@ test.describe("Module 2: performance cycle", () => {
     await expect(row.getByText("Draft", { exact: true })).toBeVisible();
     await expect(row.getByText("HR has not opened this cycle yet.")).toBeVisible();
     await moveCycle(page, "Open for goal setting", "Setting goals");
-    await shot(page, "m2-review-cycles-admin");
+    await numberedShot(page, 44, "review-cycles-admin");
     cycleId = await findCycleId();
     await signOut(page);
   });
@@ -116,7 +116,7 @@ test.describe("Module 2: performance cycle", () => {
     await dialog.getByRole("button", { name: "Save check-in" }).click();
     await expect(toast(page, "Check-in saved")).toBeVisible();
     await expect(page.getByText("40%").first()).toBeVisible(); // 4 of 10 from 0
-    await shot(page, "m2-goals");
+    await numberedShot(page, 45, "goals");
 
     // 360 feedback: three people, who answer anonymously.
     await page.goto("/performance/feedback?tab=requests");
@@ -136,7 +136,7 @@ test.describe("Module 2: performance cycle", () => {
     await expect(sent.getByText(/^Asked: /)).toBeVisible();
     await expect(sent.getByText("Results appear once at least 3 people answer")).toBeVisible(); // no count yet
     await expect(page.getByText(/answered by/i)).toHaveCount(0);
-    await shot(page, "m2-feedback-requests");
+    await numberedShot(page, 46, "feedback-requests");
     await signOut(page);
   });
 
@@ -156,7 +156,7 @@ test.describe("Module 2: performance cycle", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Submit review" }).click(); // sending asks first
     await expect(toast(page, "Review submitted")).toBeVisible();
     await expect(page.getByText("Waiting for your manager")).toBeVisible();
-    await shot(page, "m2-self-review");
+    await numberedShot(page, 47, "self-review");
     await signOut(page);
   });
 
@@ -172,7 +172,7 @@ test.describe("Module 2: performance cycle", () => {
     const team = page.getByRole("list", { name: "Reviews of your team" });
     const ayla = team.getByRole("listitem").filter({ hasText: "Ayla Demir" });
     await expect(ayla.getByText("Submitted").first()).toBeVisible(); // her self review
-    await shot(page, "m2-team-reviews");
+    await numberedShot(page, 48, "team-reviews");
     await ayla.getByRole("link", { name: "Review Ayla Demir" }).click();
 
     await expect(page.getByRole("heading", { name: "Ayla Demir", level: 1 })).toBeVisible();
@@ -196,7 +196,7 @@ test.describe("Module 2: performance cycle", () => {
     await page.getByLabel("Search by name").fill("Ayla Demir"); // 238 people, 25 to a page
     const ayla = table.getByRole("row").filter({ hasText: "Ayla Demir" });
     await expect(ayla.getByText("Submitted").first()).toBeVisible();
-    await shot(page, "m2-review-cycles-overview");
+    await numberedShot(page, 49, "review-cycles-overview");
     await ayla.getByRole("link", { name: "Calibrate Ayla Demir" }).click();
 
     await expect(page.getByRole("heading", { name: "Ayla Demir", level: 1 })).toBeVisible();
@@ -212,7 +212,7 @@ test.describe("Module 2: performance cycle", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText(/Ratings become final and employees can read their results/)).toBeVisible();
     await expect(dialog.getByText(/You cannot undo this/)).toBeVisible();
-    await shot(page, "m2-release-warning");
+    await numberedShot(page, 50, "release-warning");
     await dialog.getByRole("button", { name: "Release results", exact: true }).click();
     await expect(row.getByText("Released", { exact: true })).toBeVisible();
     await expect(row.getByRole("button", { name: /^Release results/ })).toHaveCount(0); // nothing after the last phase
@@ -225,7 +225,7 @@ test.describe("Module 2: performance cycle", () => {
     await expect(page.getByText("Your rating: 4 of 5, Exceeds expectations")).toBeVisible();
     await expect(page.getByText("HR adjusted this rating after comparing teams.")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Your manager's review" })).toBeVisible();
-    await shot(page, "m2-released-result");
+    await numberedShot(page, 51, "released-result");
     await signOut(page);
   });
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { apiAs, refusal, shot, signIn } from "./helpers";
+import { apiAs, numberedShot, refusal, signIn } from "./helpers";
 
 /**
  * Module 2 recruitment, end to end: the manager raises a requisition, HR approves it, HR
@@ -59,7 +59,7 @@ test.describe("Module 2: recruitment and applicant tracking", () => {
       await page.getByRole("menuitem", { name: `Move to ${stage}` }).click();
       await expect(page.getByText(new RegExp(`Moved to ${stage}`)).first()).toBeVisible();
     }
-    await shot(page, "recruiting-application");
+    await numberedShot(page, 40, "recruiting-application");
     await signOut(page);
 
     // 5. The manager records the hire.

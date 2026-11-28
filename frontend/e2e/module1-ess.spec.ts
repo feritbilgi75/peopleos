@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { apiAs, shot, signIn, toast } from "./helpers";
+import { apiAs, numberedShot, signIn, toast } from "./helpers";
 
 /**
  * Module 1 employee self-service, end to end. Written for the live stack; run it with the
@@ -68,7 +68,7 @@ test.describe("Module 1: employee self-service", () => {
     await page.getByLabel("Mobile phone").fill(PHONE);
     await page.getByRole("button", { name: "Save details" }).click();
     await expect(toast(page, "Details saved")).toBeVisible();
-    await shot(page, "m1-ess-profile-390");
+    await numberedShot(page, 35, "ess-profile-390");
 
     await page.goto("/me");
     await expect(page.getByRole("heading", { name: "My HR", level: 1 })).toBeVisible();
@@ -76,7 +76,7 @@ test.describe("Module 1: employee self-service", () => {
     await expect(page.getByRole("heading", { name: "Leave balances" })).toBeVisible();
     await noSideScroll(page);
     await touchTargetsAreBigEnough(page);
-    await shot(page, "m1-ess-my-hr-390");
+    await numberedShot(page, 36, "ess-my-hr-390");
   });
 
   test("every self-service page fits a phone: no sideways scroll, big touch targets", async ({ page }) => {
@@ -101,7 +101,7 @@ test.describe("Module 1: employee self-service", () => {
     await expect(page.getByRole("heading", { name: "Your team" })).toBeVisible();
     await noSideScroll(page);
     await touchTargetsAreBigEnough(page);
-    await shot(page, "m1-ess-team-390");
+    await numberedShot(page, 37, "ess-team-390");
   });
 
   test("employee asks to change the bank account, HR approves, the masked account follows", async ({ page }) => {
@@ -160,7 +160,7 @@ test.describe("Module 1: employee self-service", () => {
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: `Download ${title}` }).click();
     expect((await download).suggestedFilename()).toBe(`first-aid-${run}.pdf`);
-    await shot(page, "m1-ess-documents");
+    await numberedShot(page, 38, "ess-documents");
     await page.getByRole("button", { name: `Delete ${title}` }).click();
     await page.getByRole("dialog", { name: "Delete this document?" }).getByRole("button", { name: "Delete document" }).click();
     await expect(page.getByText(title)).toHaveCount(0);
@@ -183,7 +183,7 @@ test.describe("Module 1: employee self-service", () => {
     await expect(page.getByText("Ayla Demir").first()).toBeVisible();
     const text = (await page.locator("main").innerText()).toLowerCase();
     for (const word of ["salary", "annual base", "gross pay", "bonus"]) expect(text).not.toContain(word);
-    await shot(page, "m1-ess-team");
+    await numberedShot(page, 39, "ess-team");
     await signOut(page);
 
     await signIn(page, "employee");
