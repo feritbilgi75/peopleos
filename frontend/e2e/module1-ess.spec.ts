@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { apiAs, numberedShot, signIn, toast } from "./helpers";
+import { currentWeekKey, mondayOf, shiftWeek } from "../src/features/time/weeks";
 
 /**
  * Module 1 employee self-service, end to end. Written for the live stack; run it with the
@@ -24,6 +25,32 @@ async function signOut(page: Page) {
   await page.getByRole("button", { name: /^Account:/ }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
   await page.waitForURL(/\/login/);
+}
+
+/**
+ * Ayla records a day and sends a week that is still empty, so the manager always has something to
+ * approve whatever earlier runs did. Returns the week key, for example 2026-W40.
+ */
+async function sendAFreeWeekAsEmployee(): Promise<string> {
+  const api = await apiAs("employee");
+  try {
+    const me = (await (await api.get("/api/v1/me")).json()) as { employee_id: number };
+    for (let back = 9; back < 60; back++) {
+      const week = shiftWeek(currentWeekKey(), -back);
+      const sheet = await api.get(`/api/v1/hr/time/timesheets/${me.employee_id}?week=${week}`);
+      if (((await sheet.json()) as { status: string }).status !== "none") continue;
+      const day = mondayOf(week).toISOString().slice(0, 10);
+      const added = await api.post("/api/v1/hr/time/entries", { work_date: day, start: "09:00", end: "17:30" });
+      expect(added.ok(), "hours were added").toBeTruthy();
+      const drafted = (await (await api.get(`/api/v1/hr/time/timesheets/${me.employee_id}?week=${week}`)).json()) as { timesheet_id: number };
+      const sent = await api.post(`/api/v1/hr/time/timesheets/${drafted.timesheet_id}/submit`, {});
+      expect(sent.ok(), "the week was sent").toBeTruthy();
+      return week;
+    }
+  } finally {
+    await api.dispose();
+  }
+  throw new Error("No free week found in the last 60 weeks");
 }
 
 async function noSideScroll(page: Page) {
@@ -193,15 +220,14 @@ test.describe("Module 1: employee self-service", () => {
   });
 
   test("manager approves a report's hours from the team page", async ({ page }) => {
-    // Ayla's week 2026-W47 is submitted in the seed data; if an earlier run decided it, nothing is left to do.
+    // The test sends its own week, so it does not depend on the seed or on what earlier runs decided.
+    const week = await sendAFreeWeekAsEmployee();
     await signIn(page, "manager");
     await page.goto("/team");
-    await expect(page.getByText("Ayla Demir").first()).toBeVisible(); // the team has loaded; count() does not wait
-    const approve = page.getByRole("button", { name: /^Approve hours of / }).first();
-    if ((await approve.count()) === 0) test.skip(true, "no submitted week is waiting");
-    const name = ((await approve.getAttribute("aria-label")) ?? "").replace("Approve hours of ", "");
-    await approve.click();
+    const row = page.getByRole("listitem").filter({ hasText: `Hours for ${week}` });
+    await expect(row.getByText("Ayla Demir")).toBeVisible();
+    await row.getByRole("button", { name: "Approve hours of Ayla Demir" }).click();
     await expect(page.getByText("Approved", { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: `Approve hours of ${name}` })).toHaveCount(0);
+    await expect(page.getByRole("listitem").filter({ hasText: `Hours for ${week}` })).toHaveCount(0);
   });
 });
