@@ -154,6 +154,13 @@ def test_readiness_is_weighted_share_of_met_skills() -> None:
     assert (r.missing[0].required, r.missing[0].current) == (3, 2)
 
 
+def test_a_heavy_skill_counts_more_than_a_light_one() -> None:
+    heavy = readiness(STEP, {"python": 4})  # python weighs 3 of 6
+    light = readiness(STEP, {"cloud": 3})  # cloud weighs 1 of 6
+    assert heavy.pct == 50.0 and light.pct == 16.7
+    assert heavy.met == light.met == 1  # same count, different weight
+
+
 def test_readiness_counts_a_level_that_exactly_meets_the_requirement() -> None:
     assert readiness(STEP, {"python": 4, "sql": 3, "cloud": 3}).pct == 100.0
 
