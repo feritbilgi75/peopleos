@@ -76,7 +76,7 @@ Client-Server (REST) & Many browser clients, one central server & \code{frontend
 \arrayrulecolor{linec}\hline
 Shared Data & Persistent, consistent HR records & PostgreSQL, one transaction per request \\
 \arrayrulecolor{linec}\hline
-Ports and Adapters & Let modules read each other. Swap a data source or model vendor without touching consumers & 19 cross-module ports such as \code{CoreHRDirectory}, \code{LeaveLedger}, \code{SkillsDirectory}, \code{RoleMatcher}, plus \code{LLMProvider}. Wired in \code{app/\allowbreak{}container.\allowbreak{}py} \\
+Ports and Adapters & Let modules read each other. Swap a data source or model vendor without touching consumers & 19 ports in the \code{ports.\allowbreak{}py} files, such as \code{CoreHRDirectory}, \code{LeaveLedger}, \code{SkillsDirectory}, \code{RoleMatcher}, plus \code{LLMProvider} for the model vendor. Wired in \code{app/\allowbreak{}container.\allowbreak{}py}, together with the \code{HireListener} hook of Module 2 \\
 \arrayrulecolor{linec}\hline
 Transactional Outbox & Publish an event only if the state change committed & \code{notifications/\allowbreak{}service.\allowbreak{}py}, \code{relay.\allowbreak{}py} \\
 \arrayrulecolor{linec}\hline
@@ -229,31 +229,31 @@ Every module has the same layers, and a layer may use only the layers below it. 
 \caption{Uses view. An edge from A to B means that A needs a correct B. Every edge exists in the code, and tests check it. The label names the ports used.\newline  \textit{Links to:} QA-MOD-001, ADR-003.}\label{f-uses}
 \end{figure}
 
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}tests/\allowbreak{}architecture/\allowbreak{}test\_\allowbreak{}module\_\allowbreak{}boundaries.\allowbreak{}py}, lines 127--144. The boundary test for cross-module imports. It fails the build when one module imports anything from another module except its ports.\newline \textit{Links to:} QA-MOD-001 and QA-MOD-002. Architecture decision: ADR-003.},label={c-bounds}]
-(*@\lnum{127}@*)    for mod, deps in GRAPH.items():
-(*@\lnum{128}@*)        if mod in COMPOSITION_ROOT:
-(*@\lnum{129}@*)            continue
-(*@\lnum{130}@*)        src_pkg = _package(mod)
-(*@\lnum{131}@*)        for dep in deps:
-(*@\lnum{132}@*)            if not dep.startswith(("app.platform.", "app.modules.")):
-(*@\lnum{133}@*)                continue
-(*@\lnum{134}@*)            dst_pkg = _package(dep)
-(*@\lnum{135}@*)            if dst_pkg == src_pkg:
-(*@\lnum{136}@*)                continue
-(*@\lnum{137}@*)            sub = dep[len(dst_pkg) + 1 :].split(".")[0] if dep != dst_pkg else ""
-(*@\lnum{138}@*)            if dst_pkg.startswith("app.modules."):
-(*@\lnum{139}@*)                allowed = {"ports"}  # business modules talk to each other via ports only
-(*@\lnum{140}@*)            else:
-(*@\lnum{141}@*)                allowed = PLATFORM_PUBLIC.get(dst_pkg, set())
-(*@\lnum{142}@*)            if sub not in allowed:
-(*@\lnum{143}@*)                violations.append(f"{mod} -> {dep}")
-(*@\lnum{144}@*)    assert not violations, "Non-public cross-package imports:\n" + "\n".join(violations)
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}tests/\allowbreak{}architecture/\allowbreak{}test\_\allowbreak{}module\_\allowbreak{}boundaries.\allowbreak{}py}, lines 229--246. The boundary test for cross-module imports. It fails the build when one module imports anything from another module except its ports.\newline \textit{Links to:} QA-MOD-001 and QA-MOD-002. Architecture decision: ADR-003.},label={c-bounds}]
+(*@\lnum{229}@*)    for mod, deps in GRAPH.items():
+(*@\lnum{230}@*)        if mod in COMPOSITION_ROOT:
+(*@\lnum{231}@*)            continue
+(*@\lnum{232}@*)        src_pkg = _package(mod)
+(*@\lnum{233}@*)        for dep in deps:
+(*@\lnum{234}@*)            if not dep.startswith(("app.platform.", "app.modules.")):
+(*@\lnum{235}@*)                continue
+(*@\lnum{236}@*)            dst_pkg = _package(dep)
+(*@\lnum{237}@*)            if dst_pkg == src_pkg:
+(*@\lnum{238}@*)                continue
+(*@\lnum{239}@*)            sub = dep[len(dst_pkg) + 1 :].split(".")[0] if dep != dst_pkg else ""
+(*@\lnum{240}@*)            if dst_pkg.startswith("app.modules."):
+(*@\lnum{241}@*)                allowed = {"ports"}  # business modules talk to each other via ports only
+(*@\lnum{242}@*)            else:
+(*@\lnum{243}@*)                allowed = PLATFORM_PUBLIC.get(dst_pkg, set())
+(*@\lnum{244}@*)            if sub not in allowed:
+(*@\lnum{245}@*)                violations.append(f"{mod} -> {dep}")
+(*@\lnum{246}@*)    assert not violations, "Non-public cross-package imports:\n" + "\n".join(violations)
 \end{lstlisting}\end{minipage}
 
 \subsubsection*{Data model}
 Each module owns tables with its own prefix. The platform has six tables (\code{identity\_\allowbreak{}}, \code{audit\_\allowbreak{}}, \code{ntf\_\allowbreak{}}). Module 1 has 24 tables (\code{hr\_\allowbreak{}}), Module 2 has 45 (\code{ta\_\allowbreak{}}), Module 3 has 7 (\code{pa\_\allowbreak{}}) and Module 4 has 17 (\code{xp\_\allowbreak{}}). That makes 99 tables. A foreign key may point only to a table of the same module. A reference to another module is a plain id, for example the employee id in a requisition. This costs us database-checked integrity across modules, so we check it in application code. In return, any module can move to its own database later.
 
-The schema grows through 15 Alembic migrations in one chain. A test fails the build when the chain has more than one head. The head is \code{m2\_\allowbreak{}career}. \autoref{f-erd1} and \autoref{f-erd23} show the tables of Modules 1 to 3, drawn with Graphviz. They show key columns only. Module 4 has its own diagram in the repository.
+The schema grows through 15 Alembic migrations in one chain. A test fails the build when the chain has more than one head. The head is \code{m2\_\allowbreak{}career}. \autoref{f-erd1}, \autoref{f-erd23} and \autoref{f-erd4} show the tables of the four modules, drawn with Graphviz. They show key columns only.
 
 \begin{figure}[!htb]
 \centering
@@ -268,4 +268,10 @@ The schema grows through 15 Alembic migrations in one chain. A test fails the bu
 \end{figure}
 
 Two parts of the model protect privacy. A survey answer has a random UUID and a date but no user. A separate participation table records who has answered, with no key to the answer. A 360 feedback answer has no column for the respondent either. A database administrator can still try to match rows by their physical order or through the request rows. We accept this risk in the prototype. Workflow definitions are data, and a new version never changes a running request.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[height=14cm]{../diagrams/rendered/erd-module4.png}
+\caption{Data model of Module 4 (prefix \code{xp\_\allowbreak{}}) with the notification tables (prefix \code{ntf\_\allowbreak{}}). The Module 2 skills tables are read through a port. Survey participation and survey responses are deliberately unlinked.\newline \textit{Links to:} FR-ENGAGE-005, FR-WORKFLOW-001, QA-PRIV-003, ADR-004.}\label{f-erd4}
+\end{figure}
 

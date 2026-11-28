@@ -51,7 +51,7 @@ Some scenarios want different things, and we chose a side in four cases.
 \end{itemize}
 
 \needspace{6\baselineskip}\subsection{Main requirements}\label{s3-2}
-The requirement catalogue holds 175 functional requirements and 43 quality requirements. Each one has a priority (must, should, could), acceptance criteria and test IDs. Of the 175 functional rows, 162 are implemented, 5 are partial and 8 are not implemented. Four of the missing rows are in Module 4: document processing, cross-department processes, recruitment recommendations and workforce allocation. The other four are part-month pay (FR-PAY-009), an HR-approved name change (FR-ESS-009), leave requests inside Module 1 (FR-TIME-009) and a duplicate guard for forecasts (FR-FORECAST-009). The partial rows are FR-TIME-006, FR-ESS-008, FR-ATS-009, FR-CAREER-005 and FR-ATTR-009. Section~\ref{s9-1} explains each one. \autoref{t-req} shows the main ones by area.
+The requirement catalogue holds 175 leaf functional requirements (plus 15 parent rows) and 43 quality requirements. Each one has a priority (must, should, could), acceptance criteria and test IDs. Of the 175 leaf requirements, 162 are implemented, 5 are partial and 8 are not implemented. Four of the missing rows are in Module 4: document processing, cross-department processes, recruitment recommendations and workforce allocation. The other four are part-month pay (FR-PAY-009), an HR-approved name change (FR-ESS-009), leave requests inside Module 1 (FR-TIME-009) and a duplicate guard for forecasts (FR-FORECAST-009). The partial rows are FR-TIME-006, FR-ESS-008, FR-ATS-009, FR-CAREER-005 and FR-ATTR-009. Section~\ref{s9-1} explains each one. \autoref{t-req} gives the count for each area. The functional rows sum to 175 and the quality rows to 43. A row lists the main requirements of its area, not every one.
 
 \needspace{9\baselineskip}\begingroup\tablefont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7661\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.0796\linewidth-2\tabcolsep\relax}}
@@ -84,15 +84,15 @@ Decision support (FR-DECISION, 8) & Score skills against role profiles with a vi
 \arrayrulecolor{linec}\hline
 Engagement (FR-ENGAGE, 7) & Run surveys, optionally anonymous. Give HR a feedback inbox without identities. Support recognition. Estimate sentiment of free text. Report only groups of 5 or more. Resist difference attacks. & M \\
 \arrayrulecolor{linec}\hline
-Security (QA-SEC, 10) & Require a session on every route. Check resources by role and relationship. Lock accounts after repeated failures. Hash passwords with scrypt. Store only hashes of session tokens. Protect state changes against CSRF. Send security headers. Hide stack traces. Keep a tamper-evident audit log. Keep authorization outside the model. & M \\
+Security (QA-SEC, 11) & Require a session on every route. Check resources by role and relationship. Lock accounts after repeated failures. Hash passwords with scrypt. Store only hashes of session tokens. Protect state changes against CSRF. Send security headers. Hide stack traces. Keep a tamper-evident audit log. Keep authorization outside the model. & M \\
 \arrayrulecolor{linec}\hline
-Privacy (QA-PRIV, 4) & Return only fields the viewer may see. Keep passwords, tokens and pay values out of logs. Protect anonymous answers. Send minimum data to an external model. & M \\
+Privacy (QA-PRIV, 9) & Return only fields the viewer may see. Keep passwords, tokens and pay values out of logs. Protect anonymous answers. Send minimum data to an external model. & M \\
 \arrayrulecolor{linec}\hline
-Performance (QA-PERF, 4) & p95 under 300 ms for ordinary reads at 100 users. Cap page size at 100. Measure model latency apart from backend latency. Role matching under 300 ms at 5,000 employees (not met). & M, S \\
+Performance (QA-PERF, 8) & p95 under 300 ms for ordinary reads at 100 users. Cap page size at 100. Measure model latency apart from backend latency. Role matching under 300 ms at 5,000 employees (not met). & M, S \\
 \arrayrulecolor{linec}\hline
-Reliability (QA-REL, 5) & Readiness fails when the database is down. A transaction commits before the response leaves. Unfinished work survives a worker crash. Concurrent approvals decide once. Model failure degrades to a template answer. & M, S \\
+Reliability (QA-REL, 8) & Readiness fails when the database is down. A transaction commits before the response leaves. Unfinished work survives a worker crash. Concurrent approvals decide once. Model failure degrades to a template answer. & M, S \\
 \arrayrulecolor{linec}\hline
-Modifiability, test, operations, usability (6) & Fail the build on a forbidden import. Replace adapters through ports. Run tests without network or paid keys. Add request ids, structured logs and metrics. Keep the UI usable with keyboard and reduced motion. & M, S, C \\
+Modifiability, test, operations, usability (7) & Fail the build on a forbidden import. Replace adapters through ports. Run tests without network or paid keys. Add request ids, structured logs and metrics. Keep the UI usable with keyboard and reduced motion. & M, S, C \\
 \end{longtable}
 \endgroup
 \needspace{6\baselineskip}\subsection{Traceability}\label{s3-3}

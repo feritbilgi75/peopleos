@@ -100,7 +100,7 @@ Evidence rules for this section:
 
 - Every test named below exists in `backend/tests` and passed on SQLite in the runs of 28 Nov 2026 ([`../testing/TEST_REPORT.md`](../testing/TEST_REPORT.md)).
 - Tests that need PostgreSQL are skipped on SQLite and are marked in their row. The full backend package ran on PostgreSQL 16.2 on 28 Nov 2026. Result: [PG-TAM-PAKET]
-- Frontend (`F:`) and end-to-end (`E:`) files are named for traceability. End-to-end result: [E2E-SONUCU]
+- Frontend (`F:`) and end-to-end (`E:`) files are named for traceability. End-to-end result: 78 of 78 passed twice on SQLite, and once on PostgreSQL 16.2 (see the test report).
 - Module 1, 2 and 3 data is fictional and comes from the seed. The attrition model learns from synthetic data only.
 
 The 15 PDF items keep their earlier ids. Each one is split into rows below, with the ids named in the last column.
