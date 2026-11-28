@@ -11,15 +11,15 @@
 
 \begin{figure}[!htb]
 \centering
-\shotframe{\includegraphics[trim=248bp 230bp 0bp 60bp,clip,width=0.485\linewidth]{../screenshots/40-recruiting-application.png}}\hfill\shotframe{\includegraphics[trim=248bp 250bp 0bp 60bp,clip,width=0.485\linewidth]{../screenshots/41-lifecycle-case.png}}\\[1.2mm]
-\shotframe{\includegraphics[trim=248bp 210bp 0bp 60bp,clip,width=0.485\linewidth]{../screenshots/51-released-result.png}}\hfill\shotframe{\includegraphics[trim=248bp 260bp 0bp 60bp,clip,width=0.485\linewidth]{../screenshots/59-careers-succession.png}}
+\shotcell{0.485}{248bp 230bp 0bp 60bp}{../screenshots/40-recruiting-application.png}\hfill\shotcell{0.485}{248bp 250bp 0bp 60bp}{../screenshots/41-lifecycle-case.png}\\[1.2mm]
+\shotcell{0.485}{248bp 210bp 0bp 60bp}{../screenshots/51-released-result.png}\hfill\shotcell{0.485}{248bp 260bp 0bp 60bp}{../screenshots/59-careers-succession.png}
 \caption{Module 2. Top left: an application with the CV score and the terms behind it (\code{40-\allowbreak{}recruiting-\allowbreak{}application.\allowbreak{}png}). Top right: an offboarding case with tasks by owner (\code{41-\allowbreak{}lifecycle-\allowbreak{}case.\allowbreak{}png}). Bottom left: a released review with the manager review and self review (\code{51-\allowbreak{}released-\allowbreak{}result.\allowbreak{}png}). Bottom right: succession plans of critical positions with warnings (\code{59-\allowbreak{}careers-\allowbreak{}succession.\allowbreak{}png}). Names in the screenshots are made up.\newline \textit{Links to:} FR-ATS-004, FR-LIFE-004, FR-PERF-006, FR-CAREER-009.}\label{f-m2}
 \end{figure}
 
 \needspace{6\baselineskip}\subsection{Module 3: People analytics and workforce intelligence}\label{s5-analytics}
 Module 3 stores only results. It reads employees, absences, pay totals, goals and skills from the other modules through ports. Every port call is one bulk read, and no call is made for each employee (ADR-012). Numbers are therefore as fresh as the source tables. The cost is load on Modules 1 and 2 at request time. We have not measured the dashboard speed (section~\ref{s8}).
 
-\textbf{Dashboard (3.2.1).} It shows twelve indicators: headcount, full-time equivalent, turnover, voluntary turnover, absenteeism, time to fill, offer acceptance, open requisitions, review rating, two labour cost measures and goal attainment. The last one is a labelled proxy for productivity. Each one has a plain-word formula, a 12-month trend and the change against last year. A manager sees only their reporting tree. Pay-based indicators need the cost permission. HR can freeze the month-end values of a finished month.
+\textbf{Dashboard (3.2.1).} It shows twelve indicators. These are headcount, full-time equivalent, turnover, voluntary turnover, absenteeism, time to fill, offer acceptance, open requisitions, review rating, two labour cost measures and goal attainment. The last one is a labelled proxy for productivity. Each one has a plain-word formula, a 12-month trend and the change against last year. A manager sees only their reporting tree. Pay-based indicators need the cost permission. HR can freeze the month-end values of a finished month.
 
 \textbf{Small groups.} No value built from fewer than 5 people is shown. Hiding one small cell is not enough, because the total minus the visible cells would reveal it. The rule also hides the next smallest cell, and it hides the total when no partner cell exists. \autoref{c-supp} shows the rule.
 
@@ -31,8 +31,8 @@ Module 3 stores only results. It reads employees, absences, pay totals, goals an
 
 \begin{figure}[!htb]
 \centering
-\shotframe{\includegraphics[trim=248bp 240bp 0bp 60bp,clip,width=0.485\linewidth]{../screenshots/63-manager-indicators.png}}\hfill\shotframe{\includegraphics[trim=248bp 280bp 0bp 100bp,clip,width=0.485\linewidth]{../screenshots/64-forecast.png}}\\[1.2mm]
-\shotframe{\includegraphics[trim=248bp 400bp 0bp 60bp,clip,width=0.485\linewidth]{../screenshots/61-attrition-models.png}}\hfill\shotframe{\includegraphics[trim=248bp 280bp 0bp 60bp,clip,width=0.485\linewidth]{../screenshots/62-attrition-person.png}}
+\shotcell{0.485}{248bp 240bp 0bp 60bp}{../screenshots/63-manager-indicators.png}\hfill\shotcell{0.485}{248bp 280bp 0bp 100bp}{../screenshots/64-forecast.png}\\[1.2mm]
+\shotcell{0.485}{248bp 400bp 0bp 60bp}{../screenshots/61-attrition-models.png}\hfill\shotcell{0.485}{248bp 280bp 0bp 60bp}{../screenshots/62-attrition-person.png}
 \caption{Module 3. Top left: indicators for a manager, where small groups are hidden (\code{63-\allowbreak{}manager-\allowbreak{}indicators.\allowbreak{}png}). Top right: a headcount forecast with its range and method error (\code{64-\allowbreak{}forecast.\allowbreak{}png}). Bottom left: attrition models with the synthetic-data label (\code{61-\allowbreak{}attrition-\allowbreak{}models.\allowbreak{}png}). Bottom right: one score with its reasons and the review form (\code{62-\allowbreak{}attrition-\allowbreak{}person.\allowbreak{}png}).\newline \textit{Links to:} FR-DASH-004, FR-FORECAST-003, FR-ATTR-005, FR-ATTR-008.}\label{f-m3}
 \end{figure}
 

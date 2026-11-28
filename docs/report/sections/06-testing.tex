@@ -4,21 +4,13 @@ We test against the requirements. Test names carry requirement IDs, and the cata
 
 Time and data are deterministic. Tests use a frozen clock, a seeded data set and the deterministic Copilot provider. No test needs a network or a paid key. Most API tests of Module 3 run on synthetic port fakes. Only the five cross-module flows and the seed test use the real adapters. \autoref{t-suites} counts the backend tests by category. We counted them with \code{pytest --\allowbreak{}collect-\allowbreak{}only} on 28 November 2026.
 
-\needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{Y{0.17}R{0.07}Y{0.76}}
-\caption{Backend tests by category on 28 November 2026. Each case of a parametrized test counts once.}\label{t-suites}\\
+\begin{table}[!tbp]
+\centering\tablefont
+\caption{Backend tests by category on 28 November 2026. Each case of a parametrized test counts once.}\label{t-suites}
+\begin{tabular}{Y{0.17}R{0.07}Y{0.76}}
 \toprule
 \rowcolor{sunken} \textbf{Category} & \textbf{Tests} & \textbf{What the tests prove} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Category} & \textbf{Tests} & \textbf{What the tests prove} \\
-\midrule
-\endhead
-\rl
-\endfoot
-\bottomrule
-\endlastfoot
 Unit & 489 & Passwords, sessions, audit chain, access policy, rate limiter. The workflow state machine. Copilot rules, scoring, sentiment. Pure rules of Module 2: screening, pipeline, checklists, review cycle, 360 feedback, learning, career. \\
 \rl
 Integration & 61 & Login, role matrix, audit API, catalogue, directory, health, seed command, worker jobs, the five cross-module flows and the seed id sequences. \\
@@ -38,23 +30,16 @@ Reliability & 10 & Commit before response, audit appends, lockout, outbox, appro
 Architecture & 126 & Layer and module rules, dependency matrix, table prefixes, single Alembic head, pure domain files, permission matrix against the code, frozen skills port. \\
 \rl
 \textbf{Total} & \textbf{\var{BACKENDCOLLECTED}{}} & \\
-\end{longtable}
-\endgroup
-\needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{Y{0.22}Y{0.78}}
-\caption{Test results. Dates are the days of the runs. The runs of 28 November used Windows 11 and Python 3.12. PostgreSQL was an embedded 16.2 build, not the Docker image.}\label{t-results}\\
-\toprule
-\rowcolor{sunken} \textbf{Suite} & \textbf{Result} \\
-\midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Suite} & \textbf{Result} \\
-\midrule
-\endhead
-\rl
-\endfoot
 \bottomrule
-\endlastfoot
+\end{tabular}
+\end{table}
+\begin{table}[!tbp]
+\centering\tablefont
+\caption{Test results. Dates are the days of the runs. The runs of 28 November used Windows 11 and Python 3.12. PostgreSQL was an embedded 16.2 build, not the Docker image.}\label{t-results}
+\begin{tabular}{Y{0.22}Y{0.78}}
+\toprule
+\rowcolor{sunken} \textbf{Suite} & \textbf{Result} \\
+\midrule
 Backend on SQLite (28 Nov) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{TODOBACKENDPASSED}{} passed}, \var{TODOBACKENDSKIPPED}{} skipped. The skipped tests need PostgreSQL, or the setting \code{PEOPLEOS\_\allowbreak{}PERF=1} for one timing test. \\
 \rl
 Backend on PostgreSQL 16.2 (28 Nov) & Full package: \textcolor{okc}{\var{TODOPGPASSED}{} passed}. The first full run had 16 failures from id sequences after the seed. We fixed them (finding F10) and they pass. One wall-clock test failed that always uses SQLite, so it is no PostgreSQL defect. \\
@@ -72,26 +57,19 @@ End-to-end tests & \var{E2E}{} tests in \var{E2EFILES}{} spec files. SQLite: \te
 Dependency audits (24 Nov) & No known vulnerabilities in Python packages, none high or critical in the frontend. We did not repeat the audits. \\
 \rl
 Continuous integration & Five runs on 27 November all succeeded. The Docker smoke test passed in the last one. No run exists after 27 November 20:46 UTC, so none covers Modules 1 to 3. We never ran \code{docker compose up} on our machines. \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 \needspace{6\baselineskip}\subsection{From requirement to test}\label{s6-2}
 \autoref{t-map} shows how key requirements map to tests. Appendix~\ref{appA} gives the groups with code locations. Test names are real and sit under \code{backend/\allowbreak{}tests}.
 
-\needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{Y{0.15}Y{0.36}Y{0.49}}
-\caption{Key requirements and the tests that check them.}\label{t-map}\\
+\begin{table}[!tbp]
+\centering\tablefont
+\caption{Key requirements and the tests that check them.}\label{t-map}
+\begin{tabular}{Y{0.15}Y{0.36}Y{0.49}}
 \toprule
 \rowcolor{sunken} \textbf{Requirement} & \textbf{What the test shows} & \textbf{Test} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Requirement} & \textbf{What the test shows} & \textbf{Test} \\
-\midrule
-\endhead
-\rl
-\endfoot
-\bottomrule
-\endlastfoot
 FR-PLAT-001 & Wrong, unknown and locked cases give one 401. & \code{test\_\allowbreak{}auth\_\allowbreak{}api.\allowbreak{}py} \\
 \rl
 QA-SEC-001 & Every route in OpenAPI rejects a missing session. & \code{test\_\allowbreak{}all\_\allowbreak{}routes\_\allowbreak{}require\_\allowbreak{}auth} \\
@@ -119,26 +97,19 @@ FR-DASH-005 & No total minus visible cells reveals a small group. & \code{test\_
 FR-ATTR-004 & A model below AUC 0.60 cannot be activated. & \code{test\_\allowbreak{}activation\_\allowbreak{}refused\_\allowbreak{}below\_\allowbreak{}auc\_\allowbreak{}floor} \\
 \rl
 QA-MOD-001 & A forbidden import fails the build. & \code{test\_\allowbreak{}cross\_\allowbreak{}package\_\allowbreak{}imports\_\allowbreak{}use\_\allowbreak{}public\_\allowbreak{}interfaces\_\allowbreak{}only} \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 \needspace{6\baselineskip}\subsection{Does the test measure anything? Mutation checks}\label{s6-3}
 A green test proves little. A test that stays green after we break the code measures nothing. So for important rules we did a mutation check: we changed the code on purpose, ran the guarding tests and saw them fail. On 28 November we made six changes in a throwaway copy of the code. The original files were not touched. \autoref{t-mut} lists them. Every change made tests fail. The older checks of 24 and 27 November are in the same table.
 
-\needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{Y{0.50}Y{0.50}}
-\caption{Deliberate changes to the code and the tests that failed.}\label{t-mut}\\
+\begin{table}[!tbp]
+\centering\tablefont
+\caption{Deliberate changes to the code and the tests that failed.}\label{t-mut}
+\begin{tabular}{Y{0.50}Y{0.50}}
 \toprule
 \rowcolor{sunken} \textbf{Change} & \textbf{Result} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Change} & \textbf{Result} \\
-\midrule
-\endhead
-\rl
-\endfoot
-\bottomrule
-\endlastfoot
 First tax bracket limit moved from 158,000 to 158,001 & 8 tests failed in \code{test\_\allowbreak{}payroll\_\allowbreak{}calc.\allowbreak{}py} \\
 \rl
 Four eyes switched off in \code{approval\_\allowbreak{}block} & 2 tests failed \\
@@ -156,6 +127,7 @@ Row lock removed from approvals (24 Nov) & Four 200 answers in 3 of 3 runs \\
 Row lock removed from sign-in (24 Nov) & \code{test\_\allowbreak{}lockout\_\allowbreak{}concurrency.\allowbreak{}py} failed in 3 of 3 runs \\
 \rl
 Fixes of 27 and 28 November: Copilot scope, self review, \code{\%-\allowbreak{}d} date, audit fixes & No mutation check. For some, we committed red tests first. For the audit fixes the red state was not recorded. \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 

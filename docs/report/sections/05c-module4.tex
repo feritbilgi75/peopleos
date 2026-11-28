@@ -37,8 +37,8 @@ Employees send requests, and managers or the People team approve them. The emplo
 
 \begin{figure}[!htb]
 \centering
-\shotframe{\includegraphics[trim=270bp 325bp 20bp 130bp,clip,width=0.485\linewidth]{../screenshots/16-new-request-form.png}}\hfill\shotframe{\includegraphics[trim=270bp 525bp 20bp 90bp,clip,width=0.485\linewidth]{../screenshots/15-approvals-inbox.png}}\\[1.2mm]
-\shotframe{\includegraphics[trim=284bp 105bp 406bp 420bp,clip,width=0.58\linewidth]{../screenshots/14-request-detail-history.png}}\hfill\shotframe{\includegraphics[trim=920bp 410bp 0bp 70bp,clip,width=0.38\linewidth]{../screenshots/19-request-type-builder.png}}
+\shotcell{0.485}{270bp 325bp 20bp 130bp}{../screenshots/16-new-request-form.png}\hfill\shotcell{0.485}{270bp 525bp 20bp 90bp}{../screenshots/15-approvals-inbox.png}\\[1.2mm]
+\shotcell{0.58}{284bp 105bp 406bp 420bp}{../screenshots/14-request-detail-history.png}\hfill\shotcell{0.38}{920bp 410bp 0bp 70bp}{../screenshots/19-request-type-builder.png}
 \caption{Module 4 workflows. Top left: a request form with the panel “Who decides”. Top right: the approval inbox of a manager. Bottom left: the history of an approved request. Bottom right: the request type builder for HR administrators.\newline \textit{Links to:} FR-WORKFLOW-002, FR-WORKFLOW-004, FR-WORKFLOW-006, FR-WORKFLOW-008, FR-WORKFLOW-009.}\label{f-wf}
 \end{figure}
 
@@ -75,7 +75,7 @@ Employees send requests, and managers or the People team approve them. The emplo
 Notifications use the transactional outbox. A decision writes its history row, its audit row and an outbox row in one transaction. The worker process delivers the outbox rows to the in-app inbox, which the bell icon opens. A crash before the commit rolls everything back. A crash after delivery but before the “published” mark causes a second delivery, and the unique key on (event, recipient) turns it into one notification.
 
 \subsubsection*{Decision support (4.2.3) and engagement (4.2.4)}
-Decision support compares the skill levels of an employee with the profile of a role. Each skill has a required level from 1 to 5 and a weight. The score is out of 100. The screen shows the points per skill, the gaps and a suggested course for each gap. The method is plain weighted arithmetic. A manager can check every number, and no personal attribute can enter the score. Every recommendation is a proposal. A person must accept or dismiss it, a dismissal needs a note, and the person who created it cannot review it (403 and an audit event). It builds no recommendation for candidates and none for workforce allocation. These two items stay open.
+Decision support compares the skill levels of an employee with the profile of a role. Each skill has a required level from 1 to 5 and a weight. The score is out of 100. The screen shows the points per skill, the gaps and a suggested course for each gap. The method is plain weighted arithmetic. A manager can check every number, and no personal attribute can enter the score. Every recommendation is a proposal. A person must accept or dismiss it, and a dismissal needs a note. The person who created it cannot review it (403 and an audit event). Module 4 makes no recommendation for candidates and none for workforce allocation. These two items stay open.
 
 Engagement lets HR open surveys and employees answer them, optionally without a name. HR reads aggregated results and a feedback inbox of written answers. A word list estimates the sentiment of written text, and the screen labels it as an estimate. Anonymity needs more than leaving out the name. If HR sees the total and every department, a small department can be found by subtraction. A group needs at least 5 answers. Smaller departments are pooled in “Other departments”, and the smallest visible department joins the pool when the pool is still too small. A manager sees results only after the survey closes, a draft returns 404 for managers, and an anonymous answer writes no audit event.
 

@@ -103,6 +103,7 @@
 \newcommand{\vendorfont}{\fontsize{7.7}{9.1}\selectfont}
 \newcommand{\ph}[1]{\setlength{\fboxsep}{1pt}\fcolorbox{warningc}{warningsoft}{#1}}
 \newcommand{\shotframe}[1]{{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{linestrong}{white}{#1}}}
+\newcommand{\shotcell}[3]{\begin{minipage}[t]{#1\linewidth}\vspace{0pt}\shotframe{\includegraphics[trim=#2,clip,width=\dimexpr\linewidth-0.8pt\relax]{#3}}\end{minipage}}
 \newcommand{\lnum}[1]{{\color{inksubtle}\tiny\makebox[6mm][r]{#1}\hspace{1.5mm}}}
 \newcommand{\lgap}{{\color{inksubtle}\tiny\makebox[6mm][r]{}\hspace{1.5mm}...}}
 \newcommand{\layer}[2]{\fcolorbox{linestrong}{#1}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\raggedright #2}}}

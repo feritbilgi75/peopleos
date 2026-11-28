@@ -7,7 +7,7 @@ The module catalogue marks two sub-features as partial. These are the reasons.
 \item \textbf{Workflow automation (4.2.2) is partial.} Document processing (FR-WORKFLOW-012) is not built. We have a “document approval” request type, but the system cannot upload, read, classify or extract data from documents. Cross-departmental processes (FR-WORKFLOW-013) are not built. A step can go to the line manager, the People team or HR administrators only.
 \item \textbf{Decision support (4.2.3) is partial.} Recruitment recommendations (FR-DECISION-007) and workforce allocation (FR-DECISION-008) are not built. Role matching ranks existing employees for one role. It does not rank candidates, plan headcount or move people between teams.
 \item \textbf{Copilot and benefits (4.2.1).} The Copilot answers benefit questions from the policy text only. It does not read the enrolments or payslips of the asker, and it cannot enrol anyone.
-\item \textbf{Modules 1 to 3.} Four rows are not built: pay for part of a month, overtime pay and pay cuts for unpaid absence (FR-PAY-009), an HR-approved change of name or work e-mail (FR-ESS-009), leave requests inside Module 1 (FR-TIME-009, they stay in Module 4 on purpose) and a duplicate guard for saved forecasts (FR-FORECAST-009).
+\item \textbf{Modules 1 to 3.} Four rows are not built. Pay for part of a month, overtime pay and pay cuts for unpaid absence (FR-PAY-009). An HR-approved change of name or work e-mail (FR-ESS-009). Leave requests inside Module 1 (FR-TIME-009), which stay in Module 4 on purpose. A duplicate guard for saved forecasts (FR-FORECAST-009).
 \item \textbf{Five rows are partial.} The ledger concurrency test needs PostgreSQL (FR-TIME-006). The 390 px proof is one unit test and one end-to-end spec (FR-ESS-008). Candidate retention dates are stored and nothing deletes data (FR-ATS-009). An internal hire does not change the employee record in Module 1 (FR-CAREER-005). The attrition model has no group fairness metric (FR-ATTR-009).
 \end{itemize}
 
@@ -56,25 +56,16 @@ The module catalogue marks two sub-features as partial. These are the reasons.
 We would work in this order. First, run Compose on a machine that has Docker, push the code and read a clean CI run for all four modules. Second, repeat the full PostgreSQL package and the coverage measurement after every change. Third, close the open requirement rows: part-month pay, name change, candidate data deletion and the Module 1 record of an internal hire. Fourth, fix role matching by loading the data in one query, and measure the dashboard. Fifth, add the second sign-in factor from Project \#1 and bind the CSRF token to the session. After that, we would replace the in-process rate limiters with Redis. Last, we would add e-mail as a second notification channel and an alert on the age of the outbox.
 
 \appendix
-\clearpage
 \needspace{16\baselineskip}\section{Requirement traceability}\label{appA}
 \autoref{t-trace} links groups of requirements to the architecture element, the code and the tests. A test path is relative to \code{backend/\allowbreak{}tests}, unless it ends in \code{.\allowbreak{}tsx} or \code{.\allowbreak{}spec.\allowbreak{}ts}. The full table with every requirement ID is in the test report of the repository.
 
-\needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{Y{0.15}Y{0.15}Y{0.26}Y{0.32}Y{0.12}}
-\caption{Requirement groups, architecture element, implementation, tests and status.}\label{t-trace}\\
+\begin{table}[!tbp]
+\centering\tablefont
+\caption{Requirement groups, architecture element, implementation, tests and status.}\label{t-trace}
+\begin{tabular}{Y{0.15}Y{0.15}Y{0.26}Y{0.32}Y{0.12}}
 \toprule
 \rowcolor{sunken} \textbf{Requirement} & \textbf{Element} & \textbf{Implementation} & \textbf{Tests} & \textbf{Status} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Requirement} & \textbf{Element} & \textbf{Implementation} & \textbf{Tests} & \textbf{Status} \\
-\midrule
-\endhead
-\rl
-\endfoot
-\bottomrule
-\endlastfoot
 FR-PLAT-001 to 007, QA-SEC-001 to 009 & Identity, audit, catalogue, health & \code{platform/\allowbreak{}identity}, \code{platform/\allowbreak{}audit}, \code{platform/\allowbreak{}catalogue}, \code{LoginPage.\allowbreak{}tsx} & \code{integration/\allowbreak{}test\_\allowbreak{}auth\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}audit\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}modules\_\allowbreak{}api.\allowbreak{}py}, \code{security/\allowbreak{}*} & Pass \\
 \rl
 FR-AI-001 to 006, QA-SEC-010 & Copilot, policy base, provider port & \code{experience/\allowbreak{}copilot/\allowbreak{}*}, \code{providers/\allowbreak{}*} & \code{module4/\allowbreak{}test\_\allowbreak{}copilot\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}copilot\_\allowbreak{}scope.\allowbreak{}py} & Pass, FR-AI-001 limited \\
@@ -100,8 +91,9 @@ QA-REL-008, QA-MOD-003 & Cross-module flows, ports & \code{app/\allowbreak{}cont
 QA-PERF-001 to 008 & Pagination, indexes, jobs & \code{benchmarks/\allowbreak{}locustfile.\allowbreak{}py} & Locust, \code{analytics/\allowbreak{}test\_\allowbreak{}forecast\_\allowbreak{}perf.\allowbreak{}py} & 004 not met, 008 not measured \\
 \rl
 QA-USE-001 & Design system & \code{frontend/\allowbreak{}src/\allowbreak{}components/\allowbreak{}ui} & Manual review only & Partial \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 \needspace{16\baselineskip}\section{References}\label{appB}
 {\footnotesize
 \begin{itemize}

@@ -2,21 +2,13 @@
 \needspace{6\baselineskip}\subsection{Drivers, decision and rationale}\label{s4-1}
 Our drivers want different things. Security and reliability favor few moving parts. Modifiability favors strong boundaries between modules. A small team with one term favors one unit that is easy to build and run. We compared four styles against these drivers. \autoref{t-alt} shows the result.
 
-\needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1393\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1990\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2388\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2089\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2089\linewidth-2\tabcolsep\relax}}
-\caption{Four architecture styles compared. The chosen style is in the second column.}\label{t-alt}\\
+\begin{table}[H]
+\centering\tablefont
+\caption{Four architecture styles compared. The chosen style is in the second column.}\label{t-alt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1393\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1990\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2388\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2089\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2089\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{Criterion} & \textbf{Layered monolith} & \textbf{Modular monolith with ports and adapters and a worker (chosen)} & \textbf{Microservices} & \textbf{SOA with a service bus} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Criterion} & \textbf{Layered monolith} & \textbf{Modular monolith with ports and adapters and a worker (chosen)} & \textbf{Microservices} & \textbf{SOA with a service bus} \\
-\midrule
-\endhead
-\arrayrulecolor{linec}\hline
-\endfoot
-\bottomrule
-\endlastfoot
 Team of 3 to 5 & Good & \textbf{Good} & Poor. About one service per person. & Poor \\
 \arrayrulecolor{linec}\hline
 Deployment & Low effort & \textbf{Low effort. One image, two process types.} & High. Many pipelines. & High \\
@@ -30,8 +22,9 @@ Performance & In-process & \textbf{In-process. No serialization between modules.
 Modifiability & Weak. Features cut across layers. & \textbf{Strong inside module boundaries, enforced by tests} & Strong, but contract changes need coordination & Medium \\*
 \arrayrulecolor{linec}\hline
 Data ownership & Shared tables & \textbf{Table prefix per module. Access through ports.} & One database per service & Shared \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 We chose the modular monolith: one program that we deploy as one unit. Inside, modules have explicit public interfaces and private data. At the edges we use ports and adapters. A port is an interface that the module owns, and an adapter is the code that connects the port to a real system. Background work runs in a second process of the same image.
 
 We rejected microservices for three reasons.
@@ -68,21 +61,13 @@ The repository holds \var{ADRS}{} architecture decision records (ADR). Each one 
 \needspace{6\baselineskip}\subsection{Architectural patterns}\label{s4-2}
 We use the lecture terms like this. An architectural style gives the element and relation types of a view, such as Layered or Client-Server. An architectural pattern is a reusable answer to a design problem that repeats, such as Ports and Adapters. A design pattern works at code level, such as Strategy. \autoref{t-pat} lists the patterns we use and where to find each one in the code. The last row is a pattern that we only designed.
 
-\needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1692\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3383\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4875\linewidth-2\tabcolsep\relax}}
-\caption{Patterns used in PeopleOS.}\label{t-pat}\\
+\begin{table}[!tbp]
+\centering\tablefont
+\caption{Patterns used in PeopleOS.}\label{t-pat}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1692\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3383\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4875\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{Pattern} & \textbf{Problem it solves} & \textbf{Where in the code} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Pattern} & \textbf{Problem it solves} & \textbf{Where in the code} \\
-\midrule
-\endhead
-\arrayrulecolor{linec}\hline
-\endfoot
-\bottomrule
-\endlastfoot
 Modular monolith & Clear boundaries without the cost of a distributed system & \code{app/\allowbreak{}platform/\allowbreak{}*}, \code{app/\allowbreak{}modules/\allowbreak{}*}, boundary tests \\
 \arrayrulecolor{linec}\hline
 Layered & Keep HTTP, use cases, rules and storage apart & \code{api.\allowbreak{}py}, \code{service.\allowbreak{}py}, \code{policy.\allowbreak{}py}, \code{models.\allowbreak{}py} in every module \\
@@ -118,8 +103,9 @@ Repository, policy object, dependency injection & Keep SQL out of use cases. Tes
 Communicating processes & Separate the API from background work & API and \code{app/\allowbreak{}worker.\allowbreak{}py} share the outbox table \\
 \arrayrulecolor{linec}\hline
 Publish-Subscribe (designed only) & Separate event producers from many consumers & Not built. The prototype has one consumer and no broker. \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 Two of these patterns matter most for reliability. The transactional outbox writes the event row in the same database transaction as the state change. A relay process delivers the event later. A crash can then neither lose an event nor send one for a rolled-back change. The state machine as data lists every legal move in one table, so tests can walk through all combinations of state, action and guard. Section~\ref{s5-m4} shows both in code.
 
 \needspace{6\baselineskip}\subsection{Module views}\label{s4-3}
@@ -210,7 +196,7 @@ The decomposition shows how the system divides into units. The shared platform h
 The kernel (\code{app/\allowbreak{}core}) holds configuration, database session, errors, logging, metrics and the rate limiter. Identity and access, audit, notifications and the module catalogue are platform services. For each part we decided whether to build or to buy it. Password hashing uses the scrypt function in the Python standard library, so we need no third-party crypto. We use the free Radix library for accessible UI controls. Charts and language models stay behind ports.
 
 \subsubsection*{Uses}
-The uses view shows which module needs a correct version of which other module. It gives the build order: Module 1 needs no other module, Module 2 uses it, Module 4 uses 1 and 2, and Module 3 reads 1, 2 and 4. It follows five rules, and a test checks each one.
+The uses view shows which module needs a correct version of which other module. It gives the build order. Module 1 needs no other module, and Module 2 uses it. Module 4 uses 1 and 2, and Module 3 reads 1, 2 and 4. The view follows five rules, and a test checks each one.
 
 \begin{enumerate}
 \item Business modules use each other only through \code{ports}.
@@ -271,15 +257,15 @@ The schema grows through 15 Alembic migrations in one chain. A test fails the bu
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.92\linewidth]{../diagrams/rendered/erd-module1.png}
+\includegraphics[width=1.0\linewidth]{../diagrams/rendered/erd-module1.png}
 \caption{Data model of Module 1 (24 tables, prefix \code{hr\_\allowbreak{}}), grouped by sub-module. Solid edges are foreign keys. Dashed edges are ids stored by value.\newline \textit{Links to:} FR-HRIS-001, FR-ORG-001, FR-PAY-001, ADR-004.}\label{f-erd1}
 \end{figure}
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[height=7.4cm]{../diagrams/rendered/erd-module2.png}\hfill\includegraphics[height=7.4cm]{../diagrams/rendered/erd-module3.png}
+\includegraphics[height=8.2cm]{../diagrams/rendered/erd-module2.png}\hfill\includegraphics[height=8.2cm]{../diagrams/rendered/erd-module3.png}
 \caption{Left: tables of Module 2 (45 tables, prefix \code{ta\_\allowbreak{}}) in five sub-modules. Right: the seven tables of Module 3 (prefix \code{pa\_\allowbreak{}}). It stores only results and reads the other modules through ports.\newline \textit{Links to:} FR-ATS-001, FR-PERF-001, FR-ATTR-001, ADR-004, ADR-012.}\label{f-erd23}
 \end{figure}
 
-Two parts of the model protect privacy. A survey answer has a random UUID and a date but no user. A separate participation table records who has answered, with no key to the answer. A 360 feedback answer has no column for the respondent either. A database administrator can still try to match rows by their physical order or through the request rows, and we accept this risk in the prototype. Workflow definitions are data, and a new version never changes a running request.
+Two parts of the model protect privacy. A survey answer has a random UUID and a date but no user. A separate participation table records who has answered, with no key to the answer. A 360 feedback answer has no column for the respondent either. A database administrator can still try to match rows by their physical order or through the request rows. We accept this risk in the prototype. Workflow definitions are data, and a new version never changes a running request.
 

@@ -4,21 +4,13 @@ The assignment names four quality attributes that customers ask for: security, d
 
 A quality attribute scenario makes a wish measurable. It names a source, a stimulus, an environment, an artifact, a response and a response measure. \autoref{t-qas} shows the fourteen scenarios that drive the design. The targets are proposals, and sections~\ref{s6} and~\ref{s8} report what we measured.
 
-\needspace{36\baselineskip}\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1194\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3284\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2786\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2686\linewidth-2\tabcolsep\relax}}
-\caption{Quality attribute scenarios, in short form. QAS-PRIV-2 and QAS-PRIV-3 came with Module 4. QAS-SEC-4 and QAS-PRIV-4 came with Modules 1 and 3.}\label{t-qas}\\
+\begin{table}[!tbp]
+\centering\tablefont
+\caption{Quality attribute scenarios, in short form. QAS-PRIV-2 and QAS-PRIV-3 came with Module 4. QAS-SEC-4 and QAS-PRIV-4 came with Modules 1 and 3.}\label{t-qas}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1194\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3284\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2786\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2686\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{ID} & \textbf{Stimulus and response} & \textbf{Measure} & \textbf{Evidence} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{ID} & \textbf{Stimulus and response} & \textbf{Measure} & \textbf{Evidence} \\
-\midrule
-\endhead
-\arrayrulecolor{linec}\hline
-\endfoot
-\bottomrule
-\endlastfoot
 QAS-SEC-1 & An employee asks for a colleague’s pay. The request gets 403 with a generic body, and an audit event records it. & All such requests denied. No pay fields in the body. One audit event per try. & \code{test\_\allowbreak{}employee\_\allowbreak{}cannot\_\allowbreak{}read\_\allowbreak{}peer\_\allowbreak{}compensation} \\
 \arrayrulecolor{linec}\hline
 QAS-SEC-2 & An attacker guesses passwords. After 5 failures the account locks for 15 minutes. Unknown, wrong and locked accounts get the same 401. & The 6th try fails even with the right password. & \code{test\_\allowbreak{}lockout\_\allowbreak{}after\_\allowbreak{}failures}, \code{test\_\allowbreak{}lockout\_\allowbreak{}concurrency.\allowbreak{}py} \\
@@ -46,8 +38,9 @@ QAS-REL-2 & A worker crashes after a decision commits. The event stays in the ou
 QAS-REL-3 & Four approvers decide the same step at once. One gets 200, three get 409. & Leave is booked once. & \code{test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py} \\
 \arrayrulecolor{linec}\hline
 QAS-REL-4 & The external model times out. The assistant answers from its template. & The client never sees a 5xx error. & \code{test\_\allowbreak{}copilot\_\allowbreak{}domain.\allowbreak{}py} \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 Some scenarios want different things, and we chose a side in four cases.
 
 \begin{itemize}
@@ -58,7 +51,7 @@ Some scenarios want different things, and we chose a side in four cases.
 \end{itemize}
 
 \needspace{6\baselineskip}\subsection{Main requirements}\label{s3-2}
-The requirement catalogue holds 175 functional requirements and 43 quality requirements. Each one has a priority (must, should, could), acceptance criteria and test IDs. Of the 175 functional rows, 162 are implemented, 5 are partial and 8 are not implemented. Four of the missing rows are in Module 4: document processing, cross-department processes, recruitment recommendations and workforce allocation. The other four are part-month pay (FR-PAY-009), an HR-approved name change (FR-ESS-009), leave requests inside Module 1 (FR-TIME-009) and a duplicate guard for saved forecasts (FR-FORECAST-009). The partial rows are FR-TIME-006, FR-ESS-008, FR-ATS-009, FR-CAREER-005 and FR-ATTR-009. Section~\ref{s9-1} explains each one. \autoref{t-req} shows the main ones by area.
+The requirement catalogue holds 175 functional requirements and 43 quality requirements. Each one has a priority (must, should, could), acceptance criteria and test IDs. Of the 175 functional rows, 162 are implemented, 5 are partial and 8 are not implemented. Four of the missing rows are in Module 4: document processing, cross-department processes, recruitment recommendations and workforce allocation. The other four are part-month pay (FR-PAY-009), an HR-approved name change (FR-ESS-009), leave requests inside Module 1 (FR-TIME-009) and a duplicate guard for forecasts (FR-FORECAST-009). The partial rows are FR-TIME-006, FR-ESS-008, FR-ATS-009, FR-CAREER-005 and FR-ATTR-009. Section~\ref{s9-1} explains each one. \autoref{t-req} shows the main ones by area.
 
 \needspace{9\baselineskip}\begingroup\tablefont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7661\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.0796\linewidth-2\tabcolsep\relax}}
@@ -71,7 +64,7 @@ The requirement catalogue holds 175 functional requirements and 43 quality requi
 \rowcolor{sunken} \textbf{Area (IDs)} & \textbf{What the system must do} & \textbf{Pri} \\
 \midrule
 \endhead
-\arrayrulecolor{linec}\hline
+\rl
 \endfoot
 \bottomrule
 \endlastfoot
