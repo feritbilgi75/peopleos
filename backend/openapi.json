@@ -2152,6 +2152,200 @@
      }
     }
    }
+  },
+  "/api/v1/analytics/indicators": {
+   "get": {
+    "tags": [
+     "analytics-dashboard"
+    ],
+    "summary": "Indicators",
+    "operationId": "indicators_api_v1_analytics_indicators_get",
+    "parameters": [
+     {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
+      }
+     },
+     {
+      "name": "month",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "YYYY-MM; default now",
+       "title": "Month"
+      },
+      "description": "YYYY-MM; default now"
+     },
+     {
+      "name": "trend_months",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 24,
+       "minimum": 12,
+       "default": 12,
+       "title": "Trend Months"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/IndicatorsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/indicators/{key}/breakdown": {
+   "get": {
+    "tags": [
+     "analytics-dashboard"
+    ],
+    "summary": "Breakdown",
+    "operationId": "breakdown_api_v1_analytics_indicators__key__breakdown_get",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 40,
+       "title": "Key"
+      }
+     },
+     {
+      "name": "by",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^department$",
+       "default": "department",
+       "title": "By"
+      }
+     },
+     {
+      "name": "month",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Month"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/BreakdownOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/snapshots": {
+   "post": {
+    "tags": [
+     "analytics-dashboard"
+    ],
+    "summary": "Create Snapshot",
+    "operationId": "create_snapshot_api_v1_analytics_snapshots_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SnapshotIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SnapshotOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -2373,6 +2567,61 @@
     ],
     "title": "AuditPage"
    },
+   "BreakdownOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "formula": {
+      "type": "string",
+      "title": "Formula"
+     },
+     "by": {
+      "type": "string",
+      "title": "By"
+     },
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "min_group_size": {
+      "type": "integer",
+      "title": "Min Group Size"
+     },
+     "total": {
+      "$ref": "#/components/schemas/CellOut"
+     },
+     "cells": {
+      "items": {
+       "$ref": "#/components/schemas/CellOut"
+      },
+      "type": "array",
+      "title": "Cells"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "unit",
+     "formula",
+     "by",
+     "month",
+     "min_group_size",
+     "total",
+     "cells"
+    ],
+    "title": "BreakdownOut"
+   },
    "CancelIn": {
     "properties": {
      "reason": {
@@ -2390,6 +2639,60 @@
     },
     "type": "object",
     "title": "CancelIn"
+   },
+   "CellOut": {
+    "properties": {
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "suppressed": {
+      "type": "boolean",
+      "title": "Suppressed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "department_id",
+     "label",
+     "value",
+     "n",
+     "suppressed"
+    ],
+    "title": "CellOut"
    },
    "ChainVerificationOut": {
     "properties": {
@@ -3347,6 +3650,122 @@
     ],
     "title": "InboxItemOut"
    },
+   "IndicatorOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "formula": {
+      "type": "string",
+      "title": "Formula"
+     },
+     "proxy": {
+      "type": "boolean",
+      "title": "Proxy"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "suppressed": {
+      "type": "boolean",
+      "title": "Suppressed"
+     },
+     "previous_year": {
+      "$ref": "#/components/schemas/PointOut"
+     },
+     "change": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change"
+     },
+     "trend": {
+      "items": {
+       "$ref": "#/components/schemas/PointOut"
+      },
+      "type": "array",
+      "title": "Trend"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "unit",
+     "formula",
+     "proxy",
+     "value",
+     "n",
+     "suppressed",
+     "previous_year",
+     "change",
+     "trend"
+    ],
+    "title": "IndicatorOut"
+   },
+   "IndicatorsOut": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "scope": {
+      "$ref": "#/components/schemas/ScopeOut"
+     },
+     "min_group_size": {
+      "type": "integer",
+      "title": "Min Group Size"
+     },
+     "indicators": {
+      "items": {
+       "$ref": "#/components/schemas/IndicatorOut"
+      },
+      "type": "array",
+      "title": "Indicators"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "scope",
+     "min_group_size",
+     "indicators"
+    ],
+    "title": "IndicatorsOut"
+   },
    "InstanceDetailOut": {
     "properties": {
      "instance": {
@@ -3788,6 +4207,36 @@
      "read"
     ],
     "title": "NotificationOut"
+   },
+   "PointOut": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "suppressed": {
+      "type": "boolean",
+      "title": "Suppressed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "value",
+     "suppressed"
+    ],
+    "title": "PointOut"
    },
    "PolicyIn": {
     "properties": {
@@ -4323,6 +4772,31 @@
     ],
     "title": "RoleSkill"
    },
+   "ScopeOut": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "department_id"
+    ],
+    "title": "ScopeOut"
+   },
    "SkillOut": {
     "properties": {
      "key": {
@@ -4340,6 +4814,44 @@
      "name"
     ],
     "title": "SkillOut"
+   },
+   "SnapshotIn": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}$",
+      "title": "Month",
+      "description": "Finished month, YYYY-MM"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month"
+    ],
+    "title": "SnapshotIn"
+   },
+   "SnapshotOut": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "rows": {
+      "type": "integer",
+      "title": "Rows"
+     },
+     "created": {
+      "type": "boolean",
+      "title": "Created"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "rows",
+     "created"
+    ],
+    "title": "SnapshotOut"
    },
    "StatusIn": {
     "properties": {
