@@ -28,7 +28,7 @@ Make-or-buy decisions recorded at this level: password hashing uses the Python s
 
 ![Uses](../diagrams/rendered/module-uses.svg)
 
-*Relation:* **A uses B** — A's correctness requires a correct B. Solid green edges exist in code and are checked by `backend/tests/architecture/test_module_boundaries.py`; dashed edges are designed. The diagram `module-uses.svg` was drawn before Modules 1–3 existed. The table and the matrix below are current.
+*Relation:* **A uses B** — A's correctness requires a correct B. Every edge in the diagram exists in code and is checked by `backend/tests/architecture/test_module_boundaries.py`. The diagram `module-uses.svg` was redrawn on 28 Nov 2026 from the dependency matrix and the `ports.py` imports. The table and the matrix below agree with it.
 
 Rules (executable):
 
@@ -78,7 +78,7 @@ The browser client is a separate layered unit: `features/*` (pages) → `compone
 
 ![ERD](../diagrams/rendered/erd.svg)
 
-Implemented physical schema: 99 tables in 15 Alembic revisions, with the single head `m2_career` (the chain is in [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md)). The diagram `erd.svg` shows only the platform and four Core HR tables. [erd-module4](../diagrams/rendered/erd-module4.svg) shows the Module 4 tables. **No diagram shows the tables of Modules 1–3 yet.** The data dictionary lists all of them with owner, keys, constraints and privacy class: [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
+Implemented physical schema: 99 tables in 15 Alembic revisions, with the single head `m2_career` (the chain is in [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md)). The diagram `erd.svg` is an overview with the key tables of the platform and of every module. Per-module diagrams: [erd-module1](../diagrams/rendered/erd-module1.svg) (Core HR, 24 tables), [erd-module2](../diagrams/rendered/erd-module2.svg) (Talent overview, 45 tables) with five sheets ([recruiting](../diagrams/rendered/erd-module2-recruiting.svg), [lifecycle](../diagrams/rendered/erd-module2-lifecycle.svg), [performance](../diagrams/rendered/erd-module2-performance.svg), [learning](../diagrams/rendered/erd-module2-learning.svg), [career](../diagrams/rendered/erd-module2-career.svg)), [erd-module3](../diagrams/rendered/erd-module3.svg) (People Analytics, 7 tables) and [erd-module4](../diagrams/rendered/erd-module4.svg) (HR Experience). The data dictionary lists all of them with owner, keys, constraints and privacy class: [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
 
 Table counts by prefix on 28 Nov 2026: `hr_` 24, `ta_` 45, `pa_` 7, `xp_` 17, plus the platform tables of identity, audit and notifications.
 
