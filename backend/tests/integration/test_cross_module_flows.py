@@ -14,13 +14,15 @@ real ports wired in ``app/container.py``; nothing is replaced.
 from __future__ import annotations
 
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any
 
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from app.modules.core_hr.attendance.models import HrLeaveEntry
-from app.modules.core_hr.models import HrDepartment, HrEmployee, HrLeaveBalance
+from app.modules.core_hr.models import HrCompensation, HrDepartment, HrEmployee, HrLeaveBalance
+from app.modules.core_hr.payroll.models import HrPayslip
 from app.modules.talent.lifecycle.models import TaLifecycleCase
 from tests.conftest import Ctx
 from tests.talent.test_lifecycle_api import _active_case, _finish_all
@@ -274,3 +276,151 @@ def test_approved_sick_leave_reaches_the_ledger_the_balance_and_module_3(ctx: Ct
     # Module 3: the sick days are unplanned absence. The month is read up to today, so one
     # of the two days (today) counts now and the next one when it has passed.
     assert indicator(admin, "absenteeism_rate", month) > absence_before
+
+
+# --- 4. payroll ------------------------------------------------------------------------------
+
+
+def test_payroll_run_and_pay_change_reach_module_3_labour_cost(ctx: Ctx) -> None:
+    spec, admin = ctx.as_role("hr_specialist"), ctx.as_role("hr_admin")
+    person = big_department_member(ctx)
+    month = month_of(ctx)
+    with ctx.db() as db:
+        pay = db.get(HrCompensation, person.id)
+        assert pay is not None
+        old_base, pct, grade = pay.annual_base, pay.bonus_target_pct, pay.pay_grade
+    cost_before = indicator(admin, "labour_cost_month", month)
+    assert cost_before is not None
+
+    raise_by = Decimal(120_000)
+    r = ctx.post(
+        spec,
+        f"{HR}/payroll/employees/{person.id}/pay-changes",
+        {
+            "effective_from": f"{month}-01",
+            "annual_base": str(old_base + raise_by),
+            "pay_grade": grade,
+            "bonus_target_pct": str(pct),
+            "reason": "Annual review",
+        },
+    )
+    assert r.status_code == 201, r.text
+    run = ctx.post(spec, f"{HR}/payroll/runs", {"period": month})
+    assert run.status_code == 201, run.text
+    calculated = ctx.post(spec, f"{HR}/payroll/runs/{run.json()['id']}/calculate")
+    assert calculated.status_code == 200, calculated.text
+    run_view = calculated.json()
+    approved = ctx.post(
+        admin, f"{HR}/payroll/runs/{run_view['id']}/approve", {"version": run_view["version"]}
+    )
+    assert approved.status_code == 200 and approved.json()["status"] == "approved", approved.text
+
+    # The payslip carries the new pay, and the approved run is what Module 1 offers as totals.
+    with ctx.db() as db:
+        slip = db.execute(
+            select(HrPayslip).where(
+                HrPayslip.run_id == run_view["id"], HrPayslip.employee_id == person.id
+            )
+        ).scalar_one()
+        # Gross is the new monthly base plus whatever bonuses and allowances the run adds.
+        assert slip.gross >= ((old_base + raise_by) / 12).quantize(Decimal("0.01"))
+        totals = ctx.client.app.state.container.ports.payroll_totals(db).department_totals(month)
+        mine = next(t for t in totals if t.department_id == person.department_id)
+        slips = list(
+            db.execute(
+                select(HrPayslip).where(
+                    HrPayslip.run_id == run_view["id"],
+                    HrPayslip.department_id == person.department_id,
+                )
+            ).scalars()
+        )
+        assert mine.headcount == len(slips) and mine.total_gross == sum(s.gross for s in slips)
+
+    # Module 3 reads the same pay: the monthly labour cost rose by the raise (with bonus target).
+    expected = float(raise_by / 12 * (1 + pct / 100))
+    cost_after = indicator(admin, "labour_cost_month", month)
+    assert abs((cost_after - cost_before) - expected) < 0.02
+
+
+# --- 5. performance --------------------------------------------------------------------------
+
+
+def test_released_review_cycle_reaches_the_module_3_rating_indicator(ctx: Ctx) -> None:
+    perf = "/api/v1/talent/performance"
+    admin, spec, mert = (
+        ctx.as_role("hr_admin"),
+        ctx.as_role("hr_specialist"),
+        ctx.as_role("manager"),
+    )
+    mert_id = ctx.employee_id("manager")
+    month = month_of(ctx)
+    rating_before = indicator(admin, "average_rating", month)
+
+    # Six more people report to Mert (an org change HR makes through the API), so the group
+    # reaches the minimum size and the average is shown.
+    pool = [
+        e
+        for e in _ordinary_employees(ctx)
+        if e.manager_id not in (None, mert_id) and e.id != mert_id  # not the CEO, not his team
+    ][:6]
+    for e in pool:
+        r = ctx.put(admin, f"{HR}/employees/{e.id}/manager", {"manager_id": mert_id})
+        assert r.status_code == 200, r.text
+    team = _reports_of(ctx, mert_id)
+    assert len(team) >= 6
+
+    cycle = ctx.post(
+        spec,
+        f"{perf}/cycles",
+        {
+            "name": "November review",
+            "period_start": "2026-11-01",
+            "period_end": today(ctx).isoformat(),
+            "self_due": "2026-11-25",
+            "manager_due": "2026-11-30",
+        },
+    )
+    assert cycle.status_code == 201, cycle.text
+    cid = cycle.json()["id"]
+    for step in ("goal_setting", "self_review", "manager_review"):
+        assert ctx.post(spec, f"{perf}/cycles/{cid}/status", {"status": step}).status_code == 200
+    ratings = {"delivery": 5, "collaboration": 5, "ownership": 5, "communication": 5, "growth": 5}
+    for emp_id in team:
+        r = ctx.put(
+            mert,
+            f"{perf}/reviews/{cid}/employees/{emp_id}",
+            {"ratings": ratings, "overall": 5, "comments": "Outstanding.", "submit": True},
+        )
+        assert r.status_code == 200, r.text
+    for step in ("calibration", "released"):
+        r = ctx.post(spec, f"{perf}/cycles/{cid}/status", {"status": step})
+        assert r.status_code == 200, r.text
+
+    rating_after = indicator(admin, "average_rating", month)
+    assert rating_after == 5.0, "Module 3 shows the newly released cycle"
+    assert rating_before != rating_after
+
+
+def _ordinary_employees(ctx: Ctx) -> list[HrEmployee]:
+    """Active people without a login who are not department heads."""
+    with ctx.db() as db:
+        heads = {d.head_employee_id for d in db.execute(select(HrDepartment)).scalars()}
+        demo = {ctx.employee_id(r) for r in ("employee", "manager", "hr_specialist", "hr_admin")}
+        return list(
+            db.execute(
+                select(HrEmployee)
+                .where(HrEmployee.status == "active", HrEmployee.id.not_in(heads | demo))
+                .order_by(HrEmployee.id)
+            ).scalars()
+        )
+
+
+def _reports_of(ctx: Ctx, manager_id: int) -> list[int]:
+    with ctx.db() as db:
+        return list(
+            db.execute(
+                select(HrEmployee.id).where(
+                    HrEmployee.manager_id == manager_id, HrEmployee.status == "active"
+                )
+            ).scalars()
+        )
