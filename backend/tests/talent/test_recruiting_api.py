@@ -777,7 +777,10 @@ def test_two_concurrent_hires_do_not_exceed_headcount(
     clients = [ctx.as_role("manager") for _ in apps]
     with ThreadPoolExecutor(max_workers=2) as pool:
         codes = sorted(
-            pool.map(lambda pair: _decide(ctx, pair[0], pair[1]).status_code, zip(clients, apps))
+            pool.map(
+                lambda pair: _decide(ctx, pair[0], pair[1]).status_code,
+                zip(clients, apps, strict=True),
+            )
         )
     assert codes == [200, 409]
     assert hr.get(f"{API}/requisitions/{rid}").json()["hired_count"] == 1

@@ -8,6 +8,7 @@ history never matters.
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -882,8 +883,10 @@ def colleague_clients(ctx: Ctx, who: SimpleNamespace, n: int) -> dict[int, TestC
 
 def answer_360(
     ctx: Ctx, client: TestClient, cid: int, ratings: dict[str, int], comments: str | None
-) -> object:
-    pending = [r for r in client.get(f"{API}/feedback/requests/mine").json() if r["cycle_id"] == cid]
+) -> Any:
+    pending = [
+        r for r in client.get(f"{API}/feedback/requests/mine").json() if r["cycle_id"] == cid
+    ]
     assert len(pending) == 1, pending
     return ctx.post(
         client,
@@ -948,11 +951,11 @@ def full_360(
     clients = list(people.values())
     for client in clients[:answer]:
         r = answer_360(ctx, client, cid, {"delivery": 4, "growth": 3}, "ZZZ-360-comment")
-        assert r.status_code == 204, r.text  # type: ignore[attr-defined]
+        assert r.status_code == 204, r.text
     return cid, clients
 
 
-def summary_of(c: TestClient, cid: int, employee_id: int) -> object:
+def summary_of(c: TestClient, cid: int, employee_id: int) -> Any:
     return c.get(f"{API}/feedback/360/{cid}/{employee_id}")
 
 
@@ -987,13 +990,13 @@ def test_360_summary_hidden_from_everyone_while_feedback_is_open(
         advance(ctx, hr, cid, phase)
         for viewer in (manager, hr, ctx.as_role("hr_admin")):
             r = summary_of(viewer, cid, who.employee)
-            assert r.status_code == 409, r.text  # type: ignore[attr-defined]
-            body = r.json()  # type: ignore[attr-defined]
+            assert r.status_code == 409, r.text
+            body = r.json()
             assert body["error"]["code"] == "summary_hidden_until_closed"
             assert "Hidden until feedback closes" in body["error"]["message"]
-            assert "ZZZ" not in r.text  # type: ignore[attr-defined]
+            assert "ZZZ" not in r.text
     advance(ctx, hr, cid, "calibration")
-    assert summary_of(hr, cid, who.employee).json()["responses"] == 6  # type: ignore[attr-defined]
+    assert summary_of(hr, cid, who.employee).json()["responses"] == 6
 
 
 def test_360_summary_is_frozen_once_feedback_closes(
@@ -1002,9 +1005,11 @@ def test_360_summary_is_frozen_once_feedback_closes(
     """After the close no answer can be added, so the summary cannot move by one answer."""
     cid, clients = full_360(ctx, hr, employee, who, answer=5)
     advance(ctx, hr, cid, "calibration")
-    before = summary_of(manager, cid, who.employee).json()  # type: ignore[attr-defined]
+    before = summary_of(manager, cid, who.employee).json()
     late = clients[5]
-    assert [r for r in late.get(f"{API}/feedback/requests/mine").json() if r["cycle_id"] == cid] == []
+    assert [
+        r for r in late.get(f"{API}/feedback/requests/mine").json() if r["cycle_id"] == cid
+    ] == []
     with ctx.db() as db:
         rid = next(
             r.id
@@ -1015,7 +1020,7 @@ def test_360_summary_is_frozen_once_feedback_closes(
     assert r.status_code == 409 and r.json()["error"]["code"] == "wrong_phase"
     assert ask(ctx, employee, cid, who.others[6:9]).status_code == 409  # no new askers either
     advance(ctx, hr, cid, "released")
-    assert summary_of(manager, cid, who.employee).json() == before  # type: ignore[attr-defined]
+    assert summary_of(manager, cid, who.employee).json() == before
 
 
 def test_360_audit_attack_manager_and_colluder_cannot_isolate_an_answer(
@@ -1033,17 +1038,17 @@ def test_360_audit_attack_manager_and_colluder_cannot_isolate_an_answer(
     assert r.status_code == 422 and r.json()["error"]["code"] == "respondent_not_allowed"
     assert ask(ctx, manager, cid, ids, subject_employee_id=who.employee).status_code == 201
     known = dict.fromkeys(cycle_keys(), 3)
-    assert answer_360(ctx, people[ids[0]], cid, known, "colluder known").status_code == 204  # type: ignore[attr-defined]
+    assert answer_360(ctx, people[ids[0]], cid, known, "colluder known").status_code == 204
     victim = {"delivery": 1, "collaboration": 5, "ownership": 2, "communication": 4, "growth": 1}
     for eid in ids[1:5]:
         r = answer_360(ctx, people[eid], cid, victim, f"VICTIM-{eid} secret opinion")
-        assert r.status_code == 204  # type: ignore[attr-defined]
+        assert r.status_code == 204
     # (b) the summary is not readable while answers can still come in
     r = summary_of(manager, cid, who.employee)
-    assert r.status_code == 409 and "VICTIM" not in r.text  # type: ignore[attr-defined]
+    assert r.status_code == 409 and "VICTIM" not in r.text
     late = answer_360(ctx, people[ids[5]], cid, known, "VICTIM-late")
-    assert late.status_code == 204  # type: ignore[attr-defined]
-    assert summary_of(manager, cid, who.employee).status_code == 409  # type: ignore[attr-defined]
+    assert late.status_code == 204
+    assert summary_of(manager, cid, who.employee).status_code == 409
 
 
 def cycle_keys() -> list[str]:
