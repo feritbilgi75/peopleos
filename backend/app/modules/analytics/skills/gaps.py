@@ -12,7 +12,6 @@ the numbers that leave this file are rounded.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 from fractions import Fraction
@@ -70,6 +69,6 @@ def skill_gap(target: SkillTarget, supply: SkillSupply) -> SkillGap:
     )
 
 
-def rank_gaps(gaps: Iterable[SkillGap]) -> list[SkillGap]:
-    """Largest shortage first: most people short, then widest gap, then skill key."""
-    return sorted(gaps, key=lambda g: (-g.people_short, -g.gap_pp, g.skill_key))
+def shortage_key(gap: SkillGap) -> tuple[int, float, str]:
+    """Sort key, largest shortage first: most people short, then widest gap, then skill key."""
+    return (-gap.people_short, -gap.gap_pp, gap.skill_key)

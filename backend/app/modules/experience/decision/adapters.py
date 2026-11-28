@@ -24,7 +24,7 @@ class SqlRoleMatcher:
         self._db = db
         self._skills = skills
 
-    def _active(self) -> Select[tuple[XpRoleRequirement]]:
+    def _active(self) -> Select[XpRoleRequirement]:
         return select(XpRoleRequirement).where(XpRoleRequirement.is_active.is_(True))
 
     def roles(self) -> list[RoleDTO]:
