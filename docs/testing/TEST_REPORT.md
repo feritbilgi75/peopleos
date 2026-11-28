@@ -1,44 +1,119 @@
 # Test Report
 
-This report has two groups of results.
+This report mixes runs from three days. Each row says which day it comes from and who ran it.
 
-- Rows marked **2026-11-27** were run in the latest session. That machine runs Windows 11, Python 3.12.10, Node 26.13.0 and pytest 9.2.0. It has **no system PostgreSQL and no Docker**. For the PostgreSQL runs it used an embedded PostgreSQL 16.2 build (PyPI package `pgserver` 0.1.4, Windows binaries, local port 54329).
-- All other rows come from the runs of **2026-11-24**. That machine ran macOS 26.3.1, Python 3.12.13, Node 24.10 and PostgreSQL 16.16.
+- **2026-11-24:** macOS 26.3.1, Python 3.12.13, Node 24.10, PostgreSQL 16.16.
+- **2026-11-27:** Windows 11, Python 3.12.10, Node 26.13.0, pytest 9.2.0. The machine had no system PostgreSQL and no Docker. For the PostgreSQL runs it used an embedded PostgreSQL 16.2 build (PyPI package `pgserver` 0.1.4, local port 54329). All 390 tests of that day were Module 4 and platform tests.
+- **2026-11-28:** Modules 1, 2 and 3 were built, then a security audit led to fixes. The lead ran the full suites on the main branch (Windows, SQLite). The documentation agent counted tests and ran lint and types on its own branch. A separate run used PostgreSQL 16.2 (embedded `pgserver`, port 54329). Rows say who ran what.
 
-On 2026-11-27 we ran the full backend suite and the end-to-end suite on that embedded PostgreSQL 16.2. This is not the Docker image of the Compose file. **Docker was not run.**
+What this report does not claim:
 
-CI ran once on 2026-11-24 (`.github/workflows/ci.yml`). The backend, frontend and API-contract jobs passed. The end-to-end job failed. The cause was the health check. `wait-on` sent a HEAD request, and `/health/ready` answers only GET, so it returned 405. The fix is in the workflow now. **No CI run exists after the fix.**
+- The result of the full backend package on PostgreSQL is not final: [PG-TAM-PAKET]
+- The 78 end-to-end tests have not run separately on PostgreSQL with the permanent fixes for three outdated expectations.
+- Backend coverage (97.6 %) was measured before the audit fixes and was not repeated.
+- Docker was **not run on this machine**. The Docker smoke test passed in GitHub CI on 2026-11-27 (see below).
 
 ## Summary
 
 | Suite | Command | Result |
 |---|---|---|
-| Backend, SQLite | `cd backend && uv run pytest` | **2026-11-27:** 390 collected; **387 passed, 3 skipped, 0 failed**. The three skipped tests need PostgreSQL. They passed on PostgreSQL (next row). |
-| Backend, PostgreSQL 16 | `PEOPLEOS_TEST_DATABASE_URL=… uv run pytest` | **2026-11-27, embedded PostgreSQL 16.2 on Windows:** 390 collected; **390 passed, 0 skipped, 0 failed** (266 s). `tests/reliability` gave 9 passed here, against 6 passed and 3 skipped on SQLite. On 2026-11-24 the macOS run gave 331 passed, before the new tests existed. |
-| Backend coverage (SQLite run) | `--cov=app` | **2026-11-27:** **97 %** of 4,199 statements (131 missed). Line coverage, measured. `app/worker.py` is at 0 %. |
-| Backend lint / format / types | `ruff check`, `ruff format --check`, `mypy` | **2026-11-27:** clean / 131 files formatted / no issues in 89 files |
-| Migrations vs. models | `alembic upgrade head`, `alembic check` | **2026-11-27:** three revisions apply, head is `e0cb7010ca5e`, no drift. This held on SQLite and on the embedded PostgreSQL 16.2. On 2026-11-24 the first two revisions were checked on PostgreSQL, including the downgrade. |
+| Backend, SQLite | `cd backend && uv run python -m pytest` | **2026-11-28 (lead, main branch):** **2,020 passed, 7 skipped**, about 30 minutes. The seven skipped tests need PostgreSQL (six) or `PEOPLEOS_PERF=1` (one). That is 2,027 tests. The documentation agent's branch (main at `3509ce9`) collects 2,032, which is 5 more. This equals the size of `integration/test_seed_sequences.py` (commit `5798bf9`, 3 tests run on SQLite and 2 skip), so the lead's run most likely predates that commit. The documentation agent did not finish a full run on its branch (stopped at about 53 %). It ran parts: `integration/test_seed_sequences.py` (3 passed, 2 skipped, as expected on SQLite), `core_hr/test_fte_rule.py` and the four analytics API files (151 passed and 2 skipped in total with the seed-sequence file), then `analytics/test_dashboard_metrics.py`, `analytics/test_dashboard_privacy.py` and `tests/architecture` (160 passed). |
+| Backend, PostgreSQL 16 | `PEOPLEOS_TEST_DATABASE_URL=… uv run python -m pytest` | **2026-11-28, embedded PostgreSQL 16.2:** the full package ran. One test failed: `test_seed_is_deterministic`. It depends on the wall clock and always uses SQLite, so it is not a PostgreSQL defect. Another change fixes it. Final result of the full package: [PG-TAM-PAKET]. An earlier run of the same day had 16 test failures from seed id sequences (see Defects). After the fix, those 16 tests passed on PostgreSQL. On 2026-11-27 the 390 tests of that day passed (before Modules 1–3). |
+| Backend coverage (SQLite run) | `uv run python -m pytest --cov=app` | **2026-11-28, from an agent report:** 21,446 statements, 513 missed, so 97.6 %, which rounds to 98 %. Line coverage. It was measured before the audit fixes and was **not re-measured**. To re-measure, run the command (about 50 minutes). |
+| Backend lint / format / types | `ruff check`, `ruff format --check`, `mypy` | **2026-11-28 (lead, main branch):** `ruff check` clean, `ruff format` clean (349 files), `mypy` clean (228 source files). **Documentation agent, own branch after the comment-only code changes:** `ruff check app tests` clean, `ruff format --check` 350 files already formatted, `mypy` clean (228 source files), `pytest tests/architecture` 126 passed. |
+| Migrations vs. models | `alembic upgrade head`, `alembic check` | **2026-11-28, SQLite (lead):** one head, `m2_career`. `alembic check` says "No new upgrade operations detected". `test_alembic_has_a_single_head` guards the single head. **PostgreSQL 16.2:** `upgrade head`, `check`, `downgrade` and `upgrade` again ran clean. The schema dump equals the dump of the SQLite chain. |
 | Backend dependencies | `pip-audit` | 2026-11-24: no known vulnerabilities. Not re-run. |
-| Frontend unit | `npm test` (Vitest) | **2026-11-27:** **35 passed** in 6 files |
-| Frontend lint / types / build | `npm run lint`, `npm run typecheck`, `npm run build` | **2026-11-27:** clean / clean / built. Main chunk 582.37 kB, 184.73 kB gzip. Module 4 pages are lazy-loaded chunks. |
-| Frontend dependencies | `npm audit --omit=dev --audit-level=high` | 2026-11-24: 0 vulnerabilities (after upgrading zod 3 → 4, which had a high-severity advisory). Not re-run. |
-| End-to-end | `npx playwright test` against the running stack (API, outbox worker, Vite, PostgreSQL) | **2026-11-27:** 26 tests (12 platform + 14 Module 4), **6 consecutive green runs on SQLite** (Chromium, UTC): 4 runs first, then 2 runs on the final merged code (commit `bb7b1cf`, with the Talent Review button fix). **Then 2 consecutive green runs on the embedded PostgreSQL 16.2** (26 of 26 each, 1.5 and 1.4 min, API and outbox worker on PostgreSQL, Vite dev server, Chromium; the database was reset with `app.seed --reset` before the second run). |
+| Frontend unit | `npm test` (Vitest) | **2026-11-28 (lead, main branch):** **649 tests passed** in 52 files. |
+| Frontend lint / types / build | `npm run lint`, `npm run typecheck`, `npm run build` | **2026-11-28 (lead, main branch):** `tsc` 0 errors, `vite build` clean. The result of `npm run lint` was not part of the lead's report. |
+| Frontend dependencies | `npm audit --omit=dev --audit-level=high` | 2026-11-24: 0 vulnerabilities. Not re-run. |
+| End-to-end, all specs | `npx playwright test` (15 spec files) | 78 `test(...)` blocks in 15 files: `auth` 4, `navigation` 8, `module4` 14, `module1-hris` 5, `module1-org` 7, `module1-time` 4, `module1-payroll` 3, `module1-ess` 8, `recruiting` 2, `lifecycle` 2, `performance` 6, `learning` 3, `career` 1, `analytics` 6, `integration` 5 (counted with `grep -c "test("`). **SQLite:** 78 of 78 passed twice on the main branch (commit a88fb82), with `alembic upgrade head` and `seed --reset --history` before each run, about 5.5 minutes per run. An older run passed 77 of 77, twice; the 78th test (pay change, bonus and deduction, commit 7ee28e5) was added later. **PostgreSQL 16.2:** 78 of 78 passed in one run after `--reset --history`. In that run three outdated expectations had a temporary fix. We made the fixes permanent and checked them twice on SQLite. The permanent fixes have not run separately on PostgreSQL. On 2026-11-27 the 26 platform and Module 4 tests passed six times on SQLite and twice on PostgreSQL. |
+| Docker Compose | `docker compose up --build` | Not run on this machine. The CI job "Docker compose smoke test" **passed on 2026-11-27**: run 46065953231 on commit `fd3404f`. It builds the images, starts the stack, signs in through nginx and checks that the worker runs. The job did not run on Modules 1–3 code. |
+| CI (GitHub Actions) | `.github/workflows/ci.yml` | **Checked with `gh run list` on 2026-11-28:** the five runs of 2026-11-27 (12:39 to 20:46 UTC) all have the result success. I read the job list of two runs. Backend, frontend, API contract and e2e passed in both. Docker passed in the last one. The run of 2026-11-24 failed in the e2e job, and that was fixed. **No CI run exists after 2026-11-27 20:46 UTC**, so none covers Modules 1–3. |
 
 ## Backend tests by category
 
-The counts are tests that pytest collects on 2026-11-27. Each case of a parametrised test counts once.
+The counts come from `uv run python -m pytest --collect-only -q` on the documentation agent's branch (main at `3509ce9`) on 2026-11-28. Each case of a parametrised test counts once.
 
 | Category | Folder | Tests | What they prove |
 |---|---|---|---|
-| Unit | `tests/unit/` | 198 | Password hashing, sessions, audit chain, access policy, rate limiter, client IP. **Module 4:** every state × action × guard of the workflow state machine, form validation, working days, assignment policy, intents and scope rules, chunking/BM25/citation guard, both LLM providers incl. fallback, scoring (breakdown sums to total, protected attributes absent), sentiment, aggregation. |
-| Integration | `tests/integration/` | 36 | HTTP behaviour of login/logout/lockout/rate limit, role matrix, audit API, catalogue honesty, directory, health, request ids and metrics |
-| Module 4 | `tests/module4/` | 110 | Workflows (leave end-to-end with balance booking, validation, reject, assignee-only decisions, no self-approval, two-step approval, fulfilment, idempotency, cancel, privacy, builder versions, approver routing, leave-form validation, idempotency-key reuse). Copilot (own data, 15 refused and 10 allowed phrasings, injection prompts, restricted policies, private history, no logging of questions, rate limit, versions). Decision support (scope, review, no self-review, batched ranking equals one-by-one scoring, schema without protected attributes). Engagement (anonymity, one response, suppression, difference attacks, feedback inbox, recognition, notifications). Demo seed. |
-| Security | `tests/security/` | 12 | Every OpenAPI route requires auth (enumerated automatically, so all Module 4 routes are covered), peer pay denied, CSRF, role escalation, headers, log privacy |
-| Reliability | `tests/reliability/` | 9 | Commit before response; parallel audit appends; parallel wrong passwords; **outbox crash/redelivery/give-up**; **parallel approvals decide once**. Three of these tests need PostgreSQL. They were skipped on SQLite and passed on PostgreSQL on 2026-11-27. They are guarded by `skipif` on the test URL. The `postgres` pytest marker is defined in `pyproject.toml` but no test uses it. |
-| Architecture | `tests/architecture/` | 25 | Layer and module-boundary rules, data ownership, no package cycles |
-| **Total** | | **390** | 387 passed, 3 skipped |
+| Unit | `tests/unit/` | 489 | Passwords, sessions, audit chain, access policy (every role and relationship, and the 37 new permissions), rate limiter, client IP, worker scheduler. Module 4: workflow state machine, copilot, scoring, sentiment. Module 2 pure rules: screening, pipeline, lifecycle checklists, performance cycle, goals and 360 feedback, learning, career. |
+| Integration | `tests/integration/` | 61 | Login, role matrix, audit API, catalogue, directory, health, metrics, seed command, worker jobs, the **5 cross-module flows** and the seed id sequences |
+| Module 4 | `tests/module4/` | 110 | Workflows, Copilot, decision support, engagement (unchanged since 2026-11-27) |
+| Core HR (Module 1) | `tests/core_hr/` | 455 | HRIS, organisation, time and leave, payroll, self-service, the leave ledger, seed |
+| Talent (Module 2) | `tests/talent/` | 372 | Recruiting, lifecycle, performance, learning, career and succession, port adapters, seed |
+| Analytics (Module 3) | `tests/analytics/` | 396 | Dashboard, forecasts and scenarios, attrition model, skills. Most API tests use synthetic port fakes (`tests/analytics/fakes.py`). |
+| Security | `tests/security/` | 13 | Every route requires auth, peer pay denied, CSRF, role escalation, headers, log privacy, payroll log privacy |
+| Reliability | `tests/reliability/` | 10 | Commit before response, audit appends, lockout, outbox, approvals, leave ledger. **Four need PostgreSQL** and were skipped on SQLite. |
+| Architecture | `tests/architecture/` | 126 | Layer and module rules, dependency matrix, table prefixes, single Alembic head, pure domain files, permission matrix against code, frozen skills port |
+| **Total** | | **2,032** | The lead's run (2,020 passed, 7 skipped) had 2,027 tests; see the summary. |
 
-An earlier version of this table counted test functions, not cases. Its numbers do not match this table.
+Tests that skip on SQLite, found in the code with `grep` for `skipif` (the lead's `-rs` list had 7 on the older commit): `reliability/test_audit_concurrency.py`, `reliability/test_lockout_concurrency.py`, `reliability/test_workflow_concurrency.py`, `reliability/test_leave_ledger_concurrency.py`, `talent/test_learning_api.py::test_two_workers_do_not_duplicate_reminders` and `talent/test_recruiting_api.py::test_two_concurrent_hires_do_not_exceed_headcount` need PostgreSQL. `integration/test_seed_sequences.py` has two more PostgreSQL-only tests, and `analytics/test_forecast_perf.py` runs only with `PEOPLEOS_PERF=1`. The first three passed on PostgreSQL on 2026-11-27. The result of the others is part of the full-package run: [PG-TAM-PAKET]
+
+### Tests by slice (Modules 1–3)
+
+A script on 2026-11-28 added up the collected tests per file in `tests/core_hr`, `tests/talent` and `tests/analytics` and grouped the files by name. Tests of these modules that sit in `tests/unit`, `tests/integration` and `tests/security` are not in this table.
+
+| Module | Slice | Tests |
+|---|---|---|
+| 1 | HRIS (`test_hris_*`, `test_document_limits`) | 137 |
+| 1 | Organisation and positions (`test_org_*`) | 59 |
+| 1 | Time, attendance and leave (`test_time_*`, `test_leave_ledger*`) | 102 |
+| 1 | Payroll and benefits (`test_payroll_*`, with `test_payroll_hardening`) | 91 |
+| 1 | Employee self-service (`test_ess_*`) | 56 |
+| 1 | Core columns and the FTE rule (`test_core_columns`, `test_fte_rule`) | 10 |
+| | Sum, `tests/core_hr/` | 455 |
+| 2 | Recruiting and ATS (`test_recruiting_*`) | 80 |
+| 2 | Onboarding and offboarding (`test_lifecycle_api`) | 74 |
+| 2 | Performance and goals (`test_performance_*`) | 67 |
+| 2 | Learning and development (`test_learning_api`) | 50 |
+| 2 | Career and succession (`test_career_*`) | 87 |
+| 2 | Foundation (`test_foundation_models`) | 14 |
+| | Sum, `tests/talent/` | 372 |
+| 3 | Dashboard (`test_dashboard_*`) | 67 |
+| 3 | Planning: forecasts and scenarios (`test_forecast_*`, `test_scenario_*`) | 171 |
+| 3 | Attrition (`test_attrition_*`, `test_ml`) | 73 |
+| 3 | Skills (`test_skills_*`) | 85 |
+| | Sum, `tests/analytics/` | 396 |
+
+## Cross-module flow tests
+
+`tests/integration/test_cross_module_flows.py` uses the real adapters and no fakes. It has five flows. Each follows one business event through the modules.
+
+| Flow | Test | What it checks |
+|---|---|---|
+| Hire | `test_hire_decision_to_a_working_employee_in_every_module` | A hire decision in recruiting opens an onboarding case. Approval creates the employee in Module 1. The person shows up in HRIS, the org data, the directory and Module 3. |
+| Offboarding | `test_offboarding_removes_the_person_and_moves_turnover` | Approving an offboarding case ends the job. The person leaves search. Module 3 turnover moves. |
+| Leave | `test_approved_sick_leave_reaches_the_ledger_the_balance_and_module_3` | A sick leave request approved in Module 4 books the ledger and the balance. It also reaches the absence data that Module 3 reads. |
+| Payroll | `test_payroll_run_and_pay_change_reach_module_3_labour_cost` | A pay change and an approved payroll run move labour cost in Module 3. |
+| Performance | `test_released_review_cycle_reaches_the_module_3_rating_indicator` | A released review cycle in Module 2 moves the rating indicator in Module 3. |
+
+**An integration defect found by these flows.** Module 4 booked an approved leave request in the balance and the ledger only. The leave never became an absence record, so the absenteeism indicator of Module 3 did not see it. The fix (commit `bf47742`) lets `LeaveLedger.book` take optional dates and write `hr_absence`. Regression tests: `core_hr/test_leave_ledger_absence.py::test_dated_sick_booking_is_unplanned_and_annual_booking_is_planned`, `::test_booking_without_dates_only_changes_the_balance`, `::test_overlap_with_an_existing_absence_is_not_counted_twice` and the leave flow above. No mutation check was run for this fix.
+
+## Mutation checks
+
+A green test proves nothing if it stays green after the code is broken. On 2026-11-28 the documentation agent copied `backend/app` and `backend/tests` into a throwaway folder and broke the code on purpose, one change at a time. It ran the tests that guard each rule and then restored the code. Each test file ran green before the change. The original files were not touched.
+
+| Change made to the copy | Tests that failed |
+|---|---|
+| The first tax bracket limit moved from 158,000 to 158,001 (`payroll/calc.py`) | 8 in `core_hr/test_payroll_calc.py`, including `test_bracket_boundaries` |
+| Four eyes switched off: the payroll approval check always passes (`payroll/domain.py: approval_block`) | 2: `core_hr/test_payroll_api.py::test_calculator_cannot_approve_own_run` and `core_hr/test_payroll_domain.py::test_four_eyes_rule` |
+| Reading a personnel file allowed for everyone (`hris/domain.py: read_denial`), an IDOR | 4 in `core_hr/test_hris_api.py`, including `test_employee_reads_own_contract_not_others` |
+| The attrition AUC floor lowered from 0.60 to 0 (`attrition/ml.py`) | 3: `test_activation_refused_below_auc_floor` in `test_ml.py` and in `test_attrition_api.py`, and `test_shuffled_labels_give_a_model_that_cannot_be_activated` |
+| `gender` removed from the protected attributes (`analytics/domain.py`) | 3: `test_protected_attributes_cover_the_plan_list`, `test_guard_rejects_any_protected_attribute[gender]` and `test_protected_list_covers_the_plan` |
+| Complementary suppression switched off (`analytics/domain.py: suppress_cells`), a difference attack | 11 across `test_dashboard_privacy.py`, `test_dashboard_api.py` and `test_skills_api.py` |
+
+Six of six changes were caught. The slice authors ran other mutation checks. They are recorded only in commit messages, for example `b90dad3`. The agent did not repeat those.
+
+## Performance measurements (2026-11-28)
+
+All numbers come from one Windows laptop, SQLite, with the load generator absent. They are measurements, not benchmarks.
+
+| What | How measured | Result |
+|---|---|---|
+| Forecast and scenario computing on about 5,000 employees | `PEOPLEOS_PERF=1 uv run python -m pytest tests/analytics/test_forecast_perf.py -s`, two runs, p95 of 10 calls each. Synthetic fakes. No HTTP, no database. | Company headcount 217 and 237 ms. Company labour cost 265 and 268 ms. Department labour cost 551 and 492 ms. Scenario with all levers 215 and 250 ms. The test limit is 1,500 ms. An earlier report gave 148 ms and 383 ms for two of these jobs. The documentation agent did not reproduce those two values. |
+| Attrition model training on about 5,000 employees | `tests/analytics/test_ml.py::test_training_time_on_5000_employees`, two runs | The whole test took 5.64 s and 5.57 s. It builds more than 20,000 rows, caps training at 8,000 rows and asserts the fit takes under 20 s. The fit time alone is not printed. |
+| Demo seed on SQLite (`time_seed.py`, one run each) | `seed_database(...)` on a file database | 240 employees 2.6 s. 5,000 employees 62.8 s. 5,000 employees with history 76.2 s. Earlier agent reports gave 2.4 s, 57.5 s and 70.3 s. The runs differ by about 10 %. On PostgreSQL 16.2 (lead, one run each): `--history` took 9.1 s, and the 5,000-employee mode took 133 s. |
+| Dashboard `/indicators` at 5,000 employees | none | **Not measured.** The target in ADR-012 is p95 under 500 ms. |
 
 ## Defects found by testing (and fixed)
 
@@ -62,9 +137,23 @@ An earlier version of this table counted test functions, not cases. Its numbers 
 | Fix session 2026-11-27 | A leave request type with wrong field types could be saved. A submit against it gave a 500. | The builder and the submit both return 422. | `test_builder_rejects_leave_types_with_unusable_fields`, `test_submit_against_a_broken_leave_definition_is_422_not_500` |
 | Fix session 2026-11-27 | The same idempotency key with a different request body returned the first request | The body hash is stored in `request_hash`. A different body gives 422 `idempotency_key_reused`. Migration `e0cb7010ca5e`. | `test_reused_idempotency_key_with_different_content_is_rejected` |
 | Fix session 2026-11-27 | Survey anonymity leaks: subtraction of group totals, two looks at live results, drafts read through results, the audit log naming a respondent, one query per account on open | Pooled "Other departments" group, results for managers only after close, 404 for drafts, no audit event for anonymous answers, constant query count | `tests/module4/test_engagement_privacy.py` (8 tests) |
-| CI run (2026-11-24) | The end-to-end job failed. `wait-on` used a HEAD request and `/health/ready` returned 405. | `wait-on http-get://127.0.0.1:8000/health/ready`, and uvicorn binds to 127.0.0.1 | None yet. A CI run after the fix is still needed. |
+| CI run (2026-11-24) | The end-to-end job failed. `wait-on` used a HEAD request and `/health/ready` returned 405. | `wait-on http-get://127.0.0.1:8000/health/ready`, and uvicorn binds to 127.0.0.1 | The CI runs of 2026-11-27 passed the e2e job. |
+| Dashboard slice (2026-11-28) | One small hidden cell left the company total visible. Total minus the other cells then revealed a group of fewer than 5 people | The total is hidden when no partner cell can cover the hidden group (commit `0806d85`) | `analytics/test_dashboard_privacy.py::test_total_is_hidden_when_no_partner_cell_is_left` |
+| Cross-module flow (2026-11-28) | Approved Module 4 leave never reached the absence data, so Module 3 absenteeism ignored it | `LeaveLedger.book` takes optional dates and writes `hr_absence` (commit `bf47742`) | `core_hr/test_leave_ledger_absence.py` (3 tests) and the leave flow in `integration/test_cross_module_flows.py` |
+| Career slice (2026-11-28) | Readiness unit tests did not depend on the weights, so a change of weights left them green (found by a mutation check) | New unit test where the weights decide the result (commit `b90dad3`) | `unit/test_talent_career.py::test_readiness_is_weighted_share_of_met_skills` |
+| Analytics tests (2026-11-28) | 12 analytics API tests read the rows that the demo seed had written | The fixture clears the seeded `pa_` rows and the tests run on fakes only (commits `03ae12d`, `6a3211c`) | `tests/analytics/` (396 tests) |
+| Security audit (2026-11-28) | 360 feedback: a requester who names themself, the subject's manager and a friend as respondents could isolate one answer in the summary, and could read the summary while answers were still coming in | The asker and the managers above the subject cannot answer. Nobody reads the summary until the phase closes. The summary needs 5 answers. | `talent/test_performance_api.py::test_360_audit_attack_manager_and_colluder_cannot_isolate_an_answer` (written first and red, commit `3b5441f`), `::test_360_respondents_exclude_the_requester_and_the_subjects_managers`, `::test_360_summary_hidden_from_everyone_while_feedback_is_open` |
+| Security audit (2026-11-28) | HR could enrol themself in a benefit plan or end their own enrolment | The `_not_self` check covers enrolment (403) | `core_hr/test_payroll_hardening.py::test_hr_cannot_enrol_self_in_a_benefit_plan`, `::test_hr_cannot_end_own_enrolment` |
+| Security audit (2026-11-28) | A pay change dated inside an approved payroll period was accepted | 409 `period_locked` | `core_hr/test_payroll_hardening.py::test_pay_change_reaching_an_approved_period_is_refused` |
+| Security audit (2026-11-28) | The same bonus or deduction could be entered twice. An entry could not be removed. | 409 `duplicate`. `DELETE` routes that stop at an approved run. | `core_hr/test_payroll_hardening.py::test_same_bonus_twice_is_a_conflict`, `::test_same_deduction_twice_is_a_conflict`, `::test_bonus_can_be_deleted_until_the_run_is_approved`, `::test_deduction_can_be_deleted_until_the_run_is_approved` |
+| Security audit (2026-11-28) | A document title over 160 characters gave a 500. There was no limit on files per employee. | 422 for the title. Quota of 25 files and 25 MB (409). | `core_hr/test_document_limits.py::test_document_title_over_160_characters_is_a_422_not_a_500`, `::test_employee_cannot_keep_more_than_the_file_limit`, `::test_employee_cannot_keep_more_than_the_byte_limit` |
+| Security audit (2026-11-28) | Two hire decisions at once could exceed the requisition headcount | The decision locks the requisition and counts under the lock (409 `requisition_full`) | `talent/test_recruiting_api.py::test_hire_beyond_headcount_is_refused_even_if_the_requisition_still_looks_open` (SQLite), `::test_two_concurrent_hires_do_not_exceed_headcount` (PostgreSQL) |
+| Security audit (2026-11-28) | Reading the internal openings (GET) ran a company-wide scan that wrote notifications | The scan runs only in the worker job and in HR's sync | `talent/test_career_api.py::test_reading_openings_and_my_applications_never_runs_the_scan` |
+| Security audit (2026-11-28) | `%` and `_` in the course search matched every course | The wildcards are escaped | `talent/test_learning_api.py::test_catalogue_search_treats_percent_and_underscore_as_text` |
+| Documentation review (2026-11-28) | The org headcount counted a contractor as 1 FTE and the HRIS spells counted 0 | One rule: a contractor counts 1.0 (commit `d107647`) | `core_hr/test_fte_rule.py` (4 tests) |
+| PostgreSQL run (2026-11-28) | 16 tests failed on PostgreSQL. The seed inserts rows with explicit ids, so the id sequences stayed at 1 and inserts through the API collided (for example `pk_ta_goal`). The payroll log test compared a `Numeric` value with the wrong type. | `sync_id_sequences` runs once at the end of `seed()` (`backend/app/seed.py`). The log test compares with `Decimal`. Commit `5798bf9`. | `integration/test_seed_sequences.py` (5 tests, two need PostgreSQL). The 16 tests passed on PostgreSQL afterwards. |
 
-Two groups of tests were committed before their fixes. Commit `c68dc2a` is marked as failing workflow tests. Commit `3a87dd3` is marked as red survey tests. The fixes came in later commits. I did not run a mutation check for the Copilot scope fix, the self-review rule or the `%-d` fix. Backend code was not changed for this report.
+Three groups of tests were committed before their fixes. Commit `c68dc2a` is marked as failing workflow tests. Commit `3a87dd3` is marked as red survey tests. Commit `3b5441f` is marked as red 360 anonymity tests. The fixes came in later commits. The tests of the other audit fixes were committed together with their fixes (for example `b28022f` and `04348ce`), so the red state was not recorded. No mutation check was run for the audit fixes. I did not run a mutation check for the Copilot scope fix, the self-review rule or the `%-d` fix. Mutation checks of 2026-11-28 are in their own section above.
 
 ## Requirement traceability
 
@@ -91,18 +180,27 @@ Two groups of tests were committed before their fixes. Commit `c68dc2a` is marke
 | QA-PERF-004 | Role matching | `decision/scoring.py: make_scorer`, `decision/service.py` | `module4/test_decision_match_equivalence.py` (correctness only) | **Not met** (about 1.1 to 1.4 s at 5,000 employees) |
 | FR-ENGAGE-001…007, QA-PRIV-003 | Engagement | `experience/engagement/*`, `features/engagement/*` | `module4/test_engagement_api.py`, `module4/test_engagement_privacy.py`, `module4.spec.ts` | Pass, with known limits (see REQUIREMENTS.md) |
 | QA-PERF-003 | Benchmark scenario `ExperienceUser` | `benchmarks/locustfile.py` | Locust | Measured (deterministic provider only) |
+| FR-HRIS-*, FR-ORG-*, FR-TIME-*, FR-PAY-*, FR-ESS-* (Module 1) | Core HR slices | `core_hr/hris`, `org`, `attendance`, `payroll`, `ess`, `adapters.py`, `features/people`, `org`, `time`, `payroll`, `me` | `tests/core_hr/*`, `security/test_payroll_log_privacy.py`, `reliability/test_leave_ledger_concurrency.py` (PostgreSQL), `module1-*.spec.ts` | Pass on SQLite. FR-TIME-006 needs PostgreSQL (see the PostgreSQL row). FR-PAY-009 and FR-ESS-009 are not built. e2e: 78 of 78 passed on SQLite (see the end-to-end row). |
+| FR-ATS-*, FR-LIFE-*, FR-PERF-*, FR-LEARN-*, FR-CAREER-* (Module 2) | Talent slices | `talent/recruiting`, `lifecycle`, `performance`, `learning`, `career`, `adapters.py`, `hooks.py`, `features/recruiting`, `lifecycle`, `performance`, `learning`, `careers` | `tests/talent/*`, `unit/test_talent_*`, `architecture/test_skills_port_contract.py`, `integration/test_worker_jobs.py`, `recruiting.spec.ts`, `lifecycle.spec.ts`, `performance.spec.ts`, `learning.spec.ts`, `career.spec.ts` | Pass on SQLite. FR-ATS-009 and FR-CAREER-005 are partial. FR-LEARN-009 has a PostgreSQL-only test (see the PostgreSQL row). e2e: 78 of 78 passed on SQLite (see the end-to-end row). |
+| FR-DASH-*, FR-FORECAST-*, FR-ATTR-*, FR-SKILL-*, FR-SCEN-* (Module 3) | Analytics slices | `analytics/dashboard`, `planning`, `attrition`, `skills`, `features/analytics` | `tests/analytics/*`, `integration/test_cross_module_flows.py`, `integration/test_seed_cli.py`, `analytics.spec.ts` | Pass on SQLite. FR-FORECAST-009 is not built. FR-ATTR-009 is partial. e2e: 78 of 78 passed on SQLite (see the end-to-end row). |
+| T45 to T50 (audit fixes) | Per-resource policy, locks, escaped input | see THREAT_MODEL.md | `core_hr/test_payroll_hardening.py`, `core_hr/test_document_limits.py`, `talent/test_performance_api.py`, `talent/test_recruiting_api.py`, `talent/test_career_api.py` | Pass on SQLite. The hire race test needs PostgreSQL: [PG-TAM-PAKET] |
+| QA-SEC-011, QA-PRIV-005 to 009, QA-REL-006 to 008, QA-MOD-003, QA-PERF-005 to 008 | Four eyes, privacy of Modules 1–3, ledger, jobs, flows, module rules, performance | see REQUIREMENTS.md | see REQUIREMENTS.md | Pass or measured. QA-PERF-008 is not measured. QA-PRIV-008 and QA-REL-006 are partial. |
 
 ## Not covered
 
-- PostgreSQL ran on 2026-11-27 only as an embedded build (16.2, Windows, started from a PyPI package). It is not the PostgreSQL image of the Compose file. The 2026-11-24 PostgreSQL run used 16.16 on macOS.
-- No CI run exists after the fix of the end-to-end job.
-- Backend coverage was measured on SQLite on 2026-11-27. The 2026-11-24 value (97 %) came from a PostgreSQL run. Both round to 97 %. We did not measure coverage on the PostgreSQL run.
-- Role matching over 5,000 employees takes about 1.1 to 1.4 s. The lead measured this once. No repeatable benchmark or test covers it. The 300 ms target is not met.
-- The end-to-end suite ran six times on SQLite and twice on PostgreSQL. All eight runs passed 26 of 26. The last two SQLite runs used the final merged code, including the Talent Review button fix (the proposer no longer sees a Review button). The PostgreSQL runs used the code at commit `685ce73`.
-- `npm audit` and `pip-audit` were not re-run on 2026-11-27.
-- No automated accessibility audit (axe). Manual review only.
-- `docker compose up --build` was not executed. Docker was unavailable on 2026-11-24 and is not installed now. The `worker` service is unverified in Compose.
+- **PostgreSQL:** the full backend package ran once on embedded PostgreSQL 16.2 (not the Docker image). One test failed and is fixed separately. The final result is open: [PG-TAM-PAKET]
+- **End-to-end:** SQLite passed 78 of 78 twice. PostgreSQL passed 78 of 78 once, with three outdated expectations on a temporary fix. The permanent fixes have not run separately on PostgreSQL.
+- **CI:** no run exists after 2026-11-27 20:46 UTC, so no CI job has seen Modules 1–3.
+- **Docker:** `docker compose up --build` was never run on this machine. The CI Docker job passed on 2026-11-27 without Modules 1–3. The compose `seed` job now runs `python -m app.seed --employees 240 --history`.
+- **Coverage:** the 97.6 % figure comes from an agent run of 2026-11-28, before the audit fixes, and was not repeated here. Coverage was not measured on PostgreSQL.
+- **Audits:** `pip-audit` and `npm audit` were not re-run on 2026-11-28. `npm run lint` has no recorded result for 2026-11-28.
+- **Analytics tests use fakes:** most dashboard, forecast, attrition and skills API tests run on synthetic port fakes. Only the five cross-module flows and the seed test use the real adapters.
+- **Attrition model quality:** the model learns from synthetic data. The API tests use a data set with a planted signal. The AUC values prove the pipeline, not model quality. No test checks that the seeded model reaches AUC 0.60.
+- **Dashboard speed:** not measured. No benchmark task covers the analytics routes.
+- **Role matching over 5,000 employees** takes about 1.1 to 1.4 s (one measurement by the lead on 2026-11-27). The 300 ms target is not met. No repeatable benchmark covers it.
+- **Retention of candidate data** is stored and never enforced, so no test covers deletion.
+- **Mutation checks** were not repeated for the Copilot scope fix, the self-review rule and the `%-d` fix. The six checks of 2026-11-28 are listed above.
+- No automated accessibility audit (axe). Manual review only. FR-ESS-008 (390 px) is proven by one unit test and an e2e spec (the e2e suite passed 78 of 78 on SQLite).
 - No real language model was called. The OpenAI-compatible adapter is tested only with a fake transport.
 - The e-mail notification channel is an interface (`ExternalSender`) without an implementation.
-- Load tests run on one laptop with the load generator on the same machine.
-- The mutation check was not repeated for the Copilot scope fix, the self-review rule and the `%-d` fix.
+- Load tests run on one laptop with the load generator on the same machine. They cover Module 4 and the platform only.

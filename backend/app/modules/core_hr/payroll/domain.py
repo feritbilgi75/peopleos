@@ -1,0 +1,194 @@
+"""Payroll and benefits: pure domain rules (no FastAPI, SQLAlchemy or Pydantic).
+
+Holds periods, run states, access rules, IBAN checks and masking, and CSV cell escaping.
+"""
+
+from __future__ import annotations
+
+import re
+from calendar import monthrange
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+
+from app.platform.identity.permissions import Permission, Principal
+
+# --- periods ---------------------------------------------------------------
+
+_PERIOD = re.compile(r"^(\d{4})-(0[1-9]|1[0-2])$")
+
+
+class InvalidPeriod(ValueError):
+    pass
+
+
+def parse_period(period: str) -> tuple[int, int]:
+    m = _PERIOD.match(period)
+    if not m:
+        raise InvalidPeriod("period must be YYYY-MM")
+    return int(m.group(1)), int(m.group(2))
+
+
+def period_start(period: str) -> date:
+    y, m = parse_period(period)
+    return date(y, m, 1)
+
+
+def period_end(period: str) -> date:
+    y, m = parse_period(period)
+    return date(y, m, monthrange(y, m)[1])
+
+
+def period_of(d: date) -> str:
+    return f"{d.year:04d}-{d.month:02d}"
+
+
+def add_months(period: str, n: int) -> str:
+    y, m = parse_period(period)
+    idx = y * 12 + (m - 1) + n
+    return f"{idx // 12:04d}-{idx % 12 + 1:02d}"
+
+
+def is_paid_in(hire_date: date, termination_date: date | None, period: str) -> bool:
+    """Hired by the period end; terminated people only for periods that start before
+    the termination date (plan 3.4)."""
+    if hire_date > period_end(period):
+        return False
+    return termination_date is None or termination_date > period_start(period)
+
+
+def active_in(start_period: str, end_period: str | None, period: str) -> bool:
+    """``YYYY-MM`` strings compare in calendar order."""
+    return start_period <= period and (end_period is None or period <= end_period)
+
+
+# --- run states ------------------------------------------------------------
+
+DRAFT = "draft"
+CALCULATED = "calculated"
+APPROVED = "approved"
+RUN_STATUSES = (DRAFT, CALCULATED, APPROVED)
+
+
+def can_calculate(status: str) -> bool:
+    return status in (DRAFT, CALCULATED)
+
+
+def can_approve(status: str) -> bool:
+    return status == CALCULATED
+
+
+# --- access rules ----------------------------------------------------------
+
+
+def is_payroll_staff(p: Principal) -> bool:
+    return p.has(Permission.PAYROLL_READ)
+
+
+def is_self(p: Principal, employee_id: int) -> bool:
+    return p.employee_id is not None and p.employee_id == employee_id
+
+
+def payslip_access(p: Principal, owner_id: int, run_status: str) -> str:
+    """``allow``, ``not_found`` (own payslip not yet approved) or ``deny``.
+
+    Managers never see pay, so only the owner and payroll staff pass (plan 3.4).
+    """
+    if is_payroll_staff(p):
+        return "allow"
+    if is_self(p, owner_id):
+        return "allow" if run_status == APPROVED else "not_found"
+    return "deny"
+
+
+def can_read_pay_record(p: Principal, employee_id: int) -> bool:
+    """Pay history and benefits: self or HR (same rule as ``can_read_compensation``)."""
+    return p.has(Permission.COMPENSATION_READ_ALL) or is_self(p, employee_id)
+
+
+def approval_block(approver_user_id: int, calculated_by_user_id: int | None) -> str | None:
+    """Four eyes: whoever last calculated the run may not approve it."""
+    if calculated_by_user_id is None or approver_user_id == calculated_by_user_id:
+        return "self_approval"
+    return None
+
+
+# --- IBAN ------------------------------------------------------------------
+
+_IBAN_TR = re.compile(r"^TR\d{24}$")
+
+
+def normalise_iban(raw: str) -> str:
+    return re.sub(r"\s+", "", raw).upper()
+
+
+def iban_checksum_ok(iban: str) -> bool:
+    rearranged = iban[4:] + iban[:4]
+    digits = "".join(str(int(ch, 36)) for ch in rearranged)
+    return int(digits) % 97 == 1
+
+
+def valid_tr_iban(iban: str) -> bool:
+    return bool(_IBAN_TR.match(iban)) and iban_checksum_ok(iban)
+
+
+def tr_iban(bban: str) -> str:
+    """Build a valid TR IBAN from 22 BBAN digits (used by the fictional seed and tests)."""
+    if not re.fullmatch(r"\d{22}", bban):
+        raise ValueError("bban must be 22 digits")
+    check = 98 - int("".join(str(int(ch, 36)) for ch in bban + "TR00")) % 97
+    return f"TR{check:02d}{bban}"
+
+
+def last4(iban: str) -> str:
+    return iban[-4:]
+
+
+def mask_iban(iban: str) -> str:
+    """Only the country code and the last four characters stay visible."""
+    return f"{iban[:2]}** **** **** **** **** **{iban[-4:-2]} {iban[-2:]}"
+
+
+def holder_matches(holder: str, first_name: str, last_name: str) -> bool:
+    def norm(s: str) -> str:
+        return " ".join(s.casefold().split())
+
+    return norm(holder) == norm(f"{first_name} {last_name}")
+
+
+# --- statutory report ------------------------------------------------------
+
+REPORT_COLUMNS = (
+    "headcount",
+    "gross",
+    "ssi_base",
+    "employee_ssi",
+    "employer_ssi",
+    "employee_unemployment",
+    "employer_unemployment",
+    "income_tax",
+    "stamp_tax",
+    "net",
+)
+
+
+@dataclass
+class ReportRow:
+    department_id: int | None  # None = company total
+    department_name: str
+    values: dict[str, Decimal]
+
+
+def empty_values() -> dict[str, Decimal]:
+    return {c: Decimal(0) for c in REPORT_COLUMNS}
+
+
+_CSV_TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
+
+
+def csv_cell(value: object) -> str:
+    """Escape text that a spreadsheet would run as a formula (CSV injection)."""
+    text = str(value)
+    if isinstance(value, str) and text.startswith(_CSV_TRIGGERS):
+        return "'" + text
+    return text

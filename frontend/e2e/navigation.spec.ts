@@ -60,14 +60,16 @@ test.describe("Role-aware access (FR-PLAT-003, QA-SEC-002)", () => {
     await shot(page, "08-audit-log");
   });
 
-  test("system admin: health page; architecture-only module pages are labelled", async ({ page }) => {
+  test("system admin: health page; module pages show their build status", async ({ page }) => {
     await signIn(page, "system_admin");
     await page.getByRole("link", { name: /System health/ }).click();
     await expect(page.getByText("database: ok")).toBeVisible();
     await shot(page, "09-system-health");
+    // All four modules are built now (catalogue.py), so Module 3's page says Implemented, not "Architecture only".
     await page.getByRole("link", { name: /People analytics/ }).click();
-    await expect(page.getByText("Architecture only").first()).toBeVisible();
-    await expect(page.getByText(/not built in this prototype/)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /People Analytics/i })).toBeVisible();
+    await expect(page.getByText("Implemented").first()).toBeVisible();
+    await expect(page.getByText(/not built in this prototype/)).toHaveCount(0);
     await page.getByRole("link", { name: /AI & automation/ }).click();
     await expect(page.getByText("Implemented").first()).toBeVisible();
     await expect(page.getByText(/RC-001, confirmed/)).toBeVisible();

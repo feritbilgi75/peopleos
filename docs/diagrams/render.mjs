@@ -1,50 +1,58 @@
-// Renders Graphviz sources to SVG and vector PDF without a system Graphviz.
+// Renders docs/diagrams/src/*.dot to docs/diagrams/rendered/*.svg and *.png.
+// No Graphviz binary needed: uses the WASM build (@viz-js/viz) and a local
+// Chromium/Edge through playwright-core for SVG -> PNG (150 dpi, same as `dot -Tpng -Gdpi=150`).
 //
-//   cd docs/diagrams && npm install && node render.mjs [file.dot ...]
-//
-// With no arguments it renders every file in src/report/ (the figures used in the report)
-// to rendered/report/<name>.svg and rendered/report/<name>.pdf.
-// Layout: @viz-js/viz (Graphviz compiled to WebAssembly).
-// PDF: headless Chromium through playwright-core, so text stays vector and sharp in print.
-// For every file it prints the SVG width in points and the smallest font size, so the
-// printed size is: smallest font x (printed width in pt / SVG width in pt).
-import { instance } from "@viz-js/viz";
-import { chromium } from "playwright-core";
-import { readFileSync, writeFileSync, readdirSync, mkdirSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+// Tooling lives OUTSIDE the repo. One-time setup in any temp folder:
+//   npm init -y && npm i @viz-js/viz playwright-core
+// Run (Node 18+), pointing DIAGRAM_TOOLS at that folder:
+//   DIAGRAM_TOOLS=/path/to/tmp node docs/diagrams/render.mjs [name ...]
+// Optional: BROWSER_PATH=/path/to/msedge-or-chrome (default: Edge, then Chrome on Windows).
+// Without names, every src/*.dot is rendered.
+import { createRequire } from "node:module";
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const args = process.argv.slice(2);
-const files = args.length
-  ? args
-  : readdirSync(join(here, "src", "report"))
-      .filter((f) => f.endsWith(".dot"))
-      .map((f) => join(here, "src", "report", f));
-const outDir = join(here, "rendered", "report");
-mkdirSync(outDir, { recursive: true });
+const tools = process.env.DIAGRAM_TOOLS;
+if (!tools) throw new Error("Set DIAGRAM_TOOLS to the folder holding node_modules/@viz-js/viz and playwright-core");
+const req = createRequire(join(resolve(tools), "package.json"));
+const { instance } = await import(pathToFileURL(req.resolve("@viz-js/viz")).href);
+const { chromium } = req("playwright-core");
+
+const candidates = [
+  process.env.BROWSER_PATH,
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+].filter(Boolean);
+const executablePath = candidates.find((p) => existsSync(p));
+if (!executablePath) throw new Error("No Edge/Chrome found; set BROWSER_PATH");
+
+const src = join(here, "src");
+const out = join(here, "rendered");
+mkdirSync(out, { recursive: true });
+const names =
+  process.argv.length > 2
+    ? process.argv.slice(2)
+    : readdirSync(src)
+        .filter((f) => f.endsWith(".dot"))
+        .map((f) => f.replace(/\.dot$/, ""));
 
 const viz = await instance();
-const browser = await chromium.launch();
-const page = await browser.newPage();
-for (const file of files) {
-  const name = basename(file, ".dot");
-  const svg = viz.renderString(readFileSync(file, "utf8"), { format: "svg", engine: "dot" });
-  writeFileSync(join(outDir, `${name}.svg`), svg);
+const browser = await chromium.launch({ executablePath });
+const DPI = 150;
+for (const name of names) {
+  const svg = viz.renderString(readFileSync(join(src, `${name}.dot`), "utf8"), { format: "svg" });
+  writeFileSync(join(out, `${name}.svg`), svg);
   const m = svg.match(/<svg width="([\d.]+)pt" height="([\d.]+)pt"/);
-  const w = Number(m[1]);
-  const h = Number(m[2]);
-  const sizes = [...svg.matchAll(/font-size="([\d.]+)"/g)].map((x) => Number(x[1]));
+  const w = Math.ceil((parseFloat(m[1]) * 96) / 72);
+  const h = Math.ceil((parseFloat(m[2]) * 96) / 72);
+  const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: DPI / 96 });
   await page.setContent(
-    `<!doctype html><html><head><style>@page{margin:0}html,body{margin:0;padding:0}svg{display:block}</style></head><body>${svg.replace(/^[\s\S]*?(<svg)/, "$1")}</body></html>`,
+    `<html><body style="margin:0;background:#fff">${svg.replace(/^[\s\S]*?<svg/, "<svg")}</body></html>`,
   );
-  await page.pdf({
-    path: join(outDir, `${name}.pdf`),
-    width: `${(w + 1) / 72}in`,
-    height: `${(h + 1) / 72}in`,
-    printBackground: true,
-    pageRanges: "1",
-  });
-  console.log(`${name}: ${w} x ${h} pt, smallest font ${Math.min(...sizes)} pt`);
+  await page.screenshot({ path: join(out, `${name}.png`), clip: { x: 0, y: 0, width: w, height: h } });
+  await page.close();
+  console.log(name, `${w}x${h}px css`);
 }
 await browser.close();

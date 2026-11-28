@@ -1,6 +1,7 @@
 import * as RT from "@radix-ui/react-toast";
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { CheckCircle2, AlertTriangle, X } from "lucide-react";
+import { holdToastForDialog } from "./escape";
 
 interface ToastItem { id: number; title: string; body?: string; tone: "success" | "error" }
 const Ctx = createContext<(t: Omit<ToastItem, "id">) => void>(() => {});
@@ -15,6 +16,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {items.map((t) => (
           <RT.Root
             key={t.id}
+            onEscapeKeyDown={holdToastForDialog}
             onOpenChange={(open) => !open && setItems((xs) => xs.filter((x) => x.id !== t.id))}
             className="flex items-start gap-3 rounded-md border border-line bg-surface p-3 pr-2 shadow-pop data-[state=open]:animate-[sheet-in_var(--dur-med)_var(--ease-out)]"
           >

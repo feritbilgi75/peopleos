@@ -8,6 +8,7 @@ access, identities of other employees or permission to decide anything (ADR-011)
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -47,3 +48,24 @@ class LLMProvider(Protocol):
     name: str
 
     def compose(self, request: CompositionRequest) -> Composition: ...
+
+
+# --- Port offered to Module 3 (MODULE3_PLAN.md section 8.4) ---
+# Contract only. WP-3d writes the adapter around decision.scoring.make_scorer.
+
+
+@dataclass(frozen=True)
+class RoleDTO:
+    key: str
+    title: str
+    skills: tuple[tuple[str, int, int], ...]  # (skill_key, required_level, weight)
+
+
+class RoleMatcher(Protocol):
+    def roles(self) -> list[RoleDTO]:
+        """Active role requirements."""
+        ...
+
+    def scores(self, role_key: str, employee_ids: Iterable[int]) -> dict[int, float]:
+        """Match score 0-100, the same number Module 4 shows on /talent."""
+        ...

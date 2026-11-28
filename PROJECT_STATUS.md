@@ -1,48 +1,88 @@
 # PeopleOS — Project Status
 
-_Last updated: 2026-11-27. Deadlines (PDF p.4): report + code **11 Dec 23:59**, presentation slides **12 Dec 23:59**._
+_Last updated: 2026-11-28. Deadlines (PDF p.4): report + code **11 Dec 23:59**, presentation slides **12 Dec 23:59**._
 
 ## Current phase
 
-Phases 0–8 are complete. **Module 4 is implemented** (decision of 2026-11-24, see RC-001). **That decision is superseded.** On 2026-11-27 the instructor wrote that all four HRM modules should be implemented. Modules 1–3 are **not implemented**. They exist only as architecture documents and as fictional fixtures that feed Module 4. On 2026-11-27 the code also got a round of fixes and the documents were brought in line with it.
+All four HRM modules are implemented. Module 4 was built on 2026-11-24. On 2026-11-27 the instructor wrote that all four modules should be implemented (RC-001 superseded, see [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md)). On 2026-11-28 Modules 1, 2 and 3 were built in 15 slices, one for each PDF item (1.2.1–1.2.5, 2.2.1–2.2.5, 3.2.1–3.2.5). A security audit of the same day found problems in Modules 1 and 2. They are fixed, each with a test (T45–T50 in the threat model, and changes to T12, T32 and T35). The payroll screens for pay history, change pay, bonus, deduction and delete were added. The plans are in `docs/architecture/plans/`. File ownership of the work packages is in `plans/OWNERSHIP.md`. The design decision for Module 3 is [ADR-012](docs/adr/ADR-012-analytics-reads-through-ports.md).
 
 - Phase 9, report and presentation:
-  - **Report: exists.** `docs/report/PeopleOS_Report.pdf`, LaTeX, 30 pages (the limit). It covers Module 4 and the shared platform and says that Modules 1–3 are architecture only.
-  - **Slides: not started.** `docs/presentation/` does not exist. The user will write them later.
+  - **Report: exists but is out of date.** `docs/report/PeopleOS_Report.pdf` (LaTeX, 30 pages) still says that Modules 1–3 are architecture only. It is rewritten for four modules in a separate task.
+  - **Slides: not started.** `docs/presentation/` does not exist. The user writes them.
 - Phase 10, final audit: pending.
 
 ## Blocker
 
-**Scope risk: the instructor now asks for all four modules.** Message of 2026-11-27: "all four HRM modules should be implemented." The earlier reading of the PDF (implement only Module 4, RC-001) no longer holds. Modules 1–3 are not built. The team has not decided whether to build them or how much. The message gives no scope, depth or grading detail. Details: [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md). The original message is not stored in the repository; the quote is the team's copy.
+There is no blocker now. The scope question of 2026-11-27 (all four modules) is answered in code: all four are built. One risk stays: the instructor gave no depth or grading detail, and the confirmation e-mail is pending (item 5 below).
 
-Remaining work:
+## Pending
 
-1. Decide what to do about Modules 1–3. Ask the instructor if the scope is unclear. Then update requirements, report and slides.
-2. Write the slides.
-3. Run Docker and CI (see Pending).
+1. **PostgreSQL, full backend package.** On 2026-11-28 the whole package ran on PostgreSQL 16.2 (embedded `pgserver`, port 54329). Result: [PG-TAM-PAKET]. Migrations are verified on PostgreSQL (see Test status).
+2. **End-to-end suite.** 78 `test(...)` blocks in 15 spec files. Result: SQLite: 78 of 78 passed twice on the main branch (commit a88fb82), with `alembic upgrade head` and `seed --reset --history` before each run. One run takes about 5.5 minutes. PostgreSQL 16.2: 78 of 78 passed in one run after `--reset --history`. In that run three outdated expectations had a temporary fix. We made the fixes permanent and checked them twice on SQLite. The permanent fixes have not run separately on PostgreSQL.
+3. **Report** (`docs/report/`): rewrite for four modules. Use the numbers in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md). Separate task.
+4. **Slides** (15 minutes at most) in `docs/presentation/`. The user writes them. Deadline 12 Dec 23:59.
+5. **Repository visibility.** The report links to the code. Whether the repository is visible to the instructor is the user's decision.
+6. **Get the instructor's confirmation by e-mail** of the four-module scope and the depth we chose. The 2026-11-27 message gave no depth or grading detail. The original message is not stored in the repository.
+7. **Push and read a CI run.** No CI run exists after 2026-11-27 20:46 UTC (checked on 2026-11-28), so none has seen Modules 1–3.
+8. **Re-measure backend coverage** with `cd backend && uv run python -m pytest --cov=app` (about 50 minutes). The last value (97.6 %) comes from an agent run of 2026-11-28, before the audit fixes.
+9. Automated accessibility audit (axe). Not done.
+10. Optional: try the OpenAI-compatible adapter against a real or local model. This needs a decision on provider and data agreement. Only a fake transport has been tested.
+11. Optional: run the Docker path (`docker compose up --build`). This machine has no Docker.
 
 ## Done
 
 - Assignment read. The Project #1 login design (scrypt, lockout, timing equalisation, hash-chained audit) was reviewed and ported.
-- Requirements: clarifications, stakeholders and traceability, FR/QA catalogue with acceptance criteria, quality attribute scenarios, a light ATAM-style trade-off analysis.
-- Architecture: alternatives and rationale, patterns with evidence, and a module catalogue for all four modules. Views: module, C&C and allocation. Also 8 sequence diagrams, 11 ADRs, a data dictionary, a threat model and a permission matrix.
-- **10 Graphviz diagrams** (source, SVG and PNG), including the Module 4 ERD.
-- Backend: Python 3.12, FastAPI, SQLAlchemy, Alembic and PostgreSQL. It has identity, sessions, RBAC and resource policy, an audit chain and a catalogue. It also has a Core HR port with a synthetic adapter, a directory, health checks, metrics and structured logging. The fictional seed supports 5,000 employees.
-- Frontend: React, TypeScript, Tailwind, Radix and TanStack Query. It has brand assets, a design system, an app shell, login, overview, directory, audit log, system health, module pages, and 403 and 404 pages.
+- Requirements: clarifications, stakeholders and traceability, FR/QA catalogue with acceptance criteria, quality attribute scenarios, a light ATAM-style trade-off analysis. [REQUIREMENTS.md](docs/requirements/REQUIREMENTS.md) now lists every one of the 15 PDF items of Modules 1–3 as rows, each with real test names.
+- Architecture: alternatives and rationale, patterns with evidence, and a module catalogue for all four modules. Views: module, C&C and allocation. Also 8 sequence diagrams and 12 ADRs. The data dictionary covers 99 tables. The threat model has T1–T50. The permission matrix has 52 permissions, and a test checks all of them against the code.
+- 18 Graphviz diagrams (source, SVG and PNG). They include data models for Modules 1–4 and were redrawn on 2026-11-28.
+- Backend: Python 3.12, FastAPI, SQLAlchemy, Alembic and PostgreSQL. 265 REST operations. 15 Alembic revisions, head `m2_career`.
+- Frontend: React, TypeScript, Tailwind, Radix and TanStack Query. Screens for every slice of the four modules, with menu groups and breadcrumbs.
 - Independent audit by a separate reviewer agent. All high and medium findings are fixed or documented in [AUDIT_FINDINGS.md](docs/testing/AUDIT_FINDINGS.md).
-- Benchmarks (Locust, 10, 50 and 100 users, login) and a market comparison with sources.
+- Benchmarks (Locust, 10, 50 and 100 users, login) and a market comparison with sources. They cover the platform and Module 4 only.
 - Docker Compose, Dockerfiles, nginx with CSP, CI workflow, README, CLAUDE.md, three project skills.
+
+### Module 1: Core HR (built 2026-11-28, 5 slices)
+
+- HRIS: hire, edit with job history, contracts, qualifications, personnel documents, termination. Contracts and documents are self or HR only.
+- Organisation: department tree, positions with budgeted FTE, reporting lines, headcount. Module 4 approval routing follows a changed reporting line.
+- Time and leave: clock and manual time, timesheets with overtime, absences, flexible work, an append-only leave ledger, yearly entitlement.
+- Payroll: pay changes, bonuses, deductions (create and delete, with a duplicate guard), benefits, monthly runs with ten fixed steps, four-eyes approval, payslips, statutory report. The Pay tab shows pay history and has the change pay, bonus, deduction and remove dialogs. Rates are fictional.
+- Self-service: "My HR", own time, payslips, documents, bank change request with HR approval, team view for managers.
+- 71 REST operations under `/api/v1/hr`. 20 new tables.
+
+### Module 2: Talent (built 2026-11-28, 5 slices)
+
+- Recruiting: requisitions, candidates, CV screening with an explained score, interviews, pipeline, hire decision.
+- Onboarding and offboarding: checklist templates, cases, tasks, document status, access grants. Approval creates or ends the employee in Module 1.
+- Performance: review cycles, goal tree, reviews, calibration, anonymous 360 feedback, notes.
+- Learning: course catalogue, programs, enrolments, skill assessments, certifications with reminders. The `SkillsDirectory` port that Module 4 reads keeps its shape.
+- Career: paths, targets, internal openings, potential suggestions, succession plans.
+- 113 REST operations under `/api/v1/talent`. 42 new tables. Three scheduled worker jobs.
+
+### Module 3: People analytics (built 2026-11-28, 5 slices)
+
+- Dashboard with 12 indicators, small-group suppression and snapshots.
+- Forecasts with two methods, staffing gap and capacity.
+- Attrition model: logistic regression in pure Python, trained on synthetic data, human review of every score.
+- Skills supply, gaps and role coverage. Role matching comes from Module 4 through the `RoleMatcher` port.
+- Scenarios for hiring, restructuring and pay raises.
+- 28 REST operations under `/api/v1/analytics`. 6 new tables. The module reads the others through ports at request time.
+
+### Cross-module work (2026-11-28)
+
+- 19 cross-module ports, wired in `app/container.py`.
+- Five flow tests with the real adapters: hire, offboarding, leave, payroll, performance review.
+- An integration defect was found and fixed: approved Module 4 leave never reached the absence data that Module 3 reads.
+- The demo seed creates data for all modules. `--history` adds 24 months of leavers and trains the attrition model.
 
 ### Module 4 (built 2026-11-24)
 
-- Workflow engine: the state machine is data. It has multi-step approvals, assignee-only decisions, no self-approval, leave booked through a Core HR write port, idempotency keys, row-lock concurrency control and a history.
-- Request-type builder, transactional outbox, relay worker and in-app notification inbox.
-- HR Copilot ("Ask HR"): deterministic intents, own-data facts and role-filtered BM25 retrieval over a versioned policy handbook. It has a citation guard, refusals for other people's data, a rate limit and private history.
-- Optional OpenAI-compatible adapter with fallback.
-- Decision support: weighted and explainable skill scoring, training suggestions, role matching, human review. Skills come from a synthetic Module 2 fixture.
+- Workflow engine, request-type builder, transactional outbox, relay worker and in-app notifications.
+- HR Copilot ("Ask HR") with a scope guard, a citation guard, a rate limit and private history. Optional OpenAI-compatible adapter with fallback.
+- Decision support: skill scoring, training suggestions, role matching, human review. Skills now come from the real Module 2 data.
 - Engagement: anonymous surveys with k = 5 suppression, feedback inbox, recognition, lexicon sentiment.
-- 13 new frontend screens and a notification bell.
-- 26 screenshots in `docs/screenshots`.
+- 13 frontend screens and a notification bell.
+- `docs/screenshots` holds 66 PNG files for the platform and all four modules (counted with `ls docs/screenshots | wc -l`). Screenshots 27–66 were added for Modules 1–3.
 
 ### Fixes of 2026-11-27 (in the code, with tests)
 
@@ -53,37 +93,43 @@ Remaining work:
 - **CI end-to-end job:** `wait-on` now polls `http-get://127.0.0.1:8000/health/ready`, and uvicorn binds to 127.0.0.1.
 - **Frontend:** accessible heading links, paging, empty and error states, a Talent "Employee analysis" tab and a mobile Copilot history page.
 
+### Fixes of 2026-11-28 (security audit, in the code, with tests)
+
+Each item has its tests in the [threat model](docs/security/THREAT_MODEL.md) (T45–T50) and the [requirements](docs/requirements/REQUIREMENTS.md).
+
+- **360 feedback anonymity:** the person who asks and the managers above the subject cannot answer. Nobody, HR included, reads the summary until the feedback phase closes. A summary needs at least 5 answers (it was 3).
+- **Benefits:** HR cannot enrol themself in a plan or end their own enrolment (403).
+- **Payroll:** a pay change that reaches an approved period returns 409 `period_locked`. The same bonus or deduction twice returns 409 `duplicate`. A bonus or deduction can be deleted until an approved run used it.
+- **Documents:** a title over 160 characters returns 422. An employee keeps at most 25 files and 25 MB.
+- **Recruiting:** a hire decision locks the requisition, so two parallel hires cannot exceed the headcount (409 `requisition_full`).
+- **Careers:** reading the openings or my applications (GET) no longer runs the mobility scan. The worker and HR's sync run it.
+- **Learning:** `%`, `_` and `\` in the course search are plain text.
+- **FTE:** one rule for the org headcount, the HRIS spells and Module 3. A full-time person counts 1.0, a part-time person 0.5 and a contractor 1.0 (`core_hr/test_fte_rule.py`).
+- **Compose and CI:** the demo seed and the e2e job use `--history`.
+
 ## Test status
 
-Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md).
+Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md). The sources are named there.
 
-- Backend on SQLite, run 2026-11-27: 390 tests collected, **387 passed, 3 skipped, 0 failed**. The three skipped tests need PostgreSQL.
-- **Backend on PostgreSQL, run 2026-11-27:** the full suite on an embedded PostgreSQL 16.2 (Windows, from a PyPI package, not the Docker image): **390 passed, 0 skipped, 0 failed**. The three concurrency tests passed there. `alembic upgrade head` reached `e0cb7010ca5e` and `alembic check` was clean.
-- Backend coverage, run 2026-11-27 on SQLite: **97 %** of 4,199 statements.
-- Lint, format and type checks of the backend are clean (`ruff`, `mypy`). Frontend lint, typecheck and build are clean.
-- Frontend unit tests: **35 passed** in 6 files.
-- End-to-end: 26 end-to-end tests, six consecutive green runs on SQLite on 2026-11-27 (all 26 of 26). The last two runs used the final merged code, including the Talent Review button fix. On the same day the suite also ran twice in a row on the embedded PostgreSQL 16.2, and both runs passed 26 of 26.
-- The three PostgreSQL-only tests are guarded by `skipif`. The `postgres` pytest marker is defined but no test uses it. This machine has no Docker, so the Compose stack and the PostgreSQL image were not run.
-- **CI:** it ran on 2026-11-24. The backend, frontend and API-contract jobs were green. The end-to-end job was red because `wait-on` sent a HEAD request and the health endpoint returned 405. The fix is made. **No CI run after the fix exists yet.**
-
-## Pending
-
-1. Push to GitHub and get a CI run after the end-to-end fix. Confirm that all jobs are green.
-2. Optional: repeat the PostgreSQL suite on a standard PostgreSQL 16 install or the Docker image. The embedded 16.2 build passed on 2026-11-27.
-3. Run `docker compose up --build` once with Docker Desktop running. It is written but **not verified**. It includes the `worker` service.
-4. Report (30 pages at most): done as a first full version, 30 pages (the limit) in `docs/report/`. It must change if the team builds Modules 1–3.
-5. Write the slides (15 minutes at most) in `docs/presentation/`. Not started.
-9. **Decide on Modules 1–3** (instructor message of 2026-11-27). Not implemented; see Blocker.
-6. The work-assignment table is filled and the cover lists the team with all student IDs ([ALLOCATION_VIEWS.md](docs/architecture/ALLOCATION_VIEWS.md) §3). No placeholder is left.
-7. Automated accessibility audit (axe). Not done.
-8. Optional: try the OpenAI-compatible adapter against a real or local model. This needs a decision on provider and data agreement. Only a fake transport has been tested.
+- Backend on SQLite, 2026-11-28 (lead, main branch): **2,020 passed, 7 skipped**. Six of the skipped tests need PostgreSQL. One is a timing test that runs only with `PEOPLEOS_PERF=1`. Since then, commit `5798bf9` added 5 tests (`integration/test_seed_sequences.py`), so the current branch collects 2,032 tests.
+- Backend by folder (collected, 2,032): `unit` 489, `integration` 61, `module4` 110, `core_hr` 455, `talent` 372, `analytics` 396, `security` 13, `reliability` 10, `architecture` 126.
+- Lint and types, 2026-11-28 (lead, main branch): `ruff check` clean, `ruff format` clean (349 files), `mypy` clean (228 source files).
+- Migrations: one head, `m2_career`. `alembic check` says "No new upgrade operations detected" on SQLite. On PostgreSQL 16.2, `upgrade head`, `check`, `downgrade` and `upgrade` again ran clean, and the schema dump equals the SQLite one.
+- **Backend on PostgreSQL 16.2** (embedded `pgserver`, port 54329), 2026-11-28: the full package ran. One test failed, `test_seed_is_deterministic`. It depends on the wall clock and always uses SQLite. Another change fixes it. Final result: [PG-TAM-PAKET]. An earlier run had 16 failures from seed id sequences. They are fixed (`sync_id_sequences` in `backend/app/seed.py`) and those 16 tests pass on PostgreSQL. The seed with `--history` took 9.1 s on PostgreSQL and the 5,000-employee mode took 133 s. The worker ran its three jobs without errors.
+- Backend coverage: **97.6 %** of 21,446 statements (513 missed), from an agent run of 2026-11-28, SQLite. Measured before the audit fixes and not re-measured.
+- Frontend (lead, main branch, 2026-11-28): **649 Vitest tests passed** in 52 files. `tsc` 0 errors. `vite build` clean.
+- End-to-end: 78 tests in 15 spec files. SQLite: 78 of 78 passed twice on the main branch, about 5.5 minutes per run, after `alembic upgrade head` and `seed --reset --history`. An older run passed 77 of 77 twice; the 78th test (pay change, bonus and deduction, commit 7ee28e5) came later. PostgreSQL: 78 of 78 passed once after `--reset --history`, with three outdated expectations on a temporary fix. We made the fixes permanent and checked them twice on SQLite. They have not run separately on PostgreSQL.
+- Mutation checks: six deliberate code changes (tax bracket, four eyes, IDOR on personnel files, AUC floor, protected attribute list, difference-attack suppression). Every one made tests fail. See the test report. The audit fixes of 2026-11-28 had no mutation check.
+- Performance, measured 2026-11-28 on a laptop: forecasts and scenarios on 5,000 employees took 215 to 551 ms (fakes only). Attrition training on 5,000 employees: the test takes 5.6 s. The demo seed for 5,000 employees took 62.8 s, and 76.2 s with `--history` (SQLite). Dashboard speed is not measured.
+- **CI:** five runs on 2026-11-27 succeeded. The Docker smoke test passed in the last one (run 46065953231). No run exists after that. This machine has no Docker, so `docker compose up --build` was never run here.
 
 ## Assumptions
 
 - A Python backend with a TypeScript browser client satisfies "Code should be Python or Go" (RC-002).
-- ~~"Marketing Automation Module" means Module 4 (RC-001, 2026-11-24).~~ **Superseded 2026-11-27:** the instructor asked for all four modules. Module 4 alone no longer meets the stated scope.
-- Synthetic skills data is acceptable input for decision support.
-- Synthetic Core HR data is acceptable to support the implemented module.
+- ~~"Marketing Automation Module" means Module 4 (RC-001, 2026-11-24).~~ **Superseded 2026-11-27:** the instructor asked for all four modules. We read this as: all four modules are implemented, each PDF item at the depth of one vertical slice.
+- Synthetic data is acceptable. All data is fictional (company "Corvane Industries") and comes from the seed.
+- Payroll uses fictional rates and fictional brackets. It is not a legal payroll engine.
+- The attrition model learns from synthetic data, so its numbers say nothing about real people.
 - A benchmark on a developer laptop is acceptable as a benchmark. Competitor performance is not public.
 
 ## Known limitations
@@ -98,38 +144,76 @@ These are open. None of them is fixed.
 - The CSRF token is not bound to the session (T25). There is no login CSRF protection beyond SameSite=Strict.
 - Expired sessions are not purged. The limiter key map has no bound when many distinct IPs appear.
 - The audit chain detects tampering but cannot prevent it. There is no external anchor.
-- The main JavaScript chunk is 582 kB (185 kB gzip). Module 4 pages load as separate chunks.
-- The Docker path and CI after the fix are unverified (see Pending).
+- Notifications are in-app only. There is no e-mail sender, and the worker process must run. There is no alert on outbox age.
+- The Docker path was not run on the development machine. The `seed` job in `docker-compose.yml` passes `--history`.
+
+### Module 1: Core HR
+
+- Pay for part of a month is not calculated. A person who joins or leaves mid-month gets a full month (FR-PAY-009).
+- Payroll reads no time data. Overtime and unpaid absence do not change pay.
+- Payroll rates and brackets are fictional constants.
+- Bonuses and deductions can be created and deleted, not edited. A delete is refused once an approved run used the entry.
+- There is no public holiday calendar. Working days are Monday to Friday.
+- There is no HR-approved change of name or work e-mail (FR-ESS-009).
+- Personnel documents are stored in the database: 2 MB per file, 25 files and 25 MB per employee. There is no virus scan.
+- Leave requests and approval stay in Module 4 on purpose (FR-TIME-009).
+- The concurrency test for the leave ledger needs PostgreSQL. Its result is part of the full-package PostgreSQL run in the Pending list (FR-TIME-006).
+
+### Module 2: Talent
+
+- Candidate retention dates are stored and nothing deletes data (FR-ATS-009).
+- CVs are plain text. There is no file upload and no parsing. Screening is keyword matching.
+- Access grants are records. No IT system is called when access is granted or revoked.
+- Onboarding and offboarding documents have a status, not a file.
+- Approval of onboarding and offboarding is a step inside Module 2. It does not use the Module 4 workflow engine.
+- 360 feedback has limits. The request row says who answered, so a database administrator can see it. Comments can reveal their writer.
+- No job reminds people of late reviews.
+- A course is a catalogue entry. It has no content and no link to a learning platform.
+- An internal hire sends `employee.moved` but does not change the employee record in Module 1 (FR-CAREER-005).
+- The tests for high-potential suggestions use stand-in ports for performance and learning.
+- The two-worker reminder test needs PostgreSQL. Its result is part of the full-package PostgreSQL run in the Pending list (FR-LEARN-009).
+
+### Module 3: People analytics
+
+- Most API tests run on synthetic port fakes. Only the cross-module flows and the seed test use the real adapters.
+- The attrition model learns from synthetic data and makes no accuracy claim. Test AUC values prove the pipeline, not model quality.
+- No test checks that the seeded model reaches AUC 0.60.
+- No group fairness metric is computed for the attrition model (FR-ATTR-009).
+- The attrition model uses class weights and caps training at 8,000 rows. The model card text does not say that rows were sampled.
+- "One training at a time" is a lock inside one process.
+- Saving the same forecast twice creates two runs (FR-FORECAST-009).
+- A pay-grade raise in a scenario does not cover hires made by the plan.
+- Public holidays are not modelled in the absenteeism indicator.
+- The speed of the dashboard is not measured. The target in ADR-012 is p95 under 500 ms at 5,000 employees.
 
 ### Module 4
 
 - The Copilot is rule-based by default. No real language model has been evaluated.
+- The Copilot helps with leave and benefits in a limited way. For leave it reads the asker's balances. For benefits it answers from the policy text only and does not read the asker's enrolments or payslips. It cannot book leave or enrol anyone (FR-AI-001).
 - There is no circuit breaker on the optional provider.
 - The Copilot rate limit works in one process only.
-- Notifications are in-app only. There is no e-mail sender, and the worker process must run. There is no alert on outbox age.
 - The workflow builder is form-based, not drag and drop. There is no `failed` workflow state.
 - Policy retrieval is lexical (BM25), not semantic.
-- **Role matching is too slow at 5,000 employees.** It takes about 1.1 to 1.4 s. The target is 300 ms and it is **not met**. The scoring is batched. The remaining time is in the `core_hr` and `talent` adapters. The lead measured this once. No repeatable benchmark covers it.
+- **Role matching is too slow at 5,000 employees.** It takes about 1.1 to 1.4 s. The target is 300 ms and it is **not met**. The lead measured this once on 2026-11-27. No repeatable benchmark covers it.
 - **Surveys:**
   - Survey anonymity does not protect against a database insider (T27).
-  - HR results and the feedback inbox are live while a survey is open. HR can look twice and subtract the two views. This is tracked with T27.
+  - HR results and the feedback inbox are live while a survey is open. HR can look twice and subtract the two views.
   - A visible group with written answers can have fewer than 5 people.
-  - A manager can read the title and questions of an open survey that is not aimed at their department, through the results endpoint.
+  - A manager can read the title and questions of an open survey that is not aimed at their department.
 - **Workflows:**
-  - An approved leave request cannot be cancelled, and the days are not given back. The state machine has no such move.
+  - An approved leave request cannot be cancelled, and the days are not given back.
   - In a request with several steps, the next step may have no approver. Then the previous approver gets 409 and the request stays on that step.
   - Tasks assigned earlier to a person without an account were not moved.
-- **PDF items not built** (see REQUIREMENTS.md). Modules 1–3 are also not built; see Blocker.
-  - 4.2.2 document processing (FR-WORKFLOW-012) and cross-departmental processes (FR-WORKFLOW-013).
-  - 4.2.3 recruitment recommendations (FR-DECISION-007) and workforce allocation (FR-DECISION-008).
+- **PDF items not built** (see REQUIREMENTS.md): document processing (FR-WORKFLOW-012), cross-departmental processes (FR-WORKFLOW-013), recruitment recommendations (FR-DECISION-007) and workforce allocation (FR-DECISION-008).
 
 ## Skills / tools
 
-Used: the `frontend-design` skill, the built-in browser, Playwright, Graphviz, PostgreSQL (2026-11-24 on macOS, 2026-11-27 an embedded build on Windows), Locust, web search and one independent reviewer subagent. The skill guided the Module 4 screens. Available but not installed: the `feature-dev`, `security-guidance` and `code-review` plugins. The user must install them. Details: [docs/DEVELOPMENT_CAPABILITIES.md](docs/DEVELOPMENT_CAPABILITIES.md).
+Used: the `frontend-design` skill, the built-in browser, Playwright, Graphviz, Locust, web search and one independent reviewer subagent. PostgreSQL ran on macOS on 2026-11-24 and as an embedded build on Windows on 2026-11-27. Modules 1–3 were built by parallel Claude Code agents in 15 work packages with separate file ownership and one lead. Available but not installed: the `feature-dev`, `security-guidance` and `code-review` plugins. The user must install them. Details: [docs/DEVELOPMENT_CAPABILITIES.md](docs/DEVELOPMENT_CAPABILITIES.md).
 
 ## Next actions
 
-1. Decide about Modules 1–3. Store the instructor's 2026-11-27 message in the repository if the original is available.
-2. Push and read the CI result. Fix the end-to-end job again if it is still red.
-3. On a machine with Docker, run `docker compose up --build`. Record the result here and in the test report.
-4. Write the slides from `docs/`. Update the report if the scope changes. Use the `peopleos-release-audit` skill before submitting.
+1. Close the open results: the PostgreSQL full package ([PG-TAM-PAKET]) and the end-to-end suite on PostgreSQL with the permanent fixes. Record them in the test report.
+2. Push, and read the CI result for Modules 1–3.
+3. Rewrite the report for four modules. Write the slides. Use the `peopleos-release-audit` skill before submitting.
+4. Ask the instructor to confirm the scope in writing. Store the message in the repository.
+5. Decide the visibility of the repository.

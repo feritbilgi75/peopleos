@@ -15,9 +15,9 @@ Module views show **implementation units** and their static relations (course sl
 | Audit | Tamper-evident security log | `backend/app/platform/audit`, `platform/audit_api.py` |
 | Module catalogue | Product map + status | `backend/app/platform/catalogue` |
 | Kernel | Config, DB, errors, logging, metrics, limiter | `backend/app/core` |
-| 1. Core HR | Employee and organisation data (synthetic read-only adapter here) | `backend/app/modules/core_hr` |
-| 2. Talent | Architecture only; synthetic skills and course fixture behind `SkillsDirectory` | `backend/app/modules/talent` |
-| 3. People Analytics | Architecture only | — |
+| 1. Core HR | **Implemented** (28 Nov 2026): HRIS, organisation, time and leave, payroll, self-service | `backend/app/modules/core_hr` (`hris/`, `org/`, `attendance/`, `payroll/`, `ess/`) |
+| 2. Talent | **Implemented** (28 Nov 2026): recruiting, lifecycle, performance, learning, career. The `SkillsDirectory` port keeps its old shape. | `backend/app/modules/talent` (`recruiting/`, `lifecycle/`, `performance/`, `learning/`, `career/`) |
+| 3. People Analytics | **Implemented** (28 Nov 2026): dashboard, planning, attrition, skills, scenarios. Reads other modules through ports. | `backend/app/modules/analytics` (`dashboard/`, `planning/`, `attrition/`, `skills/`) |
 | 4. HR Experience & Automation | **Implemented**: `workflows`, `copilot` + `providers`, `decision`, `engagement` | `backend/app/modules/experience` |
 | Notifications | Outbox, relay, in-app inbox | `backend/app/platform/notifications`, `backend/app/worker.py` |
 | Web client | Presentation for all modules | `frontend/src` (`app/`, `layouts/`, `features/<area>/`, `components/ui/`, `services/`) |
@@ -28,30 +28,35 @@ Make-or-buy decisions recorded at this level: password hashing uses the Python s
 
 ![Uses](../diagrams/rendered/module-uses.svg)
 
-*Relation:* **A uses B** — A's correctness requires a correct B. Solid green edges exist in code and are checked by `backend/tests/architecture/test_module_boundaries.py`; dashed edges are designed.
+*Relation:* **A uses B** — A's correctness requires a correct B. Every edge in the diagram exists in code and is checked by `backend/tests/architecture/test_module_boundaries.py`. The diagram `module-uses.svg` was redrawn on 28 Nov 2026 from the dependency matrix and the `ports.py` imports. The table and the matrix below agree with it.
 
 Rules (executable):
 
 1. Business modules use each other **only through `ports`** (`test_cross_package_imports_use_public_interfaces_only`).
 2. The platform never uses a business module (`test_platform_does_not_depend_on_business_modules`).
 3. The kernel uses nothing above it (`test_core_kernel_depends_on_nothing_above_it`).
-4. No package cycles (`test_no_cycles_between_packages`). This test found an `identity ↔ audit` cycle during development (identity records audit events; audit's router needed identity's auth); fixed by moving the audit router to its own presentation unit `platform/audit_api.py`.
+4. No package cycles (`test_no_cycles_between_packages`). This test found an `identity ↔ audit` cycle during development. Identity records audit events, and the audit router needed the auth of identity. The fix moved the audit router to its own presentation unit `platform/audit_api.py`.
 5. ORM models are imported only inside their owning package (`test_only_adapters_and_repositories_touch_other_modules_tables`) — data ownership.
 
 Dependency Structure Matrix (implemented packages; row uses column):
 
-| uses → | core | audit | identity | notifications | catalogue | core_hr | talent | experience |
-|---|---|---|---|---|---|---|---|---|
-| **core** | — | | | | | | | |
-| **audit** | ● | — | | | | | | |
-| **identity** | ● | ● | — | | | | | |
-| **notifications** | ● | | ● | — | | | | |
-| **catalogue** | | | ● | | — | | | |
-| **core_hr** | ● | ● | ● | | | — | | |
-| **talent** | ● | | | | | | — | |
-| **experience** | ● | ● | ● | ● | | ● (ports) | ● (ports) | — |
+| uses → | core | audit | identity | notifications | catalogue | core_hr | talent | experience | analytics |
+|---|---|---|---|---|---|---|---|---|---|
+| **core** | — | | | | | | | | |
+| **audit** | ● | — | | | | | | | |
+| **identity** | ● | ● | — | | | | | | |
+| **notifications** | ● | | ● | — | | | | | |
+| **catalogue** | | | ● | | — | | | | |
+| **core_hr** | ● | ● | ● | | | — | | | |
+| **talent** | ● | ● | ● | ● | | ● (ports) | — | | |
+| **experience** | ● | ● | ● | ● | | ● (ports) | ● (ports) | — | |
+| **analytics** | ● | ● | ● | | | ● (ports) | ● (ports) | ● (ports) | — |
 
-Lower-triangular in this order: no cycles (also test-enforced). Incremental build order: kernel → audit → identity → notifications / catalogue → Core HR and talent fixtures → Module 4. Module 4 sub-packages (`workflows`, `copilot`, `decision`, `engagement`) form one architectural unit; the Copilot reads `workflows.repository` to report the asker's own requests.
+The dots between business modules come from the dependency matrix in `test_module_boundaries.py` (`MODULE_DEPENDENCIES`): `core_hr` uses no business module, `talent` uses `core_hr`, `experience` uses `core_hr` and `talent`, `analytics` uses the other three. The test fails when a module imports another module outside this matrix. The platform dots come from a search of the imports on 28 Nov 2026: `core_hr` and `analytics` import `audit` and `identity`. `talent` and `experience` also import `notifications`. Module 1 and Module 3 publish no outbox events.
+
+Lower-triangular in this order: no cycles (also test-enforced). Incremental build order: kernel → audit → identity → notifications / catalogue → Core HR → Talent → Module 4 → People Analytics. Module 4 sub-packages (`workflows`, `copilot`, `decision`, `engagement`) form one architectural unit; the Copilot reads `workflows.repository` to report the asker's own requests.
+
+Ports between the business modules, with their consumers, are listed in [`MODULE_CATALOGUE.md`](MODULE_CATALOGUE.md#ports-between-modules-implemented). There are 19 ports. Five are not yet read by another module (see the catalogue). Two are write ports: `LeaveLedger.book` and `EmployeeLifecycle.hire`/`terminate`. Module 3 uses `RoleMatcher` from Module 4, so the matrix has a dependency from `analytics` to `experience`.
 
 ## 3. Layered style
 
@@ -63,7 +68,7 @@ Lower-triangular in this order: no cycles (also test-enforced). Incremental buil
 |---|---|---|---|
 | Presentation | `api.py`, `deps.py`, Pydantic schemas | Application, Kernel | ORM directly for writes |
 | Application | `service.py` | Domain, Infrastructure (repositories/ports), Kernel | FastAPI, Starlette |
-| Domain | `permissions.py`, `policy.py`, `ports.py`, `audit/domain.py`; Module 4: `state_machine.py`, `forms.py`, `intents.py`, `text.py`, `knowledge.py`, `scoring.py`, `sentiment.py`, `aggregation.py` | Python stdlib, other domain files | FastAPI, SQLAlchemy, Pydantic, I/O |
+| Domain | `permissions.py`, `policy.py`, `ports.py`, `audit/domain.py`; Module 4: `state_machine.py`, `forms.py`, `intents.py`, `text.py`, `knowledge.py`, `scoring.py`, `sentiment.py`, `aggregation.py`; Modules 1–3: the pure files of each slice (for example `payroll/calc.py`, `attendance/domain.py`, `recruiting/screening.py`, `performance/cycle.py`, `attrition/ml.py`). `test_module_boundaries.py` lists them in `DOMAIN_FILES` and fails when a pure file is missing from the list. | Python stdlib, other domain files | FastAPI, SQLAlchemy, Pydantic, I/O |
 | Infrastructure | `models.py`, `repository.py`, `adapters.py` | Domain (implements ports), Kernel | Presentation |
 | Kernel | `app/core/*` | stdlib, SQLAlchemy, Starlette | platform, modules |
 
@@ -73,6 +78,8 @@ The browser client is a separate layered unit: `features/*` (pages) → `compone
 
 ![ERD](../diagrams/rendered/erd.svg)
 
-Implemented physical schema (Alembic revisions `*_initial_platform_and_core_hr_fixture_.py` and `*_module_4_experience_notifications_and_.py`). Module 4 tables: [erd-module4](../diagrams/rendered/erd-module4.svg). Data dictionary, privacy classes and retention: [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
+Implemented physical schema: 99 tables in 15 Alembic revisions, with the single head `m2_career` (the chain is in [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md)). The diagram `erd.svg` is an overview with the key tables of the platform and of every module. Per-module diagrams: [erd-module1](../diagrams/rendered/erd-module1.svg) (Core HR, 24 tables), [erd-module2](../diagrams/rendered/erd-module2.svg) (Talent overview, 45 tables) with five sheets ([recruiting](../diagrams/rendered/erd-module2-recruiting.svg), [lifecycle](../diagrams/rendered/erd-module2-lifecycle.svg), [performance](../diagrams/rendered/erd-module2-performance.svg), [learning](../diagrams/rendered/erd-module2-learning.svg), [career](../diagrams/rendered/erd-module2-career.svg)), [erd-module3](../diagrams/rendered/erd-module3.svg) (People Analytics, 7 tables) and [erd-module4](../diagrams/rendered/erd-module4.svg) (HR Experience). The data dictionary lists all of them with owner, keys, constraints and privacy class: [`DATA_DICTIONARY.md`](DATA_DICTIONARY.md).
 
-Cross-module references (`identity_user.employee_id → hr_employee.id`, `audit_event.actor_user_id → identity_user.id`) are **logical** (no FK) so each module's tables can be migrated or extracted independently (ADR-004). Integrity is preserved by the owning module's API (accounts are provisioned from HR records) and checked by the seed and tests. Within a module, invariants are database constraints: unique e-mail, unique token hash, `annual_base > 0`, `0 ≤ used_days ≤ entitled_days`, unique `(employee, leave_type, year)`.
+Table counts by prefix on 28 Nov 2026: `hr_` 24, `ta_` 45, `pa_` 7, `xp_` 17, plus the platform tables of identity, audit and notifications.
+
+Cross-module references (`identity_user.employee_id → hr_employee.id`, `audit_event.actor_user_id → identity_user.id`) are **logical** (no FK) so each module's tables can be migrated or extracted independently (ADR-004). Integrity is preserved by the owning module's API (accounts are provisioned from HR records) and checked by the seed and tests. Within a module, invariants are database constraints: unique e-mail, unique token hash, `annual_base > 0`, `0 ≤ used_days ≤ entitled_days`, unique `(employee, leave_type, year)`. The new modules add more, for example one active contract per employee and one active attrition model. The data dictionary names each constraint per table.

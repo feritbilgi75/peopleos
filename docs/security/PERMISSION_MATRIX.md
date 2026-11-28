@@ -1,6 +1,6 @@
 # Permission Matrix
 
-The source of truth in code is `backend/app/platform/identity/permissions.py` (`ROLE_PERMISSIONS`). Resource rules are in `backend/app/modules/core_hr/policy.py`. Tests: `tests/unit/test_policy.py` (every combination of role and relationship) and `tests/integration/test_authorization_api.py`.
+The source of truth in code is `backend/app/platform/identity/permissions.py` (`ROLE_PERMISSIONS`). Resource rules are in `backend/app/modules/core_hr/policy.py` and in the policy or domain files of each module and slice (tables below). Tests: `tests/unit/test_policy.py` (every combination of role and relationship) and `tests/integration/test_authorization_api.py`.
 
 ## Role → permission (implemented)
 
@@ -50,3 +50,114 @@ Resource rules apply on top of the role permission. They live in the owning modu
 | Skill analysis / recommendation | self (own analysis only), reporting line (manager), anyone (HR) | `decision/service.py: _in_scope` |
 | Recommendation review | in scope (see above) **and** the reviewer is not the person who created the recommendation. A creator's attempt gets 403 and an `access.denied` event with reason `self_review`. This holds for managers and for HR. Tests: `test_proposer_cannot_review_their_own_recommendation`, `test_hr_proposer_cannot_review_own_recommendation_either`. | `decision/service.py: review` |
 | Survey results | Groups below k = 5 are pooled in "Other departments", and the smallest visible department joins the pool if it is still below 5. Without `engagement:manage`, you see only your own department, only after the survey closes. A draft survey returns 404 for you. Known limit: HR sees live results while the survey is open. | `engagement/service.py: results` |
+
+## Module 1–3 permissions (implemented)
+
+These 37 permissions are in `ROLE_PERMISSIONS`. Every one is checked by at least one route or service in the code. The test `tests/architecture/test_permission_matrix_doc.py` compares each row below with the code, role by role. System admins and auditors get none of them.
+
+The tables show the role permission. A resource rule applies on top of it, and the owning slice enforces it (second set of tables below). A hidden screen never replaces these checks.
+
+### Module 1 — Core HR (14)
+
+| Permission | Employee | Manager | HR spec. | HR admin | Sys admin | Auditor | Used for |
+|---|---|---|---|---|---|---|---|
+| `employee:write` | — | — | ✔ | ✔ | — | — | Hire, edit, contracts, qualifications |
+| `employee:terminate` | — | — | — | ✔ | — | — | Terminate employment |
+| `document:manage` | — | — | ✔ | ✔ | — | — | Upload or delete in any employee file |
+| `org:read` | — | ✔ | ✔ | ✔ | — | — | Positions list |
+| `org:manage` | — | — | — | ✔ | — | — | Departments, positions, reporting lines |
+| `headcount:read` | — | ✔ (departments they head) | ✔ | ✔ | — | — | Headcount |
+| `time:record` | ✔ | ✔ | ✔ | ✔ | — | — | Own time, timesheet, flex request |
+| `time:approve` | — | ✔ (reports) | ✔ | ✔ | — | — | Timesheet and flex decisions, team week |
+| `time:manage` | — | — | ✔ | ✔ | — | — | Absences, leave adjustments, entitlement run |
+| `payroll:read` | — | — | ✔ | ✔ | — | — | Runs, payslips, plans |
+| `payroll:manage` | — | — | ✔ | ✔ | — | — | Pay changes, bonuses, deductions, benefits, runs, bank changes |
+| `payroll:approve` | — | — | — | ✔ | — | — | Approve a run (four eyes) |
+| `payroll:report` | — | — | — | ✔ | — | — | Statutory summary |
+| `ess:use` | ✔ | ✔ | ✔ | ✔ | — | — | Self-service pages under `/hr/me` |
+
+### Module 2 — Talent (17)
+
+| Permission | Employee | Manager | HR spec. | HR admin | Sys admin | Auditor | Used for |
+|---|---|---|---|---|---|---|---|
+| `recruit:read` | — | ✔ | ✔ | ✔ | — | — | Requisitions, applications, pipeline (scoped) |
+| `recruit:requisition:create` | — | ✔ | ✔ | ✔ | — | — | Raise and edit own requisitions |
+| `recruit:manage` | — | — | ✔ | ✔ | — | — | Approve requisitions, candidates, stages, interviews |
+| `recruit:interview` | ✔ | ✔ | ✔ | ✔ | — | — | Own panels and feedback |
+| `recruit:decide` | — | ✔ | — | ✔ | — | — | Hire or reject (hiring manager or HR admin) |
+| `lifecycle:read` | ✔ | ✔ | ✔ | ✔ | — | — | Joiner and leaver cases (own, team, all) |
+| `lifecycle:task` | ✔ | ✔ | ✔ | ✔ | — | — | My tasks and their status |
+| `lifecycle:manage` | — | — | ✔ | ✔ | — | — | Templates, cases, documents, single HR approval step |
+| `performance:use` | ✔ | ✔ | ✔ | ✔ | — | — | Own goals, self review, 360, notes |
+| `performance:review:team` | — | ✔ | — | — | — | — | Manager reviews for reports |
+| `performance:manage` | — | — | ✔ | ✔ | — | — | Cycles, company goals, release |
+| `learning:use` | ✔ | ✔ | ✔ | ✔ | — | — | Catalogue, own learning, own skills |
+| `learning:team` | — | ✔ | ✔ | ✔ | — | — | Enrol, assess and complete for others (scoped) |
+| `learning:manage` | — | — | ✔ | ✔ | — | — | Catalogue, programs, certifications |
+| `career:use` | ✔ | ✔ | ✔ | ✔ | — | — | Paths, own target, internal openings |
+| `career:team` | — | ✔ | ✔ | ✔ | — | — | Potential suggestions and nominations (scoped) |
+| `career:manage` | — | — | ✔ | ✔ | — | — | Paths, nomination decisions, succession plans |
+
+### Module 3 — People analytics (6)
+
+| Permission | Employee | Manager | HR spec. | HR admin | Sys admin | Auditor | Used for |
+|---|---|---|---|---|---|---|---|
+| `analytics:read:team` | — | ✔ (own reporting tree, k ≥ 5) | — | — | — | — | Indicators and skill supply for the team |
+| `analytics:read:all` | — | — | ✔ | ✔ | — | — | Any scope, forecasts, attrition summary, role coverage |
+| `analytics:cost:read` | — | — | ✔ | ✔ | — | — | Any number derived from pay |
+| `analytics:plan` | — | — | ✔ | ✔ | — | — | Save forecasts, scenarios, skill targets, snapshots |
+| `attrition:read` | — | — | — | ✔ | — | — | Individual risk scores and review notes (each view audited) |
+| `attrition:model:manage` | — | — | — | ✔ | — | — | Train, list and activate attrition models |
+
+## Resource-level rules of Modules 1–3 (implemented)
+
+Each rule lives in the owning slice. A denial writes an `access.denied` audit event before the error is raised. The tests are cited in [`../requirements/REQUIREMENTS.md`](../requirements/REQUIREMENTS.md).
+
+### Module 1: Core HR
+
+| Resource | Rule | Code | Requirement rows |
+|---|---|---|---|
+| Contract, documents | self or HR only. A manager cannot read them. | `core_hr/hris/domain.py: read_denial` | FR-HRIS-007, FR-HRIS-009 |
+| Job history, qualifications | self, the reporting line (manager) or HR | `core_hr/hris/domain.py: read_denial` | FR-HRIS-008 |
+| Own job record, contract, termination, pay, absence, balance | HR cannot change their own: 403. The reason is `self_change` for job, reporting line and pay. | `hris/domain.py: write_denial`, `org/domain.py: may_change_own_org_data` | FR-HRIS-004, FR-ORG-007, FR-PAY-001, FR-TIME-007 |
+| Document visibility | `hr_only` files are hidden from the employee | `hris/domain.py: visible_visibilities` | FR-HRIS-009 |
+| Org tree and chart | any role with `directory:read`, basic fields only | `core_hr/org/api.py` | FR-ORG-001, FR-ORG-002 |
+| Positions | managers and HR only. Employees get 403. | `core_hr/org/api.py` | FR-ORG-004 |
+| Headcount | HR sees all. A manager sees departments they head, else 403 with reason `not_department_head`. | `org/domain.py: headcount_scope` | FR-ORG-008 |
+| Timesheet and flex decision | the line manager or HR. Nobody decides their own: reason `self_decision`. | `attendance/domain.py: decision_denial` | FR-TIME-003, FR-TIME-008 |
+| Absence kind | shown to HR. Managers see only "absent". | `attendance/domain.py: absence_kind_shown` | FR-TIME-004 |
+| Payslip | the owner after approval, or HR (audited as `data.sensitive_read`). A manager never sees pay. | `payroll/domain.py: payslip_access` | FR-PAY-006 |
+| Pay history, benefits | self or HR | `payroll/domain.py: can_read_pay_record` | FR-PAY-001, FR-PAY-002 |
+| Payroll run approval | the person who last calculated the run cannot approve it: reason `self_approval` | `payroll/domain.py: approval_block` | FR-PAY-005 |
+| Bank account change | the employee asks. HR decides, never on their own change: reason `self_decision`. The full IBAN is never returned. | `payroll/domain.py: mask_iban`, `ess/api.py` | FR-ESS-004, FR-ESS-005 |
+| Self-service routes under `/hr/me` | work on the signed-in person only. No employee id in the path. | `core_hr/ess/api.py` | FR-ESS-001 |
+
+### Module 2: Talent
+
+| Resource | Rule | Code | Requirement rows |
+|---|---|---|---|
+| Requisition | a manager sees and edits own or team requisitions. The creator cannot approve: reason `self_approval`. | `talent/recruiting/policy.py: can_see_requisition, is_self_approval` | FR-ATS-001, FR-ATS-002 |
+| Candidates, applications | a hiring manager sees candidates of own requisitions, without e-mail. Others get 404 and an `out_of_scope` audit event. | `recruiting/policy.py: can_see_applicants` | FR-ATS-009 |
+| Interview feedback | only panelists write it. A panelist sees no other feedback before giving their own. | `recruiting/policy.py: is_panelist, can_read_feedback_of` | FR-ATS-007 |
+| Hire decision | the hiring manager or an HR administrator | `recruiting/policy.py: can_decide` | FR-ATS-008 |
+| Lifecycle case | self (once active), the team, task holders (own tasks only) or HR. The creator cannot approve. | `talent/lifecycle/policy.py: view_level, deny_approval` | FR-LIFE-003, FR-LIFE-008 |
+| Lifecycle task | only the assignee or HR updates it: reason `not_assignee` | `lifecycle/policy.py: deny_task_update` | FR-LIFE-005 |
+| Access list | HR and the managers above | `lifecycle/policy.py: deny_access_list` | FR-LIFE-007 |
+| Goals and check-ins | self and the reporting line. HR cannot check in. | `talent/performance/policy.py: deny_goal_create, deny_checkin` | FR-PERF-004 |
+| Reviews | an employee sees the result only after release. A manager reviews reports only. HR calibrates but not their own rating. | `performance/policy.py: deny_manager_review, deny_calibration, can_read_result` | FR-PERF-005, FR-PERF-006 |
+| 360 feedback | the subject cannot be a provider. The summary is hidden below 3 answers. | `performance/policy.py: deny_feedback_request, deny_feedback_summary` | FR-PERF-007, FR-PERF-008 |
+| Enrolment, assessment, completion | self, the reporting line or HR. Nobody completes their own enrolment: reason `self_completion`. | `talent/learning/policy.py: enrol_denial, assess_denial, complete_denial` | FR-LEARN-003 to FR-LEARN-005 |
+| Potential nomination | a manager nominates reports. HR decides. The nominator and the nominee cannot decide. | `talent/career/policy.py: nominate_denial, decide_denial` | FR-CAREER-007 |
+| Potential and succession data | HR only. Employees get 403 on every route. | `talent/career/policy.py`, `career/api.py` | FR-CAREER-008, FR-CAREER-009 |
+| Internal applications | an employee applies once. The hiring manager cannot apply to their own requisition. | `career/policy.py: apply_denial` | FR-CAREER-003 |
+
+### Module 3: People analytics
+
+| Resource | Rule | Code | Requirement rows |
+|---|---|---|---|
+| Dashboard scope | a manager sees the own reporting tree at any depth. Another department returns 403 with reason `department_outside_team_scope`. | `analytics/policy.py: dashboard_scope, reporting_tree` | FR-DASH-006 |
+| Pay-based numbers | need `analytics:cost:read`. Without it they are left out. Each view is audited without values. | `analytics/policy.py: can_read_cost` | FR-DASH-007, FR-FORECAST-007 |
+| Groups under 5 people | never shown. A second cell is hidden when one hidden cell could be recovered by subtraction. | `analytics/domain.py: suppress_cells` | FR-DASH-004, FR-DASH-005, FR-SKILL-004 |
+| Forecasts and scenarios | need `analytics:read:all`. Saving needs `analytics:plan`. Only the owner or an HR admin changes a scenario. | `analytics/planning/policy.py` | FR-FORECAST-007, FR-SCEN-007, FR-SCEN-009 |
+| Individual attrition scores | `attrition:read`, HR admin only. Each view is audited without values. | `analytics/attrition/api.py` | FR-ATTR-007 |
+| Employee skill matches | `talent:recommend`. A manager sees own reports only. | `analytics/skills/api.py` | FR-SKILL-007 |

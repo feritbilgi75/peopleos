@@ -1,0 +1,32 @@
+// Module view — Data model style: Module 3 (People Analytics), 7 tables with prefix pa_.
+// Generated from the SQLAlchemy models (backend/app/modules/*) on 28 Nov 2026; the generator is not kept in the repo; edit this file by hand and re-run render.mjs. Check names against docs/architecture/DATA_DICTIONARY.md.
+digraph erd_module3 {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.4, ranksep=0.7, compound=true, newrank=true,
+         label=<<B>PeopleOS — Module 3 (People Analytics) data model: 7 tables, prefix pa_</B><BR ALIGN="LEFT"/>Purpose: the few tables Module 3 owns. It reads employees, absences, pay, goals and skills through the ports of Modules 1, 2 and 4 and stores only results.<BR ALIGN="LEFT"/>Solid edge = foreign key (crow's foot = many). Dashed edge or "~ table" = id stored by value, no FK across modules (ADR-004).<BR ALIGN="LEFT"/>PK bold. *_user_id columns hold identity_user ids by value and are not drawn. Privacy classes: docs/architecture/DATA_DICTIONARY.md.<BR ALIGN="LEFT"/>>];
+  node [shape=plain, fontname="Helvetica", fontsize=9];
+  edge [fontname="Helvetica", fontsize=8, color="#4D5869", arrowhead=crow, arrowtail=tee, dir=both];
+  subgraph cluster_0 { label="Dashboard and planning"; style="rounded"; color="#C4CAD1"; fontname="Helvetica"; fontsize=10; labeljust=l;
+  pa_metric_snapshot [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F1EAF6"><TR><TD><B>pa_metric_snapshot</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">month</TD></TR><TR><TD ALIGN="LEFT">department_id ~ hr_department</TD></TR><TR><TD ALIGN="LEFT">metric_key</TD></TR><TR><TD ALIGN="LEFT"><I>unique (month, department_id, metric_key)</I></TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 5 more columns</FONT></TD></TR></TABLE>>];
+  pa_forecast_run [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F1EAF6"><TR><TD><B>pa_forecast_run</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">name</TD></TR><TR><TD ALIGN="LEFT">department_id ~ hr_department</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 9 more columns</FONT></TD></TR></TABLE>>];
+  pa_scenario [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F1EAF6"><TR><TD><B>pa_scenario</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">name</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 6 more columns</FONT></TD></TR></TABLE>>];
+  }
+  subgraph cluster_1 { label="Attrition prediction"; style="rounded"; color="#C4CAD1"; fontname="Helvetica"; fontsize=10; labeljust=l;
+  pa_model_run [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F1EAF6"><TR><TD><B>pa_model_run</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">status</TD></TR><TR><TD ALIGN="LEFT">algorithm</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 14 more columns</FONT></TD></TR></TABLE>>];
+  pa_risk_score [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F1EAF6"><TR><TD><B>pa_risk_score</B></TD></TR><TR><TD ALIGN="LEFT"><B>model_run_id</B> → pa_model_run (PK)</TD></TR><TR><TD ALIGN="LEFT"><B>employee_id</B> ~ hr_employee (PK)</TD></TR><TR><TD ALIGN="LEFT">band</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 3 more columns</FONT></TD></TR></TABLE>>];
+  pa_risk_review [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F1EAF6"><TR><TD><B>pa_risk_review</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">model_run_id → pa_model_run</TD></TR><TR><TD ALIGN="LEFT">employee_id ~ hr_employee</TD></TR><TR><TD ALIGN="LEFT">decision</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 3 more columns</FONT></TD></TR></TABLE>>];
+  }
+  subgraph cluster_2 { label="Skills intelligence"; style="rounded"; color="#C4CAD1"; fontname="Helvetica"; fontsize=10; labeljust=l;
+  pa_skill_target [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#F1EAF6"><TR><TD><B>pa_skill_target</B></TD></TR><TR><TD ALIGN="LEFT"><B>department_id</B> ~ hr_department (PK)</TD></TR><TR><TD ALIGN="LEFT"><B>skill_key</B> ~ ta_skill (PK)</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 4 more columns</FONT></TD></TR></TABLE>>];
+  }
+  hr_employee [label=<<TABLE BORDER="1" STYLE="DASHED" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF"><TR><TD><B>hr_employee</B></TD></TR><TR><TD><FONT COLOR="#6B7686">Module 1 (id by value)</FONT></TD></TR></TABLE>>];
+  hr_department [label=<<TABLE BORDER="1" STYLE="DASHED" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF"><TR><TD><B>hr_department</B></TD></TR><TR><TD><FONT COLOR="#6B7686">Module 1 (id by value)</FONT></TD></TR></TABLE>>];
+  ta_skill [label=<<TABLE BORDER="1" STYLE="DASHED" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF"><TR><TD><B>ta_skill</B></TD></TR><TR><TD><FONT COLOR="#6B7686">Module 2 (key by value)</FONT></TD></TR></TABLE>>];
+  pa_model_run -> pa_risk_score [];
+  pa_model_run -> pa_risk_review [];
+  pa_metric_snapshot -> hr_department [style=dashed, arrowhead=none, arrowtail=none, label="department_id"];
+  pa_forecast_run -> hr_department [style=dashed, arrowhead=none, arrowtail=none, label="department_id"];
+  pa_risk_score -> hr_employee [style=dashed, arrowhead=none, arrowtail=none, label="employee_id"];
+  pa_risk_review -> hr_employee [style=dashed, arrowhead=none, arrowtail=none, label="employee_id"];
+  pa_skill_target -> hr_department [style=dashed, arrowhead=none, arrowtail=none, label="department_id"];
+  pa_skill_target -> ta_skill [style=dashed, arrowhead=none, arrowtail=none, label="skill_key"];
+}

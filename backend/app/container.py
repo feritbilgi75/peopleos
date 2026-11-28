@@ -18,11 +18,46 @@ from app.core.db import build_engine, build_session_factory
 from app.core.metrics import RequestMetrics
 from app.core.rate_limit import SlidingWindowLimiter
 from app.modules.core_hr.adapters import SqlCoreHRDirectory, SqlLeaveLedger
-from app.modules.core_hr.ports import CoreHRDirectory, LeaveLedger
-from app.modules.experience.ports import LLMProvider
+from app.modules.core_hr.attendance.adapters import SqlAbsenceRecords, SqlTimeFacts
+from app.modules.core_hr.hris.adapters import (
+    SqlEmployeeLifecycle,
+    SqlEmploymentHistory,
+    SqlQualificationDirectory,
+    SqlWorkforceFacts,
+)
+from app.modules.core_hr.org.adapters import SqlOrgDirectory
+from app.modules.core_hr.payroll.adapters import SqlPayrollAggregates, SqlPayrollTotals
+from app.modules.core_hr.ports import (
+    AbsenceRecords,
+    CoreHRDirectory,
+    EmployeeLifecycle,
+    EmploymentHistory,
+    LeaveLedger,
+    OrgDirectory,
+    PayrollAggregates,
+    PayrollTotals,
+    QualificationDirectory,
+    TimeFacts,
+    WorkforceFacts,
+)
+from app.modules.experience.decision.adapters import SqlRoleMatcher
+from app.modules.experience.ports import LLMProvider, RoleMatcher
 from app.modules.experience.providers.factory import build_llm_provider
 from app.modules.talent.adapters import SqlSkillsDirectory
-from app.modules.talent.ports import SkillsDirectory
+from app.modules.talent.career.adapters import SqlCareerFacts
+from app.modules.talent.hooks import HireListener, LifecycleHireListener
+from app.modules.talent.learning.adapters import SqlLearningFacts
+from app.modules.talent.performance.adapters import SqlPerformanceFacts, SqlPerformanceRecords
+from app.modules.talent.ports import (
+    CareerFacts,
+    LearningFacts,
+    PerformanceFacts,
+    PerformanceRecords,
+    RecruitingFacts,
+    RecruitingPipeline,
+    SkillsDirectory,
+)
+from app.modules.talent.recruiting.adapters import SqlRecruitingFacts, SqlRecruitingPipeline
 from app.platform.identity.passwords import PasswordHasher
 
 
@@ -34,6 +69,29 @@ class Ports:
     core_hr: Callable[[Session], CoreHRDirectory] = SqlCoreHRDirectory
     leave_ledger: Callable[[Session], LeaveLedger] = SqlLeaveLedger
     skills: Callable[[Session], SkillsDirectory] = SqlSkillsDirectory
+    # Module 1 ports (SQL adapters in core_hr)
+    org: Callable[[Session], OrgDirectory] = SqlOrgDirectory
+    employee_lifecycle: Callable[[Session], EmployeeLifecycle] = SqlEmployeeLifecycle
+    qualifications: Callable[[Session], QualificationDirectory] = SqlQualificationDirectory
+    workforce_facts: Callable[[Session], WorkforceFacts] = SqlWorkforceFacts
+    employment_history: Callable[[Session], EmploymentHistory] = SqlEmploymentHistory
+    time_facts: Callable[[Session], TimeFacts] = SqlTimeFacts
+    absence: Callable[[Session], AbsenceRecords] = SqlAbsenceRecords
+    payroll_totals: Callable[[Session], PayrollTotals] = SqlPayrollTotals
+    payroll_aggregates: Callable[[Session], PayrollAggregates] = SqlPayrollAggregates
+    # Module 2 ports (SQL adapters in talent)
+    recruiting_facts: Callable[[Session], RecruitingFacts] = SqlRecruitingFacts
+    recruiting_pipeline: Callable[[Session], RecruitingPipeline] = SqlRecruitingPipeline
+    performance_facts: Callable[[Session], PerformanceFacts] = SqlPerformanceFacts
+    performance_records: Callable[[Session], PerformanceRecords] = SqlPerformanceRecords
+    learning_facts: Callable[[Session], LearningFacts] = SqlLearningFacts
+    career_facts: Callable[[Session], CareerFacts] = SqlCareerFacts
+    # In-module hook (talent/hooks.py): recruiting calls it after a hire decision;
+    # the lifecycle slice opens the onboarding case.
+    hire_listener: Callable[[Session], HireListener] = LifecycleHireListener
+    role_matcher: Callable[[Session], RoleMatcher] = lambda db: SqlRoleMatcher(
+        db, SqlSkillsDirectory(db)
+    )
 
 
 @dataclass

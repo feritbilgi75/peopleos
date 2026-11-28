@@ -297,21 +297,41 @@ def test_builder_creates_a_versioned_definition_that_executes(ctx: Ctx) -> None:
     ayla = ctx.as_role("employee")
     inst = _submit(ctx, ayla, "equipment_request", {"item": "Monitor"}).json()
     mert = ctx.as_role("manager")
-    t = mert.get(f"{API}/inbox").json()[0]["task_id"]
-    ctx.post(mert, f"{API}/tasks/{t}/decision", {"action": "approve"})
-    t2 = admin.get(f"{API}/inbox").json()[0]["task_id"]
-    assert ctx.post(admin, f"{API}/tasks/{t2}/decision", {"action": "approve"}).json()["state"] == (
-        "approved"
-    )
 
-    # A new version applies to new requests; the running one keeps its own definition.
+    # A new version applies to new requests; a request still running keeps its own definition.
+    # Version 2 is saved while the first request waits for its first decision, and version 2
+    # has one step only: if the running request followed it, the manager's approval would end it.
     v2 = ctx.post(
         admin,
         f"{API}/definitions",
         {**body, "key": "equipment_request", "steps": body["steps"][:1]},
     )
     assert v2.json()["version"] == 2
+    assert ayla.get(f"{API}/requests/{inst['id']}").json()["instance"]["state"] == (
+        "pending_approval"
+    )
+    t = mert.get(f"{API}/inbox").json()[0]["task_id"]
+    after_manager = ctx.post(mert, f"{API}/tasks/{t}/decision", {"action": "approve"}).json()
+    assert after_manager["state"] == "pending_approval"
+    running = ayla.get(f"{API}/requests/{inst['id']}").json()
+    assert running["instance"]["state"] == "pending_approval"
+    assert running["instance"]["current_task"] == "HR admin sign-off"
+    assert [x["name"] for x in running["tasks"]] == ["Manager check", "HR admin sign-off"]
+    t2 = admin.get(f"{API}/inbox").json()[0]["task_id"]
+    assert ctx.post(admin, f"{API}/tasks/{t2}/decision", {"action": "approve"}).json()["state"] == (
+        "approved"
+    )
     assert ayla.get(f"{API}/requests/{inst['id']}").json()["instance"]["state"] == "approved"
+
+    # A request opened after the new version follows it: one step, approved by the manager alone.
+    fresh = _submit(ctx, ayla, "equipment_request", {"item": "Chair"}).json()
+    assert fresh["current_task"] == "Manager check"
+    t3 = mert.get(f"{API}/inbox").json()[0]["task_id"]
+    done = ctx.post(mert, f"{API}/tasks/{t3}/decision", {"action": "approve"}).json()
+    assert done["state"] == "approved"
+    assert [x["name"] for x in ayla.get(f"{API}/requests/{fresh['id']}").json()["tasks"]] == [
+        "Manager check"
+    ]
     keys = [x["key"] for x in ayla.get(f"{API}/definitions").json()]
     assert keys.count("equipment_request") == 1
 

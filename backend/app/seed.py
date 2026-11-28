@@ -4,7 +4,10 @@ Every person, salary and address is invented. E-mail addresses use the reserved
 ``.example`` TLD (RFC 2606). The generator is deterministic (fixed RNG seed) so
 benchmarks are reproducible for a given ``--employees`` size.
 
-Usage:  uv run python -m app.seed [--employees 240] [--reset]
+Usage:  uv run python -m app.seed [--employees 240] [--reset] [--history]
+
+``--history`` adds 24 months of leavers and replacements (Module 1 workforce history). Module 3
+trains its attrition model on it. Without it the data is the small default that tests use.
 """
 
 from __future__ import annotations
@@ -17,14 +20,20 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import delete, func, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy import MetaData, delete, func, select, update
+from sqlalchemy import text as sql_text
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.sql.compiler import IdentifierPreparer
 
+from app.container import Ports
 from app.core.clock import Clock, SystemClock
 from app.core.config import get_settings
 from app.core.db import Base, build_engine, build_session_factory
+from app.modules.analytics.seed_m3 import seed_analytics
 from app.modules.core_hr.adapters import SqlCoreHRDirectory, SqlLeaveLedger
+from app.modules.core_hr.hris.seed import HISTORY_ENV
 from app.modules.core_hr.models import HrCompensation, HrDepartment, HrEmployee, HrLeaveBalance
+from app.modules.core_hr.seed_m1 import seed_core_hr
 from app.modules.experience import reference_data as ref
 from app.modules.experience.copilot.models import XpPolicyChunk, XpPolicyDocument
 from app.modules.experience.copilot.text import chunk_markdown
@@ -40,6 +49,7 @@ from app.modules.experience.workflows.models import XpWorkflowDefinition, XpWork
 from app.modules.experience.workflows.repository import WorkflowRepository
 from app.modules.experience.workflows.service import WorkflowService
 from app.modules.talent.models import TaCourse, TaEmployeeSkill, TaSkill
+from app.modules.talent.seed_m2 import seed_talent
 from app.platform.audit.models import AuditChainHead, AuditEventRow
 from app.platform.audit.service import AuditService, RequestMeta
 from app.platform.identity.accounts import AccountDirectory
@@ -180,7 +190,7 @@ def _reset(db: Session) -> None:
     module_tables = [
         t
         for t in reversed(Base.metadata.sorted_tables)
-        if t.name.startswith(("xp_", "ntf_", "ta_"))
+        if t.name.startswith(("xp_", "ntf_", "ta_", "pa_"))
     ]
     for table in module_tables:
         db.execute(table.delete())
@@ -189,14 +199,45 @@ def _reset(db: Session) -> None:
         UserAccount,
         AuditEventRow,
         AuditChainHead,
-        HrLeaveBalance,
-        HrCompensation,
     ):
         db.execute(delete(model))
     db.execute(update(HrEmployee).values(manager_id=None))
     db.execute(update(HrDepartment).values(head_employee_id=None))
-    db.execute(delete(HrEmployee))
-    db.execute(delete(HrDepartment))
+    # Every hr_ table, children first, so new Module 1 tables need no edit here.
+    for table in reversed(Base.metadata.sorted_tables):
+        if table.name.startswith("hr_"):
+            db.execute(table.delete())
+
+
+def id_sequence_statements(metadata: MetaData, preparer: IdentifierPreparer) -> list[str]:
+    """One ``setval`` statement per table with an auto-increment integer key (PostgreSQL).
+
+    Table and column names come from the ORM metadata, never from user input."""
+    statements = []
+    for table in metadata.sorted_tables:
+        column = table.autoincrement_column
+        if column is None or table.schema is not None:
+            continue
+        t, c = preparer.quote(table.name), preparer.quote(column.name)
+        statements.append(
+            f"SELECT setval(pg_get_serial_sequence('{t}', '{column.name}'), "  # noqa: S608
+            f"COALESCE(MAX({c}), 1), MAX({c}) IS NOT NULL) FROM {t}"
+        )
+    return statements
+
+
+def sync_id_sequences(db: Session) -> int:
+    """Move every PostgreSQL id sequence up to the table's largest id.
+
+    Seed generators insert rows with explicit ids, which leaves the sequence at 1; the next
+    insert through the API would then collide. SQLite has no sequences: no-op, returns 0."""
+    bind = db.get_bind()
+    if bind.dialect.name != "postgresql":
+        return 0
+    statements = id_sequence_statements(Base.metadata, bind.dialect.identifier_preparer)
+    for statement in statements:
+        db.execute(sql_text(statement))
+    return len(statements)
 
 
 def seed(
@@ -387,9 +428,13 @@ def seed(
             )
         )
     db.flush()
+    seed_core_hr(db, Ports())  # Module 1 hook: own generators, existing values unchanged
     seed_experience(db, rng, now, list(all_emps), {c: d for c, d in depts.items()})
+    seed_talent(db, Ports())  # Module 2 hook: after skills and courses exist
+    seed_analytics(db, Ports())  # Module 3 hook: after Modules 1, 2 and 4
     if demo_activity:
         seed_demo_activity(db, rng, clock or SystemClock(), demo_by_email)
+    sync_id_sequences(db)  # after every module seed: explicit ids must not strand sequences
     return {
         "departments": len(depts),
         "employees": int(db.execute(select(func.count()).select_from(HrEmployee)).scalar_one()),
@@ -623,6 +668,35 @@ def seed_demo_activity(
     db.flush()
 
 
+def seed_database(
+    factory: sessionmaker[Session],
+    *,
+    employees: int = 240,
+    reset: bool = False,
+    demo_activity: bool = True,
+    history: bool = False,
+) -> str:
+    """The seed command without argument parsing. Safe to run twice: a seeded database is left
+    alone unless ``reset`` is true; ``reset`` deletes everything first, then seeds again."""
+    before = os.environ.get(HISTORY_ENV)
+    if history:
+        os.environ[HISTORY_ENV] = "1"  # read by the Module 1 HRIS seed
+    try:
+        with factory() as db, db.begin():
+            seeded = db.execute(select(func.count()).select_from(UserAccount)).scalar_one()
+            if seeded and not reset:
+                return "Database already seeded; use --reset to recreate."
+            if reset:
+                _reset(db)
+            return str(seed(db, employees=employees, demo_activity=demo_activity))
+    finally:
+        if history:  # leave the process environment as it was
+            if before is None:
+                os.environ.pop(HISTORY_ENV, None)
+            else:
+                os.environ[HISTORY_ENV] = before
+
+
 def main() -> None:  # pragma: no cover - CLI
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--employees", type=int, default=240)
@@ -630,19 +704,25 @@ def main() -> None:  # pragma: no cover - CLI
     parser.add_argument(
         "--no-demo-activity", action="store_true", help="skip sample requests and survey"
     )
+    parser.add_argument(
+        "--history",
+        action="store_true",
+        help="add 24 months of workforce history (needed to train the attrition model)",
+    )
     args = parser.parse_args()
     settings = get_settings()
     if settings.environment == "production":
         raise SystemExit("Refusing to seed fictional data into a production environment.")
     factory = build_session_factory(build_engine(settings.database_url))
-    with factory() as db, db.begin():
-        seeded = db.execute(select(func.count()).select_from(UserAccount)).scalar_one()
-        if seeded and not args.reset:
-            print("Database already seeded; use --reset to recreate.")
-            return
-        if args.reset:
-            _reset(db)
-        print(seed(db, employees=args.employees, demo_activity=not args.no_demo_activity))
+    print(
+        seed_database(
+            factory,
+            employees=args.employees,
+            reset=args.reset,
+            demo_activity=not args.no_demo_activity,
+            history=args.history,
+        )
+    )
 
 
 if __name__ == "__main__":  # pragma: no cover

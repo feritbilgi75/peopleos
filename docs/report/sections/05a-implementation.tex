@@ -1,273 +1,61 @@
 \needspace{16\baselineskip}\section{Implementation}\label{s5}
 \needspace{6\baselineskip}\subsection{Technology and code layout}\label{s5-1}
-The backend is written in Python 3.12 with FastAPI, SQLAlchemy 2, Alembic and PostgreSQL 16. The browser client uses React and TypeScript. The assignment asks for Python or Go. We treat the TypeScript client as presentation code, and we logged this reading as RC-002. The test suite also runs on SQLite, which is fast, but only PostgreSQL gives meaningful results for the concurrency tests.
+The backend is written in Python 3.12 with FastAPI, SQLAlchemy 2, Alembic and PostgreSQL 16. The browser client uses React and TypeScript. The assignment asks for Python or Go. We treat the TypeScript client as presentation code, and we logged this reading as RC-002. The test suite also runs on SQLite, which is fast. Only PostgreSQL gives meaningful results for the concurrency tests.
 
-The code follows the module views of section 4. The kernel is in \code{backend/\allowbreak{}app/\allowbreak{}core} and the platform services are in \code{backend/\allowbreak{}app/\allowbreak{}platform}. Module 4 is in \code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience}, with one package for each sub-feature: \code{workflows}, \code{copilot}, \code{decision} and \code{engagement}. The browser code is in \code{frontend/\allowbreak{}src}. All colors, sizes and fonts come from design tokens. Our design system uses one variable font, Instrument Sans. Page titles use its narrow width, and body text uses the normal width. The interface uses sentence case, shows status in pills with text and has no uppercase labels. This report uses the same colors.
+The code follows the module views of section~\ref{s4}. The kernel is in \code{backend/\allowbreak{}app/\allowbreak{}core} and the platform services are in \code{backend/\allowbreak{}app/\allowbreak{}platform}. The four modules are in \code{backend/\allowbreak{}app/\allowbreak{}modules}: \code{core\_\allowbreak{}hr}, \code{talent}, \code{analytics} and \code{experience}. Each sub-feature has its own package with \code{api.\allowbreak{}py}, \code{service.\allowbreak{}py}, domain files and a repository. The browser code is in \code{frontend/\allowbreak{}src} and has one screen group for each module. All colors, sizes and fonts come from design tokens. The interface uses one variable font, sentence case and status pills that always carry text. This report uses the same colors.
 
 \needspace{6\baselineskip}\subsection{Login page adapted from Project \#1}\label{s5-2}
-Project \#1 was a governance layer for Argo CD built with Flask. Its login used scrypt password hashing, a lockout rule, equal timing for unknown users and a hash-chained audit log. We rebuilt these four designs in FastAPI. We did not port the one-time-code second factor (TOTP). We recommend it for production and list it as a limit in section 8.
+Project \#1 was a governance layer for Argo CD built with Flask. Its login used scrypt password hashing, a lockout rule, equal timing for unknown users and a hash-chained audit log. We rebuilt these four designs in FastAPI. We did not port the one-time-code second factor (TOTP). We recommend it for production and list it as a limit in section~\ref{s9}.
 
 \begin{figure}[!htb]
 \centering
-\shotframe{\includegraphics[trim=0bp 220bp 806bp 240bp,clip,width=0.48\linewidth]{../screenshots/01-login.png}}\hfill\shotframe{\includegraphics[trim=826bp 280bp 184bp 310bp,clip,width=0.48\linewidth]{../screenshots/02-login-error.png}}
+\shotframe{\includegraphics[trim=0bp 220bp 806bp 240bp,clip,width=0.4\linewidth]{../screenshots/01-login.png}}\hfill\shotframe{\includegraphics[trim=826bp 280bp 184bp 310bp,clip,width=0.4\linewidth]{../screenshots/02-login-error.png}}
 \caption{The sign-in page. Left: the reporting-tree picture and the promise “Access follows the reporting line”. Right: the form after a wrong password. The message is the same for an unknown e-mail, a wrong password and a locked account.\newline \textit{Links to:} FR-PLAT-001, QA-SEC-003, QA-SEC-004. Decision: ADR-005.}\label{f-login}
 \end{figure}
 
 The server stores only the scrypt hash with its parameters (N = 2\textsuperscript{14}, r = 8, p = 1). After five wrong passwords it locks the account for 15 minutes. It counts failures under a row lock, so parallel attempts cannot skip the count. For an unknown e-mail it still computes a dummy hash, so the response time does not reveal which e-mails exist. A session is a random 256-bit token in an HttpOnly cookie with SameSite=Strict. The database keeps only its SHA-256 hash.
 
-\needspace{6\baselineskip}\subsection{Shared platform screens}\label{s5-3}
-Two platform screens carry requirements that Module 4 depends on. The module page shows the real status: it says which features are implemented and which are architecture only. The audit log lists security events, and a button verifies the hash chain. Each audit entry stores the hash of the previous entry, so a changed or deleted row breaks the chain.
+\needspace{6\baselineskip}\subsection{Shared platform}\label{s5-3}
+Two platform screens carry requirements that every module depends on. The module page shows the real status of each module and sub-feature, read from the module catalogue. It lists 19 sub-features: 17 implemented and two partial, each with a note. The audit log lists security events, and a button verifies the hash chain. Each audit entry stores the hash of the previous entry, so a changed or deleted row breaks the chain. Every denial in every module writes an \code{access.\allowbreak{}denied} event and commits it before the 403 leaves. The role matrix has 52 permissions, and a test compares them with the code.
+
+\needspace{6\baselineskip}\subsection{Module 1: Core HR and workforce administration}\label{s5-core}
+\textbf{Employee records (1.2.1).} HR hires a person in one step: the server creates the employee, an active contract and a job history row together. Each change of a job field writes one history row. A new contract ends the old one, and the database allows one active contract for each person. Contracts and personnel documents are open to the owner and HR only. A file type comes from the first bytes of the file, and an employee keeps at most 25 files and 25 MB. HR cannot edit their own record.
+
+\textbf{Organisation (1.2.2).} The department tree, the positions with a budgeted full-time equivalent (FTE), the reporting lines and the headcount live here. One rule counts people everywhere: a full-time person is 1.0, a part-time person 0.5 and a contractor 1.0. Module 4 follows a changed reporting line when it routes approvals.
+
+\textbf{Time, attendance and leave (1.2.3).} People clock in or add hours by hand, and the week goes to the manager as a timesheet with overtime. Absences and flexible work have their own records. Leave days live in an append-only ledger: every change is a line, and the lines add up to the balance. Leave requests and their approval stay in Module 4 on purpose. An approved request books the ledger through the \code{LeaveLedger} port.
+
+\textbf{Payroll and benefits (1.2.4).} HR records pay changes, bonuses, deductions and benefit plans. A monthly run follows ten fixed steps, and a second person must approve it. Approved runs create payslips and a statutory report. Rates and tax brackets are fictional constants, so this is not a legal payroll engine. \autoref{c-payroll} shows two rules in code.
+
+\textbf{Self-service (1.2.5).} The “My HR” page shows the job, leave, hours and payslips of the signed-in person. Employees upload documents and ask HR to change their bank account, and HR approves the change. Managers get a team view.
 
 \begin{figure}[!htb]
 \centering
-\shotframe{\includegraphics[trim=270bp 560bp 20bp 80bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/10-module-4-implemented.png}}\\[1.5mm]
-\shotframe{\includegraphics[trim=270bp 498bp 20bp 80bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/08-audit-log.png}}
-\caption{Top: the page of Module 4. It names the clarification RC-001 and shows the status “Implemented”. Bottom: the audit log, filtered for denied access. It reports an intact chain after the check.\newline \textit{Links to:} FR-PLAT-004, FR-PLAT-005, QA-SEC-009, RC-001.}\label{f-platform}
-\end{figure}
-
-\needspace{6\baselineskip}\subsection{HR Copilot (assignment 4.2.1)}\label{s5-4}
-The HR Copilot answers questions about policy, pay, leave and benefits in plain language. In the demo it works without any language model. A rule-based composer builds each answer from the asker’s own record and from a versioned policy handbook, and the answer lists its sources. An optional adapter can call an OpenAI-compatible model instead. We tested that adapter only with a fake transport, because we have not chosen a provider.
-
-The central design rule is that authorization comes before retrieval. The flow has five steps.
-
-\begin{enumerate}
-\item Rules classify the question into an intent such as leave, payroll or policy.
-\item A scope check refuses the question if it asks for another person’s pay or leave. This covers “his salary”, “my manager’s bonus”, names in lower case and employee numbers.
-\item For allowed questions, code reads facts about the signed-in employee only. The employee id comes from the session and never from the question text.
-\item The policy search ranks text chunks with BM25, a classic word-matching score. The database filters chunks by the asker’s role before the ranking starts.
-\item The provider writes the answer from these inputs. A citation guard then removes every citation marker that does not point to a retrieved chunk.
-\end{enumerate}
-
-\begin{figure}[!htb]
-\centering
-\begin{minipage}[t]{0.60\linewidth}\vspace{0pt}\centering\shotframe{\includegraphics[trim=520bp 155bp 30bp 225bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/13-ask-hr.png}}\end{minipage}\hfill
-\begin{minipage}[t]{0.36\linewidth}\vspace{0pt}\centering\shotframe{\includegraphics[trim=0bp 340bp 0bp 0bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/23-mobile-ask-hr.png}}\end{minipage}
-\caption{Left: the Ask HR page. The first answer uses the leave balance of the asker and cites a policy. The second question is about a colleague, and the guard refuses it. Right: the same page on a phone, at 390 px width.\newline \textit{Links to:} FR-AI-001, FR-AI-002, QA-SEC-010, QA-USE-001. Decision: ADR-011.}\label{f-copilot}
-\end{figure}
-
-% TODO figure f-mobile
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}copilot/\allowbreak{}intents.\allowbreak{}py}, lines 181--189. The scope check. It runs before any data is read. It works with patterns. The service adds a directory lookup for names.\newline \textit{Links to:} FR-AI-002 and QA-SEC-010. Decision: authorization before retrieval, outside the model (ADR-011).},label={c-scope}]
-(*@\lnum{181}@*)    if intent not in (Intent.PAYROLL, Intent.LEAVE):
-(*@\lnum{182}@*)        return ScopeCheck(False)
-(*@\lnum{183}@*)    if _BULK.search(question) or _THIRD_PARTY.search(question):
-(*@\lnum{184}@*)        return ScopeCheck(True, "bulk_or_third_party")
-(*@\lnum{185}@*)    if _EMPLOYEE_NUMBER.search(question) or _POSSESSIVE_DATA.search(question):
-(*@\lnum{186}@*)        return ScopeCheck(True, "bulk_or_third_party", candidate_names(question))
-(*@\lnum{187}@*)    if _RELATION.search(question) and not _ADDRESSED.search(question):
-(*@\lnum{188}@*)        return ScopeCheck(True, "bulk_or_third_party", candidate_names(question))
-(*@\lnum{189}@*)    return ScopeCheck(False, None, candidate_names(question))
-\end{lstlisting}\end{minipage}
-
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}copilot/\allowbreak{}service.\allowbreak{}py}, lines 193--202, 217--218. The question flow. A refused question gets a fixed reply and an audit event, and no facts are read. Otherwise the citation guard keeps only citations that were really retrieved.\newline \textit{Links to:} FR-AI-001, FR-AI-002 and QA-REL-004. Pattern: Strategy for the provider (ADR-007).},label={c-ask}]
-(*@\lnum{193}@*)        if refused_reason:
-(*@\lnum{194}@*)            text, provider = REFUSAL, "policy_guard"
-(*@\lnum{195}@*)            record(
-(*@\lnum{196}@*)                self._audit,
-(*@\lnum{197}@*)                self._meta,
-(*@\lnum{198}@*)                p,
-(*@\lnum{199}@*)                "copilot.refused",
-(*@\lnum{200}@*)                f"conversation:{conv.id}",
-(*@\lnum{201}@*)                {"intent": intent.value, "reason": refused_reason},
-(*@\lnum{202}@*)            )
-(*@\lgap@*)
-(*@\lnum{217}@*)            text, used = enforce_citations(comp.text, {c.ref for c in citations})
-(*@\lnum{218}@*)            citations = [c for c in citations if c.ref in used]
-\end{lstlisting}\end{minipage}
-
-The Copilot never writes the question text or the answer text to logs or to the audit log. It stores only the intent, the provider and the counts. A rate limit of 20 questions a minute per user protects it. Manual review found two gaps. The question “every employee’s salary” was not refused, although no data leaked. A question about working from another country retrieved the payroll policy. We widened the patterns and added query synonyms. On 27 November we widened the guard again, with 15 refused and 10 allowed test phrasings.
-
-\subsection{Intelligent workflow automation (assignment 4.2.2)}\label{s5-5}
-Employees send requests, and managers or the People team approve them. The employee fills a short form and sees who will decide. The approver finds the request in an inbox, and every request keeps a history of each change. Four design decisions make the engine safe. We show each of them in code.
-
-\begin{enumerate}
-\item \textbf{Legal moves are data.} The state machine lists every allowed combination of state, action and guard in one table. Everything else raises an error.
-\item \textbf{Permission is not enough.} A user needs the approval permission and must be the assignee of the step. Nobody may decide their own request.
-\item \textbf{Retries are safe.} A client may send the same submission twice with an idempotency key. The server returns the first request. If the key comes back with a different body, the server answers 422.
-\item \textbf{Concurrent decisions are serialized.} A row lock makes the second approver wait and then fail with 409.
-\end{enumerate}
-
-\begin{figure}[!htb]
-\centering
-\begin{minipage}{0.74\linewidth}\centering
-\shotframe{\includegraphics[trim=270bp 325bp 20bp 130bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/16-new-request-form.png}}
-\caption{A request form. The side panel “Who decides” names the approval steps before the employee sends the request.\newline \textit{Links to:} FR-WORKFLOW-002, FR-WORKFLOW-004.}\label{f-wf1}
+\begin{minipage}[t]{0.585\linewidth}\vspace{0pt}
+\shotframe{\includegraphics[trim=248bp 400bp 0bp 60bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/28-employee-file-pay.png}}\\[1mm]
+\shotframe{\includegraphics[trim=248bp 330bp 0bp 60bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/33-leave-ledger.png}}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.39\linewidth}\vspace{0pt}\centering
+\shotframe{\includegraphics[trim=0bp 284bp 0bp 0bp,clip,width=0.485\linewidth]{../screenshots/34-time-390.png}}\hfill\shotframe{\includegraphics[trim=0bp 284bp 0bp 0bp,clip,width=0.485\linewidth]{../screenshots/36-ess-my-hr-390.png}}
 \end{minipage}
+\caption{Module 1. Top left: the pay tab of an employee file (file \code{28-\allowbreak{}employee-\allowbreak{}file-\allowbreak{}pay.\allowbreak{}png}). Bottom left: leave balances and the ledger lines behind them (\code{33-\allowbreak{}leave-\allowbreak{}ledger.\allowbreak{}png}). Right, at 390 px: “My time” with the clock and the week, and “My HR” with notifications (\code{34-\allowbreak{}time-\allowbreak{}390.\allowbreak{}png}, \code{36-\allowbreak{}ess-\allowbreak{}my-\allowbreak{}hr-\allowbreak{}390.\allowbreak{}png}).\newline \textit{Links to:} FR-PAY-001, FR-TIME-005, FR-ESS-001, FR-ESS-008.}\label{f-m1}
 \end{figure}
 
-\begin{figure}[!htb]
-\centering
-\begin{minipage}{0.74\linewidth}\centering
-\shotframe{\includegraphics[trim=270bp 525bp 20bp 90bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/15-approvals-inbox.png}}
-\caption{The approval inbox of a manager. It lists only steps assigned to this manager.\newline \textit{Links to:} FR-WORKFLOW-009.}\label{f-wf1b}
-\end{minipage}
-\end{figure}
-
-\begin{figure}[!htb]
-\centering
-\shotframe{\includegraphics[trim=284bp 105bp 406bp 420bp,clip,width=0.62\linewidth]{../screenshots/14-request-detail-history.png}}\hfill\shotframe{\includegraphics[trim=920bp 410bp 0bp 70bp,clip,width=0.35\linewidth]{../screenshots/19-request-type-builder.png}}
-\caption{Left: the history of an approved request, with every step and comment. Right: the request type builder for HR administrators. A new version never changes a running request.\newline \textit{Links to:} FR-WORKFLOW-006, FR-WORKFLOW-008.}\label{f-wf2}
-\end{figure}
-
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}workflows/\allowbreak{}state\_\allowbreak{}machine.\allowbreak{}py}, lines 49--60. The transition table. The function next\_state reads it and raises InvalidTransition for any combination that is not in the table. A test walks through all 112 combinations of state, action and guard.\newline \textit{Links to:} FR-WORKFLOW-003. Pattern: State Machine as data.},label={c-state}]
-(*@\lnum{49}@*)TRANSITIONS: tuple[Transition, ...] = (
-(*@\lnum{50}@*)    Transition(State.DRAFT, Action.SUBMIT, Guard.NONE, State.SUBMITTED),
-(*@\lnum{51}@*)    Transition(State.SUBMITTED, Action.ROUTE, Guard.NONE, State.PENDING_APPROVAL),
-(*@\lnum{52}@*)    Transition(State.PENDING_APPROVAL, Action.APPROVE, Guard.MORE_STEPS, State.PENDING_APPROVAL),
-(*@\lnum{53}@*)    Transition(State.PENDING_APPROVAL, Action.APPROVE, Guard.LAST_STEP, State.APPROVED),
-(*@\lnum{54}@*)    Transition(State.PENDING_APPROVAL, Action.REJECT, Guard.NONE, State.REJECTED),
-(*@\lnum{55}@*)    Transition(State.DRAFT, Action.CANCEL, Guard.NONE, State.CANCELLED),
-(*@\lnum{56}@*)    Transition(State.SUBMITTED, Action.CANCEL, Guard.NONE, State.CANCELLED),
-(*@\lnum{57}@*)    Transition(State.PENDING_APPROVAL, Action.CANCEL, Guard.NONE, State.CANCELLED),
-(*@\lnum{58}@*)    Transition(State.APPROVED, Action.START, Guard.NONE, State.IN_PROGRESS),
-(*@\lnum{59}@*)    Transition(State.IN_PROGRESS, Action.COMPLETE, Guard.NONE, State.COMPLETED),
-(*@\lnum{60}@*))
-\end{lstlisting}\end{minipage}
-
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}workflows/\allowbreak{}policy.\allowbreak{}py}, lines 36--44. Who may act on a step. The role permission is necessary but never enough. The function also returns the reason, which goes into the audit event when it denies.\newline \textit{Links to:} FR-WORKFLOW-004 and QA-SEC-002. Pattern: policy object in the domain layer.},label={c-assign}]
-(*@\lnum{36}@*)def can_act(p: Principal, task: TaskRef, requester_user_id: int) -> tuple[bool, str]:
-(*@\lnum{37}@*)    """Return (allowed, reason) for approving/rejecting/completing ``task``."""
-(*@\lnum{38}@*)    if not p.has(Permission.WORKFLOW_APPROVE):
-(*@\lnum{39}@*)        return False, "missing_permission"
-(*@\lnum{40}@*)    if p.user_id == requester_user_id:
-(*@\lnum{41}@*)        return False, "own_request"
-(*@\lnum{42}@*)    if not is_assignee(p, task):
-(*@\lnum{43}@*)        return False, "not_assignee"
-(*@\lnum{44}@*)    return True, "ok"
-\end{lstlisting}\end{minipage}
-
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}workflows/\allowbreak{}service.\allowbreak{}py}, lines 304--308, 370--377. Idempotent submit. A known key returns the first request. A reused key with another body is rejected. When two requests with the same key race, a database savepoint lets the loser return the winner’s request.\newline \textit{Links to:} FR-WORKFLOW-007 and QA-REL-002. Pattern: idempotency key.},label={c-idem}]
-(*@\lnum{304}@*)        digest = _request_hash(key, payload)
-(*@\lnum{305}@*)        if idempotency_key:
-(*@\lnum{306}@*)            existing = self._repo.by_idempotency_key(p.user_id, idempotency_key)
-(*@\lnum{307}@*)            if existing is not None:
-(*@\lnum{308}@*)                return self._replay(existing, digest), False
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}core\_\allowbreak{}hr/\allowbreak{}payroll/\allowbreak{}service.\allowbreak{}py}, lines 175--183, and \code{payroll/\allowbreak{}domain.\allowbreak{}py}, lines 109--113. A pay change that reaches an approved month is refused. The person who calculated a run cannot approve it.\newline \textit{Links to:} QA-SEC-011, FR-PAY-005. Threats: T47, T30. Pattern: four eyes.},label={c-payroll}]
+(*@\lnum{175}@*)        if effective_from < emp.hire_date:
+(*@\lnum{176}@*)            raise Unprocessable("The change cannot start before the hire date.", code="before_hire")
+(*@\lnum{177}@*)        # A change that starts in, or before, an approved period would make the pay history
+(*@\lnum{178}@*)        # disagree with payslips that are already locked.
+(*@\lnum{179}@*)        if self._repo.approved_period_from(domain.period_of(effective_from)):
+(*@\lnum{180}@*)            raise Conflict(
+(*@\lnum{181}@*)                "The change reaches a period whose payroll run is approved and locked.",
+(*@\lnum{182}@*)                code="period_locked",
+(*@\lnum{183}@*)            )
 (*@\lgap@*)
-(*@\lnum{370}@*)    def _replay(self, existing: XpWorkflowInstance, digest: str) -> InstanceView:
-(*@\lnum{371}@*)        # Rows saved before hashes were stored (request_hash NULL) keep the old behaviour.
-(*@\lnum{372}@*)        if existing.request_hash is not None and existing.request_hash != digest:
-(*@\lnum{373}@*)            raise IdempotencyKeyReused(
-(*@\lnum{374}@*)                "This Idempotency-Key was already used for a different request.",
-(*@\lnum{375}@*)                field="idempotency_key",
-(*@\lnum{376}@*)            )
-(*@\lnum{377}@*)        return self._instance_view(existing)
+(*@\lnum{109}@*)def approval_block(approver_user_id: int, calculated_by_user_id: int | None) -> str | None:
+(*@\lnum{110}@*)    """Four eyes: whoever last calculated the run may not approve it."""
+(*@\lnum{111}@*)    if calculated_by_user_id is None or approver_user_id == calculated_by_user_id:
+(*@\lnum{112}@*)        return "self_approval"
+(*@\lnum{113}@*)    return None
 \end{lstlisting}\end{minipage}
-
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}workflows/\allowbreak{}service.\allowbreak{}py}, lines 511--522. The start of a decision. The first line locks the request row. A concurrent decision waits here, then finds the task already decided and gets 409.\newline \textit{Links to:} FR-WORKFLOW-003, QA-REL-003. Pattern: pessimistic row lock.},label={c-lock}]
-(*@\lnum{511}@*)        inst = self._repo.instance(probe.instance_id, for_update=True)
-(*@\lnum{512}@*)        assert inst is not None
-(*@\lnum{513}@*)        task = self._repo.task(task_id)
-(*@\lnum{514}@*)        assert task is not None
-(*@\lnum{515}@*)        self._repo.db.refresh(task)
-(*@\lnum{516}@*)
-(*@\lnum{517}@*)        ref = policy.TaskRef(task.status, task.assignee_employee_id, task.assignee_group)
-(*@\lnum{518}@*)        allowed, reason = policy.can_act(p, ref, inst.requester_user_id)
-(*@\lnum{519}@*)        if not allowed:
-(*@\lnum{520}@*)            raise deny(self._audit, self._meta, p, f"workflow_task:{task.id}", reason)
-(*@\lnum{521}@*)        if task.status != "pending":
-(*@\lnum{522}@*)            raise Conflict("This step has already been decided.", code="already_decided")
-\end{lstlisting}\end{minipage}
-
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}workflows/\allowbreak{}repository.\allowbreak{}py}, lines 102--108. The repository method behind the lock. The flag adds SELECT ... FOR UPDATE to the query.\newline \textit{Links to:} QA-REL-003. Layer: infrastructure.},label={c-lockrepo}]
-(*@\lnum{102}@*)    def instance(self, instance_id: int, *, for_update: bool = False) -> XpWorkflowInstance | None:
-(*@\lnum{103}@*)        q = select(XpWorkflowInstance).where(XpWorkflowInstance.id == instance_id)
-(*@\lnum{104}@*)        if for_update:
-(*@\lnum{105}@*)            # Serialises decisions on one request: a concurrent second approval waits,
-(*@\lnum{106}@*)            # then sees the task already decided and gets 409 (FR-WORKFLOW-003).
-(*@\lnum{107}@*)            q = q.with_for_update().execution_options(populate_existing=True)
-(*@\lnum{108}@*)        return self.db.execute(q).scalar_one_or_none()
-\end{lstlisting}\end{minipage}
-
-Notifications use the transactional outbox. A decision writes its history row, its audit row and an outbox row in one transaction. The worker process delivers the outbox rows to the in-app inbox, which the bell icon in the top bar opens. \autoref{c-relay} shows how the relay claims and delivers an event. A crash before the commit rolls everything back. A crash after delivery but before the “published” mark causes a second delivery. The unique key on (event, recipient) then turns it into one notification.
-
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}platform/\allowbreak{}notifications/\allowbreak{}relay.\allowbreak{}py}, lines 64--66, 73--85. Claiming and delivering an event. On PostgreSQL the claim skips rows that another worker already holds. The insert does nothing on a conflict, so a repeated delivery adds no second notification.\newline \textit{Links to:} FR-WORKFLOW-005, QA-REL-002. Pattern: Transactional Outbox. Decision: ADR-006.},label={c-relay}]
-(*@\lnum{64}@*)        if db.get_bind().dialect.name == "postgresql":
-(*@\lnum{65}@*)            q = q.with_for_update(skip_locked=True)
-(*@\lnum{66}@*)        return db.execute(q).scalar_one_or_none()
-(*@\lgap@*)
-(*@\lnum{73}@*)            stmt = (
-(*@\lnum{74}@*)                insert(NtfNotification)
-(*@\lnum{75}@*)                .values(
-(*@\lnum{76}@*)                    event_id=ev.id,
-(*@\lnum{77}@*)                    recipient_user_id=int(user_id),
-(*@\lnum{78}@*)                    title=p["title"],
-(*@\lnum{79}@*)                    body=p["body"],
-(*@\lnum{80}@*)                    link=p.get("link"),
-(*@\lnum{81}@*)                    created_at=self._clock.now(),
-(*@\lnum{82}@*)                )
-(*@\lnum{83}@*)                .on_conflict_do_nothing(index_elements=["event_id", "recipient_user_id"])
-(*@\lnum{84}@*)            )
-(*@\lnum{85}@*)            db.execute(stmt)
-\end{lstlisting}\end{minipage}
-
-\needspace{6\baselineskip}\subsection{AI-powered decision support (assignment 4.2.3)}\label{s5-6}
-Decision support compares the skill levels of an employee with the profile of a role. Each skill has a required level from 1 to 5 and a weight. The score is out of 100. A person earns the share of a skill in proportion to the level reached, and more than the required level adds nothing. The screen shows the points per skill, the gaps and a suggested course for each gap. The method is plain weighted arithmetic and uses no machine learning. We chose it so that a manager can check every number and no personal attribute can enter the score.
-
-\begin{figure}[!htb]
-\centering
-\shotframe{\includegraphics[trim=284bp 150bp 36bp 355bp,clip,width=0.84\linewidth]{../screenshots/18-talent-role-match.png}}\\[1.5mm]
-\shotframe{\includegraphics[trim=284bp 220bp 36bp 330bp,clip,width=0.84\linewidth]{../screenshots/24-talent-employee-analysis.png}}
-\caption{Top: the best match for a role, opened to show points per skill. Bottom: the analysis of one employee against a role, with gaps. Matches lead to a “Propose” step that needs human review.\newline \textit{Links to:} FR-DECISION-001, FR-DECISION-002, FR-DECISION-003. Decision: ADR-007.}\label{f-decision}
-\end{figure}
-
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}decision/\allowbreak{}scoring.\allowbreak{}py}, lines 75--84, 96--102. The score. The helper splits 100 points by weight in tenths, so the maximum points of all skills add up to exactly 100. A first version rounded each maximum alone and summed to 100.1. Only skill levels and requirements are inputs.\newline \textit{Links to:} FR-DECISION-001 and FR-DECISION-003. Fairness rule: no protected attribute is a parameter.},label={c-score}]
-(*@\lnum{75}@*)def _allocate(weights: Sequence[int]) -> list[float]:
-(*@\lnum{76}@*)    """Split 100 points by weight in tenths (largest remainder), so the per-skill
-(*@\lnum{77}@*)    maxima shown to reviewers add up to exactly 100."""
-(*@\lnum{78}@*)    total = sum(weights)
-(*@\lnum{79}@*)    raw = [1000 * w / total for w in weights]
-(*@\lnum{80}@*)    tenths = [int(r) for r in raw]
-(*@\lnum{81}@*)    order = sorted(range(len(raw)), key=lambda i: (-(raw[i] - tenths[i]), i))
-(*@\lnum{82}@*)    for i in order[: 1000 - sum(tenths)]:
-(*@\lnum{83}@*)        tenths[i] += 1
-(*@\lnum{84}@*)    return [t / 10 for t in tenths]
-(*@\lgap@*)
-(*@\lnum{96}@*)        actual = int(levels.get(r.skill_key, 0))
-(*@\lnum{97}@*)        points = round(max_points * min(actual / r.level, 1.0), 1) if r.level > 0 else max_points
-(*@\lnum{98}@*)        contributions.append(
-(*@\lnum{99}@*)            Contribution(r.skill_key, r.level, actual, r.weight, max_points, points)
-(*@\lnum{100}@*)        )
-(*@\lnum{101}@*)    total = round(sum(c.points for c in contributions), 1)
-(*@\lnum{102}@*)    return MatchResult(min(total, 100.0), tuple(contributions))
-\end{lstlisting}\end{minipage}
-
-Every recommendation is a proposal. A person must accept or dismiss it, and a dismissal needs a note. The person who created a recommendation cannot review it. An attempt gets 403 and an audit event. The screen hides the Review buttons on that person’s own recommendation. No recommendation changes an HR record by itself, and managers see only their reporting line. Role matching is also the slowest part of the system. It takes about 1.1 to 1.4 seconds for 5,000 employees, which misses our 300 ms target. Section 7 explains this.
-
-\needspace{6\baselineskip}\subsection{Employee experience and engagement (assignment 4.2.4)}\label{s5-7}
-HR can open surveys, and employees answer them, optionally without a name. HR reads aggregated results and a feedback inbox of written answers. A word list estimates the sentiment of written text, and the screen labels it as an estimate.
-
-Anonymity needs more than leaving out the name. If HR sees the total and every department, a small department can be found by subtraction. We close this gap in three ways. A group needs at least 5 answers before we show anything about it. Smaller departments are pooled into a group named “Other departments”. If the pool is still too small, the smallest visible department joins it. \autoref{c-pool} shows this rule.
-
-\begin{figure}[!htb]
-\centering
-\shotframe{\includegraphics[trim=284bp 435bp 36bp 230bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/17-survey-results.png}}\\[1.5mm]
-\shotframe{\includegraphics[trim=284bp 42bp 36bp 688bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/26-survey-results-closed.png}}
-\caption{Top: results for all employees, with average scores and a sentiment count for written answers. Bottom: the end of the same page, where the group “Other departments” says that groups with fewer than 5 responses are counted together. The seed data does not produce this group. We lowered the answers of one department below 5 in the local demo database, so that a small group exists (demo data adjusted).\newline \textit{Links to:} FR-ENGAGE-006, FR-ENGAGE-007, QA-PRIV-003.}\label{f-engage}
-\end{figure}
-
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}engagement/\allowbreak{}service.\allowbreak{}py}, lines 437--450. The pooling rule for HR results. Departments with at least k answers are shown. All others go into one pool. The loop folds the smallest shown department into the pool until the pool reaches k answers.\newline \textit{Links to:} FR-ENGAGE-006, FR-ENGAGE-007 and QA-PRIV-003. Decision: ADR-011.},label={c-pool}]
-(*@\lnum{437}@*)            shown = {d: ids for d, ids in by_dept.items() if d is not None and len(ids) >= self._k}
-(*@\lnum{438}@*)            pooled = set(dept_of).difference(*shown.values())
-(*@\lnum{439}@*)            # Complementary suppression: "Everyone" minus the shown departments equals the
-(*@\lnum{440}@*)            # pool, so a pool below k would expose the hidden groups. Fold the smallest
-(*@\lnum{441}@*)            # shown departments into it until it reaches k.
-(*@\lnum{442}@*)            while pooled and len(pooled) < self._k and shown:
-(*@\lnum{443}@*)                smallest = min(shown, key=lambda d: (len(shown[d]), names.get(d or 0, "")))
-(*@\lnum{444}@*)                pooled |= shown.pop(smallest)
-(*@\lnum{445}@*)            depts = [
-(*@\lnum{446}@*)                group(names.get(d or 0, "Unknown department"), ids)
-(*@\lnum{447}@*)                for d, ids in sorted(shown.items(), key=lambda kv: names.get(kv[0] or 0, ""))
-(*@\lnum{448}@*)            ]
-(*@\lnum{449}@*)            if pooled:
-(*@\lnum{450}@*)                depts.append(group(OTHER_DEPARTMENTS, pooled))
-\end{lstlisting}\end{minipage}
-
-Three more rules help. A manager sees results only for their own department, and only after the survey closes. Two looks at a live survey would differ by the answers that arrived in between. A draft survey returns 404 for managers. Anonymous answers write no audit event, so the log cannot show who answered at what time.
-
-Employees can also recognize colleagues in a public feed, and the recipient gets a notification. We still have limits. An HR user can read live results while a survey is open and subtract two views. A database administrator may match rows by physical order. Section 8 lists both.
-
-\begin{figure}[!htb]
-\centering
-\shotframe{\includegraphics[trim=284bp 405bp 416bp 160bp,clip,width=0.66\linewidth]{../screenshots/22-recognition.png}}
-\caption{The recognition feed.\newline \textit{Links to:} FR-ENGAGE-004.}\label{f-recog}
-\end{figure}
 

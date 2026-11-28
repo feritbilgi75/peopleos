@@ -39,7 +39,7 @@ The strong elements are the dark navigation rail and the login reporting-tree pa
 | `--color-success` | `#1F7A4D` / soft `#E5F3EC` | Implemented, approved | 5.4:1 |
 | `--color-warning` | `#9A5A06` / soft `#FBF0DF` | Awaiting confirmation | 5.3:1 |
 | `--color-danger` | `#B42318` / soft `#FDECEA` | Errors, denied | 6.3:1 |
-| `--color-neutral-pill` | `#5A6576` / soft `#EDEFF2` | Architecture only | 6.0:1 |
+| `--color-neutral-pill` | `#5A6576` / soft `#EDEFF2` | Neutral states such as draft, closed, hidden or retired. The "Architecture only" scope label also uses it, but no module has that status since 2026-11-28. | 6.0:1 |
 
 The contrast ratios use the WCAG 2.2 relative-luminance formula for the token pairs listed.
 

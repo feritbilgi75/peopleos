@@ -1,17 +1,21 @@
 import { Command } from "cmdk";
 import * as RD from "@radix-ui/react-dialog";
 import { Search } from "lucide-react";
+import { useRef } from "react";
 import { useNavigate } from "react-router";
 import type { NavGroup } from "@/app/navigation";
+import { useEscapeBelowToast } from "./escape";
 
 /** ⌘K / Ctrl+K jump-to: lists only destinations the user's role can open. */
 export function CommandPalette({ open, onOpenChange, groups }: { open: boolean; onOpenChange: (o: boolean) => void; groups: NavGroup[] }) {
   const navigate = useNavigate();
+  const content = useRef<HTMLDivElement>(null);
+  useEscapeBelowToast(open, () => onOpenChange(false), content);
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
         <RD.Overlay className="fixed inset-0 z-40 bg-rail/30" />
-        <RD.Content className="fixed left-1/2 top-[14vh] z-50 w-[min(92vw,560px)] -translate-x-1/2 overflow-hidden rounded-lg border border-line bg-surface shadow-pop">
+        <RD.Content ref={content} className="fixed left-1/2 top-[14vh] z-50 w-[min(92vw,560px)] -translate-x-1/2 overflow-hidden rounded-lg border border-line bg-surface shadow-pop">
           <RD.Title className="sr-only">Go to</RD.Title>
           <RD.Description className="sr-only">Search pages you have access to</RD.Description>
           <Command label="Go to" loop>

@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import * as Tabs from "@radix-ui/react-tabs";
-import { Lock, Search } from "lucide-react";
+import { ArrowUpRight, Lock, Search, UserPlus } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { api, type EmployeeProfile } from "@/services/api";
 import { DataTable, Pagination, type Column } from "@/components/ui/DataTable";
@@ -10,6 +10,8 @@ import { Dialog } from "@/components/ui/Dialog";
 import { PageHeader } from "@/components/ui/Page";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 import { StatusPill } from "@/components/ui/StatusPill";
+import { day } from "@/features/people/format";
+import { CompensationTab, Field } from "./parts";
 import type { Schemas } from "@/services/api";
 
 type Row = Schemas["EmployeeSummary"];
@@ -22,34 +24,6 @@ function useDebounced<T>(value: T, ms = 250): T {
     return () => clearTimeout(t);
   }, [value, ms]);
   return v;
-}
-
-const money = (v: string | number, currency: string) =>
-  new Intl.NumberFormat("en-GB", { style: "currency", currency, maximumFractionDigits: 0 }).format(Number(v));
-const day = (v?: string | null) => (v ? new Date(v).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—");
-
-function Field({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="grid grid-cols-[9rem_1fr] gap-3 py-2">
-      <dt className="t-small text-muted">{label}</dt>
-      <dd className="t-body">{value}</dd>
-    </div>
-  );
-}
-
-function CompensationTab({ id }: { id: number }) {
-  const q = useQuery({ queryKey: ["compensation", id], queryFn: () => api.compensation(id), retry: false });
-  if (q.isPending) return <Skeleton className="h-24 w-full" />;
-  if (q.isError) return <ErrorState error={q.error} />;
-  const c = q.data;
-  return (
-    <dl className="divide-y divide-line">
-      <Field label="Annual base" value={<span className="tabular">{money(c.annual_base, c.currency)}</span>} />
-      <Field label="Bonus target" value={<span className="tabular">{Number(c.bonus_target_pct)}%</span>} />
-      <Field label="Pay grade" value={c.pay_grade} />
-      <Field label="Effective from" value={day(c.effective_from)} />
-    </dl>
-  );
 }
 
 function LeaveTab({ id }: { id: number }) {
@@ -83,6 +57,15 @@ function ProfileSheet({ id, onClose }: { id: number; onClose: () => void }) {
     <Dialog side open onOpenChange={(o) => !o && onClose()} title={p ? `${p.first_name} ${p.last_name}` : "Employee"} description={p?.job_title}>
       {q.isPending && <Skeleton className="h-40 w-full" />}
       {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
+      {p && (
+        <Link
+          to={`/people/${id}`}
+          className="enter mb-4 inline-flex min-h-9 items-center gap-1.5 t-small font-[550] text-accent hover:underline"
+        >
+          Open file
+          <ArrowUpRight aria-hidden className="size-3.5" />
+        </Link>
+      )}
       {p && (
         <Tabs.Root defaultValue="profile">
           <Tabs.List aria-label="Employee record" className="mb-4 flex gap-5 border-b border-line">
@@ -127,6 +110,7 @@ function ProfileSheet({ id, onClose }: { id: number; onClose: () => void }) {
 }
 
 export function DirectoryPage() {
+  const { can } = useAuth();
   const [params, setParams] = useSearchParams();
   const [text, setText] = useState(params.get("q") ?? "");
   const q = useDebounced(text.trim());
@@ -178,7 +162,18 @@ export function DirectoryPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="People directory"
-        description="Find colleagues across Corvane. Everyone here is fictional, supplied by the Core HR fixture adapter."
+        description="Find colleagues across Corvane. Open a row for a quick look, or open the full employee file. Everyone here is fictional."
+        actions={
+          can("employee:write") && (
+            <Link
+              to="/people/new"
+              className="inline-flex h-9 items-center gap-2 rounded-md bg-accent px-4 t-body font-[550] text-white hover:bg-accent-hover"
+            >
+              <UserPlus aria-hidden className="size-4" />
+              Hire someone
+            </Link>
+          )
+        }
       />
       <div className="flex flex-col gap-3 sm:flex-row">
         <label className="relative flex-1">
@@ -216,7 +211,7 @@ export function DirectoryPage() {
             rowKey={(r) => r.id}
             loading={page.isPending}
             onRowClick={(r) => update({ employee: String(r.id) })}
-            emptyText={q ? `No one matches "${q}". Try a shorter name or another department.` : "No employees in this department."}
+            emptyText={q ? `No one matches "${q}". Try a shorter name or another department.` : dept ? "No employees in this department." : "There are no employees to show."}
           />
           {page.data && <Pagination total={page.data.total} limit={LIMIT} offset={offset} onChange={(o) => update({ offset: String(o) })} />}
         </div>

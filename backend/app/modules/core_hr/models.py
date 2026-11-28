@@ -5,7 +5,15 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, Integer, Numeric, String, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -18,6 +26,8 @@ class HrDepartment(Base):
     code: Mapped[str] = mapped_column(String(16), unique=True)
     name: Mapped[str] = mapped_column(String(120))
     head_employee_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Module 1 (MODULE1_PLAN.md section 5, m1_core_columns): department tree, null = top level.
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("hr_department.id"), nullable=True)
 
 
 class HrEmployee(Base):
@@ -39,6 +49,19 @@ class HrEmployee(Base):
     birth_date: Mapped[date] = mapped_column(Date)
     phone: Mapped[str] = mapped_column(String(32))
     home_city: Mapped[str] = mapped_column(String(80))
+    # Module 1 (MODULE1_PLAN.md section 5, m1_core_columns). All new columns are nullable or
+    # have a server default so existing rows and Module 4 reads are unchanged.
+    status: Mapped[str] = mapped_column(
+        String(16), server_default="active", default="active", index=True
+    )
+    termination_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    termination_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # FK to hr_position (org/models.py) is created by the m1_org migration.
+    position_id: Mapped[int | None] = mapped_column(
+        ForeignKey("hr_position.id"), nullable=True, index=True
+    )
+    emergency_contact_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    emergency_contact_phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
 
 class HrCompensation(Base):

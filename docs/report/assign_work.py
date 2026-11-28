@@ -1,9 +1,10 @@
-"""Draw the work assignment of Table 10 at random, but repeatably.
+"""Draw the work assignment of the report (allocation view) at random, but repeatably.
 
 Run: python -I docs/report/assign_work.py
 
-Rule: 8 units, 4 members. Each member owns 2 units and reviews 2 units.
+Rule: 12 units, 4 members. Each member owns 3 units and reviews 3 units.
 Nobody reviews a unit they own. The seed is fixed, so the result is the same on every run.
+The draw is a plan for ownership. It is not a record of who wrote what.
 """
 
 import random
@@ -20,13 +21,19 @@ MEMBERS = [
 UNITS = [
     "Kernel, deployment and CI",
     "Identity, audit and security tests",
-    "Core HR fixture adapter and directory",
     "Web client shell and design system",
-    "Module 4: HR Copilot",
-    "Module 4: workflow engine",
-    "Module 4: decision support and engagement",
     "Architecture documents, report, benchmark",
+    "Module 1: HRIS, organisation and directory",
+    "Module 1: time and leave, payroll, self-service",
+    "Module 2: recruiting, onboarding and offboarding",
+    "Module 2: performance, learning, careers",
+    "Module 3: dashboard, forecasts, scenarios",
+    "Module 3: attrition and skills",
+    "Module 4: HR Copilot and decision support",
+    "Module 4: workflow engine and engagement",
 ]
+
+PER_MEMBER = len(UNITS) // len(MEMBERS)
 
 
 def draw() -> list[tuple[str, str, str]]:
@@ -35,7 +42,7 @@ def draw() -> list[tuple[str, str, str]]:
     rng.shuffle(order)
     owners = [order[i % len(order)] for i in range(len(UNITS))]
 
-    slots = [m for m in MEMBERS for _ in range(2)]
+    slots = [m for m in MEMBERS for _ in range(PER_MEMBER)]
     while True:
         rng.shuffle(slots)
         if all(o != r for o, r in zip(owners, slots)):

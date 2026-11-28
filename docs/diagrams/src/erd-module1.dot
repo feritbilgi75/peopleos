@@ -1,0 +1,75 @@
+// Module view — Data model style: Module 1 (Core HR), 24 tables with prefix hr_.
+// Generated from the SQLAlchemy models (backend/app/modules/*) on 28 Nov 2026; the generator is not kept in the repo; edit this file by hand and re-run render.mjs. Check names against docs/architecture/DATA_DICTIONARY.md.
+digraph erd_module1 {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.3, ranksep=0.5, compound=true, newrank=true,
+         label=<<B>PeopleOS — Module 1 (Core HR) data model: 24 tables, prefix hr_</B><BR ALIGN="LEFT"/>Purpose: tables owned by Module 1, grouped by sub-module. Solid edge = foreign key (crow's foot = many). Dashed edge or "~ table" = id stored by value, no FK across modules (ADR-004).<BR ALIGN="LEFT"/>PK bold. *_user_id columns hold identity_user ids by value and are not drawn. Privacy classes: docs/architecture/DATA_DICTIONARY.md.<BR ALIGN="LEFT"/>Only key columns are shown; "+ n more columns" counts the rest (full list in the data dictionary).<BR ALIGN="LEFT"/>Nearly every table has employee_id → hr_employee (a real foreign key). It is written in the rows but not drawn as an edge, to keep the diagram readable.<BR ALIGN="LEFT"/>>];
+  node [shape=plain, fontname="Helvetica", fontsize=9];
+  edge [fontname="Helvetica", fontsize=8, color="#4D5869", arrowhead=crow, arrowtail=tee, dir=both];
+  subgraph cluster_0 { label="Organisation"; style="rounded"; color="#C4CAD1"; fontname="Helvetica"; fontsize=10; labeljust=l;
+  hr_department [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_department</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">code (unique)</TD></TR><TR><TD ALIGN="LEFT">name</TD></TR><TR><TD ALIGN="LEFT">head_employee_id ~ hr_employee</TD></TR><TR><TD ALIGN="LEFT">parent_id → hr_department</TD></TR></TABLE>>];
+  hr_position [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_position</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">code (unique)</TD></TR><TR><TD ALIGN="LEFT">title</TD></TR><TR><TD ALIGN="LEFT">department_id → hr_department</TD></TR><TR><TD ALIGN="LEFT">reports_to_position_id → hr_position</TD></TR><TR><TD ALIGN="LEFT">status</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 3 more columns</FONT></TD></TR></TABLE>>];
+    { rank=same; hr_department; hr_position; }
+  }
+  subgraph cluster_1 { label="HRIS"; style="rounded"; color="#C4CAD1"; fontname="Helvetica"; fontsize=10; labeljust=l;
+  hr_employee [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_employee</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_number (unique)</TD></TR><TR><TD ALIGN="LEFT">work_email (unique)</TD></TR><TR><TD ALIGN="LEFT">department_id → hr_department</TD></TR><TR><TD ALIGN="LEFT">manager_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">status</TD></TR><TR><TD ALIGN="LEFT">position_id → hr_position</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 13 more columns</FONT></TD></TR></TABLE>>];
+  hr_job_history [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_job_history</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">change_type</TD></TR><TR><TD ALIGN="LEFT">department_id → hr_department</TD></TR><TR><TD ALIGN="LEFT">manager_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">position_id ~ hr_position</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 7 more columns</FONT></TD></TR></TABLE>>];
+  hr_contract [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_contract</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">contract_type</TD></TR><TR><TD ALIGN="LEFT">status</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 6 more columns</FONT></TD></TR></TABLE>>];
+  hr_compensation [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_compensation</B></TD></TR><TR><TD ALIGN="LEFT"><B>employee_id</B> → hr_employee</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 5 more columns</FONT></TD></TR></TABLE>>];
+  hr_document [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_document</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">category</TD></TR><TR><TD ALIGN="LEFT">title</TD></TR><TR><TD ALIGN="LEFT">visibility</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 8 more columns</FONT></TD></TR></TABLE>>];
+  hr_qualification [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_qualification</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">kind</TD></TR><TR><TD ALIGN="LEFT">title</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 3 more columns</FONT></TD></TR></TABLE>>];
+    { rank=same; hr_employee; hr_job_history; hr_contract; hr_compensation; }
+    { rank=same; hr_document; hr_qualification; }
+    hr_employee -> hr_document [style=invis];
+    hr_job_history -> hr_qualification [style=invis];
+  }
+  subgraph cluster_2 { label="Time, attendance and leave"; style="rounded"; color="#C4CAD1"; fontname="Helvetica"; fontsize=10; labeljust=l;
+  hr_timesheet [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_timesheet</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">iso_year</TD></TR><TR><TD ALIGN="LEFT">iso_week</TD></TR><TR><TD ALIGN="LEFT">status</TD></TR><TR><TD ALIGN="LEFT"><I>unique (employee_id, iso_year, iso_week)</I></TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 6 more columns</FONT></TD></TR></TABLE>>];
+  hr_time_entry [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_time_entry</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">timesheet_id → hr_timesheet</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 6 more columns</FONT></TD></TR></TABLE>>];
+  hr_absence [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_absence</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">kind</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 6 more columns</FONT></TD></TR></TABLE>>];
+  hr_flex_arrangement [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_flex_arrangement</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">kind</TD></TR><TR><TD ALIGN="LEFT">status</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 8 more columns</FONT></TD></TR></TABLE>>];
+  hr_leave_entry [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_leave_entry</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">leave_type</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 7 more columns</FONT></TD></TR></TABLE>>];
+  hr_leave_balance [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_leave_balance</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">leave_type</TD></TR><TR><TD ALIGN="LEFT">year</TD></TR><TR><TD ALIGN="LEFT"><I>unique (employee_id, leave_type, year)</I></TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 2 more columns</FONT></TD></TR></TABLE>>];
+    { rank=same; hr_timesheet; hr_time_entry; hr_absence; hr_flex_arrangement; }
+    { rank=same; hr_leave_entry; hr_leave_balance; }
+    hr_timesheet -> hr_leave_entry [style=invis];
+    hr_time_entry -> hr_leave_balance [style=invis];
+  }
+  subgraph cluster_3 { label="Payroll and benefits"; style="rounded"; color="#C4CAD1"; fontname="Helvetica"; fontsize=10; labeljust=l;
+  hr_bonus [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_bonus</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">period</TD></TR><TR><TD ALIGN="LEFT">payroll_run_id → hr_payroll_run</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 4 more columns</FONT></TD></TR></TABLE>>];
+  hr_payroll_run [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_payroll_run</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">period (unique)</TD></TR><TR><TD ALIGN="LEFT">status</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 11 more columns</FONT></TD></TR></TABLE>>];
+  hr_payslip [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_payslip</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">run_id → hr_payroll_run</TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">department_id ~ hr_department</TD></TR><TR><TD ALIGN="LEFT"><I>unique (run_id, employee_id)</I></TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 13 more columns</FONT></TD></TR></TABLE>>];
+  hr_payslip_line [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_payslip_line</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">payslip_id → hr_payslip</TD></TR><TR><TD ALIGN="LEFT">code</TD></TR><TR><TD ALIGN="LEFT">label</TD></TR><TR><TD ALIGN="LEFT">kind</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 1 more columns</FONT></TD></TR></TABLE>>];
+  hr_benefit_plan [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_benefit_plan</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">code (unique)</TD></TR><TR><TD ALIGN="LEFT">name</TD></TR><TR><TD ALIGN="LEFT">kind</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 4 more columns</FONT></TD></TR></TABLE>>];
+  hr_benefit_enrollment [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_benefit_enrollment</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">plan_id → hr_benefit_plan</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 2 more columns</FONT></TD></TR></TABLE>>];
+  hr_pay_change [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_pay_change</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 7 more columns</FONT></TD></TR></TABLE>>];
+  hr_deduction [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_deduction</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">kind</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 4 more columns</FONT></TD></TR></TABLE>>];
+  hr_bank_account [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_bank_account</B></TD></TR><TR><TD ALIGN="LEFT"><B>employee_id</B> → hr_employee</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 3 more columns</FONT></TD></TR></TABLE>>];
+  hr_bank_change [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_bank_change</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">status</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 7 more columns</FONT></TD></TR></TABLE>>];
+    { rank=same; hr_bonus; hr_payroll_run; hr_payslip; hr_payslip_line; }
+    { rank=same; hr_benefit_plan; hr_benefit_enrollment; hr_pay_change; hr_deduction; }
+    { rank=same; hr_bank_account; hr_bank_change; }
+    hr_bonus -> hr_benefit_plan [style=invis];
+    hr_payroll_run -> hr_benefit_enrollment [style=invis];
+    hr_payslip -> hr_pay_change [style=invis];
+    hr_payslip_line -> hr_deduction [style=invis];
+    hr_benefit_plan -> hr_bank_account [style=invis];
+    hr_benefit_enrollment -> hr_bank_change [style=invis];
+  }
+  identity_user [label=<<TABLE BORDER="1" STYLE="DASHED" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF"><TR><TD><B>identity_user</B></TD></TR><TR><TD><FONT COLOR="#6B7686">platform; employee_id by value</FONT></TD></TR></TABLE>>];
+  hr_department -> hr_department [];
+  hr_department -> hr_position [];
+  hr_position -> hr_position [];
+  hr_department -> hr_employee [];
+  hr_employee -> hr_employee [];
+  hr_position -> hr_employee [];
+  hr_department -> hr_job_history [];
+  hr_timesheet -> hr_time_entry [];
+  hr_payroll_run -> hr_bonus [];
+  hr_payroll_run -> hr_payslip [];
+  hr_payslip -> hr_payslip_line [];
+  hr_benefit_plan -> hr_benefit_enrollment [];
+  hr_department -> hr_employee [style=dashed, arrowhead=none, arrowtail=none, label="head_employee_id"];
+  hr_payslip -> hr_department [style=dashed, arrowhead=none, arrowtail=none, label="department_id"];
+  hr_job_history -> hr_position [style=dashed, arrowhead=none, arrowtail=none, label="position_id"];
+  identity_user -> hr_employee [style=dashed, arrowhead=none, arrowtail=none, label="employee_id (by value)"];
+}

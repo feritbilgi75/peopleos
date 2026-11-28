@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.core.clock import SystemClock
+from app.modules.core_hr.attendance.models import HrAbsence
+from app.modules.core_hr.attendance.repository import LeaveBalanceStore, TimeRepository
 from app.modules.core_hr.models import HrCompensation, HrDepartment, HrEmployee, HrLeaveBalance
 from app.modules.core_hr.ports import (
     CompensationDTO,
     DepartmentDTO,
     EmployeeDTO,
-    InsufficientLeave,
     LeaveBalanceDTO,
 )
 
@@ -53,7 +56,8 @@ class SqlCoreHRDirectory:
     def search(
         self, *, query: str | None, department_id: int | None, limit: int, offset: int
     ) -> tuple[list[EmployeeDTO], int]:
-        q = self._base()
+        # Terminated employees drop out of search; get() still returns them (plan section 2.1).
+        q = self._base().where(HrEmployee.status != "terminated")
         if query:
             like = f"%{_escape_like(query.strip().lower())}%"
             full_name = func.lower(HrEmployee.first_name + " " + HrEmployee.last_name)
@@ -124,23 +128,49 @@ class SqlCoreHRDirectory:
 
 
 class SqlLeaveLedger:
+    """Books approved leave. Keeps ``hr_leave_balance`` as the balance of record and appends one
+    ``hr_leave_entry`` line (source ``workflow``) in the same transaction (MODULE1_PLAN 2.1.3)."""
+
     def __init__(self, db: Session) -> None:
         self._db = db
 
-    def book(self, employee_id: int, leave_type: str, year: int, days: Decimal) -> LeaveBalanceDTO:
-        row = self._db.execute(
-            select(HrLeaveBalance)
-            .where(
-                HrLeaveBalance.employee_id == employee_id,
-                HrLeaveBalance.leave_type == leave_type,
-                HrLeaveBalance.year == year,
-            )
-            .with_for_update()
-        ).scalar_one_or_none()
-        if row is None or row.used_days + days > row.entitled_days:
-            raise InsufficientLeave(leave_type)
-        row.used_days = row.used_days + days
-        self._db.flush()
+    def book(
+        self,
+        employee_id: int,
+        leave_type: str,
+        year: int,
+        days: Decimal,
+        *,
+        start_date: date | None = None,
+        end_date: date | None = None,
+    ) -> LeaveBalanceDTO:
+        row = LeaveBalanceStore(self._db).consume(
+            employee_id, leave_type, year, days, source="workflow"
+        )
+        if start_date is not None and end_date is not None and days > 0:
+            self._record_absence(employee_id, leave_type, days, start_date, end_date)
         return LeaveBalanceDTO(
             row.employee_id, row.leave_type, row.year, row.entitled_days, row.used_days
+        )
+
+    def _record_absence(
+        self, employee_id: int, leave_type: str, days: Decimal, start: date, end: date
+    ) -> None:
+        """One ``hr_absence`` row for the booked days. Sick leave is unplanned absence, other
+        leave is planned (``leave``). Skipped when HR already recorded an absence on those days,
+        so the same days are never counted twice."""
+        repo = TimeRepository(self._db)
+        if end < start or repo.overlapping_absence(employee_id, start, end):
+            return
+        repo.add_absence(
+            HrAbsence(
+                employee_id=employee_id,
+                kind="sick" if leave_type == "sick" else "leave",
+                start_date=start,
+                end_date=end,
+                days=days,
+                note="Booked from an approved leave request",
+                recorded_by_user_id=None,
+                recorded_at=SystemClock().now(),
+            )
         )

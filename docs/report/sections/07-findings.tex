@@ -1,0 +1,72 @@
+\needspace{14\baselineskip}\section{Findings: defects found and fixed}\label{s7}
+Tests, a security audit of the code, the cross-module flows and the PostgreSQL run found real defects while we built Modules 1 to 3. \autoref{t-find} lists the findings of 27 and 28 November 2026 with the fix and the regression test. The last column names the threat in the threat model (\code{docs/\allowbreak{}security/\allowbreak{}THREAT\_\allowbreak{}MODEL.\allowbreak{}md}). The threat model has 50 threats, T1 to T50. T45 to T50 and the change to T12 come from the audit of 28 November. We fixed each finding together with a test.
+
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{Findings of 27 and 28 November 2026, with fix, regression test and threat.}\label{t-find}
+\begin{tabular}{Y{0.05}Y{0.30}Y{0.30}Y{0.28}Y{0.07}}
+\toprule
+\rowcolor{sunken} \textbf{ID} & \textbf{Defect} & \textbf{Fix} & \textbf{Regression test} & \textbf{Threat} \\
+\midrule
+F1 & 360 feedback: a requester could name themself, the subject’s manager and a friend as respondents, read the summary, and isolate one answer. & The asker and the managers above the subject cannot answer (422). Nobody reads the summary while feedback is open (409). The summary needs 5 answers. & \code{test\_\allowbreak{}360\_\allowbreak{}audit\_\allowbreak{}attack\_\allowbreak{}manager\_\allowbreak{}and\_\allowbreak{}colluder\_\allowbreak{}cannot\_\allowbreak{}isolate\_\allowbreak{}an\_\allowbreak{}answer} (written first, red) & T45, T35 \\
+\rl
+F2 & HR could enrol themself in a benefit plan or end their own enrolment. & The “not yourself” check covers enrolment (403 and audit). & \code{test\_\allowbreak{}hr\_\allowbreak{}cannot\_\allowbreak{}enrol\_\allowbreak{}self\_\allowbreak{}in\_\allowbreak{}a\_\allowbreak{}benefit\_\allowbreak{}plan} & T46 \\
+\rl
+F3 & A pay change dated inside an approved payroll period was accepted and rewrote the history. & 409 \code{period\_\allowbreak{}locked}. & \code{test\_\allowbreak{}pay\_\allowbreak{}change\_\allowbreak{}reaching\_\allowbreak{}an\_\allowbreak{}approved\_\allowbreak{}period\_\allowbreak{}is\_\allowbreak{}refused} & T47 \\
+\rl
+F4 & The same bonus or deduction could be entered twice and paid twice. A wrong entry could not be removed. & 409 \code{duplicate}. Delete until an approved run used the entry. & \code{test\_\allowbreak{}same\_\allowbreak{}bonus\_\allowbreak{}twice\_\allowbreak{}is\_\allowbreak{}a\_\allowbreak{}conflict} & T48 \\
+\rl
+F5 & A document title over 160 characters gave a 500. An employee could store any number of files. & 422 for the title. A quota of 25 files and 25 MB (409). & \code{test\_\allowbreak{}employee\_\allowbreak{}cannot\_\allowbreak{}keep\_\allowbreak{}more\_\allowbreak{}than\_\allowbreak{}the\_\allowbreak{}file\_\allowbreak{}limit} & T32 \\
+\rl
+F6 & Two hire decisions at once could fill more places than the headcount. & The decision locks the requisition and counts hires under the lock (409 \code{requisition\_\allowbreak{}full}). & \code{test\_\allowbreak{}two\_\allowbreak{}concurrent\_\allowbreak{}hires\_\allowbreak{}do\_\allowbreak{}not\_\allowbreak{}exceed\_\allowbreak{}headcount} (PostgreSQL) & T49 \\
+\rl
+F7 & Reading the internal openings (a GET) ran a company-wide scan that wrote notifications. & The scan runs only in the worker job and in HR’s sync. & \code{test\_\allowbreak{}reading\_\allowbreak{}openings\_\allowbreak{}and\_\allowbreak{}my\_\allowbreak{}applications\_\allowbreak{}never\_\allowbreak{}runs\_\allowbreak{}the\_\allowbreak{}scan} & T50 \\
+\rl
+F8 & \code{\%} and \code{\_\allowbreak{}} in the course search matched every course. & The wildcards are escaped. & \code{test\_\allowbreak{}catalogue\_\allowbreak{}search\_\allowbreak{}treats\_\allowbreak{}percent\_\allowbreak{}and\_\allowbreak{}underscore\_\allowbreak{}as\_\allowbreak{}text} & T12 \\
+\rl
+F9 & One hidden small cell left the company total visible. Total minus the other cells revealed a group under 5. & The total is hidden when no partner cell can cover the hidden group. & \code{test\_\allowbreak{}total\_\allowbreak{}is\_\allowbreak{}hidden\_\allowbreak{}when\_\allowbreak{}no\_\allowbreak{}partner\_\allowbreak{}cell\_\allowbreak{}is\_\allowbreak{}left} & T39 \\
+\rl
+F10 & 16 tests failed on PostgreSQL. The seed inserts rows with explicit ids, so id sequences stayed at 1 and API inserts collided. & \code{sync\_\allowbreak{}id\_\allowbreak{}sequences} runs once at the end of the seed. & \code{test\_\allowbreak{}seed\_\allowbreak{}sequences.\allowbreak{}py} (5 tests, two need PostgreSQL) & none \\
+\rl
+F11 & Approved Module 4 leave never reached the absence data, so the absenteeism indicator of Module 3 ignored it. & \code{LeaveLedger.\allowbreak{}book} takes optional dates and writes \code{hr\_\allowbreak{}absence}. & \code{test\_\allowbreak{}leave\_\allowbreak{}ledger\_\allowbreak{}absence.\allowbreak{}py} (3 tests) and the leave flow & none \\
+\rl
+F12 & The pay date used the format \code{\%-\allowbreak{}d}, which fails on Windows. The payroll answer of the Copilot raised an error. & The day is built from \code{pay.\allowbreak{}day}. & No separate test. The payroll question test reaches the line. & none \\
+\bottomrule
+\end{tabular}
+\end{table}
+F1 to F8 come from the security audit of 28 November. We did not break these fixes on purpose, so they have no mutation check (section~\ref{s6-3}). F9 and F11 came from the dashboard slice and from a cross-module flow. F10 and F12 came from running the code on PostgreSQL and on Windows. Three groups of tests were committed red before their fixes: workflow routing, survey anonymity and the 360 attack. For the other fixes the red state was not recorded.
+
+\needspace{8\baselineskip}\autoref{t-find2} lists the main findings in the platform and Module 4, found between 24 and 27 November.
+
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{Findings in the platform and Module 4 (24 to 27 November 2026).}\label{t-find2}
+\begin{tabular}{Y{0.42}Y{0.30}Y{0.28}}
+\toprule
+\rowcolor{sunken} \textbf{Defect} & \textbf{Fix} & \textbf{Regression test} \\
+\midrule
+Package cycle between identity and audit & Audit router moved to its own file & \code{test\_\allowbreak{}no\_\allowbreak{}cycles\_\allowbreak{}between\_\allowbreak{}packages} \\
+\rl
+Audit hash mismatch: PostgreSQL returned times in +03:00 & Normalize to UTC before hashing & \code{test\_\allowbreak{}audit\_\allowbreak{}chain.\allowbreak{}py} \\
+\rl
+A request right after sign-in got 401. The commit ran after the response. & Function-scoped database dependency & \code{test\_\allowbreak{}commit\_\allowbreak{}before\_\allowbreak{}response.\allowbreak{}py} \\
+\rl
+Forged client IP bypassed the login limit. Lockout race. Locked accounts revealed e-mails. & nginx overwrites the header. Row lock. One 401 for all failures. & \code{test\_\allowbreak{}client\_\allowbreak{}ip.\allowbreak{}py}, \code{test\_\allowbreak{}lockout\_\allowbreak{}concurrency.\allowbreak{}py} \\
+\rl
+Skill maxima rounded alone summed to 100.1 & Largest-remainder split in tenths & \code{test\_\allowbreak{}allocation\_\allowbreak{}always\_\allowbreak{}sums\_\allowbreak{}to\_\allowbreak{}100} \\
+\rl
+Four parallel approvals all returned 200 & Row lock on the request & \code{test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py} \\
+\rl
+Ask HR page crashed in a new Chromium & Effect bodies use braces & End-to-end suite \\
+\rl
+Scope guard missed “my manager”, possessives and lower-case names & Wider patterns & \code{test\_\allowbreak{}copilot\_\allowbreak{}scope.\allowbreak{}py} (15 and 10 cases) \\
+\rl
+A person could review the recommendation they created & 403 and an audit event & \code{test\_\allowbreak{}proposer\_\allowbreak{}cannot\_\allowbreak{}review\_\allowbreak{}their\_\allowbreak{}own\_\allowbreak{}recommendation} \\
+\rl
+A step went to a manager without account or permission. The same idempotency key with another body returned the first request. & Route to the People team, or 409. A body hash and 422. & \code{test\_\allowbreak{}workflow\_\allowbreak{}routing\_\allowbreak{}and\_\allowbreak{}validation.\allowbreak{}py} \\
+\rl
+Survey anonymity leaks: subtraction, two live views, drafts, audit log & Pooling, closed-only results for managers, 404 for drafts & \code{test\_\allowbreak{}engagement\_\allowbreak{}privacy.\allowbreak{}py} (8 tests) \\
+\bottomrule
+\end{tabular}
+\end{table}
+

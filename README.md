@@ -2,9 +2,9 @@
 
 An HR operating system for medium and large organisations. It is CS411 Software Architecture Design, Project #2 (Bilkent University, Fall 2026–2027).
 
-PeopleOS is a modular monolith: one application split into separate modules. It has four HRM modules (Core HR, Talent, People Analytics, AI-Powered HR Experience & Automation) on a shared platform (identity, audit, events, notification, integration). This repository contains the full architecture, the shared platform and a working implementation of Module 4, AI-Powered HR Experience & Process Automation.
+PeopleOS is a modular monolith: one application split into separate modules. It has four HRM modules (Core HR, Talent, People Analytics, AI-Powered HR Experience & Automation) on a shared platform (identity, audit, events, notification, integration). This repository contains the full architecture, the shared platform and a working implementation of all four modules.
 
-> Scope notice. The assignment asks to "implement only Marketing Automation Module". None of its four modules has that name. On 24 November 2026 the team confirmed that Module 4 is meant (RC-001, [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md)). Modules 1–3 are designed but not built. Module 4 reads fictional data from small Core HR and skills fixtures.
+> Scope notice. The assignment asks to "implement only Marketing Automation Module". None of its four modules has that name. On 24 November 2026 the team read this as Module 4 and built it (RC-001, [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md)). On 27 November 2026 the instructor wrote that all four modules should be implemented. On 28 November 2026 Modules 1, 2 and 3 were built, one slice for each PDF item. All data is fictional and comes from the seed. The attrition model learns from synthetic data.
 
 ## What is implemented
 
@@ -13,14 +13,16 @@ PeopleOS is a modular monolith: one application split into separate modules. It 
 | Sign-in (adapted from Project #1: scrypt, lockout, timing equalisation), server-side sessions, CSRF protection, sign-out | Implemented |
 | Role-based + relationship-based access control (self / reporting line / HR) with audited denials | Implemented |
 | Hash-chained, verifiable security audit log with auditor UI | Implemented |
-| People directory over a **synthetic** Core HR adapter (fictional company "Corvane Industries") | Implemented |
+| People directory over the Core HR tables (fictional company "Corvane Industries") | Implemented |
 | Module catalogue, health/readiness, request metrics, structured logging | Implemented |
 | Web client: design system, app shell, login, overview, directory, audit, system, module pages | Implemented |
 | **4.2.1 HR Copilot ("Ask HR")**: answers about leave, pay, benefits and policies from the asker's own record and a versioned policy handbook, with cited sources; refuses questions about other people; deterministic by default, optional OpenAI-compatible adapter | Implemented |
 | **4.2.2 Workflow automation**: leave, document, onboarding and general requests; multi-step approvals with a state machine, history, approval inbox, idempotent submission, outbox-delivered notifications, request-type builder for HR administrators | Implemented |
-| **4.2.3 Decision support**: skill-gap analysis, training suggestions and role matching with a visible score breakdown; every recommendation needs a human review | Implemented (skills are synthetic) |
+| **4.2.3 Decision support**: skill-gap analysis, training suggestions and role matching with a visible score breakdown; every recommendation needs a human review | Implemented (skills come from Module 2) |
 | **4.2.4 Engagement**: anonymous surveys with a minimum group size of 5, feedback inbox, recognition, lexicon-based sentiment estimates | Implemented |
-| Modules 1–3 | Architecture only (read-only fictional fixtures for Core HR and skills) |
+| **Module 1, Core HR**: employee file, organisation and positions, time and leave, payroll and benefits (pay history, change pay, bonuses, deductions), self-service | Implemented (payroll rates are fictional; no pay for part of a month) |
+| **Module 2, Talent**: recruiting, onboarding and offboarding, performance and goals, learning, career and succession | Implemented (candidate data is not deleted yet; internal hires do not change the Module 1 record) |
+| **Module 3, People analytics**: dashboard, forecasts, attrition model, skills, scenarios | Implemented (the attrition model learns from synthetic data and claims no real accuracy) |
 
 ## Repository map
 
@@ -28,12 +30,13 @@ PeopleOS is a modular monolith: one application split into separate modules. It 
 |---|---|
 | `backend/app/core` | Kernel: config, DB, errors, logging, middleware, metrics, rate limiting |
 | `backend/app/platform` | Identity & access, audit, catalogue, notifications (outbox, relay, inbox), system endpoints |
-| `backend/app/modules/core_hr` | Core HR ports (directory, leave ledger), access policy, synthetic SQL adapter, directory API |
+| `backend/app/modules/core_hr` | **Module 1**: `hris/`, `org/`, `attendance/`, `payroll/`, `ess/`, plus the Core HR ports, access policy, SQL adapters and directory API |
 | `backend/app/modules/experience` | **Module 4**: `workflows/`, `copilot/`, `providers/`, `decision/`, `engagement/` |
-| `backend/app/modules/talent` | Synthetic skills and course fixture behind the `SkillsDirectory` port |
-| `backend/app/worker.py` | Outbox relay process (`python -m app.worker`) |
+| `backend/app/modules/talent` | **Module 2**: `recruiting/`, `lifecycle/`, `performance/`, `learning/`, `career/`, plus the skills catalogue behind the `SkillsDirectory` port |
+| `backend/app/modules/analytics` | **Module 3**: `dashboard/`, `planning/`, `attrition/`, `skills/` |
+| `backend/app/worker.py` | Worker process (`python -m app.worker`): outbox relay and three scheduled jobs |
 | `backend/migrations` | Alembic migrations |
-| `backend/tests` | **Backend tests**: `unit/`, `integration/`, `module4/`, `security/`, `reliability/`, `architecture/` |
+| `backend/tests` | **Backend tests**: `unit/`, `integration/`, `module4/`, `core_hr/`, `talent/`, `analytics/`, `security/`, `reliability/`, `architecture/` |
 | `frontend/src` | React + TypeScript client (`features/`, `layouts/`, `components/ui/`, `services/`, `styles/`) |
 | `frontend/src/**/*.test.tsx` | **Frontend unit tests** (Vitest) |
 | `frontend/e2e` | **End-to-end tests** (Playwright) — also produce `docs/screenshots/` |
@@ -49,7 +52,7 @@ PeopleOS is a modular monolith: one application split into separate modules. It 
 docker compose up --build
 ```
 
-Open http://localhost:8080. Migrations, the fictional seed data and the notification worker start automatically. We have not run this path yet; see PROJECT_STATUS.
+Open http://localhost:8080. Migrations, the fictional seed data and the worker start automatically. The seed job runs `python -m app.seed --employees 240 --history`. The history adds 24 months of leavers, which Module 3 needs for the attrition model and the forecasts. The Docker smoke test of our GitHub CI passed on 27 November 2026 (before Modules 1–3 were added). We have not run this path on our own machines; see PROJECT_STATUS.
 
 ### Option B — local development
 
@@ -67,11 +70,19 @@ cd backend && uv sync && export PEOPLEOS_DATABASE_URL=postgresql+psycopg://$USER
 uv run alembic upgrade head && uv run python -m app.seed
 ```
 
+Other demo seed commands (all fictional data). A seeded database is left alone unless you pass `--reset`:
+
+```bash
+uv run python -m app.seed --history             # adds 24 months of leavers; trains the attrition model in Module 3
+uv run python -m app.seed --reset --history     # start over with the history
+uv run python -m app.seed --employees 5000 --history   # large demo; took 76 s on SQLite in our measurement (PostgreSQL not measured)
+```
+
 ```bash
 uv run uvicorn app.main:app_factory --factory --port 8000
 ```
 
-In a second terminal, start the outbox worker. It delivers notifications:
+In a second terminal, start the worker. It delivers notifications and runs three daily jobs (certification expiry reminders, overdue onboarding and offboarding tasks, internal mobility sync). Set `PEOPLEOS_JOBS_INTERVAL_SECONDS` to run the jobs more often:
 
 ```bash
 cd backend && uv run python -m app.worker
@@ -124,7 +135,7 @@ For end-to-end tests, the backend, worker and frontend must be running. For repe
 cd frontend && npx playwright install chromium && npx playwright test
 ```
 
-Latest results and traceability: [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md).
+On 28 November 2026 the lead's run on SQLite passed 2,020 backend tests (7 skipped), and 649 Vitest tests passed in the frontend. The current branch collects 2,032 backend tests. The full backend package also ran on PostgreSQL 16.2: [PG-TAM-PAKET]. The 78 end-to-end tests passed twice on SQLite, and once on PostgreSQL 16.2 with a temporary fix for three outdated expectations. The permanent fixes have not run separately on PostgreSQL. Latest results and traceability: [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md).
 
 ## Benchmark
 

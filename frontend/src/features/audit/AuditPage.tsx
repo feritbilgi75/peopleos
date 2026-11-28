@@ -36,7 +36,7 @@ export function AuditPage() {
     {
       key: "when",
       header: "When",
-      cell: (e) => <span className="tabular t-small">{new Date(e.occurred_at).toLocaleString("en-GB")}</span>,
+      cell: (e) => <span className="tabular t-small">{new Date(e.occurred_at).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "medium" })}</span>,
     },
     { key: "event", header: "Event", cell: (e) => label[e.event_type] ?? e.event_type },
     { key: "outcome", header: "Outcome", cell: (e) => <StatusPill tone={tone[e.outcome] ?? "neutral"}>{e.outcome}</StatusPill> },

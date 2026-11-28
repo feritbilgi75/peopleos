@@ -11,7 +11,24 @@ export const USERS = {
   auditor: "audit@corvane.example",
 } as const;
 
-export async function signIn(page: Page, role: keyof typeof USERS) {
+/** Where the menu remembers which groups are open (src/layouts/railGroups.ts). */
+const MENU_GROUPS_KEY = "peopleos.rail.groups";
+const MENU_GROUPS = ["Core HR", "Talent", "People analytics", "HR services", "HRM modules", "Administration"];
+
+/**
+ * Signs in through the login form. The side menu folds its groups for people who can open many
+ * pages, so by default every group starts open: a test can then click any menu entry without
+ * first opening its group. Pass `foldedMenu` to see the menu as a person meets it the first time.
+ */
+export async function signIn(page: Page, role: keyof typeof USERS, { foldedMenu = false }: { foldedMenu?: boolean } = {}) {
+  if (!foldedMenu) {
+    await page.addInitScript(
+      ([key, groups]) => {
+        if (!localStorage.getItem(key!)) localStorage.setItem(key!, JSON.stringify(Object.fromEntries(groups!.map((g) => [g, true]))));
+      },
+      [MENU_GROUPS_KEY, MENU_GROUPS] as const,
+    );
+  }
   await page.goto("/login");
   await page.getByLabel("Work email").fill(USERS[role]);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
@@ -41,4 +58,36 @@ export async function apiAs(role: keyof typeof USERS) {
 export async function shot(page: Page, name: string) {
   await page.waitForTimeout(400); // let entrance transitions settle
   await page.screenshot({ path: `../docs/screenshots/${name}.png`, fullPage: false });
+}
+
+/**
+ * Screenshots 01-26 belong to the Module 4 report and keep their names. New ones are numbered
+ * from 27 so the two series never collide: `numberedShot(page, 27, "menu-employee")`.
+ */
+export const FIRST_NEW_SHOT = 27;
+export async function numberedShot(page: Page, n: number, slug: string) {
+  if (!Number.isInteger(n) || n < FIRST_NEW_SHOT) throw new Error(`Screenshot numbers below ${FIRST_NEW_SHOT} are taken (got ${n}).`);
+  await shot(page, `${n}-${slug}`);
+}
+
+/**
+ * A toast by its text. Radix repeats a toast's text once more in a hidden live region for screen
+ * readers, so a page-wide getByText finds two elements; this reads the visible toast only.
+ * includeHidden: an open modal dialog marks the rest of the page, toasts included, aria-hidden.
+ */
+export const toast = (page: Page, text: string | RegExp) =>
+  page.getByRole("region", { name: /Notifications \(/, includeHidden: true }).getByText(text);
+
+/**
+ * The refusal a person sees when their role does not allow a page: the route guard's 403 page
+ * ("...this page") or a refused API call inside a page ("...access to this").
+ */
+export const refusal = (page: Page) => page.getByText(/^Your role doesn't include (this page|access to this)$/);
+
+/** A menu entry in the main navigation, by its exact label. */
+export const menuLink = (page: Page, name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true });
+
+/** The names of every menu entry the signed-in person can see, in order, in the open groups. */
+export async function menuLabels(page: Page): Promise<string[]> {
+  return page.getByRole("navigation", { name: "Main" }).getByRole("link").allInnerTexts().then((t) => t.map((s) => s.trim()));
 }
