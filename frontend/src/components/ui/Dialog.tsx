@@ -1,8 +1,9 @@
 import * as RD from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Button } from "./Button";
 import { cn } from "@/lib/cn";
+import { useEscapeBelowToast } from "./escape";
 
 const overlay =
   "fixed inset-0 z-40 bg-rail/40 data-[state=open]:animate-[fade-in_var(--dur-slow)_var(--ease-out)]";
@@ -19,11 +20,14 @@ export function Dialog({
   /** Render as a right-hand sheet (record details) instead of a centred dialog. */
   side?: boolean;
 }) {
+  const content = useRef<HTMLDivElement>(null);
+  useEscapeBelowToast(open, () => onOpenChange(false), content);
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
         <RD.Overlay className={overlay} />
         <RD.Content
+          ref={content}
           className={cn(
             "fixed z-50 flex flex-col bg-surface shadow-pop focus:outline-none",
             side
