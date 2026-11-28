@@ -138,19 +138,22 @@ def working_days_between(start: date, end: date) -> int:
     return blocks * 5 + extra
 
 
-def full_years(since: date, as_of: date) -> int:
-    years = as_of.year - since.year
-    if (as_of.month, as_of.day) < (since.month, since.day):
-        years -= 1
-    return max(0, years)
+def _anniversary(since: date, years: int) -> date:
+    try:
+        return since.replace(year=since.year + years)
+    except ValueError:  # 29 February in a non-leap year
+        return date(since.year + years, 2, 28)
 
 
 def annual_entitlement(hire_date: date, year: int) -> Decimal:
-    """14 days under 5 years of service, 20 days from 5 to 15, 26 days above 15 (on 1 Jan)."""
-    years = full_years(hire_date, date(year, 1, 1))
-    if years < 5:
+    """14 days under 5 years of service, 20 days from 5 up to 15 years, 26 days above 15.
+
+    Tenure is measured on 1 January of the entitlement year.
+    """
+    as_of = date(year, 1, 1)
+    if as_of < _anniversary(hire_date, 5):
         return Decimal(14)
-    if years <= 15:
+    if as_of <= _anniversary(hire_date, 15):
         return Decimal(20)
     return Decimal(26)
 
