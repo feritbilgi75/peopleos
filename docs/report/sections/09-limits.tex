@@ -1,32 +1,31 @@
-\needspace{16\baselineskip}\section{Limits and future work}\label{s9}
+\needspace{3\baselineskip}\section{Limits and future work}\label{s9}
 Here is what we did not build or check. All items are still open.
 
-\needspace{6\baselineskip}\subsection{Assignment features we did not build}\label{s9-1}
+\needspace{3\baselineskip}\subsection{Assignment features we did not build}\label{s9-1}
 The module catalogue marks two sub-features as partial. These are the reasons.
 \begin{itemize}
 \item \textbf{Workflow automation (4.2.2) is partial.} Document processing (FR-WORKFLOW-012) is not built. We have a “document approval” request type, but the system cannot upload, read, classify or extract data from documents. Cross-departmental processes (FR-WORKFLOW-013) are not built. A step can go to the line manager, the People team or HR administrators only.
 \item \textbf{Decision support (4.2.3) is partial.} Recruitment recommendations (FR-DECISION-007) and workforce allocation (FR-DECISION-008) are not built. Role matching ranks existing employees for one role. It does not rank candidates, plan headcount or move people between teams.
 \item \textbf{Copilot and benefits (4.2.1).} The Copilot answers benefit questions from the policy text only. It does not read the enrolments or payslips of the asker, and it cannot enrol anyone.
 \item \textbf{Modules 1 to 3.} Four rows are not built. Pay for part of a month, overtime pay and pay cuts for unpaid absence (FR-PAY-009). An HR-approved change of name or work e-mail (FR-ESS-009). Leave requests inside Module 1 (FR-TIME-009), which stay in Module 4 on purpose. A duplicate guard for saved forecasts (FR-FORECAST-009).
-\item \textbf{Five rows are partial.} The ledger concurrency test runs only on PostgreSQL, where it passed (FR-TIME-006). The 390 px proof is one unit test and one end-to-end spec (FR-ESS-008). Candidate retention dates are stored and nothing deletes data (FR-ATS-009). An internal hire does not change the employee record in Module 1 (FR-CAREER-005). The attrition model has no group fairness metric (FR-ATTR-009).
+\item \textbf{Five rows are partial.} The ledger concurrency proof ran once, in the full PostgreSQL run of 28 November 2026 on an embedded PostgreSQL 16.2. It is skipped on SQLite and has not run in CI (FR-TIME-006). The 390 px proof is one unit test and one end-to-end spec (FR-ESS-008). Candidate retention dates are stored and nothing deletes data (FR-ATS-009). An internal hire does not change the employee record in Module 1 (FR-CAREER-005). The attrition model has no group fairness metric (FR-ATTR-009).
 \end{itemize}
 
 \needspace{6\baselineskip}\subsection{What we did not verify}\label{s9-2}
 \begin{itemize}
-\item We ran PostgreSQL only as an embedded 16.2 build on Windows, not the image of the Compose file. The full package ran there once, and pytest printed no summary line, so we counted the progress characters. We never ran \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build}. The CI Docker job passed on 27 November, before Modules 1 to 3.
-\item No continuous integration run covers Modules 1 to 3.
+\item We ran PostgreSQL only as an embedded 16.2 build on Windows, not the image of the Compose file. We never ran \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build}. The CI Docker job passed on 27 November, before Modules 1 to 3, and no CI run covers them.
 \item No real language model was called. The OpenAI-compatible adapter is tested only with a fake transport.
 \item The attrition model learns from synthetic data. No test checks that the seeded model reaches AUC 0.60. The AUC values prove the pipeline, not model quality.
 \item Most API tests of Module 3 use synthetic port fakes. Only the cross-module flows and the seed test use the real adapters.
 \item We ran no automated accessibility audit. We did not repeat the dependency audits after 24 November.
 \item The load test covers the platform and Module 4. Dashboard speed has no repeatable benchmark. Role matching at 5,000 employees takes about 1.1 to 1.4 seconds against a 300 ms target.
-\item All measurements come from one laptop with the load generator on the same machine. Some screenshots show records from our tests, such as review cycles with a test name.
+\item All measurements come from one laptop that also ran the load generator. Some screenshots show test records.
 \end{itemize}
 
 \needspace{6\baselineskip}\subsection{Known limits of the design}\label{s9-3}
 \subsubsection*{Platform}
 \begin{itemize}
-\item The login rate limiter, the metrics and the Copilot rate limit work inside one process. A production system needs Redis and OpenTelemetry.
+\item The login rate limiter, the metrics and the Copilot limit work in one process. Production needs Redis and OpenTelemetry.
 \item There is no second factor at sign-in. Project \#1 had TOTP, and we recommend it for production.
 \item Someone can lock another person’s account by sending wrong passwords. This is a known cost of account lockout.
 \item The CSRF token is not bound to the session. Both cookies use SameSite=Strict, which is the main defense.
@@ -36,24 +35,24 @@ The module catalogue marks two sub-features as partial. These are the reasons.
 
 \subsubsection*{Modules 1 to 3}
 \begin{itemize}
-\item Payroll rates and tax brackets are fictional constants. Payroll reads no time data. There is no public holiday calendar, and working days are Monday to Friday.
-\item Personnel documents are stored in the database, with a 2 MB limit for a file. There is no virus scan. Bonuses and deductions can be created and deleted, not edited.
+\item Payroll rates and tax brackets are fictional. Payroll reads no time data. Holidays are not modeled.
+\item Personnel documents sit in the database (2 MB each) with no virus scan. Bonuses and deductions can be deleted, not edited.
 \item CVs are plain text, and screening is keyword matching. Access grants, onboarding documents and courses are records. No IT system and no learning platform is called.
 \item 360 feedback: the request row says who answered, so a database administrator can see it. Comments can reveal their writer. No job reminds people of late reviews.
-\item “One training at a time” for the attrition model is a lock inside one process. The model uses class weights and caps training at 8,000 rows.
-\item A pay-grade raise in a scenario does not cover hires made by the plan. The absenteeism indicator does not model public holidays.
+\item “One training at a time” is a lock inside one process. The attrition model caps training at 8,000 rows.
+\item A pay-grade raise in a scenario skips planned hires. The absenteeism indicator ignores public holidays.
 \end{itemize}
 
 \subsubsection*{Module 4}
 \begin{itemize}
-\item The Copilot is rule-based by default, and its retrieval is lexical (BM25), not semantic. There is no circuit breaker on the optional model.
+\item The Copilot is rule-based by default, with lexical (BM25) retrieval. The optional model has no circuit breaker.
 \item The workflow builder is form-based, not drag and drop. There is no “failed” workflow state.
-\item An approved leave request cannot be cancelled, and the days are not given back. In a request with several steps, the next step may have nobody who can approve.
-\item Survey anonymity does not protect against a database insider. HR can read live results while a survey is open and subtract two views. A visible group with written answers can have fewer than 5 people.
+\item Approved leave cannot be cancelled, and the days are not given back. A later step may have no approver.
+\item Survey anonymity does not protect against a database insider. HR can subtract two live views. A visible group with written answers can have fewer than 5 people.
 \end{itemize}
 
-\enlargethispage{4\baselineskip}\subsection{Future work}\label{s9-4}
-We would work in this order. First, run Compose on a machine with Docker and read a clean CI run for all four modules. Second, repeat the PostgreSQL package and the coverage run after every change. Third, close the open requirement rows, such as part-month pay and candidate data deletion. Fourth, load the role matching data in one query and measure the dashboard. Fifth, add the second sign-in factor from Project \#1, bind the CSRF token to the session and move the rate limiters to Redis. Last, add e-mail as a notification channel and an alert on the age of the outbox.
+\subsection{Future work}\label{s9-4}
+We would work in this order. First, run Compose with Docker and read a clean CI run for all four modules. Second, repeat the PostgreSQL package and the coverage run after every change. Third, close the open requirement rows. Fourth, load the role matching data in one query and measure the dashboard. Fifth, add the second sign-in factor, bind the CSRF token to the session and move the rate limiters to Redis. Last, add e-mail notifications and an alert on the age of the outbox.
 
 \clearpage
 \appendix

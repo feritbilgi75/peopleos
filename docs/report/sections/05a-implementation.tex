@@ -5,7 +5,7 @@ The backend is written in Python 3.12 with FastAPI, SQLAlchemy 2, Alembic and Po
 The code follows the module views of section~\ref{s4}. The kernel is in \code{backend/\allowbreak{}app/\allowbreak{}core} and the platform services are in \code{backend/\allowbreak{}app/\allowbreak{}platform}. The four modules are in \code{backend/\allowbreak{}app/\allowbreak{}modules}: \code{core\_\allowbreak{}hr}, \code{talent}, \code{analytics} and \code{experience}. Each sub-feature has its own package with \code{api.\allowbreak{}py}, \code{service.\allowbreak{}py}, domain files and a repository. The browser code is in \code{frontend/\allowbreak{}src} and has one screen group for each module. All colors, sizes and fonts come from design tokens. The interface uses one variable font, sentence case and status pills that always carry text. This report uses the same colors.
 
 \needspace{6\baselineskip}\subsection{Login page adapted from Project \#1}\label{s5-2}
-Project \#1 was a governance layer for Argo CD built with Flask. Its login used scrypt password hashing, a lockout rule, equal timing for unknown users and a hash-chained audit log. We rebuilt these four designs in FastAPI. We did not port the one-time-code second factor (TOTP). We recommend it for production and list it as a limit in section~\ref{s9}.
+Project \#1 was a governance layer for Argo CD built with Flask. Its login used scrypt password hashing, a lockout rule, equal timing for unknown users and a hash-chained audit log. We rebuilt these four designs in FastAPI (\autoref{f-login}). We did not port the one-time-code second factor (TOTP). We recommend it for production and list it as a limit in section~\ref{s9}.
 
 \begin{figure}[!htb]
 \centering
@@ -27,15 +27,15 @@ Two platform screens carry requirements that every module depends on. The module
 
 \textbf{Payroll and benefits (1.2.4).} HR records pay changes, bonuses, deductions and benefit plans. A monthly run follows ten fixed steps, and a second person must approve it. Approved runs create payslips and a statutory report. Rates and tax brackets are fictional constants, so this is not a legal payroll engine. \autoref{c-payroll} shows two rules in code.
 
-\textbf{Self-service (1.2.5).} The “My HR” page shows the job, leave, hours and payslips of the signed-in person. Employees upload documents and ask HR to change their bank account, and HR approves the change. Managers get a team view.
+\textbf{Self-service (1.2.5).} The “My HR” page (\autoref{f-m1}) shows the job, leave, hours and payslips of the signed-in person. Employees upload documents and ask HR to change their bank account, and HR approves the change. Managers get a team view.
 
 \begin{figure}[!htb]
 \centering
-\begin{minipage}[t]{0.585\linewidth}\vspace{0pt}
+\begin{minipage}[t]{0.52\linewidth}\vspace{0pt}
 \shotframe{\includegraphics[trim=248bp 400bp 0bp 60bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/28-employee-file-pay.png}}\\[1mm]
 \shotframe{\includegraphics[trim=248bp 330bp 0bp 60bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/33-leave-ledger.png}}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.39\linewidth}\vspace{0pt}\centering
+\begin{minipage}[t]{0.455\linewidth}\vspace{0pt}\centering
 \shotframe{\includegraphics[trim=0bp 284bp 0bp 0bp,clip,width=0.485\linewidth]{../screenshots/34-time-390.png}}\hfill\shotframe{\includegraphics[trim=0bp 284bp 0bp 0bp,clip,width=0.485\linewidth]{../screenshots/36-ess-my-hr-390.png}}
 \end{minipage}
 \caption{Module 1. Top left: the pay tab of an employee file (file \code{28-\allowbreak{}employee-\allowbreak{}file-\allowbreak{}pay.\allowbreak{}png}). Bottom left: leave balances and the ledger lines behind them (\code{33-\allowbreak{}leave-\allowbreak{}ledger.\allowbreak{}png}). Right, at 390 px: “My time” with the clock and the week, and “My HR” with notifications (\code{34-\allowbreak{}time-\allowbreak{}390.\allowbreak{}png}, \code{36-\allowbreak{}ess-\allowbreak{}my-\allowbreak{}hr-\allowbreak{}390.\allowbreak{}png}).\newline \textit{Links to:} FR-PAY-001, FR-TIME-005, FR-ESS-001, FR-ESS-008.}\label{f-m1}

@@ -4,7 +4,7 @@ Module 4 was built first. It reads Modules 1 and 2 through ports. Since 28 Novem
 \subsubsection*{HR Copilot (4.2.1)}\label{s5-copilot}
 The HR Copilot answers questions about policy, pay, leave and benefits in plain language. In the demo it works without any language model. A rule-based composer builds each answer from the asker’s own record and from a versioned policy handbook, and the answer lists its sources. An optional adapter can call an OpenAI-compatible model instead. We tested that adapter only with a fake transport, because we have not chosen a provider. For leave the Copilot reads the balances of the asker. For benefits it answers from the policy text only. It cannot book leave or enrol anyone.
 
-The central design rule is that authorization comes before retrieval. Rules classify the question into an intent. A scope check refuses the question if it asks for another person’s pay or leave. This covers “his salary”, “my manager’s bonus”, names in lower case and employee numbers. For allowed questions, code reads facts about the signed-in employee only, and the id comes from the session and never from the question. The policy search ranks text chunks with BM25, a classic word-matching score, after the database has filtered the chunks by role. A citation guard then removes every citation that was not retrieved. A rate limit of 20 questions a minute per user protects the endpoint. The Copilot never writes the question or the answer text to logs or to the audit log.
+The central design rule is that authorization comes before retrieval. Rules classify the question into an intent. A scope check refuses the question if it asks for another person’s pay or leave (\autoref{f-copilot}). This covers “his salary”, “my manager’s bonus”, names in lower case and employee numbers. For allowed questions, code reads facts about the signed-in employee only, and the id comes from the session and never from the question. The policy search ranks text chunks with BM25, a classic word-matching score, after the database has filtered the chunks by role. A citation guard then removes every citation that was not retrieved. A rate limit of 20 questions a minute per user protects the endpoint. The Copilot never writes the question or the answer text to logs or to the audit log.
 
 \begin{figure}[!htb]
 \centering
@@ -26,7 +26,7 @@ The central design rule is that authorization comes before retrieval. Rules clas
 \end{lstlisting}\end{minipage}
 
 \subsubsection*{Intelligent workflow automation (4.2.2)}
-Employees send requests, and managers or the People team approve them. The employee fills a short form and sees who will decide. The approver finds the request in an inbox, and every request keeps a history. Four design decisions make the engine safe.
+Employees send requests, and managers or the People team approve them. The employee fills a short form and sees who will decide (\autoref{f-wf}). The approver finds the request in an inbox, and every request keeps a history. Four design decisions make the engine safe.
 
 \begin{enumerate}
 \item \textbf{Legal moves are data.} The state machine lists every allowed combination of state, action and guard in one table (\autoref{c-state}). Everything else raises an error. A test walks through all 112 combinations.
@@ -77,12 +77,12 @@ Notifications use the transactional outbox. A decision writes its history row, i
 \subsubsection*{Decision support (4.2.3) and engagement (4.2.4)}
 Decision support compares the skill levels of an employee with the profile of a role. Each skill has a required level from 1 to 5 and a weight. The score is out of 100. The screen shows the points per skill, the gaps and a suggested course for each gap. The method is plain weighted arithmetic. A manager can check every number, and no personal attribute can enter the score. Every recommendation is a proposal. A person must accept or dismiss it, and a dismissal needs a note. The person who created it cannot review it (403 and an audit event). Module 4 makes no recommendation for candidates and none for workforce allocation. These two items stay open.
 
-Engagement lets HR open surveys and employees answer them, optionally without a name. HR reads aggregated results and a feedback inbox of written answers. A word list estimates the sentiment of written text, and the screen labels it as an estimate. Anonymity needs more than leaving out the name. If HR sees the total and every department, a small department can be found by subtraction. A group needs at least 5 answers. Smaller departments are pooled in “Other departments”, and the smallest visible department joins the pool when the pool is still too small. A manager sees results only after the survey closes, a draft returns 404 for managers, and an anonymous answer writes no audit event.
+Engagement lets HR open surveys and employees answer them, optionally without a name. HR reads aggregated results and a feedback inbox of written answers (\autoref{f-engage}). A word list estimates the sentiment of written text, and the screen labels it as an estimate. Anonymity needs more than leaving out the name. If HR sees the total and every department, a small department can be found by subtraction. A group needs at least 5 answers. Smaller departments are pooled in “Other departments”, and the smallest visible department joins the pool when the pool is still too small. A manager sees results only after the survey closes, a draft returns 404 for managers, and an anonymous answer writes no audit event.
 
 \begin{figure}[!htb]
 \centering
 \shotframe{\includegraphics[trim=284bp 435bp 36bp 230bp,clip,width=0.8\linewidth]{../screenshots/17-survey-results.png}}\\[1.2mm]
-\shotframe{\includegraphics[trim=284bp 42bp 36bp 688bp,clip,width=0.8\linewidth]{../screenshots/26-survey-results-closed.png}}
+\shotframe{\includegraphics[trim=284bp 42bp 36bp 706bp,clip,width=0.8\linewidth]{../screenshots/26-survey-results-closed.png}}
 \caption{Top: survey results for everyone (60 responses), with the average of each question and a sentiment count of the written answers. Bottom: one department of the same page, Engineering with 9 responses. These crops do not show the pooled group of departments with fewer than 5 responses. The text above describes that rule.\newline \textit{Links to:} FR-ENGAGE-006, FR-ENGAGE-007, QA-PRIV-003.}\label{f-engage}
 \end{figure}
 

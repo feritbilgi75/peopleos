@@ -45,7 +45,7 @@ Some scenarios want different things, and we chose a side in four cases.
 
 \begin{itemize}
 \item Server-side sessions cost one database lookup per request. In return, a stolen session ends the moment we revoke it. A stateless token cannot do that.
-\item The password hash is slow by design: it costs about 50 to 100 ms of CPU per sign-in and slows attackers by the same factor.
+\item The password hash is slow by design. In our load test a sign-in took 36 ms at the median and 65 ms at p95 (\autoref{t-perf}). The same cost slows each guess of an attacker.
 \item One process for all modules gives up independent scaling. In return, approvals need no distributed transaction.
 \item A group needs 5 people before we show a survey result, an indicator or a 360 summary. Small teams get no breakdown, and the screen says why.
 \end{itemize}
@@ -53,7 +53,7 @@ Some scenarios want different things, and we chose a side in four cases.
 \needspace{6\baselineskip}\subsection{Main requirements}\label{s3-2}
 The requirement catalogue holds 175 leaf functional requirements (plus 15 parent rows) and 43 quality requirements. Each one has a priority (must, should, could), acceptance criteria and test IDs. Of the 175 leaf requirements, 162 are implemented, 5 are partial and 8 are not implemented. Four of the missing rows are in Module 4: document processing, cross-department processes, recruitment recommendations and workforce allocation. The other four are part-month pay (FR-PAY-009), an HR-approved name change (FR-ESS-009), leave requests inside Module 1 (FR-TIME-009) and a duplicate guard for forecasts (FR-FORECAST-009). The partial rows are FR-TIME-006, FR-ESS-008, FR-ATS-009, FR-CAREER-005 and FR-ATTR-009. Section~\ref{s9-1} explains each one. \autoref{t-req} gives the count for each area. The functional rows sum to 175 and the quality rows to 43. A row lists the main requirements of its area, not every one.
 
-\needspace{9\baselineskip}\begingroup\tablefont
+\clearpage\begingroup\tablefont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7661\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.0796\linewidth-2\tabcolsep\relax}}
 \caption{Main requirements by area. The full list with acceptance criteria is in the requirement catalogue of the repository.}\label{t-req}\\
 \toprule

@@ -48,7 +48,7 @@ Allocation views map software to things outside the software: machines, files an
 \caption{Deployment of the prototype on one host with Docker Compose. Only the web container publishes a port. The data network has no outside access.\newline  \textit{Links to:} QA-SEC-*, FR-PLAT-007, ADR-009.}\label{f-depl-proto}
 \end{figure}
 
-The command \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build} starts five kinds of container. These are the database, two one-shot jobs that migrate and seed it, the backend, the outbox worker and the web server. The backend runs two worker processes. We wrote this setup but did not run it, because Docker was not available on our machines. Our production proposal is a design only. It uses 3 or more API pods, 2 or more worker pods, TLS everywhere, Redis for rate limits and a managed database with a standby.
+The command \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build} starts five kinds of container (\autoref{f-depl-proto}). These are the database, two one-shot jobs that migrate and seed it, the backend, the outbox worker and the web server. The backend runs two worker processes. We wrote this setup but did not run it, because Docker was not available on our machines. Our production proposal is a design only. It uses 3 or more API pods, 2 or more worker pods, TLS everywhere, Redis for rate limits and a managed database with a standby.
 
 
 \subsubsection*{Install}
@@ -58,7 +58,7 @@ The command \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build} start
 \caption{Install view. Source files become two images and a database schema.\newline \textit{Links to:} ADR-009, QA-TEST-001.}\label{f-install}
 \end{figure}
 
-The backend image holds the Python package and its pinned dependencies and runs as a user without root rights. The web image holds the built browser app and the nginx configuration, including the content security policy. The migrations run against the database with \code{alembic upgrade head}. Settings come from \code{PEOPLEOS\_\allowbreak{}*} environment variables. Lock files pin all dependencies.
+The backend image (\autoref{f-install}) holds the Python package and its pinned dependencies and runs as a user without root rights. The web image holds the built browser app and the nginx configuration, including the content security policy. The migrations run against the database with \code{alembic upgrade head}. Settings come from \code{PEOPLEOS\_\allowbreak{}*} environment variables. Lock files pin all dependencies.
 
 \subsubsection*{Work assignment}
 Each architectural unit has clear interfaces, so ownership can follow the units. \autoref{t-work} lists 12 units. The script \code{docs/\allowbreak{}report/\allowbreak{}assign\_\allowbreak{}work.\allowbreak{}py} drew the owners and reviewers at random with a fixed seed. Every member owns three units and reviews three others, and nobody reviews their own unit. The table shows first names. It is a plan of ownership, drawn by chance and shared equally. It is not a record of who wrote which part.

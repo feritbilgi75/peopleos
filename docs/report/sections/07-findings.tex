@@ -1,9 +1,9 @@
 \needspace{14\baselineskip}\section{Findings: defects found and fixed}\label{s7}
-Tests, a security audit of the code, the cross-module flows and the PostgreSQL run found real defects while we built Modules 1 to 3. \autoref{t-find} lists the findings of 27 and 28 November 2026 with the fix and the regression test. The last column names the threat in the threat model (\code{docs/\allowbreak{}security/\allowbreak{}THREAT\_\allowbreak{}MODEL.\allowbreak{}md}). The threat model has 50 threats, T1 to T50. T45 to T50 and the change to T12 come from the audit of 28 November. We fixed each finding together with a test.
+Tests, a security audit of the code, the cross-module flows and the PostgreSQL run found real defects while we built Modules 1 to 3. \autoref{t-find} lists the findings of 28 November 2026 with the fix and the regression test. Only F12 is older: it came from Module 4 and was fixed on 27 November. The last column names the threat in the threat model (\code{docs/\allowbreak{}security/\allowbreak{}THREAT\_\allowbreak{}MODEL.\allowbreak{}md}). The threat model has 50 threats, T1 to T50. T45 to T50 and the change to T12 come from the audit of 28 November. We fixed each finding together with a test.
 
 \begin{table}[!htbp]
 \centering\tablefont
-\caption{Findings of 27 and 28 November 2026, with fix, regression test and threat.}\label{t-find}
+\caption{Findings of 28 November 2026 (F12: 27 November), with fix, regression test and threat.}\label{t-find}
 \begin{tabular}{Y{0.05}Y{0.30}Y{0.30}Y{0.28}Y{0.07}}
 \toprule
 \rowcolor{sunken} \textbf{ID} & \textbf{Defect} & \textbf{Fix} & \textbf{Regression test} & \textbf{Threat} \\

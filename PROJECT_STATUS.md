@@ -159,7 +159,7 @@ These are open. None of them is fixed.
 - There is no HR-approved change of name or work e-mail (FR-ESS-009).
 - Personnel documents are stored in the database: 2 MB per file, 25 files and 25 MB per employee. There is no virus scan.
 - Leave requests and approval stay in Module 4 on purpose (FR-TIME-009).
-- The concurrency test for the leave ledger needs PostgreSQL. It passed in the full PostgreSQL run of 2026-11-28 (FR-TIME-006).
+- The concurrency test for the leave ledger needs PostgreSQL. FR-TIME-006 stays partial: the proof ran once, in the full PostgreSQL run of 28 Nov 2026 on an embedded PostgreSQL 16.2; it is skipped on SQLite and has not run in CI.
 
 ### Module 2: Talent
 
