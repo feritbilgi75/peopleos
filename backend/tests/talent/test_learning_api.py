@@ -899,6 +899,19 @@ def test_expiry_scan_sends_each_reminder_once(ctx: Ctx, hr: Any, employee: Any) 
     assert sum("certification" in n["body"] for n in items) == 3
 
 
+def test_second_claim_of_the_same_reminder_is_refused(ctx: Ctx, hr: Any) -> None:
+    """The primary key is the exactly-once guard: a late second worker gets False."""
+    ayla = ctx.employee_id("employee")
+    new_cert_type(ctx, hr, skill_key=None, grants_level=None)
+    cid = record_cert(ctx, hr, ayla, issued_on="2026-01-01", expires_on="2027-01-01").json()["id"]
+    with ctx.db() as db, db.begin():
+        repo = LearningRepository(db)
+        assert repo.claim_reminder(cid, 60, ctx.clock.now()) is True
+        assert repo.claim_reminder(cid, 60, ctx.clock.now()) is False
+        assert repo.claim_reminder(cid, 30, ctx.clock.now()) is True
+    assert _reminder_count(ctx) == 2
+
+
 def test_expiry_scan_records_every_crossed_threshold_but_sends_one_message(
     ctx: Ctx, hr: Any
 ) -> None:

@@ -4332,6 +4332,1038 @@
     }
    }
   },
+  "/api/v1/talent/learning/skills": {
+   "get": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "List Skills",
+    "operationId": "list_skills_api_v1_talent_learning_skills_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SkillView"
+         },
+         "type": "array",
+         "title": "Response List Skills Api V1 Talent Learning Skills Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/steps": {
+   "get": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "List Steps",
+    "operationId": "list_steps_api_v1_talent_learning_steps_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/StepView"
+         },
+         "type": "array",
+         "title": "Response List Steps Api V1 Talent Learning Steps Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/courses": {
+   "get": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "List Courses",
+    "operationId": "list_courses_api_v1_talent_learning_courses_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 80
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "skill_key",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 40
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Skill Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/CourseView"
+         },
+         "title": "Response List Courses Api V1 Talent Learning Courses Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Create Course",
+    "operationId": "create_course_api_v1_talent_learning_courses_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CourseCreateIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CourseView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/courses/{key}": {
+   "put": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Update Course",
+    "operationId": "update_course_api_v1_talent_learning_courses__key__put",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CourseIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CourseView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/programs": {
+   "get": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "List Programs",
+    "operationId": "list_programs_api_v1_talent_learning_programs_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/ProgramView"
+         },
+         "type": "array",
+         "title": "Response List Programs Api V1 Talent Learning Programs Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Create Program",
+    "operationId": "create_program_api_v1_talent_learning_programs_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProgramCreateIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProgramView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/programs/{key}": {
+   "put": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Update Program",
+    "operationId": "update_program_api_v1_talent_learning_programs__key__put",
+    "parameters": [
+     {
+      "name": "key",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+       "title": "Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProgramIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ProgramView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/enrolments": {
+   "post": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Enrol",
+    "operationId": "enrol_api_v1_talent_learning_enrolments_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EnrolIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnrolResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "List Enrolments",
+    "operationId": "list_enrolments_api_v1_talent_learning_enrolments_get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/EnrolmentView"
+         },
+         "title": "Response List Enrolments Api V1 Talent Learning Enrolments Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/enrolments/{enrolment_id}/complete": {
+   "post": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Complete Enrolment",
+    "operationId": "complete_enrolment_api_v1_talent_learning_enrolments__enrolment_id__complete_post",
+    "parameters": [
+     {
+      "name": "enrolment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Enrolment Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompleteIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnrolmentView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/enrolments/{enrolment_id}/withdraw": {
+   "post": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Withdraw Enrolment",
+    "operationId": "withdraw_enrolment_api_v1_talent_learning_enrolments__enrolment_id__withdraw_post",
+    "parameters": [
+     {
+      "name": "enrolment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Enrolment Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EnrolmentView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/assessments": {
+   "post": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Assess",
+    "operationId": "assess_api_v1_talent_learning_assessments_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AssessmentIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AssessmentResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/employees/{employee_id}/skills": {
+   "get": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Employee Skills",
+    "operationId": "employee_skills_api_v1_talent_learning_employees__employee_id__skills_get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/EmployeeSkillView"
+         },
+         "title": "Response Employee Skills Api V1 Talent Learning Employees  Employee Id  Skills Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/employees/{employee_id}/assessments": {
+   "get": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Employee Assessments",
+    "operationId": "employee_assessments_api_v1_talent_learning_employees__employee_id__assessments_get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/AssessmentView"
+         },
+         "title": "Response Employee Assessments Api V1 Talent Learning Employees  Employee Id  Assessments Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/employees/{employee_id}/gaps": {
+   "get": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Employee Gaps",
+    "operationId": "employee_gaps_api_v1_talent_learning_employees__employee_id__gaps_get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     },
+     {
+      "name": "step_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Step Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GapsView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/employees/{employee_id}/recommendations": {
+   "get": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Employee Recommendations",
+    "operationId": "employee_recommendations_api_v1_talent_learning_employees__employee_id__recommendations_get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     },
+     {
+      "name": "step_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Step Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RecommendationsView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/team": {
+   "get": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Team",
+    "operationId": "team_api_v1_talent_learning_team_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TeamView"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/certification-types": {
+   "get": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "List Cert Types",
+    "operationId": "list_cert_types_api_v1_talent_learning_certification_types_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CertTypeView"
+         },
+         "type": "array",
+         "title": "Response List Cert Types Api V1 Talent Learning Certification Types Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Create Cert Type",
+    "operationId": "create_cert_type_api_v1_talent_learning_certification_types_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CertTypeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CertTypeView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/certifications": {
+   "get": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "List Certifications",
+    "operationId": "list_certifications_api_v1_talent_learning_certifications_get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Employee Id"
+      }
+     },
+     {
+      "name": "scope",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "me",
+        "team",
+        "all"
+       ],
+       "type": "string",
+       "default": "me",
+       "title": "Scope"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "valid",
+          "expiring",
+          "expired",
+          "revoked"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/CertificationView"
+         },
+         "title": "Response List Certifications Api V1 Talent Learning Certifications Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Record Certification",
+    "operationId": "record_certification_api_v1_talent_learning_certifications_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CertificationIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CertificationView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/learning/certifications/{cert_id}/revoke": {
+   "post": {
+    "tags": [
+     "talent-learning"
+    ],
+    "summary": "Revoke Certification",
+    "operationId": "revoke_certification_api_v1_talent_learning_certifications__cert_id__revoke_post",
+    "parameters": [
+     {
+      "name": "cert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Cert Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CertificationView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/analytics/indicators": {
    "get": {
     "tags": [
@@ -5451,6 +6483,177 @@
     ],
     "title": "AskOut"
    },
+   "AssessmentIn": {
+    "properties": {
+     "employee_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employee Id",
+      "description": "Defaults to the caller."
+     },
+     "skill_key": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Skill Key"
+     },
+     "level": {
+      "type": "integer",
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Level"
+     },
+     "source": {
+      "type": "string",
+      "enum": [
+       "self",
+       "manager"
+      ],
+      "title": "Source"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "skill_key",
+     "level",
+     "source"
+    ],
+    "title": "AssessmentIn"
+   },
+   "AssessmentResult": {
+    "properties": {
+     "skill_key": {
+      "type": "string",
+      "title": "Skill Key"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "level": {
+      "type": "integer",
+      "title": "Level"
+     },
+     "current_level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Current Level"
+     },
+     "self_level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Self Level"
+     },
+     "changed": {
+      "type": "boolean",
+      "title": "Changed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "skill_key",
+     "source",
+     "level",
+     "current_level",
+     "self_level",
+     "changed"
+    ],
+    "title": "AssessmentResult"
+   },
+   "AssessmentView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "skill_key": {
+      "type": "string",
+      "title": "Skill Key"
+     },
+     "skill_name": {
+      "type": "string",
+      "title": "Skill Name"
+     },
+     "level": {
+      "type": "integer",
+      "title": "Level"
+     },
+     "source": {
+      "type": "string",
+      "title": "Source"
+     },
+     "assessor_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assessor Name"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "assessed_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Assessed At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "skill_key",
+     "skill_name",
+     "level",
+     "source",
+     "assessor_name",
+     "note",
+     "assessed_at"
+    ],
+    "title": "AssessmentView"
+   },
    "AttritionActivationOut": {
     "properties": {
      "model": {
@@ -6261,6 +7464,280 @@
     ],
     "title": "CellOut"
    },
+   "CertTypeIn": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+      "title": "Key"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Name"
+     },
+     "skill_key": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill Key"
+     },
+     "grants_level": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 5.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grants Level"
+     },
+     "validity_months": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 120.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Validity Months"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "name"
+    ],
+    "title": "CertTypeIn"
+   },
+   "CertTypeView": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "skill_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill Key"
+     },
+     "skill_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill Name"
+     },
+     "grants_level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Grants Level"
+     },
+     "validity_months": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Validity Months"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "name",
+     "skill_key",
+     "skill_name",
+     "grants_level",
+     "validity_months"
+    ],
+    "title": "CertTypeView"
+   },
+   "CertificationIn": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Employee Id"
+     },
+     "type_key": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Type Key"
+     },
+     "issued_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Issued On"
+     },
+     "expires_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires On"
+     },
+     "evidence_ref": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Ref"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "type_key",
+     "issued_on"
+    ],
+    "title": "CertificationIn"
+   },
+   "CertificationView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "type_key": {
+      "type": "string",
+      "title": "Type Key"
+     },
+     "type_name": {
+      "type": "string",
+      "title": "Type Name"
+     },
+     "skill_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill Name"
+     },
+     "issued_on": {
+      "type": "string",
+      "format": "date",
+      "title": "Issued On"
+     },
+     "expires_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires On"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "status_text": {
+      "type": "string",
+      "title": "Status Text"
+     },
+     "days_left": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days Left"
+     },
+     "evidence_ref": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Evidence Ref"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "employee_id",
+     "employee_name",
+     "type_key",
+     "type_name",
+     "skill_name",
+     "issued_on",
+     "expires_on",
+     "status",
+     "status_text",
+     "days_left",
+     "evidence_ref"
+    ],
+    "title": "CertificationView"
+   },
    "ChainVerificationOut": {
     "properties": {
      "valid": {
@@ -6368,6 +7845,23 @@
     ],
     "title": "CompensationOut"
    },
+   "CompleteIn": {
+    "properties": {
+     "outcome": {
+      "type": "string",
+      "enum": [
+       "pass",
+       "fail"
+      ],
+      "title": "Outcome"
+     }
+    },
+    "type": "object",
+    "required": [
+     "outcome"
+    ],
+    "title": "CompleteIn"
+   },
    "ContributionOut": {
     "properties": {
      "skill_key": {
@@ -6465,6 +7959,95 @@
     ],
     "title": "CountCellOut"
    },
+   "CourseCreateIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Title"
+     },
+     "skill_key": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Skill Key"
+     },
+     "target_level": {
+      "type": "integer",
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Target Level"
+     },
+     "hours": {
+      "type": "integer",
+      "maximum": 400.0,
+      "minimum": 1.0,
+      "title": "Hours"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active",
+      "default": true
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "delivery": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "online",
+         "classroom",
+         "blended",
+         "self_paced"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delivery"
+     },
+     "capacity": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1000.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capacity"
+     },
+     "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+      "title": "Key"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "skill_key",
+     "target_level",
+     "hours",
+     "key"
+    ],
+    "title": "CourseCreateIn"
+   },
    "CourseHintOut": {
     "properties": {
      "course_key": {
@@ -6508,6 +8091,89 @@
     ],
     "title": "CourseHintOut"
    },
+   "CourseIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Title"
+     },
+     "skill_key": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Skill Key"
+     },
+     "target_level": {
+      "type": "integer",
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Target Level"
+     },
+     "hours": {
+      "type": "integer",
+      "maximum": 400.0,
+      "minimum": 1.0,
+      "title": "Hours"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active",
+      "default": true
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "delivery": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "online",
+         "classroom",
+         "blended",
+         "self_paced"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delivery"
+     },
+     "capacity": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "maximum": 1000.0,
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capacity"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "skill_key",
+     "target_level",
+     "hours"
+    ],
+    "title": "CourseIn"
+   },
    "CourseOut": {
     "properties": {
      "course_key": {
@@ -6550,6 +8216,114 @@
      "gap"
     ],
     "title": "CourseOut"
+   },
+   "CourseView": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "skill_key": {
+      "type": "string",
+      "title": "Skill Key"
+     },
+     "skill_name": {
+      "type": "string",
+      "title": "Skill Name"
+     },
+     "target_level": {
+      "type": "integer",
+      "title": "Target Level"
+     },
+     "hours": {
+      "type": "integer",
+      "title": "Hours"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active"
+     },
+     "provider": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Provider"
+     },
+     "delivery": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delivery"
+     },
+     "capacity": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Capacity"
+     },
+     "enrolled_count": {
+      "type": "integer",
+      "title": "Enrolled Count"
+     },
+     "seats_left": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seats Left"
+     },
+     "my_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "My Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "title",
+     "skill_key",
+     "skill_name",
+     "target_level",
+     "hours",
+     "active",
+     "provider",
+     "delivery",
+     "capacity",
+     "enrolled_count",
+     "seats_left",
+     "my_status"
+    ],
+    "title": "CourseView"
    },
    "CoverageOut": {
     "properties": {
@@ -7104,6 +8878,91 @@
     ],
     "title": "EmployeeProfile"
    },
+   "EmployeeSkillView": {
+    "properties": {
+     "skill_key": {
+      "type": "string",
+      "title": "Skill Key"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "current_level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Current Level"
+     },
+     "current_source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Current Source"
+     },
+     "assessed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assessed At"
+     },
+     "self_level": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Self Level"
+     },
+     "self_assessed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Self Assessed At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "skill_key",
+     "name",
+     "category",
+     "current_level",
+     "current_source",
+     "assessed_at",
+     "self_level",
+     "self_assessed_at"
+    ],
+    "title": "EmployeeSkillView"
+   },
    "EmployeeSummary": {
     "properties": {
      "id": {
@@ -7163,6 +9022,65 @@
      "manager_id"
     ],
     "title": "EmployeeSummary"
+   },
+   "EnrolIn": {
+    "properties": {
+     "employee_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employee Id",
+      "description": "Defaults to the caller."
+     },
+     "course_key": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Course Key"
+     },
+     "program_key": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 40
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Program Key"
+     }
+    },
+    "type": "object",
+    "title": "EnrolIn"
+   },
+   "EnrolResult": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/EnrolmentView"
+      },
+      "type": "array",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "EnrolResult"
    },
    "EnrollmentEndIn": {
     "properties": {
@@ -7270,6 +9188,92 @@
      "end_period"
     ],
     "title": "EnrollmentOut"
+   },
+   "EnrolmentView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "course_key": {
+      "type": "string",
+      "title": "Course Key"
+     },
+     "course_title": {
+      "type": "string",
+      "title": "Course Title"
+     },
+     "skill_name": {
+      "type": "string",
+      "title": "Skill Name"
+     },
+     "hours": {
+      "type": "integer",
+      "title": "Hours"
+     },
+     "program_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Program Key"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "outcome": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Outcome"
+     },
+     "enrolled_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Enrolled At"
+     },
+     "completed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Completed At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "employee_id",
+     "course_key",
+     "course_title",
+     "skill_name",
+     "hours",
+     "program_key",
+     "status",
+     "outcome",
+     "enrolled_at",
+     "completed_at"
+    ],
+    "title": "EnrolmentView"
    },
    "EntitlementRunIn": {
     "properties": {
@@ -7754,6 +9758,44 @@
     ],
     "title": "GapOut"
    },
+   "GapView": {
+    "properties": {
+     "skill_key": {
+      "type": "string",
+      "title": "Skill Key"
+     },
+     "skill_name": {
+      "type": "string",
+      "title": "Skill Name"
+     },
+     "required": {
+      "type": "integer",
+      "title": "Required"
+     },
+     "current": {
+      "type": "integer",
+      "title": "Current"
+     },
+     "gap": {
+      "type": "integer",
+      "title": "Gap"
+     },
+     "weight": {
+      "type": "integer",
+      "title": "Weight"
+     }
+    },
+    "type": "object",
+    "required": [
+     "skill_key",
+     "skill_name",
+     "required",
+     "current",
+     "gap",
+     "weight"
+    ],
+    "title": "GapView"
+   },
    "GapsOut": {
     "properties": {
      "scope": {
@@ -7778,6 +9820,48 @@
      "gaps"
     ],
     "title": "GapsOut"
+   },
+   "GapsView": {
+    "properties": {
+     "needs_target": {
+      "type": "boolean",
+      "title": "Needs Target"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StepView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/GapView"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "skills_met": {
+      "type": "integer",
+      "title": "Skills Met"
+     },
+     "skills_total": {
+      "type": "integer",
+      "title": "Skills Total"
+     }
+    },
+    "type": "object",
+    "required": [
+     "needs_target",
+     "step",
+     "items",
+     "skills_met",
+     "skills_total"
+    ],
+    "title": "GapsView"
    },
    "GroupOut": {
     "properties": {
@@ -9794,6 +11878,144 @@
     ],
     "title": "PolicyOut"
    },
+   "ProgramCourseView": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "hours": {
+      "type": "integer",
+      "title": "Hours"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "title",
+     "hours"
+    ],
+    "title": "ProgramCourseView"
+   },
+   "ProgramCreateIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Title"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "title": "Description",
+      "default": ""
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active",
+      "default": true
+     },
+     "course_keys": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "Course Keys"
+     },
+     "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,39}$",
+      "title": "Key"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title",
+     "key"
+    ],
+    "title": "ProgramCreateIn"
+   },
+   "ProgramIn": {
+    "properties": {
+     "title": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Title"
+     },
+     "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "title": "Description",
+      "default": ""
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active",
+      "default": true
+     },
+     "course_keys": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 20,
+      "title": "Course Keys"
+     }
+    },
+    "type": "object",
+    "required": [
+     "title"
+    ],
+    "title": "ProgramIn"
+   },
+   "ProgramView": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "active": {
+      "type": "boolean",
+      "title": "Active"
+     },
+     "courses": {
+      "items": {
+       "$ref": "#/components/schemas/ProgramCourseView"
+      },
+      "type": "array",
+      "title": "Courses"
+     },
+     "total_hours": {
+      "type": "integer",
+      "title": "Total Hours"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "title",
+     "description",
+     "active",
+     "courses",
+     "total_hours"
+    ],
+    "title": "ProgramView"
+   },
    "ProposeIn": {
     "properties": {
      "employee_id": {
@@ -10026,6 +12248,43 @@
      "review_note"
     ],
     "title": "RecommendationOut"
+   },
+   "RecommendationsView": {
+    "properties": {
+     "needs_target": {
+      "type": "boolean",
+      "title": "Needs Target"
+     },
+     "step": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/StepView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/SuggestionView"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "advice": {
+      "type": "string",
+      "title": "Advice"
+     }
+    },
+    "type": "object",
+    "required": [
+     "needs_target",
+     "step",
+     "items",
+     "advice"
+    ],
+    "title": "RecommendationsView"
    },
    "ReportRowOut": {
     "properties": {
@@ -11131,6 +13390,29 @@
     ],
     "title": "SkillRefOut"
    },
+   "SkillView": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "name",
+     "category"
+    ],
+    "title": "SkillView"
+   },
    "SnapshotIn": {
     "properties": {
      "month": {
@@ -11265,6 +13547,39 @@
     ],
     "title": "StepOut"
    },
+   "StepView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "path_name": {
+      "type": "string",
+      "title": "Path Name"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "position": {
+      "type": "integer",
+      "title": "Position"
+     },
+     "skills": {
+      "type": "integer",
+      "title": "Skills"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "path_name",
+     "title",
+     "position",
+     "skills"
+    ],
+    "title": "StepView"
+   },
    "SubmitIn": {
     "properties": {
      "definition_key": {
@@ -11284,6 +13599,77 @@
      "definition_key"
     ],
     "title": "SubmitIn"
+   },
+   "SuggestionView": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "skill_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Skill Key"
+     },
+     "course_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Course Key"
+     },
+     "certification_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Certification Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "hours": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Hours"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "skill_key",
+     "course_key",
+     "certification_id",
+     "title",
+     "hours",
+     "reason"
+    ],
+    "title": "SuggestionView"
    },
    "SupplyCellOut": {
     "properties": {
@@ -11752,6 +14138,126 @@
      "comment"
     ],
     "title": "TaskOut"
+   },
+   "TeamGapView": {
+    "properties": {
+     "skill_key": {
+      "type": "string",
+      "title": "Skill Key"
+     },
+     "skill_name": {
+      "type": "string",
+      "title": "Skill Name"
+     },
+     "people": {
+      "type": "integer",
+      "title": "People"
+     },
+     "total_gap": {
+      "type": "integer",
+      "title": "Total Gap"
+     }
+    },
+    "type": "object",
+    "required": [
+     "skill_key",
+     "skill_name",
+     "people",
+     "total_gap"
+    ],
+    "title": "TeamGapView"
+   },
+   "TeamMemberView": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "job_title": {
+      "type": "string",
+      "title": "Job Title"
+     },
+     "skills_count": {
+      "type": "integer",
+      "title": "Skills Count"
+     },
+     "open_enrolments": {
+      "type": "integer",
+      "title": "Open Enrolments"
+     },
+     "passed_courses": {
+      "type": "integer",
+      "title": "Passed Courses"
+     },
+     "expiring_certifications": {
+      "type": "integer",
+      "title": "Expiring Certifications"
+     },
+     "target_step": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target Step"
+     },
+     "gap_count": {
+      "type": "integer",
+      "title": "Gap Count"
+     },
+     "gap_skills": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Gap Skills"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "name",
+     "job_title",
+     "skills_count",
+     "open_enrolments",
+     "passed_courses",
+     "expiring_certifications",
+     "target_step",
+     "gap_count",
+     "gap_skills"
+    ],
+    "title": "TeamMemberView"
+   },
+   "TeamView": {
+    "properties": {
+     "members": {
+      "items": {
+       "$ref": "#/components/schemas/TeamMemberView"
+      },
+      "type": "array",
+      "title": "Members"
+     },
+     "gaps": {
+      "items": {
+       "$ref": "#/components/schemas/TeamGapView"
+      },
+      "type": "array",
+      "title": "Gaps"
+     }
+    },
+    "type": "object",
+    "required": [
+     "members",
+     "gaps"
+    ],
+    "title": "TeamView"
    },
    "TimeDayView": {
     "properties": {

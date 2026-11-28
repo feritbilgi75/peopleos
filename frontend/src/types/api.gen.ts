@@ -1501,6 +1501,317 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/talent/learning/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Skills */
+        get: operations["list_skills_api_v1_talent_learning_skills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Steps */
+        get: operations["list_steps_api_v1_talent_learning_steps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Courses */
+        get: operations["list_courses_api_v1_talent_learning_courses_get"];
+        put?: never;
+        /** Create Course */
+        post: operations["create_course_api_v1_talent_learning_courses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/courses/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Course */
+        put: operations["update_course_api_v1_talent_learning_courses__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/programs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Programs */
+        get: operations["list_programs_api_v1_talent_learning_programs_get"];
+        put?: never;
+        /** Create Program */
+        post: operations["create_program_api_v1_talent_learning_programs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/programs/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Program */
+        put: operations["update_program_api_v1_talent_learning_programs__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/enrolments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Enrolments */
+        get: operations["list_enrolments_api_v1_talent_learning_enrolments_get"];
+        put?: never;
+        /** Enrol */
+        post: operations["enrol_api_v1_talent_learning_enrolments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/enrolments/{enrolment_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Complete Enrolment */
+        post: operations["complete_enrolment_api_v1_talent_learning_enrolments__enrolment_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/enrolments/{enrolment_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Enrolment */
+        post: operations["withdraw_enrolment_api_v1_talent_learning_enrolments__enrolment_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Assess */
+        post: operations["assess_api_v1_talent_learning_assessments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/employees/{employee_id}/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employee Skills */
+        get: operations["employee_skills_api_v1_talent_learning_employees__employee_id__skills_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/employees/{employee_id}/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employee Assessments */
+        get: operations["employee_assessments_api_v1_talent_learning_employees__employee_id__assessments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/employees/{employee_id}/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employee Gaps */
+        get: operations["employee_gaps_api_v1_talent_learning_employees__employee_id__gaps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/employees/{employee_id}/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employee Recommendations */
+        get: operations["employee_recommendations_api_v1_talent_learning_employees__employee_id__recommendations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Team */
+        get: operations["team_api_v1_talent_learning_team_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/certification-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cert Types */
+        get: operations["list_cert_types_api_v1_talent_learning_certification_types_get"];
+        put?: never;
+        /** Create Cert Type */
+        post: operations["create_cert_type_api_v1_talent_learning_certification_types_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/certifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Certifications */
+        get: operations["list_certifications_api_v1_talent_learning_certifications_get"];
+        put?: never;
+        /** Record Certification */
+        post: operations["record_certification_api_v1_talent_learning_certifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/learning/certifications/{cert_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Certification */
+        post: operations["revoke_certification_api_v1_talent_learning_certifications__cert_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/indicators": {
         parameters: {
             query?: never;
@@ -1899,6 +2210,62 @@ export interface components {
             conversation_id: number;
             message: components["schemas"]["MessageOut"];
         };
+        /** AssessmentIn */
+        AssessmentIn: {
+            /**
+             * Employee Id
+             * @description Defaults to the caller.
+             */
+            employee_id?: number | null;
+            /** Skill Key */
+            skill_key: string;
+            /** Level */
+            level: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "self" | "manager";
+            /** Note */
+            note?: string | null;
+        };
+        /** AssessmentResult */
+        AssessmentResult: {
+            /** Skill Key */
+            skill_key: string;
+            /** Source */
+            source: string;
+            /** Level */
+            level: number;
+            /** Current Level */
+            current_level: number | null;
+            /** Self Level */
+            self_level: number | null;
+            /** Changed */
+            changed: boolean;
+        };
+        /** AssessmentView */
+        AssessmentView: {
+            /** Id */
+            id: number;
+            /** Skill Key */
+            skill_key: string;
+            /** Skill Name */
+            skill_name: string;
+            /** Level */
+            level: number;
+            /** Source */
+            source: string;
+            /** Assessor Name */
+            assessor_name: string | null;
+            /** Note */
+            note: string | null;
+            /**
+             * Assessed At
+             * Format: date-time
+             */
+            assessed_at: string;
+        };
         /** AttritionActivationOut */
         AttritionActivationOut: {
             model: components["schemas"]["AttritionModelRunOut"];
@@ -2160,6 +2527,80 @@ export interface components {
             /** Suppressed */
             suppressed: boolean;
         };
+        /** CertTypeIn */
+        CertTypeIn: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Skill Key */
+            skill_key?: string | null;
+            /** Grants Level */
+            grants_level?: number | null;
+            /** Validity Months */
+            validity_months?: number | null;
+        };
+        /** CertTypeView */
+        CertTypeView: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Skill Key */
+            skill_key: string | null;
+            /** Skill Name */
+            skill_name: string | null;
+            /** Grants Level */
+            grants_level: number | null;
+            /** Validity Months */
+            validity_months: number | null;
+        };
+        /** CertificationIn */
+        CertificationIn: {
+            /** Employee Id */
+            employee_id: number;
+            /** Type Key */
+            type_key: string;
+            /**
+             * Issued On
+             * Format: date
+             */
+            issued_on: string;
+            /** Expires On */
+            expires_on?: string | null;
+            /** Evidence Ref */
+            evidence_ref?: string | null;
+        };
+        /** CertificationView */
+        CertificationView: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Type Key */
+            type_key: string;
+            /** Type Name */
+            type_name: string;
+            /** Skill Name */
+            skill_name: string | null;
+            /**
+             * Issued On
+             * Format: date
+             */
+            issued_on: string;
+            /** Expires On */
+            expires_on: string | null;
+            /** Status */
+            status: string;
+            /** Status Text */
+            status_text: string;
+            /** Days Left */
+            days_left: number | null;
+            /** Evidence Ref */
+            evidence_ref: string | null;
+        };
         /** ChainVerificationOut */
         ChainVerificationOut: {
             /** Valid */
@@ -2202,6 +2643,14 @@ export interface components {
              */
             effective_from: string;
         };
+        /** CompleteIn */
+        CompleteIn: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "pass" | "fail";
+        };
         /** ContributionOut */
         ContributionOut: {
             /** Skill Key */
@@ -2240,6 +2689,30 @@ export interface components {
             /** Suppressed */
             suppressed: boolean;
         };
+        /** CourseCreateIn */
+        CourseCreateIn: {
+            /** Title */
+            title: string;
+            /** Skill Key */
+            skill_key: string;
+            /** Target Level */
+            target_level: number;
+            /** Hours */
+            hours: number;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Provider */
+            provider?: string | null;
+            /** Delivery */
+            delivery?: ("online" | "classroom" | "blended" | "self_paced") | null;
+            /** Capacity */
+            capacity?: number | null;
+            /** Key */
+            key: string;
+        };
         /** CourseHintOut */
         CourseHintOut: {
             /** Course Key */
@@ -2257,6 +2730,28 @@ export interface components {
             /** Gap */
             gap: number;
         };
+        /** CourseIn */
+        CourseIn: {
+            /** Title */
+            title: string;
+            /** Skill Key */
+            skill_key: string;
+            /** Target Level */
+            target_level: number;
+            /** Hours */
+            hours: number;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Provider */
+            provider?: string | null;
+            /** Delivery */
+            delivery?: ("online" | "classroom" | "blended" | "self_paced") | null;
+            /** Capacity */
+            capacity?: number | null;
+        };
         /** CourseOut */
         CourseOut: {
             /** Course Key */
@@ -2273,6 +2768,35 @@ export interface components {
             skill_name: string;
             /** Gap */
             gap: number;
+        };
+        /** CourseView */
+        CourseView: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Skill Key */
+            skill_key: string;
+            /** Skill Name */
+            skill_name: string;
+            /** Target Level */
+            target_level: number;
+            /** Hours */
+            hours: number;
+            /** Active */
+            active: boolean;
+            /** Provider */
+            provider: string | null;
+            /** Delivery */
+            delivery: string | null;
+            /** Capacity */
+            capacity: number | null;
+            /** Enrolled Count */
+            enrolled_count: number;
+            /** Seats Left */
+            seats_left: number | null;
+            /** My Status */
+            my_status: string | null;
         };
         /** CoverageOut */
         CoverageOut: {
@@ -2443,6 +2967,25 @@ export interface components {
             /** Home City */
             home_city?: string | null;
         };
+        /** EmployeeSkillView */
+        EmployeeSkillView: {
+            /** Skill Key */
+            skill_key: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+            /** Current Level */
+            current_level: number | null;
+            /** Current Source */
+            current_source: string | null;
+            /** Assessed At */
+            assessed_at: string | null;
+            /** Self Level */
+            self_level: number | null;
+            /** Self Assessed At */
+            self_assessed_at: string | null;
+        };
         /** EmployeeSummary */
         EmployeeSummary: {
             /** Id */
@@ -2463,6 +3006,23 @@ export interface components {
             location: string;
             /** Manager Id */
             manager_id: number | null;
+        };
+        /** EnrolIn */
+        EnrolIn: {
+            /**
+             * Employee Id
+             * @description Defaults to the caller.
+             */
+            employee_id?: number | null;
+            /** Course Key */
+            course_key?: string | null;
+            /** Program Key */
+            program_key?: string | null;
+        };
+        /** EnrolResult */
+        EnrolResult: {
+            /** Items */
+            items: components["schemas"]["EnrolmentView"][];
         };
         /** EnrollmentEndIn */
         EnrollmentEndIn: {
@@ -2500,6 +3060,34 @@ export interface components {
             start_period: string;
             /** End Period */
             end_period: string | null;
+        };
+        /** EnrolmentView */
+        EnrolmentView: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Course Key */
+            course_key: string;
+            /** Course Title */
+            course_title: string;
+            /** Skill Name */
+            skill_name: string;
+            /** Hours */
+            hours: number;
+            /** Program Key */
+            program_key: string | null;
+            /** Status */
+            status: string;
+            /** Outcome */
+            outcome: string | null;
+            /**
+             * Enrolled At
+             * Format: date-time
+             */
+            enrolled_at: string;
+            /** Completed At */
+            completed_at: string | null;
         };
         /** EntitlementRunIn */
         EntitlementRunIn: {
@@ -2661,6 +3249,21 @@ export interface components {
             /** Critical */
             critical: boolean | null;
         };
+        /** GapView */
+        GapView: {
+            /** Skill Key */
+            skill_key: string;
+            /** Skill Name */
+            skill_name: string;
+            /** Required */
+            required: number;
+            /** Current */
+            current: number;
+            /** Gap */
+            gap: number;
+            /** Weight */
+            weight: number;
+        };
         /** GapsOut */
         GapsOut: {
             scope: components["schemas"]["ScopeOut"];
@@ -2668,6 +3271,18 @@ export interface components {
             min_group_size: number;
             /** Gaps */
             gaps: components["schemas"]["GapOut"][];
+        };
+        /** GapsView */
+        GapsView: {
+            /** Needs Target */
+            needs_target: boolean;
+            step: components["schemas"]["StepView"] | null;
+            /** Items */
+            items: components["schemas"]["GapView"][];
+            /** Skills Met */
+            skills_met: number;
+            /** Skills Total */
+            skills_total: number;
         };
         /** GroupOut */
         GroupOut: {
@@ -3363,6 +3978,66 @@ export interface components {
             /** Body */
             body?: string | null;
         };
+        /** ProgramCourseView */
+        ProgramCourseView: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Hours */
+            hours: number;
+        };
+        /** ProgramCreateIn */
+        ProgramCreateIn: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Course Keys */
+            course_keys?: string[];
+            /** Key */
+            key: string;
+        };
+        /** ProgramIn */
+        ProgramIn: {
+            /** Title */
+            title: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Course Keys */
+            course_keys?: string[];
+        };
+        /** ProgramView */
+        ProgramView: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string;
+            /** Active */
+            active: boolean;
+            /** Courses */
+            courses: components["schemas"]["ProgramCourseView"][];
+            /** Total Hours */
+            total_hours: number;
+        };
         /** ProposeIn */
         ProposeIn: {
             /** Employee Id */
@@ -3450,6 +4125,16 @@ export interface components {
             reviewed_at: string | null;
             /** Review Note */
             review_note: string | null;
+        };
+        /** RecommendationsView */
+        RecommendationsView: {
+            /** Needs Target */
+            needs_target: boolean;
+            step: components["schemas"]["StepView"] | null;
+            /** Items */
+            items: components["schemas"]["SuggestionView"][];
+            /** Advice */
+            advice: string;
         };
         /** ReportRowOut */
         ReportRowOut: {
@@ -3826,6 +4511,15 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** SkillView */
+        SkillView: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Category */
+            category: string;
+        };
         /** SnapshotIn */
         SnapshotIn: {
             /**
@@ -3884,6 +4578,19 @@ export interface components {
             /** Assignee */
             assignee: string;
         };
+        /** StepView */
+        StepView: {
+            /** Id */
+            id: number;
+            /** Path Name */
+            path_name: string;
+            /** Title */
+            title: string;
+            /** Position */
+            position: number;
+            /** Skills */
+            skills: number;
+        };
         /** SubmitIn */
         SubmitIn: {
             /** Definition Key */
@@ -3892,6 +4599,23 @@ export interface components {
             payload?: {
                 [key: string]: unknown;
             };
+        };
+        /** SuggestionView */
+        SuggestionView: {
+            /** Kind */
+            kind: string;
+            /** Skill Key */
+            skill_key: string | null;
+            /** Course Key */
+            course_key: string | null;
+            /** Certification Id */
+            certification_id: number | null;
+            /** Title */
+            title: string;
+            /** Hours */
+            hours: number | null;
+            /** Reason */
+            reason: string;
         };
         /** SupplyCellOut */
         SupplyCellOut: {
@@ -4034,6 +4758,47 @@ export interface components {
             decided_at: string | null;
             /** Comment */
             comment: string | null;
+        };
+        /** TeamGapView */
+        TeamGapView: {
+            /** Skill Key */
+            skill_key: string;
+            /** Skill Name */
+            skill_name: string;
+            /** People */
+            people: number;
+            /** Total Gap */
+            total_gap: number;
+        };
+        /** TeamMemberView */
+        TeamMemberView: {
+            /** Employee Id */
+            employee_id: number;
+            /** Name */
+            name: string;
+            /** Job Title */
+            job_title: string;
+            /** Skills Count */
+            skills_count: number;
+            /** Open Enrolments */
+            open_enrolments: number;
+            /** Passed Courses */
+            passed_courses: number;
+            /** Expiring Certifications */
+            expiring_certifications: number;
+            /** Target Step */
+            target_step: string | null;
+            /** Gap Count */
+            gap_count: number;
+            /** Gap Skills */
+            gap_skills: string[];
+        };
+        /** TeamView */
+        TeamView: {
+            /** Members */
+            members: components["schemas"]["TeamMemberView"][];
+            /** Gaps */
+            gaps: components["schemas"]["TeamGapView"][];
         };
         /** TimeDayView */
         TimeDayView: {
@@ -7109,6 +7874,695 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_skills_api_v1_talent_learning_skills_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillView"][];
+                };
+            };
+        };
+    };
+    list_steps_api_v1_talent_learning_steps_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StepView"][];
+                };
+            };
+        };
+    };
+    list_courses_api_v1_talent_learning_courses_get: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                skill_key?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_course_api_v1_talent_learning_courses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_course_api_v1_talent_learning_courses__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_programs_api_v1_talent_learning_programs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramView"][];
+                };
+            };
+        };
+    };
+    create_program_api_v1_talent_learning_programs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_program_api_v1_talent_learning_programs__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgramIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_enrolments_api_v1_talent_learning_enrolments_get: {
+        parameters: {
+            query?: {
+                employee_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrolmentView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    enrol_api_v1_talent_learning_enrolments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EnrolIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrolResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    complete_enrolment_api_v1_talent_learning_enrolments__enrolment_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrolment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrolmentView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_enrolment_api_v1_talent_learning_enrolments__enrolment_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrolment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnrolmentView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assess_api_v1_talent_learning_assessments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    employee_skills_api_v1_talent_learning_employees__employee_id__skills_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeSkillView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    employee_assessments_api_v1_talent_learning_employees__employee_id__assessments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssessmentView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    employee_gaps_api_v1_talent_learning_employees__employee_id__gaps_get: {
+        parameters: {
+            query?: {
+                step_id?: number | null;
+            };
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GapsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    employee_recommendations_api_v1_talent_learning_employees__employee_id__recommendations_get: {
+        parameters: {
+            query?: {
+                step_id?: number | null;
+            };
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_api_v1_talent_learning_team_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamView"];
+                };
+            };
+        };
+    };
+    list_cert_types_api_v1_talent_learning_certification_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertTypeView"][];
+                };
+            };
+        };
+    };
+    create_cert_type_api_v1_talent_learning_certification_types_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertTypeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertTypeView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_certifications_api_v1_talent_learning_certifications_get: {
+        parameters: {
+            query?: {
+                employee_id?: number | null;
+                scope?: "me" | "team" | "all";
+                status?: ("valid" | "expiring" | "expired" | "revoked") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificationView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_certification_api_v1_talent_learning_certifications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_certification_api_v1_talent_learning_certifications__cert_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cert_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificationView"];
                 };
             };
             /** @description Validation Error */
