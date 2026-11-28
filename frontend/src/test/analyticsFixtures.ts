@@ -154,7 +154,7 @@ export const skillSupply = (over: Partial<SkillSupply> = {}): SkillSupply => ({
   scope: { kind: "company", department_id: null }, min_group_size: 5, level: 3,
   skills: [{ key: "python", name: "Python" }, { key: "sql", name: "SQL" }],
   groups: [
-    { department_id: 1, label: "Engineering", headcount: 60, suppressed: false, cells: [{ skill_key: "python", holders: 30, share: 50, mean_level: 3.2 }, { skill_key: "sql", holders: 18, share: 30, mean_level: 2.8 }] },
+    { department_id: 1, label: "Engineering", headcount: 60, suppressed: false, cells: [{ skill_key: "python", holders: 30, share: 50, mean_level: 3.2 }, { skill_key: "sql", holders: 30, share: 50, mean_level: 2.8 }] },
     { department_id: 2, label: "Legal", headcount: null, suppressed: true, cells: [{ skill_key: "python", holders: null, share: null, mean_level: null }, { skill_key: "sql", holders: null, share: null, mean_level: null }] },
   ],
   ...over,
