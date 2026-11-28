@@ -61,28 +61,28 @@ def get_attrition(
 # --- Schemas ------------------------------------------------------------------------------
 
 
-class CoefficientOut(BaseModel):
+class AttritionCoefficientOut(BaseModel):
     feature: str
     label: str
     coefficient: float
     odds_ratio_per_sd: float
 
 
-class ModelCardFeature(BaseModel):
+class AttritionModelCardFeature(BaseModel):
     key: str
     label: str
 
 
-class ModelCardOut(BaseModel):
+class AttritionModelCardOut(BaseModel):
     purpose: str
-    features: list[ModelCardFeature]
+    features: list[AttritionModelCardFeature]
     excluded_data: list[str]
     label: str
     limits: list[str]
     data_label: str
 
 
-class ModelRunOut(BaseModel):
+class AttritionModelRunOut(BaseModel):
     id: int
     status: str  # candidate | active | retired
     algorithm: str
@@ -91,46 +91,46 @@ class ModelRunOut(BaseModel):
     n_test: int
     threshold: float
     metrics: dict[str, Any]
-    coefficients: list[CoefficientOut]
-    model_card: ModelCardOut
+    coefficients: list[AttritionCoefficientOut]
+    model_card: AttritionModelCardOut
     trained_at: datetime
     trained_by_user_id: int
     activated_at: datetime | None
     notice: str
 
 
-class ActivationOut(BaseModel):
-    model: ModelRunOut
+class AttritionActivationOut(BaseModel):
+    model: AttritionModelRunOut
     scored: int
 
 
-class FactorOut(BaseModel):
+class RiskFactorOut(BaseModel):
     feature: str
     label: str
     contribution: float
     text: str
 
 
-class ScoreRowOut(BaseModel):
+class RiskScoreRowOut(BaseModel):
     employee_id: int
     name: str
     department_id: int | None
     probability: float
     band: str
-    top_factor: FactorOut | None
+    top_factor: RiskFactorOut | None
 
 
-class ScorePageOut(BaseModel):
+class RiskScorePageOut(BaseModel):
     model_run_id: int
     total: int
     limit: int
     offset: int
-    items: list[ScoreRowOut]
+    items: list[RiskScoreRowOut]
     notice: str
     human_decision: str
 
 
-class ReviewOut(BaseModel):
+class RiskReviewOut(BaseModel):
     id: int
     decision: str
     note: str
@@ -139,28 +139,28 @@ class ReviewOut(BaseModel):
     created_at: datetime
 
 
-class ScoreDetailOut(BaseModel):
+class RiskScoreDetailOut(BaseModel):
     employee_id: int
     name: str
     department_id: int | None
     probability: float
     band: str
-    factors: list[FactorOut]
+    factors: list[RiskFactorOut]
     suggested_action: str | None
     model_run_id: int
     model_auc: float | None
-    reviews: list[ReviewOut]
+    reviews: list[RiskReviewOut]
     notice: str
     human_decision: str
     fairness_note: str
 
 
-class ReviewIn(BaseModel):
+class RiskReviewIn(BaseModel):
     decision: Decision
     note: str = Field(min_length=NOTE_MIN, max_length=NOTE_MAX)
 
 
-class SummaryCellOut(BaseModel):
+class RiskSummaryCellOut(BaseModel):
     department_id: int | None
     label: str
     n: int | None
@@ -169,17 +169,17 @@ class SummaryCellOut(BaseModel):
     suppressed: bool
 
 
-class SummaryOut(BaseModel):
+class RiskSummaryOut(BaseModel):
     by: str
     model_run_id: int
     min_group_size: int
-    total: SummaryCellOut
-    cells: list[SummaryCellOut]
+    total: RiskSummaryCellOut
+    cells: list[RiskSummaryCellOut]
     notice: str
 
 
-def _run(r: PaModelRun) -> ModelRunOut:
-    return ModelRunOut(
+def _run(r: PaModelRun) -> AttritionModelRunOut:
+    return AttritionModelRunOut(
         id=r.id,
         status=r.status,
         algorithm=r.algorithm,
@@ -188,8 +188,8 @@ def _run(r: PaModelRun) -> ModelRunOut:
         n_test=r.n_test,
         threshold=round(r.threshold, 4),
         metrics=r.metrics,
-        coefficients=[CoefficientOut(**c) for c in coefficient_table(r)],
-        model_card=ModelCardOut(**model_card(r)),
+        coefficients=[AttritionCoefficientOut(**c) for c in coefficient_table(r)],
+        model_card=AttritionModelCardOut(**model_card(r)),
         trained_at=r.trained_at,
         trained_by_user_id=r.trained_by_user_id,
         activated_at=r.activated_at,
@@ -197,16 +197,16 @@ def _run(r: PaModelRun) -> ModelRunOut:
     )
 
 
-def _factor(f: Factor) -> FactorOut:
-    return FactorOut(feature=f.feature, label=f.label, contribution=f.contribution, text=f.text)
+def _factor(f: Factor) -> RiskFactorOut:
+    return RiskFactorOut(feature=f.feature, label=f.label, contribution=f.contribution, text=f.text)
 
 
-def _review(r: ReviewView) -> ReviewOut:
-    return ReviewOut(**r.__dict__)
+def _review(r: ReviewView) -> RiskReviewOut:
+    return RiskReviewOut(**r.__dict__)
 
 
-def _cell(c: SummaryCell) -> SummaryCellOut:
-    return SummaryCellOut(**c.__dict__)
+def _cell(c: SummaryCell) -> RiskSummaryCellOut:
+    return RiskSummaryCellOut(**c.__dict__)
 
 
 _manage = require(Permission.ATTRITION_MODEL_MANAGE)
@@ -217,38 +217,41 @@ _read_scores = require(Permission.ATTRITION_READ)
 
 
 @router.post(
-    "/models", response_model=ModelRunOut, status_code=201, dependencies=[Depends(csrf_protect)]
+    "/models",
+    response_model=AttritionModelRunOut,
+    status_code=201,
+    dependencies=[Depends(csrf_protect)],
 )
 def train_model(
     p: Principal = Depends(_manage),
     svc: AttritionService = Depends(get_attrition),
     db: Session = DB,
-) -> ModelRunOut:
+) -> AttritionModelRunOut:
     return _run(committing_denials(db, lambda: svc.train(p)))
 
 
-@router.get("/models", response_model=list[ModelRunOut])
+@router.get("/models", response_model=list[AttritionModelRunOut])
 def list_models(
     p: Principal = Depends(_manage),
     svc: AttritionService = Depends(get_attrition),
     db: Session = DB,
-) -> list[ModelRunOut]:
+) -> list[AttritionModelRunOut]:
     return [_run(r) for r in committing_denials(db, lambda: svc.list_models(p))]
 
 
-@router.get("/models/{run_id}", response_model=ModelRunOut)
+@router.get("/models/{run_id}", response_model=AttritionModelRunOut)
 def get_model(
     run_id: int = Path(ge=1),
     p: Principal = Depends(_manage),
     svc: AttritionService = Depends(get_attrition),
     db: Session = DB,
-) -> ModelRunOut:
+) -> AttritionModelRunOut:
     return _run(committing_denials(db, lambda: svc.get_model(p, run_id)))
 
 
 @router.post(
     "/models/{run_id}/activate",
-    response_model=ActivationOut,
+    response_model=AttritionActivationOut,
     dependencies=[Depends(csrf_protect)],
 )
 def activate_model(
@@ -256,14 +259,14 @@ def activate_model(
     p: Principal = Depends(_manage),
     svc: AttritionService = Depends(get_attrition),
     db: Session = DB,
-) -> ActivationOut:
+) -> AttritionActivationOut:
     run, scored = committing_denials(db, lambda: svc.activate(p, run_id))
-    return ActivationOut(model=_run(run), scored=scored)
+    return AttritionActivationOut(model=_run(run), scored=scored)
 
 
 @router.post(
     "/models/{run_id}/deactivate",
-    response_model=ModelRunOut,
+    response_model=AttritionModelRunOut,
     dependencies=[Depends(csrf_protect)],
 )
 def deactivate_model(
@@ -271,22 +274,22 @@ def deactivate_model(
     p: Principal = Depends(_manage),
     svc: AttritionService = Depends(get_attrition),
     db: Session = DB,
-) -> ModelRunOut:
+) -> AttritionModelRunOut:
     return _run(committing_denials(db, lambda: svc.deactivate(p, run_id)))
 
 
 # --- Department summary (aggregate) -------------------------------------------------------
 
 
-@router.get("/summary", response_model=SummaryOut)
+@router.get("/summary", response_model=RiskSummaryOut)
 def summary(
     by: str = Query("department", pattern=r"^department$"),
     p: Principal = Depends(require(Permission.ANALYTICS_READ_ALL)),
     svc: AttritionService = Depends(get_attrition),
     db: Session = DB,
-) -> SummaryOut:
+) -> RiskSummaryOut:
     v = committing_denials(db, lambda: svc.summary(p))
-    return SummaryOut(
+    return RiskSummaryOut(
         by=by,
         model_run_id=v.model_run_id,
         min_group_size=v.min_group_size,
@@ -299,7 +302,7 @@ def summary(
 # --- Individual scores (HR admin only) ----------------------------------------------------
 
 
-@router.get("/scores", response_model=ScorePageOut)
+@router.get("/scores", response_model=RiskScorePageOut)
 def list_scores(
     department_id: int | None = Query(None, ge=1),
     band: Band | None = Query(None),
@@ -308,20 +311,20 @@ def list_scores(
     p: Principal = Depends(_read_scores),
     svc: AttritionService = Depends(get_attrition),
     db: Session = DB,
-) -> ScorePageOut:
+) -> RiskScorePageOut:
     v = committing_denials(
         db,
         lambda: svc.list_scores(
             p, department_id=department_id, band=band, limit=limit, offset=offset
         ),
     )
-    return ScorePageOut(
+    return RiskScorePageOut(
         model_run_id=v.model_run_id,
         total=v.total,
         limit=limit,
         offset=offset,
         items=[
-            ScoreRowOut(
+            RiskScoreRowOut(
                 employee_id=i.employee_id,
                 name=i.name,
                 department_id=i.department_id,
@@ -336,15 +339,15 @@ def list_scores(
     )
 
 
-@router.get("/scores/{employee_id}", response_model=ScoreDetailOut)
+@router.get("/scores/{employee_id}", response_model=RiskScoreDetailOut)
 def score_detail(
     employee_id: int = Path(ge=1),
     p: Principal = Depends(_read_scores),
     svc: AttritionService = Depends(get_attrition),
     db: Session = DB,
-) -> ScoreDetailOut:
+) -> RiskScoreDetailOut:
     v = committing_denials(db, lambda: svc.score_detail(p, employee_id))
-    return ScoreDetailOut(
+    return RiskScoreDetailOut(
         employee_id=v.employee_id,
         name=v.name,
         department_id=v.department_id,
@@ -363,17 +366,17 @@ def score_detail(
 
 @router.post(
     "/scores/{employee_id}/reviews",
-    response_model=ReviewOut,
+    response_model=RiskReviewOut,
     status_code=201,
     dependencies=[Depends(csrf_protect)],
 )
 def add_review(
-    body: ReviewIn,
+    body: RiskReviewIn,
     employee_id: int = Path(ge=1),
     p: Principal = Depends(_read_scores),
     svc: AttritionService = Depends(get_attrition),
     db: Session = DB,
-) -> ReviewOut:
+) -> RiskReviewOut:
     return _review(
         committing_denials(db, lambda: svc.add_review(p, employee_id, body.decision, body.note))
     )

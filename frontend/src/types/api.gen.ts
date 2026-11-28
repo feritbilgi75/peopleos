@@ -850,6 +850,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/attrition/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Models */
+        get: operations["list_models_api_v1_analytics_attrition_models_get"];
+        put?: never;
+        /** Train Model */
+        post: operations["train_model_api_v1_analytics_attrition_models_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/attrition/models/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Model */
+        get: operations["get_model_api_v1_analytics_attrition_models__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/attrition/models/{run_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activate Model */
+        post: operations["activate_model_api_v1_analytics_attrition_models__run_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/attrition/models/{run_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Deactivate Model */
+        post: operations["deactivate_model_api_v1_analytics_attrition_models__run_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/attrition/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_api_v1_analytics_attrition_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/attrition/scores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scores */
+        get: operations["list_scores_api_v1_analytics_attrition_scores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/attrition/scores/{employee_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Score Detail */
+        get: operations["score_detail_api_v1_analytics_attrition_scores__employee_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/attrition/scores/{employee_id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Review */
+        post: operations["add_review_api_v1_analytics_attrition_scores__employee_id__reviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -887,6 +1024,80 @@ export interface components {
             /** Conversation Id */
             conversation_id: number;
             message: components["schemas"]["MessageOut"];
+        };
+        /** AttritionActivationOut */
+        AttritionActivationOut: {
+            model: components["schemas"]["AttritionModelRunOut"];
+            /** Scored */
+            scored: number;
+        };
+        /** AttritionCoefficientOut */
+        AttritionCoefficientOut: {
+            /** Feature */
+            feature: string;
+            /** Label */
+            label: string;
+            /** Coefficient */
+            coefficient: number;
+            /** Odds Ratio Per Sd */
+            odds_ratio_per_sd: number;
+        };
+        /** AttritionModelCardFeature */
+        AttritionModelCardFeature: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+        };
+        /** AttritionModelCardOut */
+        AttritionModelCardOut: {
+            /** Purpose */
+            purpose: string;
+            /** Features */
+            features: components["schemas"]["AttritionModelCardFeature"][];
+            /** Excluded Data */
+            excluded_data: string[];
+            /** Label */
+            label: string;
+            /** Limits */
+            limits: string[];
+            /** Data Label */
+            data_label: string;
+        };
+        /** AttritionModelRunOut */
+        AttritionModelRunOut: {
+            /** Id */
+            id: number;
+            /** Status */
+            status: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Data Label */
+            data_label: string;
+            /** N Train */
+            n_train: number;
+            /** N Test */
+            n_test: number;
+            /** Threshold */
+            threshold: number;
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            };
+            /** Coefficients */
+            coefficients: components["schemas"]["AttritionCoefficientOut"][];
+            model_card: components["schemas"]["AttritionModelCardOut"];
+            /**
+             * Trained At
+             * Format: date-time
+             */
+            trained_at: string;
+            /** Trained By User Id */
+            trained_by_user_id: number;
+            /** Activated At */
+            activated_at: string | null;
+            /** Notice */
+            notice: string;
         };
         /** AuditEventOut */
         AuditEventOut: {
@@ -1667,6 +1878,134 @@ export interface components {
             decision: "accept" | "dismiss";
             /** Note */
             note?: string | null;
+        };
+        /** RiskFactorOut */
+        RiskFactorOut: {
+            /** Feature */
+            feature: string;
+            /** Label */
+            label: string;
+            /** Contribution */
+            contribution: number;
+            /** Text */
+            text: string;
+        };
+        /** RiskReviewIn */
+        RiskReviewIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "agree" | "disagree" | "not_actionable";
+            /** Note */
+            note: string;
+        };
+        /** RiskReviewOut */
+        RiskReviewOut: {
+            /** Id */
+            id: number;
+            /** Decision */
+            decision: string;
+            /** Note */
+            note: string;
+            /** Reviewer User Id */
+            reviewer_user_id: number;
+            /** Model Run Id */
+            model_run_id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** RiskScoreDetailOut */
+        RiskScoreDetailOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** Name */
+            name: string;
+            /** Department Id */
+            department_id: number | null;
+            /** Probability */
+            probability: number;
+            /** Band */
+            band: string;
+            /** Factors */
+            factors: components["schemas"]["RiskFactorOut"][];
+            /** Suggested Action */
+            suggested_action: string | null;
+            /** Model Run Id */
+            model_run_id: number;
+            /** Model Auc */
+            model_auc: number | null;
+            /** Reviews */
+            reviews: components["schemas"]["RiskReviewOut"][];
+            /** Notice */
+            notice: string;
+            /** Human Decision */
+            human_decision: string;
+            /** Fairness Note */
+            fairness_note: string;
+        };
+        /** RiskScorePageOut */
+        RiskScorePageOut: {
+            /** Model Run Id */
+            model_run_id: number;
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Items */
+            items: components["schemas"]["RiskScoreRowOut"][];
+            /** Notice */
+            notice: string;
+            /** Human Decision */
+            human_decision: string;
+        };
+        /** RiskScoreRowOut */
+        RiskScoreRowOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** Name */
+            name: string;
+            /** Department Id */
+            department_id: number | null;
+            /** Probability */
+            probability: number;
+            /** Band */
+            band: string;
+            top_factor: components["schemas"]["RiskFactorOut"] | null;
+        };
+        /** RiskSummaryCellOut */
+        RiskSummaryCellOut: {
+            /** Department Id */
+            department_id: number | null;
+            /** Label */
+            label: string;
+            /** N */
+            n: number | null;
+            /** Mean Risk */
+            mean_risk: number | null;
+            /** High Risk Share */
+            high_risk_share: number | null;
+            /** Suppressed */
+            suppressed: boolean;
+        };
+        /** RiskSummaryOut */
+        RiskSummaryOut: {
+            /** By */
+            by: string;
+            /** Model Run Id */
+            model_run_id: number;
+            /** Min Group Size */
+            min_group_size: number;
+            total: components["schemas"]["RiskSummaryCellOut"];
+            /** Cells */
+            cells: components["schemas"]["RiskSummaryCellOut"][];
+            /** Notice */
+            notice: string;
         };
         /**
          * RoleIn
@@ -3442,6 +3781,270 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SnapshotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_models_api_v1_analytics_attrition_models_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttritionModelRunOut"][];
+                };
+            };
+        };
+    };
+    train_model_api_v1_analytics_attrition_models_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttritionModelRunOut"];
+                };
+            };
+        };
+    };
+    get_model_api_v1_analytics_attrition_models__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttritionModelRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    activate_model_api_v1_analytics_attrition_models__run_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttritionActivationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deactivate_model_api_v1_analytics_attrition_models__run_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttritionModelRunOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_api_v1_analytics_attrition_summary_get: {
+        parameters: {
+            query?: {
+                by?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scores_api_v1_analytics_attrition_scores_get: {
+        parameters: {
+            query?: {
+                department_id?: number | null;
+                band?: ("low" | "medium" | "high") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskScorePageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    score_detail_api_v1_analytics_attrition_scores__employee_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskScoreDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_review_api_v1_analytics_attrition_scores__employee_id__reviews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RiskReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskReviewOut"];
                 };
             };
             /** @description Validation Error */

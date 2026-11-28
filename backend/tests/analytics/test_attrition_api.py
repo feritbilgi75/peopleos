@@ -487,14 +487,11 @@ def test_logs_hold_no_scores_or_feature_values(
             {"decision": "agree", "note": "Log marker 5521 for this test."},
         )
     probabilities = {f"{i['probability']:.4f}"[2:] for i in items if i["probability"] > 0.001}
-    compa = {
-        str(v)
-        for v in (
-            fp.payroll_aggregates.pay_features(as_of=TODAY, employee_ids=[i["employee_id"]])
-            for i in items[:5]
-        )
-        for v in (next(iter(v.values())).compa_ratio,)
-    }
+    pay = fp.payroll_aggregates.pay_features(
+        as_of=TODAY, employee_ids=[i["employee_id"] for i in items[:5]]
+    )
+    compa = {str(f.compa_ratio) for f in pay.values()}
+    assert compa  # feature values of the people viewed above
     text = caplog.text
     assert "5521" not in text
     assert not any(p in text for p in probabilities)
