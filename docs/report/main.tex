@@ -54,7 +54,7 @@
 \setlist{nosep,leftmargin=*,itemsep=1pt,topsep=1pt,parsep=0pt}
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.1}
-\setcounter{tocdepth}{2}
+\setcounter{tocdepth}{1}
 \setcounter{secnumdepth}{2}
 \renewcommand{\topfraction}{0.95}
 \renewcommand{\bottomfraction}{0.9}
@@ -96,10 +96,14 @@
 
 % Macros
 \newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\rl}{\arrayrulecolor{linec}\hline}
+\newcolumntype{Y}[1]{>{\raggedright\arraybackslash}p{\dimexpr#1\linewidth-2\tabcolsep\relax}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{\dimexpr#1\linewidth-2\tabcolsep\relax}}
 \newcommand{\tablefont}{\fontsize{8.6}{10.3}\selectfont}
 \newcommand{\vendorfont}{\fontsize{7.7}{9.1}\selectfont}
 \newcommand{\ph}[1]{\setlength{\fboxsep}{1pt}\fcolorbox{warningc}{warningsoft}{#1}}
 \newcommand{\shotframe}[1]{{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{linestrong}{white}{#1}}}
+\newcommand{\shotcell}[3]{\begin{minipage}[t]{#1\linewidth}\vspace{0pt}\shotframe{\includegraphics[trim=#2,clip,width=\dimexpr\linewidth-0.8pt\relax]{#3}}\end{minipage}}
 \newcommand{\lnum}[1]{{\color{inksubtle}\tiny\makebox[6mm][r]{#1}\hspace{1.5mm}}}
 \newcommand{\lgap}{{\color{inksubtle}\tiny\makebox[6mm][r]{}\hspace{1.5mm}...}}
 \newcommand{\layer}[2]{\fcolorbox{linestrong}{#1}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\raggedright #2}}}
@@ -156,7 +160,7 @@
   \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-92mm]current page.north west)
     {\sffamily\bfseries\fontsize{42}{44}\selectfont\color{white}PeopleOS\par};
   \node[anchor=north west,inner sep=0,text width=140mm,align=left] at ([xshift=22mm,yshift=-116mm]current page.north west)
-    {\sffamily\fontsize{15}{19}\selectfont\color{railink}Software architecture report for an HR platform.\\The module for HR experience and process automation is built and tested.\par};
+    {\sffamily\fontsize{15}{19}\selectfont\color{railink}Software architecture report for an HR platform.\\All four HRM modules are built and tested.\par};
   \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-170mm]current page.north west)
     {\sffamily\fontsize{11}{15}\selectfont\color{railink}CS411 Software Architecture Design, 2026-2027 Fall\par Project \#2 report. Version of \var{REPORTDATE}.\par};
   \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-198mm]current page.north west)
@@ -174,7 +178,7 @@
 % ------------------------------------------------------------ contents
 \renewcommand{\contentsname}{Contents}
 {\sffamily\tableofcontents}
-\clearpage
+\vspace{4mm}
 
 % ------------------------------------------------------------ body
 \input{sections/01-intro}
@@ -183,8 +187,11 @@
 \input{sections/04a-architecture}
 \input{sections/04b-architecture}
 \input{sections/05a-implementation}
+\input{sections/05b-talent-analytics}
+\input{sections/05c-module4}
 \input{sections/06-testing}
-\input{sections/07-benchmark}
-\input{sections/08-limits}
+\input{sections/07-findings}
+\input{sections/08-benchmark}
+\input{sections/09-limits}
 
 \end{document}

@@ -1,13 +1,13 @@
 Language check
-  fragments and sentences checked : 1716 (10661 words)
-  average length, all fragments   : 6.2 words
-  average length, sentences of 6+ : 10.6 words (789 sentences)
+  fragments and sentences checked : 1878 (13147 words)
+  average length, all fragments   : 7.0 words
+  average length, sentences of 6+ : 10.9 words (997 sentences)
   longest sentence                : 25 words
   sentences longer than 25 words : 0
   forbidden words and patterns    : none
   five longest:
-    25: The fictional data in Modules 1 and 2 only gives Module 4 something to work on, and we never present it as an HR feature.
     25: The password hash is slow by design: it costs about 50 to 100 ms of CPU per sign-in and slows attackers by the same factor.
+    25: The other four are part-month pay (FR-PAY-009), an HR-approved name change (FR-ESS-009), leave requests inside Module 1 (FR-TIME-009) and a ...
     25: The cycle test found a real cycle between identity and audit: the audit router needed the login code of identity, and identity wrote audit e...
-    24: The state machine as data lists every legal move in one table, so tests can walk through all combinations of state, action and guard.
-    23: A port is an interface that the module owns, and an adapter is the code that connects the port to a real system.
+    25: It uses 3 or more API pods, 2 or more worker pods, TLS everywhere, Redis for rate limits and a managed database with a standby.
+    25: These are headcount, full-time equivalent, turnover, voluntary turnover, absenteeism, time to fill, offer acceptance, open requisitions, rev...

@@ -1,0 +1,71 @@
+\needspace{6\baselineskip}\subsection{Module 2: Talent acquisition and development}\label{s5-talent}
+\textbf{Recruiting (2.2.1).} Hiring managers raise requisitions with the skills and keywords they need, and HR approves them. Nobody approves their own requisition. HR adds candidates and applications. The CV is plain text, and no file is stored. CV screening counts matching keywords and shows the exact terms behind the score. It never uses personal attributes, and a person decides every stage. Interviews have a panel, and each panelist gives structured feedback on their own interview only. The hiring manager records a hire or a reject. A hire locks the requisition and counts the hires under the lock, so two parallel hires cannot fill more places than the headcount.
+
+\textbf{Onboarding and offboarding (2.2.2).} HR keeps versioned checklist templates. A hire opens an onboarding case, and HR opens an offboarding case for a leaver. A second HR user approves each case. The approval creates or ends the employee record in Module 1 in one transaction. Tasks go to HR, the manager, other departments and the person. HR tracks required documents and access grants. A leaver case cannot close while access is active. Grants are records: no IT system is called.
+
+\textbf{Performance and goals (2.2.3).} HR runs review cycles with fixed phases. Goals are objectives, key results and KPIs in a tree, and progress rolls up the tree. Employees write a self review and managers review their reports. HR calibrates the ratings and releases the cycle, and employees see results only after release. 360 feedback is anonymous. The person who asks and the managers above the subject cannot answer. Nobody, HR included, reads the summary while the phase is open, and it needs 5 answers (finding F1 in section~\ref{s7}).
+
+\textbf{Learning and development (2.2.4).} HR keeps a course catalogue and training programs. People enrol, and a manager or HR marks a course passed or failed. A pass can raise a skill level. Employees rate their own skills and managers assess their reports. A person sees the skill gaps against a chosen career step. Certifications have an expiry date, and a daily worker job sends reminders. This module also feeds the \code{SkillsDirectory} port that Module 4 reads. We froze its shape with a test.
+
+\textbf{Careers and succession (2.2.5).} HR defines career paths as ordered steps with required skills. An employee sets a target step and sees the readiness for it. Employees browse internal openings and apply. The current manager of an applicant hears late, and the applicant hears at every step. Managers see a rule-based list of possible high-potential people with reasons, and HR confirms a nomination. HR keeps a succession plan with ranked successors for each critical position. Potential and succession data never reach employees. An hourly worker job runs the mobility scan, and reading the openings (a GET) never starts it.
+
+\begin{figure}[!htb]
+\centering
+\shotcell{0.485}{248bp 230bp 0bp 60bp}{../screenshots/40-recruiting-application.png}\hfill\shotcell{0.485}{248bp 250bp 0bp 60bp}{../screenshots/41-lifecycle-case.png}\\[1.2mm]
+\shotcell{0.485}{248bp 210bp 0bp 60bp}{../screenshots/51-released-result.png}\hfill\shotcell{0.485}{248bp 260bp 0bp 60bp}{../screenshots/59-careers-succession.png}
+\caption{Module 2. Top left: an application with the CV score and the terms behind it (\code{40-\allowbreak{}recruiting-\allowbreak{}application.\allowbreak{}png}). Top right: an offboarding case with tasks by owner (\code{41-\allowbreak{}lifecycle-\allowbreak{}case.\allowbreak{}png}). Bottom left: a released review with the manager review and self review (\code{51-\allowbreak{}released-\allowbreak{}result.\allowbreak{}png}). Bottom right: succession plans of critical positions with warnings (\code{59-\allowbreak{}careers-\allowbreak{}succession.\allowbreak{}png}). Names in the screenshots are made up.\newline \textit{Links to:} FR-ATS-004, FR-LIFE-004, FR-PERF-006, FR-CAREER-009.}\label{f-m2}
+\end{figure}
+
+\needspace{6\baselineskip}\subsection{Module 3: People analytics and workforce intelligence}\label{s5-analytics}
+Module 3 stores only results. It reads employees, absences, pay totals, goals and skills from the other modules through ports. Every port call is one bulk read, and no call is made for each employee (ADR-012). Numbers are therefore as fresh as the source tables. The cost is load on Modules 1 and 2 at request time. We have not measured the dashboard speed (section~\ref{s8}).
+
+\textbf{Dashboard (3.2.1).} It shows twelve indicators. These are headcount, full-time equivalent, turnover, voluntary turnover, absenteeism, time to fill, offer acceptance, open requisitions, review rating, two labour cost measures and goal attainment. The last one is a labelled proxy for productivity. Each one has a plain-word formula, a 12-month trend and the change against last year. A manager sees only their reporting tree. Pay-based indicators need the cost permission. HR can freeze the month-end values of a finished month.
+
+\textbf{Small groups.} No value built from fewer than 5 people is shown. Hiding one small cell is not enough, because the total minus the visible cells would reveal it. The rule also hides the next smallest cell, and it hides the total when no partner cell exists. \autoref{c-supp} shows the rule.
+
+\textbf{Forecasting and scenarios (3.2.2, 3.2.5).} HR forecasts headcount, FTE or labour cost with two methods: a moving average and Holt’s linear trend. The code hides the last 6 months, fits both methods on the rest and picks the one with the lower error. The screen shows both errors and an approximate 95\% range, and it says that the range is no guarantee. A business objective gives a staffing gap, capacity and personnel cost. Scenarios simulate 12 months of hiring, restructuring and pay-raise levers next to a baseline. Each result lists its assumptions. HR saves scenarios and compares two to four of them.
+
+\textbf{Attrition prediction (3.2.3).} The model is a logistic regression written in pure Python, with no machine learning library. It uses 7 job-related features. A guard rejects any feature name that contains a protected attribute. Training uses past leavers and tests on held-out rows. A model with a test AUC under 0.60 cannot be activated, and one model is active at a time. Each score shows its three biggest reasons in plain words. Only an HR administrator reads scores, every view is audited, and a human records a decision with a note. Nothing happens automatically. The data is synthetic, and every screen says so. The AUC values prove that the pipeline works. They say nothing about real people.
+
+\textbf{Skills intelligence (3.2.4).} HR sees how many people hold each skill by department, the gaps against targets and how many people are ready for each role. Role match scores come from Module 4 through the \code{RoleMatcher} port, so both screens show the same number.
+
+\begin{figure}[!htb]
+\centering
+\shotcell{0.485}{248bp 240bp 0bp 60bp}{../screenshots/63-manager-indicators.png}\hfill\shotcell{0.485}{248bp 280bp 0bp 100bp}{../screenshots/64-forecast.png}\\[1.2mm]
+\shotcell{0.485}{248bp 400bp 0bp 60bp}{../screenshots/61-attrition-models.png}\hfill\shotcell{0.485}{248bp 280bp 0bp 60bp}{../screenshots/62-attrition-person.png}
+\caption{Module 3. Top left: indicators for a manager, where small groups are hidden (\code{63-\allowbreak{}manager-\allowbreak{}indicators.\allowbreak{}png}). Top right: a headcount forecast with its range and method error (\code{64-\allowbreak{}forecast.\allowbreak{}png}). Bottom left: attrition models with the synthetic-data label (\code{61-\allowbreak{}attrition-\allowbreak{}models.\allowbreak{}png}). Bottom right: one score with its reasons and the review form (\code{62-\allowbreak{}attrition-\allowbreak{}person.\allowbreak{}png}).\newline \textit{Links to:} FR-DASH-004, FR-FORECAST-003, FR-ATTR-005, FR-ATTR-008.}\label{f-m3}
+\end{figure}
+
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}analytics/\allowbreak{}domain.\allowbreak{}py}, lines 126--139. Cells under 5 people are hidden. If the hidden people are fewer than 5, the smallest visible cells are hidden too. Without a partner cell, the total is hidden as well.\newline \textit{Links to:} FR-DASH-005, QA-PRIV-007. Threat: T39. Pattern: small-group suppression.},label={c-supp}]
+(*@\lnum{126}@*)    hidden = {key for key, n in cells.items() if 0 < n < k}
+(*@\lnum{127}@*)    if not total_shown or not hidden:
+(*@\lnum{128}@*)        return hidden, total_shown
+(*@\lnum{129}@*)    hidden_people = sum(cells[key] for key in hidden)
+(*@\lnum{130}@*)    candidates = sorted(
+(*@\lnum{131}@*)        (key for key, n in cells.items() if key not in hidden and n > 0),
+(*@\lnum{132}@*)        key=lambda key: (cells[key], str(key)),
+(*@\lnum{133}@*)    )
+(*@\lnum{134}@*)    for key in candidates:
+(*@\lnum{135}@*)        if hidden_people >= k:
+(*@\lnum{136}@*)            break
+(*@\lnum{137}@*)        hidden.add(key)
+(*@\lnum{138}@*)        hidden_people += cells[key]
+(*@\lnum{139}@*)    return hidden, hidden_people >= k
+\end{lstlisting}\end{minipage}
+
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}analytics/\allowbreak{}attrition/\allowbreak{}ml.\allowbreak{}py}, lines 183--195. One step of the training loop of the logistic regression in plain Python. The step uses class weights. After the loop the intercept is moved back to the real base rate.\newline \textit{Links to:} FR-ATTR-002, QA-PRIV-009. Threat: T36.},label={c-logit}]
+(*@\lnum{183}@*)        p = [sigmoid(zi) for zi in z]
+(*@\lnum{184}@*)        loss = _weighted_loss(p, y, sw, total_w, w, l2)
+(*@\lnum{185}@*)        if abs(previous - loss) < tolerance:
+(*@\lnum{186}@*)            break
+(*@\lnum{187}@*)        previous = loss
+(*@\lnum{188}@*)        r = [s * (pi - yi) for pi, yi, s in zip(p, yf, sw, strict=True)]
+(*@\lnum{189}@*)        b -= learning_rate * math.fsum(r) / total_w
+(*@\lnum{190}@*)        for j in range(width):
+(*@\lnum{191}@*)            g = math.fsum(map(operator.mul, r, cols[j])) / total_w + l2 * w[j]
+(*@\lnum{192}@*)            w[j] -= learning_rate * g
+(*@\lnum{193}@*)    if balance:
+(*@\lnum{194}@*)        b += math.log(n_pos / n_neg)
+(*@\lnum{195}@*)    return Fit(tuple(w), b, epochs, loss)
+\end{lstlisting}\end{minipage}
+

@@ -2,21 +2,13 @@
 \needspace{6\baselineskip}\subsection{Drivers, decision and rationale}\label{s4-1}
 Our drivers want different things. Security and reliability favor few moving parts. Modifiability favors strong boundaries between modules. A small team with one term favors one unit that is easy to build and run. We compared four styles against these drivers. \autoref{t-alt} shows the result.
 
-\needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1393\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1990\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2388\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2089\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2089\linewidth-2\tabcolsep\relax}}
-\caption{Four architecture styles compared. The chosen style is in the second column.}\label{t-alt}\\
+\begin{table}[H]
+\centering\tablefont
+\caption{Four architecture styles compared. The chosen style is in the second column.}\label{t-alt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1393\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1990\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2388\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2089\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2089\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{Criterion} & \textbf{Layered monolith} & \textbf{Modular monolith with ports and adapters and a worker (chosen)} & \textbf{Microservices} & \textbf{SOA with a service bus} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Criterion} & \textbf{Layered monolith} & \textbf{Modular monolith with ports and adapters and a worker (chosen)} & \textbf{Microservices} & \textbf{SOA with a service bus} \\
-\midrule
-\endhead
-\arrayrulecolor{linec}\hline
-\endfoot
-\bottomrule
-\endlastfoot
 Team of 3 to 5 & Good & \textbf{Good} & Poor. About one service per person. & Poor \\
 \arrayrulecolor{linec}\hline
 Deployment & Low effort & \textbf{Low effort. One image, two process types.} & High. Many pipelines. & High \\
@@ -30,8 +22,9 @@ Performance & In-process & \textbf{In-process. No serialization between modules.
 Modifiability & Weak. Features cut across layers. & \textbf{Strong inside module boundaries, enforced by tests} & Strong, but contract changes need coordination & Medium \\*
 \arrayrulecolor{linec}\hline
 Data ownership & Shared tables & \textbf{Table prefix per module. Access through ports.} & One database per service & Shared \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 We chose the modular monolith: one program that we deploy as one unit. Inside, modules have explicit public interfaces and private data. At the edges we use ports and adapters. A port is an interface that the module owns, and an adapter is the code that connects the port to a real system. Background work runs in a second process of the same image.
 
 We rejected microservices for three reasons.
@@ -61,27 +54,20 @@ The repository holds \var{ADRS}{} architecture decision records (ADR). Each one 
 \item ADR-009: Docker Compose for the prototype
 \item ADR-010: test pyramid tied to requirement IDs
 \item ADR-011: privacy by design, AI data boundary
+\item ADR-012: analytics reads other modules through ports
 \end{itemize}
 \end{minipage}
 
 \needspace{6\baselineskip}\subsection{Architectural patterns}\label{s4-2}
 We use the lecture terms like this. An architectural style gives the element and relation types of a view, such as Layered or Client-Server. An architectural pattern is a reusable answer to a design problem that repeats, such as Ports and Adapters. A design pattern works at code level, such as Strategy. \autoref{t-pat} lists the patterns we use and where to find each one in the code. The last row is a pattern that we only designed.
 
-\needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1692\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3383\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4875\linewidth-2\tabcolsep\relax}}
-\caption{Patterns used in PeopleOS.}\label{t-pat}\\
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{Patterns used in PeopleOS.}\label{t-pat}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1692\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3383\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4875\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{Pattern} & \textbf{Problem it solves} & \textbf{Where in the code} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Pattern} & \textbf{Problem it solves} & \textbf{Where in the code} \\
-\midrule
-\endhead
-\arrayrulecolor{linec}\hline
-\endfoot
-\bottomrule
-\endlastfoot
 Modular monolith & Clear boundaries without the cost of a distributed system & \code{app/\allowbreak{}platform/\allowbreak{}*}, \code{app/\allowbreak{}modules/\allowbreak{}*}, boundary tests \\
 \arrayrulecolor{linec}\hline
 Layered & Keep HTTP, use cases, rules and storage apart & \code{api.\allowbreak{}py}, \code{service.\allowbreak{}py}, \code{policy.\allowbreak{}py}, \code{models.\allowbreak{}py} in every module \\
@@ -90,7 +76,7 @@ Client-Server (REST) & Many browser clients, one central server & \code{frontend
 \arrayrulecolor{linec}\hline
 Shared Data & Persistent, consistent HR records & PostgreSQL, one transaction per request \\
 \arrayrulecolor{linec}\hline
-Ports and Adapters & Swap a data source or model vendor without touching consumers & \code{CoreHRDirectory}, \code{LeaveLedger}, \code{SkillsDirectory}, \code{LLMProvider}, wired in \code{app/\allowbreak{}container.\allowbreak{}py} \\
+Ports and Adapters & Let modules read each other. Swap a data source or model vendor without touching consumers & 19 cross-module ports such as \code{CoreHRDirectory}, \code{LeaveLedger}, \code{SkillsDirectory}, \code{RoleMatcher}, plus \code{LLMProvider}. Wired in \code{app/\allowbreak{}container.\allowbreak{}py} \\
 \arrayrulecolor{linec}\hline
 Transactional Outbox & Publish an event only if the state change committed & \code{notifications/\allowbreak{}service.\allowbreak{}py}, \code{relay.\allowbreak{}py} \\
 \arrayrulecolor{linec}\hline
@@ -104,20 +90,29 @@ Pessimistic row lock & One decision per approval step & \code{workflows/\allowbr
 \arrayrulecolor{linec}\hline
 Hash chain & Detect edits of the audit log & \code{audit/\allowbreak{}domain.\allowbreak{}py}, \code{audit/\allowbreak{}service.\allowbreak{}py} \\
 \arrayrulecolor{linec}\hline
+Four eyes & The person who prepares a money, hiring or people decision cannot approve it & \code{payroll/\allowbreak{}domain.\allowbreak{}py: approval\_\allowbreak{}block}, bank change, requisition, lifecycle case \\
+\arrayrulecolor{linec}\hline
+Append-only ledger & Every leave change leaves a line, and the lines add up to the balance & \code{hr\_\allowbreak{}leave\_\allowbreak{}entry}, \code{SqlLeaveLedger} \\
+\arrayrulecolor{linec}\hline
+Small-group suppression & Never show a value built from fewer than 5 people, and stop subtraction & \code{analytics/\allowbreak{}domain.\allowbreak{}py: suppress\_\allowbreak{}cells}, \code{engagement/\allowbreak{}aggregation.\allowbreak{}py} \\
+\arrayrulecolor{linec}\hline
+Rules and linear models with human review & Explainable advice that never acts alone & CV screening, role matching, attrition model (\code{attrition/\allowbreak{}ml.\allowbreak{}py}) \\
+\arrayrulecolor{linec}\hline
 Repository, policy object, dependency injection & Keep SQL out of use cases. Test resource rules alone. Swap clock and database in tests. & \code{identity/\allowbreak{}repository.\allowbreak{}py}, \code{core\_\allowbreak{}hr/\allowbreak{}policy.\allowbreak{}py}, \code{app/\allowbreak{}container.\allowbreak{}py} \\
 \arrayrulecolor{linec}\hline
 Communicating processes & Separate the API from background work & API and \code{app/\allowbreak{}worker.\allowbreak{}py} share the outbox table \\
 \arrayrulecolor{linec}\hline
 Publish-Subscribe (designed only) & Separate event producers from many consumers & Not built. The prototype has one consumer and no broker. \\
-\end{longtable}
-\endgroup
-Two of these patterns matter most for reliability. The transactional outbox writes the event row in the same database transaction as the state change. A relay process delivers the event later. A crash can then neither lose an event nor send one for a rolled-back change. The state machine as data lists every legal move in one table, so tests can walk through all combinations of state, action and guard. Section 5.5 shows both in code.
+\bottomrule
+\end{tabular}
+\end{table}
+Two of these patterns matter most for reliability. The transactional outbox writes the event row in the same database transaction as the state change. A relay process delivers the event later. A crash can then neither lose an event nor send one for a rolled-back change. The state machine as data lists every legal move in one table, so tests can walk through all combinations of state, action and guard. Section~\ref{s5-m4} shows both in code.
 
 \needspace{6\baselineskip}\subsection{Module views}\label{s4-3}
 A module view shows code units and their static relations. It says nothing about running processes. We give four module views: decomposition, uses, layers and data model.
 
 \subsubsection*{Decomposition}
-The decomposition shows how the system divides into units. The shared platform holds what every module needs, and the four business modules sit beside it. Only Module 4 is fully built.
+The decomposition shows how the system divides into units. The shared platform holds what every module needs, and the four business modules sit beside it. All are built except one design-only unit: the integration gateway for payroll, single sign-on and e-mail.
 
 \begin{figure}[!t]
 \centering
@@ -140,43 +135,43 @@ The decomposition shows how the system divides into units. The shared platform h
 \node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k0_6) at (0.15,-7.71) {Integration gateway};
 \draw[line width=0.5pt,draw=linestrong] (-1.50,-7.71) -- (k0_6.west);
 \draw[line width=0.5pt,draw=linestrong] (-1.50,-1.83) -- (-1.50,-7.71);
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.34cm,minimum height=0.66cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (h1) at (3.52,-1.5) {\textbf{1 Core HR}};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.34cm,minimum height=0.66cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (h1) at (3.52,-1.5) {\textbf{1 Core HR}};
 \draw[line width=0.5pt,draw=linestrong] (root.south) -- ++(0,-0.35) -| (h1.north);
-\node[draw=accentc,fill=accentsoft,dashed,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k1_0) at (3.67,-2.55) {Employee records};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k1_0) at (3.67,-2.55) {Employee records};
 \draw[line width=0.5pt,draw=linestrong] (2.02,-2.55) -- (k1_0.west);
-\node[draw=accentc,fill=accentsoft,dashed,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k1_1) at (3.67,-3.41) {Organisation, positions};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k1_1) at (3.67,-3.41) {Organisation, positions};
 \draw[line width=0.5pt,draw=linestrong] (2.02,-3.41) -- (k1_1.west);
-\node[draw=accentc,fill=accentsoft,dashed,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k1_2) at (3.67,-4.27) {Time, attendance, leave};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k1_2) at (3.67,-4.27) {Time, attendance, leave};
 \draw[line width=0.5pt,draw=linestrong] (2.02,-4.27) -- (k1_2.west);
-\node[draw=accentc,fill=accentsoft,dashed,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k1_3) at (3.67,-5.13) {Payroll and benefits};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k1_3) at (3.67,-5.13) {Payroll and benefits};
 \draw[line width=0.5pt,draw=linestrong] (2.02,-5.13) -- (k1_3.west);
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k1_4) at (3.67,-5.99) {Employee self-service};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k1_4) at (3.67,-5.99) {Employee self-service};
 \draw[line width=0.5pt,draw=linestrong] (2.02,-5.99) -- (k1_4.west);
 \draw[line width=0.5pt,draw=linestrong] (2.02,-1.83) -- (2.02,-5.99);
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.34cm,minimum height=0.66cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (h2) at (7.04,-1.5) {\textbf{2 Talent}};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.34cm,minimum height=0.66cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (h2) at (7.04,-1.5) {\textbf{2 Talent}};
 \draw[line width=0.5pt,draw=linestrong] (root.south) -- ++(0,-0.35) -| (h2.north);
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k2_0) at (7.19,-2.55) {Recruitment};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k2_0) at (7.19,-2.55) {Recruitment};
 \draw[line width=0.5pt,draw=linestrong] (5.54,-2.55) -- (k2_0.west);
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k2_1) at (7.19,-3.41) {Onboarding};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k2_1) at (7.19,-3.41) {Onboarding};
 \draw[line width=0.5pt,draw=linestrong] (5.54,-3.41) -- (k2_1.west);
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k2_2) at (7.19,-4.27) {Performance, goals};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k2_2) at (7.19,-4.27) {Performance, goals};
 \draw[line width=0.5pt,draw=linestrong] (5.54,-4.27) -- (k2_2.west);
-\node[draw=accentc,fill=accentsoft,dashed,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k2_3) at (7.19,-5.13) {Learning (skills, courses)};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k2_3) at (7.19,-5.13) {Learning (skills, courses)};
 \draw[line width=0.5pt,draw=linestrong] (5.54,-5.13) -- (k2_3.west);
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k2_4) at (7.19,-5.99) {Career, succession};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k2_4) at (7.19,-5.99) {Career, succession};
 \draw[line width=0.5pt,draw=linestrong] (5.54,-5.99) -- (k2_4.west);
 \draw[line width=0.5pt,draw=linestrong] (5.54,-1.83) -- (5.54,-5.99);
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.34cm,minimum height=0.66cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (h3) at (10.56,-1.5) {\textbf{3 People analytics}};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.34cm,minimum height=0.66cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (h3) at (10.56,-1.5) {\textbf{3 People analytics}};
 \draw[line width=0.5pt,draw=linestrong] (root.south) -- ++(0,-0.35) -| (h3.north);
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k3_0) at (10.71,-2.55) {Analytics dashboard};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k3_0) at (10.71,-2.55) {Analytics dashboard};
 \draw[line width=0.5pt,draw=linestrong] (9.06,-2.55) -- (k3_0.west);
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k3_1) at (10.71,-3.41) {Workforce planning};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k3_1) at (10.71,-3.41) {Workforce planning};
 \draw[line width=0.5pt,draw=linestrong] (9.06,-3.41) -- (k3_1.west);
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k3_2) at (10.71,-4.27) {Attrition prediction};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k3_2) at (10.71,-4.27) {Attrition prediction};
 \draw[line width=0.5pt,draw=linestrong] (9.06,-4.27) -- (k3_2.west);
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k3_3) at (10.71,-5.13) {Skills intelligence};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k3_3) at (10.71,-5.13) {Skills intelligence};
 \draw[line width=0.5pt,draw=linestrong] (9.06,-5.13) -- (k3_3.west);
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k3_4) at (10.71,-5.99) {Scenario analysis};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k3_4) at (10.71,-5.99) {Scenario analysis};
 \draw[line width=0.5pt,draw=linestrong] (9.06,-5.99) -- (k3_4.west);
 \draw[line width=0.5pt,draw=linestrong] (9.06,-1.83) -- (9.06,-5.99);
 \node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.34cm,minimum height=0.66cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (h4) at (14.08,-1.5) {\textbf{4 HR experience}};
@@ -190,43 +185,18 @@ The decomposition shows how the system divides into units. The shared platform h
 \node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.04cm,minimum height=0.62cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] (k4_3) at (14.23,-5.13) {Engagement};
 \draw[line width=0.5pt,draw=linestrong] (12.58,-5.13) -- (k4_3.west);
 \draw[line width=0.5pt,draw=linestrong] (12.58,-1.83) -- (12.58,-5.13);
-\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.6cm,minimum height=0.6cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] at (2.9,-8.66) {Implemented};
-\node[draw=accentc,fill=accentsoft,dashed,rounded corners=3pt,minimum width=3.6cm,minimum height=0.6cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] at (7.2,-8.66) {Fictional read-only data adapter};
-\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.6cm,minimum height=0.6cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] at (11.5,-8.66) {Architecture only};
+\node[draw=successc,fill=successsoft,rounded corners=3pt,minimum width=3.6cm,minimum height=0.6cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] at (4.5,-8.66) {Implemented and tested};
+\node[draw=neutralc,fill=neutralsoft,rounded corners=3pt,minimum width=3.6cm,minimum height=0.6cm,align=center,font=\fontsize{7.8}{9.4}\selectfont] at (9.5,-8.66) {Designed, not built};
 \end{tikzpicture}
 \caption{Decomposition view. An edge means “is part of”. Every line below a column header names a unit of that module or of the shared platform.\newline \textit{Links to:} FR-PLAT-005, RC-001.}\label{f-decomp}
 \end{figure}
 
-\begin{table}[H]
-\centering\tablefont
-\caption{What each unit of the shared platform and of the modules does.}\label{t-units}
-\begin{tabular}{>{\raggedright\arraybackslash}p{0.30\linewidth}>{\raggedright\arraybackslash}p{0.66\linewidth}}
-\toprule
-\rowcolor{sunken} \textbf{Unit} & \textbf{Responsible for} \\
-\midrule
-Kernel (\code{app/\allowbreak{}core}) & Configuration, database session, errors, logging, metrics, rate limiter \\
-\arrayrulecolor{linec}\hline
-Identity and Access & Sign-in, sessions, roles and permissions \\
-\arrayrulecolor{linec}\hline
-Audit & Tamper-evident security log \\
-\arrayrulecolor{linec}\hline
-Notifications & Outbox, relay worker, in-app inbox \\
-\arrayrulecolor{linec}\hline
-Module catalogue & Product map with the real status of each module \\
-\arrayrulecolor{linec}\hline
-1 Core HR, 2 Talent & Fictional read-only data behind ports \\
-\arrayrulecolor{linec}\hline
-4 Experience & Workflows, Copilot with providers, decision support, engagement \\
-\arrayrulecolor{linec}\hline
-Web client & Presentation for all modules \\
-\bottomrule
-\end{tabular}
-\end{table}
 
-For each part we decided whether to build or to buy it. Password hashing uses the scrypt function in the Python standard library, so we need no third-party crypto. We use the free Radix library for accessible UI controls. Charts and language models stay behind ports.
+
+The kernel (\code{app/\allowbreak{}core}) holds configuration, database session, errors, logging, metrics and the rate limiter. Identity and access, audit, notifications and the module catalogue are platform services. For each part we decided whether to build or to buy it. Password hashing uses the scrypt function in the Python standard library, so we need no third-party crypto. We use the free Radix library for accessible UI controls. Charts and language models stay behind ports.
 
 \subsubsection*{Uses}
-The uses view shows which module needs a correct version of which other module. It drives the build order: kernel, audit, identity, notifications and catalogue, the two data fixtures, then Module 4. It follows five rules, and a test checks each one.
+The uses view shows which module needs a correct version of which other module. It gives the build order. Module 1 needs no other module, and Module 2 uses it. Module 4 uses 1 and 2, and Module 3 reads 1, 2 and 4. The view follows five rules, and a test checks each one.
 
 \begin{enumerate}
 \item Business modules use each other only through \code{ports}.
@@ -255,8 +225,8 @@ Every module has the same layers, and a layer may use only the layers below it. 
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.78\linewidth]{../diagrams/rendered/module-uses.png}
-\caption{Uses view. An edge from A to B means that A needs a correct B. Solid green edges exist in the code and tests check them. Dashed edges are designed.\newline  \textit{Links to:} QA-MOD-001, ADR-003.}\label{f-uses}
+\includegraphics[width=0.56\linewidth]{../diagrams/rendered/module-uses.png}
+\caption{Uses view. An edge from A to B means that A needs a correct B. Every edge exists in the code, and tests check it. The label names the ports used.\newline  \textit{Links to:} QA-MOD-001, ADR-003.}\label{f-uses}
 \end{figure}
 
 \begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}tests/\allowbreak{}architecture/\allowbreak{}test\_\allowbreak{}module\_\allowbreak{}boundaries.\allowbreak{}py}, lines 127--144. The boundary test for cross-module imports. It fails the build when one module imports anything from another module except its ports.\newline \textit{Links to:} QA-MOD-001 and QA-MOD-002. Architecture decision: ADR-003.},label={c-bounds}]
@@ -281,15 +251,21 @@ Every module has the same layers, and a layer may use only the layers below it. 
 \end{lstlisting}\end{minipage}
 
 \subsubsection*{Data model}
+Each module owns tables with its own prefix. The platform has six tables (\code{identity\_\allowbreak{}}, \code{audit\_\allowbreak{}}, \code{ntf\_\allowbreak{}}). Module 1 has 24 tables (\code{hr\_\allowbreak{}}), Module 2 has 45 (\code{ta\_\allowbreak{}}), Module 3 has 7 (\code{pa\_\allowbreak{}}) and Module 4 has 17 (\code{xp\_\allowbreak{}}). That makes 99 tables. A foreign key may point only to a table of the same module. A reference to another module is a plain id, for example the employee id in a requisition. This costs us database-checked integrity across modules, so we check it in application code. In return, any module can move to its own database later.
+
+The schema grows through 15 Alembic migrations in one chain. A test fails the build when the chain has more than one head. The head is \code{m2\_\allowbreak{}career}. \autoref{f-erd1} and \autoref{f-erd23} show the tables of Modules 1 to 3, drawn with Graphviz. They show key columns only. Module 4 has its own diagram in the repository.
+
 \begin{figure}[!htb]
 \centering
-\begin{minipage}[t]{0.325\linewidth}\dmbox{Workflows (xp\_)}{\textbf{xp\_workflow\_definition} key and version, name, category, form fields\par\textbf{xp\_workflow\_step} definition, position, assignee\par\textbf{xp\_workflow\_instance} definition, requester*, state, payload, idempotency key, request hash\par\textbf{xp\_workflow\_task} instance, assignee, status, decided by\par\textbf{xp\_workflow\_history} instance, from state, to state, actor\par}\end{minipage}\hfill
-\begin{minipage}[t]{0.325\linewidth}\dmbox{Copilot (xp\_)}{\textbf{xp\_conversation} owner*, title\par\textbf{xp\_message} conversation, role, content, intent, provider, citations\par\textbf{xp\_policy\_document} key and version, category, visibility, is current\par\textbf{xp\_policy\_chunk} document, heading, text, visibility copy\par}\par\vspace{1.2mm}\dmbox{Decision support}{\textbf{xp\_role\_requirement} key, skills with level and weight\par\textbf{xp\_recommendation} subject employee*, score, breakdown, status, reviewed by\par\textbf{ta\_skill, ta\_course, ta\_employee\_skill} fictional data of Module 2\par}\end{minipage}\hfill
-\begin{minipage}[t]{0.325\linewidth}\dmbox{Engagement (xp\_)}{\textbf{xp\_survey} title, anonymous flag, status, audience\par\textbf{xp\_survey\_question} survey, kind, prompt\par\textbf{xp\_survey\_response} UUID, survey, department, date only, user (empty if anonymous)\par\textbf{xp\_survey\_answer} UUID, response, score or text, sentiment\par\textbf{xp\_survey\_participation} survey and user as key, no link to a response\par\textbf{xp\_recognition} from user*, to employee*, value, message\par}\par\vspace{1.2mm}\dmbox{Notifications (ntf\_)}{\textbf{ntf\_outbox\_event} type, payload, available at, attempts, published at\par\textbf{ntf\_notification} event, recipient (unique together), title, body, read at\par}\end{minipage}
-\caption{Data model of Module 4 and of the notification tables, drawn from the migrations. Child tables point to their parent with a foreign key inside the same module. A star marks a plain id that points to another module and has no foreign key.\newline \textit{Links to:} FR-WORKFLOW-001, FR-AI-003, FR-ENGAGE-002, ADR-004.}\label{f-erd}
+\includegraphics[width=1.0\linewidth]{../diagrams/rendered/erd-module1.png}
+\caption{Data model of Module 1 (24 tables, prefix \code{hr\_\allowbreak{}}), grouped by sub-module. Solid edges are foreign keys. Dashed edges are ids stored by value.\newline \textit{Links to:} FR-HRIS-001, FR-ORG-001, FR-PAY-001, ADR-004.}\label{f-erd1}
 \end{figure}
 
-Each module owns tables with its own prefix: \code{identity\_\allowbreak{}}, \code{audit\_\allowbreak{}}, \code{hr\_\allowbreak{}}, \code{ntf\_\allowbreak{}}, \code{xp\_\allowbreak{}} and \code{ta\_\allowbreak{}}. A foreign key may point only to a table of the same module. A reference to another module is a plain id, for example the user id of a requester. This costs us database-checked integrity across modules, so we check it in application code. In return, any module can move to its own database later.
+\begin{figure}[!htb]
+\centering
+\includegraphics[height=8.2cm]{../diagrams/rendered/erd-module2.png}\hfill\includegraphics[height=8.2cm]{../diagrams/rendered/erd-module3.png}
+\caption{Left: tables of Module 2 (45 tables, prefix \code{ta\_\allowbreak{}}) in five sub-modules. Right: the seven tables of Module 3 (prefix \code{pa\_\allowbreak{}}). It stores only results and reads the other modules through ports.\newline \textit{Links to:} FR-ATS-001, FR-PERF-001, FR-ATTR-001, ADR-004, ADR-012.}\label{f-erd23}
+\end{figure}
 
-One part of the model protects privacy. A survey answer has a random UUID and a date but no user. A separate participation table records who has answered, with no key to the answer. A database administrator can still try to match rows by their physical order, and we accept this risk in the prototype. Workflow definitions are data, and a new version never changes a running request.
+Two parts of the model protect privacy. A survey answer has a random UUID and a date but no user. A separate participation table records who has answered, with no key to the answer. A 360 feedback answer has no column for the respondent either. A database administrator can still try to match rows by their physical order or through the request rows. We accept this risk in the prototype. Workflow definitions are data, and a new version never changes a running request.
 

@@ -2,28 +2,22 @@
 \needspace{6\baselineskip}\subsection{Quality attributes and their scenarios}\label{s3-1}
 The assignment names four quality attributes that customers ask for: security, data privacy, high performance and reliability. We treat them as the main drivers of the architecture. We add modifiability and testability, because a small team builds four large modules in one term.
 
-A quality attribute scenario makes a wish measurable. It names a source, a stimulus, an environment, an artifact, a response and a response measure. \autoref{t-qas} shows the twelve scenarios that drive the design. The targets are proposals, and sections 6 and 7 report what we measured.
+A quality attribute scenario makes a wish measurable. It names a source, a stimulus, an environment, an artifact, a response and a response measure. \autoref{t-qas} shows the fourteen scenarios that drive the design. The targets are proposals, and sections~\ref{s6} and~\ref{s8} report what we measured.
 
-\needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1194\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3284\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2786\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2686\linewidth-2\tabcolsep\relax}}
-\caption{Quality attribute scenarios, in short form. QAS-PRIV-2 and QAS-PRIV-3 are privacy scenarios that came with Module 4.}\label{t-qas}\\
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{Quality attribute scenarios, in short form. QAS-PRIV-2 and QAS-PRIV-3 came with Module 4. QAS-SEC-4 and QAS-PRIV-4 came with Modules 1 and 3.}\label{t-qas}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1194\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3284\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2786\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2686\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{ID} & \textbf{Stimulus and response} & \textbf{Measure} & \textbf{Evidence} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{ID} & \textbf{Stimulus and response} & \textbf{Measure} & \textbf{Evidence} \\
-\midrule
-\endhead
-\arrayrulecolor{linec}\hline
-\endfoot
-\bottomrule
-\endlastfoot
 QAS-SEC-1 & An employee asks for a colleague’s pay. The request gets 403 with a generic body, and an audit event records it. & All such requests denied. No pay fields in the body. One audit event per try. & \code{test\_\allowbreak{}employee\_\allowbreak{}cannot\_\allowbreak{}read\_\allowbreak{}peer\_\allowbreak{}compensation} \\
 \arrayrulecolor{linec}\hline
 QAS-SEC-2 & An attacker guesses passwords. After 5 failures the account locks for 15 minutes. Unknown, wrong and locked accounts get the same 401. & The 6th try fails even with the right password. & \code{test\_\allowbreak{}lockout\_\allowbreak{}after\_\allowbreak{}failures}, \code{test\_\allowbreak{}lockout\_\allowbreak{}concurrency.\allowbreak{}py} \\
 \arrayrulecolor{linec}\hline
 QAS-SEC-3 & An insider edits an audit row. The verify call reports the first broken link. & Any single-row change is found. & \code{test\_\allowbreak{}audit\_\allowbreak{}chain.\allowbreak{}py} \\
+\arrayrulecolor{linec}\hline
+QAS-SEC-4 & A payroll user approves a pay run that they calculated. The request gets 403 and an audit event records it. & Approval needs a second person. & \code{test\_\allowbreak{}calculator\_\allowbreak{}cannot\_\allowbreak{}approve\_\allowbreak{}own\_\allowbreak{}run} \\
 \arrayrulecolor{linec}\hline
 QAS-PRIV-1 & An employee opens a colleague’s profile and sees basic fields only. & No birth date, address or pay key in the response. & \code{test\_\allowbreak{}field\_\allowbreak{}level\_\allowbreak{}minimisation} \\
 \arrayrulecolor{linec}\hline
@@ -31,9 +25,11 @@ QAS-PRIV-2 & HR opens survey results for a small department. The results stay hi
 \arrayrulecolor{linec}\hline
 QAS-PRIV-3 & The assistant uses an external model. It sends only the question, the asker’s own facts and one policy excerpt. & A recording fake transport sees only those parts. & \code{test\_\allowbreak{}copilot\_\allowbreak{}domain.\allowbreak{}py} \\
 \arrayrulecolor{linec}\hline
-QAS-PERF-1 & 100 users read the API at once. & p95 under 300 ms, errors under 1 \% & Load test, section 7 \\
+QAS-PRIV-4 & A manager opens the workforce indicators. Groups under 5 people stay hidden, and no total minus the visible cells reveals one. & No hidden group can be recovered by subtraction. & \code{test\_\allowbreak{}total\_\allowbreak{}is\_\allowbreak{}hidden\_\allowbreak{}when\_\allowbreak{}no\_\allowbreak{}partner\_\allowbreak{}cell\_\allowbreak{}is\_\allowbreak{}left} \\
 \arrayrulecolor{linec}\hline
-QAS-PERF-2 & 20 users sign in at once. The slow password hash costs CPU time. & p95 under 800 ms & Load test, section 7 \\
+QAS-PERF-1 & 100 users read the API at once. & p95 under 300 ms, errors under 1 \% & Load test, section~\ref{s8} \\
+\arrayrulecolor{linec}\hline
+QAS-PERF-2 & 20 users sign in at once. The slow password hash costs CPU time. & p95 under 800 ms & Load test, section~\ref{s8} \\
 \arrayrulecolor{linec}\hline
 QAS-REL-1 & The database goes down. Readiness returns 503, liveness stays 200. & The flip happens within one probe. & \code{test\_\allowbreak{}health.\allowbreak{}py} \\
 \arrayrulecolor{linec}\hline
@@ -42,19 +38,20 @@ QAS-REL-2 & A worker crashes after a decision commits. The event stays in the ou
 QAS-REL-3 & Four approvers decide the same step at once. One gets 200, three get 409. & Leave is booked once. & \code{test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py} \\
 \arrayrulecolor{linec}\hline
 QAS-REL-4 & The external model times out. The assistant answers from its template. & The client never sees a 5xx error. & \code{test\_\allowbreak{}copilot\_\allowbreak{}domain.\allowbreak{}py} \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 Some scenarios want different things, and we chose a side in four cases.
 
 \begin{itemize}
 \item Server-side sessions cost one database lookup per request. In return, a stolen session ends the moment we revoke it. A stateless token cannot do that.
 \item The password hash is slow by design: it costs about 50 to 100 ms of CPU per sign-in and slows attackers by the same factor.
 \item One process for all modules gives up independent scaling. In return, approvals need no distributed transaction.
-\item A group needs 5 answers before we show its survey results. Small teams get no breakdown, and the screen says why.
+\item A group needs 5 people before we show a survey result, an indicator or a 360 summary. Small teams get no breakdown, and the screen says why.
 \end{itemize}
 
 \needspace{6\baselineskip}\subsection{Main requirements}\label{s3-2}
-The requirement catalogue holds 56 functional requirements and 29 quality requirements. Each one has a priority (must, should, could), acceptance criteria and test IDs. Of the 41 functional requirements in the implemented scope, 37 are implemented. Four are marked “not implemented”: document processing, cross-department processes, recruitment recommendations and workforce allocation. Another 15 requirements describe Modules 1 to 3 and are architecture only. \autoref{t-req} shows the main ones by area.
+The requirement catalogue holds 175 functional requirements and 43 quality requirements. Each one has a priority (must, should, could), acceptance criteria and test IDs. Of the 175 functional rows, 162 are implemented, 5 are partial and 8 are not implemented. Four of the missing rows are in Module 4: document processing, cross-department processes, recruitment recommendations and workforce allocation. The other four are part-month pay (FR-PAY-009), an HR-approved name change (FR-ESS-009), leave requests inside Module 1 (FR-TIME-009) and a duplicate guard for forecasts (FR-FORECAST-009). The partial rows are FR-TIME-006, FR-ESS-008, FR-ATS-009, FR-CAREER-005 and FR-ATTR-009. Section~\ref{s9-1} explains each one. \autoref{t-req} shows the main ones by area.
 
 \needspace{9\baselineskip}\begingroup\tablefont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7661\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.0796\linewidth-2\tabcolsep\relax}}
@@ -67,11 +64,17 @@ The requirement catalogue holds 56 functional requirements and 29 quality requir
 \rowcolor{sunken} \textbf{Area (IDs)} & \textbf{What the system must do} & \textbf{Pri} \\
 \midrule
 \endhead
-\arrayrulecolor{linec}\hline
+\rl
 \endfoot
 \bottomrule
 \endlastfoot
 Platform (FR-PLAT, 7) & Sign in with work e-mail and password. Sign out and expire sessions. Show only what the role allows, and check it again on the server. Let auditors verify the audit log. Show the real module status. Offer a read-only people directory. Report liveness and readiness. & M \\
+\arrayrulecolor{linec}\hline
+Core HR (FR-HRIS, ORG, TIME, PAY, ESS, 44) & Hire, edit and end employees with job history. Keep contracts and personnel files private to the owner and HR. Manage departments, positions and headcount. Track time, absences and an append-only leave ledger. Run monthly payroll with four-eyes approval and payslips. Offer self-service screens on phone and desktop. & M, S \\
+\arrayrulecolor{linec}\hline
+Talent (FR-ATS, LIFE, PERF, LEARN, CAREER, 45) & Run requisitions and a hiring pipeline with an explained CV score. Run onboarding and offboarding cases with tasks. Run review cycles, goals and anonymous 360 feedback. Keep a course catalogue, skill assessments and certifications. Show career paths, internal openings and succession plans. & M, S \\
+\arrayrulecolor{linec}\hline
+People analytics (FR-DASH, FORECAST, ATTR, SKILL, SCEN, 45) & Show 12 workforce indicators with small-group suppression. Forecast headcount and cost with a stated error. Train an attrition model on past leavers, with a human review of each score. Show skill supply, gaps and role coverage. Compare hiring, restructuring and pay scenarios. & M, S \\
 \arrayrulecolor{linec}\hline
 HR assistant (FR-AI, 6) & Answer questions on policy, pay, leave and benefits with cited sources. Use only data the asker may see, and check this before retrieval. Keep private conversation history. Keep versioned policies with access levels. Switch the model provider by configuration. Limit the rate and write audit events. & M \\
 \arrayrulecolor{linec}\hline
