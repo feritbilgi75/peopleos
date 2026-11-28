@@ -2140,6 +2140,300 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/talent/performance/cycles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cycles */
+        get: operations["list_cycles_api_v1_talent_performance_cycles_get"];
+        put?: never;
+        /** Create Cycle */
+        post: operations["create_cycle_api_v1_talent_performance_cycles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/cycles/{cycle_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Cycle Status */
+        post: operations["set_cycle_status_api_v1_talent_performance_cycles__cycle_id__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/goals/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Goal Tree */
+        get: operations["goal_tree_api_v1_talent_performance_goals_tree_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Goal */
+        post: operations["create_goal_api_v1_talent_performance_goals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/goals/{goal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Goal Detail */
+        get: operations["goal_detail_api_v1_talent_performance_goals__goal_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Goal */
+        patch: operations["update_goal_api_v1_talent_performance_goals__goal_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/talent/performance/goals/{goal_id}/checkins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check In */
+        post: operations["check_in_api_v1_talent_performance_goals__goal_id__checkins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/reviews/{cycle_id}/self": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Review */
+        get: operations["my_review_api_v1_talent_performance_reviews__cycle_id__self_get"];
+        /** Save Self Review */
+        put: operations["save_self_review_api_v1_talent_performance_reviews__cycle_id__self_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/reviews/{cycle_id}/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Team Reviews */
+        get: operations["team_reviews_api_v1_talent_performance_reviews__cycle_id__team_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/reviews/{cycle_id}/all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Review Overview */
+        get: operations["review_overview_api_v1_talent_performance_reviews__cycle_id__all_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/reviews/{cycle_id}/employees/{employee_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employee Review */
+        get: operations["employee_review_api_v1_talent_performance_reviews__cycle_id__employees__employee_id__get"];
+        /** Save Manager Review */
+        put: operations["save_manager_review_api_v1_talent_performance_reviews__cycle_id__employees__employee_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/reviews/{cycle_id}/employees/{employee_id}/calibrate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Calibrate */
+        post: operations["calibrate_api_v1_talent_performance_reviews__cycle_id__employees__employee_id__calibrate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/feedback/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Feedback */
+        post: operations["request_feedback_api_v1_talent_performance_feedback_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/feedback/requests/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requests To Answer */
+        get: operations["requests_to_answer_api_v1_talent_performance_feedback_requests_mine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/feedback/requests/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Requests Sent */
+        get: operations["requests_sent_api_v1_talent_performance_feedback_requests_sent_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/feedback/requests/{request_id}/respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Respond */
+        post: operations["respond_api_v1_talent_performance_feedback_requests__request_id__respond_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/feedback/360/{cycle_id}/{employee_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary 360 */
+        get: operations["summary_360_api_v1_talent_performance_feedback_360__cycle_id___employee_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/performance/feedback/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Notes */
+        get: operations["list_notes_api_v1_talent_performance_feedback_notes_get"];
+        put?: never;
+        /** Create Note */
+        post: operations["create_note_api_v1_talent_performance_feedback_notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/talent/learning/skills": {
         parameters: {
             query?: never;
@@ -2954,6 +3248,15 @@ export interface components {
             /** Explanation */
             explanation: string;
         };
+        /** AnswerIn */
+        AnswerIn: {
+            /** Ratings */
+            ratings: {
+                [key: string]: number;
+            };
+            /** Comments */
+            comments?: string | null;
+        };
         /** ApplicationIn */
         ApplicationIn: {
             /** Candidate Id */
@@ -3357,6 +3660,13 @@ export interface components {
             /** Cells */
             cells: components["schemas"]["CellOut"][];
         };
+        /** CalibrationIn */
+        CalibrationIn: {
+            /** Overall */
+            overall: number;
+            /** Note */
+            note: string;
+        };
         /** CancelIn */
         CancelIn: {
             /** Reason */
@@ -3541,6 +3851,27 @@ export interface components {
             /** Broken At Event Id */
             broken_at_event_id: number | null;
         };
+        /** CheckinIn */
+        CheckinIn: {
+            /** Value */
+            value: number;
+            /** Note */
+            note?: string | null;
+        };
+        /** CheckinView */
+        CheckinView: {
+            /** Id */
+            id: number;
+            /** Value */
+            value: number;
+            /** Note */
+            note: string | null;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+        };
         /** CitationOut */
         CitationOut: {
             /** Ref */
@@ -3620,6 +3951,22 @@ export interface components {
              * Format: date
              */
             effective_from: string;
+        };
+        /** CompetencyAverage */
+        CompetencyAverage: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Average */
+            average: number;
+        };
+        /** CompetencyView */
+        CompetencyView: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /** CompleteIn */
         CompleteIn: {
@@ -3839,6 +4186,74 @@ export interface components {
             ready: components["schemas"]["CountCellOut"];
             development: components["schemas"]["CountCellOut"];
             rest: components["schemas"]["CountCellOut"];
+        };
+        /** CycleIn */
+        CycleIn: {
+            /** Name */
+            name: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Self Due
+             * Format: date
+             */
+            self_due: string;
+            /**
+             * Manager Due
+             * Format: date
+             */
+            manager_due: string;
+        };
+        /** CycleStatusIn */
+        CycleStatusIn: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "goal_setting" | "self_review" | "manager_review" | "calibration" | "released";
+        };
+        /** CycleView */
+        CycleView: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Status */
+            status: string;
+            /**
+             * Self Due
+             * Format: date
+             */
+            self_due: string;
+            /**
+             * Manager Due
+             * Format: date
+             */
+            manager_due: string;
+            /** Released At */
+            released_at: string | null;
+            /** Next Status */
+            next_status: string | null;
+            /** Open Actions */
+            open_actions: string[];
         };
         /** DecisionView */
         DecisionView: {
@@ -4132,6 +4547,29 @@ export interface components {
             phone?: string | null;
             /** Home City */
             home_city?: string | null;
+        };
+        /** EmployeeReviewView */
+        EmployeeReviewView: {
+            cycle: components["schemas"]["CycleView"];
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Job Title */
+            job_title: string;
+            /** Competencies */
+            competencies: components["schemas"]["CompetencyView"][];
+            /** Scale */
+            scale: components["schemas"]["ScaleView"][];
+            self_review: components["schemas"]["ReviewView"] | null;
+            manager_review: components["schemas"]["ReviewView"] | null;
+            result: components["schemas"]["ResultView"] | null;
+            /** Goal Progress Pct */
+            goal_progress_pct: number | null;
+            /** Can Write Manager Review */
+            can_write_manager_review: boolean;
+            /** Can Calibrate */
+            can_calibrate: boolean;
         };
         /** EmployeeSkillView */
         EmployeeSkillView: {
@@ -4718,6 +5156,22 @@ export interface components {
             /** Sentiment */
             sentiment: string;
         };
+        /** FeedbackRequestIn */
+        FeedbackRequestIn: {
+            /** Cycle Id */
+            cycle_id: number;
+            /** Subject Employee Id */
+            subject_employee_id?: number | null;
+            /** Provider Employee Ids */
+            provider_employee_ids: number[];
+            /** Due On */
+            due_on?: string | null;
+        };
+        /** FeedbackRequestOut */
+        FeedbackRequestOut: {
+            /** Created */
+            created: number;
+        };
         /** FeedbackView */
         FeedbackView: {
             /** Id */
@@ -5064,6 +5518,127 @@ export interface components {
             skills_met: number;
             /** Skills Total */
             skills_total: number;
+        };
+        /** GoalDetailView */
+        GoalDetailView: {
+            goal: components["schemas"]["GoalView"];
+            /** Checkins */
+            checkins: components["schemas"]["CheckinView"][];
+        };
+        /** GoalIn */
+        GoalIn: {
+            /** Cycle Id */
+            cycle_id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "objective" | "key_result" | "kpi";
+            /**
+             * Owner Kind
+             * @default person
+             * @enum {string}
+             */
+            owner_kind: "company" | "department" | "person";
+            /** Owner Employee Id */
+            owner_employee_id?: number | null;
+            /** Owner Department Id */
+            owner_department_id?: number | null;
+            /** Parent Goal Id */
+            parent_goal_id?: number | null;
+            /** Title */
+            title: string;
+            /** Description */
+            description?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Baseline */
+            baseline?: number | null;
+            /** Target */
+            target?: number | null;
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
+            /** Due On */
+            due_on?: string | null;
+        };
+        /** GoalPatch */
+        GoalPatch: {
+            /** Title */
+            title?: string | null;
+            /** Description */
+            description?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Baseline */
+            baseline?: number | null;
+            /** Target */
+            target?: number | null;
+            /** Weight */
+            weight?: number | null;
+            /** Status */
+            status?: ("active" | "done" | "dropped") | null;
+            /** Due On */
+            due_on?: string | null;
+            /** Parent Goal Id */
+            parent_goal_id?: number | null;
+        };
+        /** GoalTreeView */
+        GoalTreeView: {
+            cycle: components["schemas"]["CycleView"];
+            /** Employee Id */
+            employee_id: number | null;
+            /** Nodes */
+            nodes: components["schemas"]["GoalView"][];
+        };
+        /** GoalView */
+        GoalView: {
+            /** Id */
+            id: number;
+            /** Cycle Id */
+            cycle_id: number;
+            /** Owner Kind */
+            owner_kind: string;
+            /** Owner Employee Id */
+            owner_employee_id: number | null;
+            /** Owner Department Id */
+            owner_department_id: number | null;
+            /** Owner Name */
+            owner_name: string;
+            /** Parent Goal Id */
+            parent_goal_id: number | null;
+            /** Kind */
+            kind: string;
+            /** Title */
+            title: string;
+            /** Description */
+            description: string | null;
+            /** Unit */
+            unit: string | null;
+            /** Baseline */
+            baseline: number | null;
+            /** Target */
+            target: number | null;
+            /** Current */
+            current: number | null;
+            /** Weight */
+            weight: number;
+            /** Status */
+            status: string;
+            /** Due On */
+            due_on: string | null;
+            /** Progress Pct */
+            progress_pct: number | null;
+            /** Depth */
+            depth: number;
+            /** Hidden Children */
+            hidden_children: number;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Checkin */
+            can_checkin: boolean;
         };
         /** GroupOut */
         GroupOut: {
@@ -5555,6 +6130,21 @@ export interface components {
             /** Value */
             value: number;
         };
+        /** MyReviewView */
+        MyReviewView: {
+            cycle: components["schemas"]["CycleView"];
+            /** Competencies */
+            competencies: components["schemas"]["CompetencyView"][];
+            /** Scale */
+            scale: components["schemas"]["ScaleView"][];
+            self_review: components["schemas"]["ReviewView"] | null;
+            manager_review: components["schemas"]["ReviewView"] | null;
+            result: components["schemas"]["ResultView"] | null;
+            /** Goal Progress Pct */
+            goal_progress_pct: number | null;
+            /** Can Edit */
+            can_edit: boolean;
+        };
         /** MySkillOut */
         MySkillOut: {
             /** Skill Key */
@@ -5563,6 +6153,60 @@ export interface components {
             skill_name: string;
             /** Level */
             level: number;
+        };
+        /** NoteIn */
+        NoteIn: {
+            /** To Employee Id */
+            to_employee_id: number;
+            /** Text */
+            text: string;
+            /**
+             * Visibility
+             * @default private
+             * @enum {string}
+             */
+            visibility: "private" | "shared";
+            /**
+             * Kind
+             * @default note
+             * @enum {string}
+             */
+            kind: "note" | "recognition";
+        };
+        /** NotePage */
+        NotePage: {
+            /** Items */
+            items: components["schemas"]["NoteView"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** NoteView */
+        NoteView: {
+            /** Id */
+            id: number;
+            /** From Employee Id */
+            from_employee_id: number;
+            /** From Name */
+            from_name: string;
+            /** To Employee Id */
+            to_employee_id: number;
+            /** To Name */
+            to_name: string;
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /** Visibility */
+            visibility: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** NotificationInbox */
         NotificationInbox: {
@@ -5786,6 +6430,41 @@ export interface components {
             /** Reports To Position Id */
             reports_to_position_id?: number | null;
         };
+        /** OverviewPage */
+        OverviewPage: {
+            cycle: components["schemas"]["CycleView"];
+            /** Items */
+            items: components["schemas"]["OverviewRow"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** OverviewRow */
+        OverviewRow: {
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Job Title */
+            job_title: string;
+            /** Department Name */
+            department_name: string;
+            /** Self Status */
+            self_status: string;
+            /** Manager Status */
+            manager_status: string;
+            /** Manager Overall */
+            manager_overall: number | null;
+            /** Calibrated Overall */
+            calibrated_overall: number | null;
+            /** Final Overall */
+            final_overall: number | null;
+            /** Can Calibrate */
+            can_calibrate: boolean;
+        };
         /** PanelistView */
         PanelistView: {
             /** Employee Id */
@@ -5923,6 +6602,23 @@ export interface components {
             gross: string;
             /** Net */
             net: string;
+        };
+        /** PendingRequestView */
+        PendingRequestView: {
+            /** Id */
+            id: number;
+            /** Cycle Id */
+            cycle_id: number;
+            /** Cycle Name */
+            cycle_name: string;
+            /** Subject Employee Id */
+            subject_employee_id: number;
+            /** Subject Name */
+            subject_name: string;
+            /** Subject Job Title */
+            subject_job_title: string;
+            /** Due On */
+            due_on: string | null;
         };
         /** PipelineColumnView */
         PipelineColumnView: {
@@ -6389,6 +7085,15 @@ export interface components {
              */
             severance_months: number;
         };
+        /** ResultView */
+        ResultView: {
+            /** Overall */
+            overall: number;
+            /** Label */
+            label: string;
+            /** Calibrated */
+            calibrated: boolean;
+        };
         /** ResultsOut */
         ResultsOut: {
             survey: components["schemas"]["SurveyOut"];
@@ -6407,6 +7112,45 @@ export interface components {
             decision: "accept" | "dismiss";
             /** Note */
             note?: string | null;
+        };
+        /** ReviewView */
+        ReviewView: {
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Ratings */
+            ratings: {
+                [key: string]: number;
+            };
+            /** Overall */
+            overall: number | null;
+            /** Comments */
+            comments: string | null;
+            /** Reviewer Name */
+            reviewer_name: string | null;
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Calibrated Overall */
+            calibrated_overall: number | null;
+            /** Calibration Note */
+            calibration_note: string | null;
+        };
+        /** ReviewWriteIn */
+        ReviewWriteIn: {
+            /** Ratings */
+            ratings?: {
+                [key: string]: number;
+            };
+            /** Overall */
+            overall?: number | null;
+            /** Comments */
+            comments?: string | null;
+            /**
+             * Submit
+             * @default false
+             */
+            submit: boolean;
         };
         /** RiskFactorOut */
         RiskFactorOut: {
@@ -6731,6 +7475,13 @@ export interface components {
             /** Created By User Id */
             created_by_user_id: number;
         };
+        /** ScaleView */
+        ScaleView: {
+            /** Value */
+            value: number;
+            /** Label */
+            label: string;
+        };
         /** ScenarioIn */
         ScenarioIn: {
             /** Name */
@@ -6849,6 +7600,25 @@ export interface components {
             note: string | null;
             /** Terms */
             terms: components["schemas"]["TermView"][];
+        };
+        /** SentRequestView */
+        SentRequestView: {
+            /** Cycle Id */
+            cycle_id: number;
+            /** Cycle Name */
+            cycle_name: string;
+            /** Subject Employee Id */
+            subject_employee_id: number;
+            /** Subject Name */
+            subject_name: string;
+            /** Provider Names */
+            provider_names: string[];
+            /** Requested */
+            requested: number;
+            /** Answered */
+            answered: number | null;
+            /** Minimum */
+            minimum: number;
         };
         /** SeriesPointOut */
         SeriesPointOut: {
@@ -7068,6 +7838,27 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** Summary360View */
+        Summary360View: {
+            /** Cycle Id */
+            cycle_id: number;
+            /** Subject Employee Id */
+            subject_employee_id: number;
+            /** Subject Name */
+            subject_name: string;
+            /** Responses */
+            responses: number;
+            /** Minimum */
+            minimum: number;
+            /** Suppressed */
+            suppressed: boolean;
+            /** Averages */
+            averages: components["schemas"]["CompetencyAverage"][];
+            /** Overall Average */
+            overall_average: number | null;
+            /** Comments */
+            comments: string[];
+        };
         /** SupplyCellOut */
         SupplyCellOut: {
             /** Skill Key */
@@ -7243,6 +8034,29 @@ export interface components {
             gap_count: number;
             /** Gap Skills */
             gap_skills: string[];
+        };
+        /** TeamReviewRow */
+        TeamReviewRow: {
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Job Title */
+            job_title: string;
+            /** Goal Progress Pct */
+            goal_progress_pct: number | null;
+            /** Self Status */
+            self_status: string;
+            /** Manager Status */
+            manager_status: string;
+            /** Can Review */
+            can_review: boolean;
+        };
+        /** TeamReviewsView */
+        TeamReviewsView: {
+            cycle: components["schemas"]["CycleView"];
+            /** Rows */
+            rows: components["schemas"]["TeamReviewRow"][];
         };
         /** TeamView */
         TeamView: {
@@ -11839,6 +12653,701 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InterviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cycles_api_v1_talent_performance_cycles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CycleView"][];
+                };
+            };
+        };
+    };
+    create_cycle_api_v1_talent_performance_cycles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CycleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CycleView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_cycle_status_api_v1_talent_performance_cycles__cycle_id__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cycle_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CycleStatusIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CycleView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_tree_api_v1_talent_performance_goals_tree_get: {
+        parameters: {
+            query: {
+                cycle_id: number;
+                employee_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalTreeView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_goal_api_v1_talent_performance_goals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_detail_api_v1_talent_performance_goals__goal_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalDetailView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_goal_api_v1_talent_performance_goals__goal_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_in_api_v1_talent_performance_goals__goal_id__checkins_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckinIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_review_api_v1_talent_performance_reviews__cycle_id__self_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cycle_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_self_review_api_v1_talent_performance_reviews__cycle_id__self_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cycle_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewWriteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_reviews_api_v1_talent_performance_reviews__cycle_id__team_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cycle_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamReviewsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_overview_api_v1_talent_performance_reviews__cycle_id__all_get: {
+        parameters: {
+            query?: {
+                department_id?: number | null;
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                cycle_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    employee_review_api_v1_talent_performance_reviews__cycle_id__employees__employee_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cycle_id: number;
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeReviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_manager_review_api_v1_talent_performance_reviews__cycle_id__employees__employee_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cycle_id: number;
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewWriteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeReviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calibrate_api_v1_talent_performance_reviews__cycle_id__employees__employee_id__calibrate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cycle_id: number;
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalibrationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeReviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_feedback_api_v1_talent_performance_feedback_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    requests_to_answer_api_v1_talent_performance_feedback_requests_mine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PendingRequestView"][];
+                };
+            };
+        };
+    };
+    requests_sent_api_v1_talent_performance_feedback_requests_sent_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentRequestView"][];
+                };
+            };
+        };
+    };
+    respond_api_v1_talent_performance_feedback_requests__request_id__respond_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    summary_360_api_v1_talent_performance_feedback_360__cycle_id___employee_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cycle_id: number;
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Summary360View"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_notes_api_v1_talent_performance_feedback_notes_get: {
+        parameters: {
+            query?: {
+                box?: "received" | "sent" | "team" | "shared";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotePage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_note_api_v1_talent_performance_feedback_notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteView"];
                 };
             };
             /** @description Validation Error */

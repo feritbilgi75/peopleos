@@ -6406,6 +6406,1086 @@
     }
    }
   },
+  "/api/v1/talent/performance/cycles": {
+   "get": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "List Cycles",
+    "operationId": "list_cycles_api_v1_talent_performance_cycles_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CycleView"
+         },
+         "type": "array",
+         "title": "Response List Cycles Api V1 Talent Performance Cycles Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Create Cycle",
+    "operationId": "create_cycle_api_v1_talent_performance_cycles_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CycleIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CycleView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/cycles/{cycle_id}/status": {
+   "post": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Set Cycle Status",
+    "operationId": "set_cycle_status_api_v1_talent_performance_cycles__cycle_id__status_post",
+    "parameters": [
+     {
+      "name": "cycle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Cycle Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CycleStatusIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CycleView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/goals/tree": {
+   "get": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Goal Tree",
+    "operationId": "goal_tree_api_v1_talent_performance_goals_tree_get",
+    "parameters": [
+     {
+      "name": "cycle_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Cycle Id"
+      }
+     },
+     {
+      "name": "employee_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoalTreeView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/goals": {
+   "post": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Create Goal",
+    "operationId": "create_goal_api_v1_talent_performance_goals_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GoalIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoalView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/goals/{goal_id}": {
+   "get": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Goal Detail",
+    "operationId": "goal_detail_api_v1_talent_performance_goals__goal_id__get",
+    "parameters": [
+     {
+      "name": "goal_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Goal Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoalDetailView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Update Goal",
+    "operationId": "update_goal_api_v1_talent_performance_goals__goal_id__patch",
+    "parameters": [
+     {
+      "name": "goal_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Goal Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/GoalPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoalView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/goals/{goal_id}/checkins": {
+   "post": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Check In",
+    "operationId": "check_in_api_v1_talent_performance_goals__goal_id__checkins_post",
+    "parameters": [
+     {
+      "name": "goal_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Goal Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CheckinIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GoalView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/reviews/{cycle_id}/self": {
+   "get": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "My Review",
+    "operationId": "my_review_api_v1_talent_performance_reviews__cycle_id__self_get",
+    "parameters": [
+     {
+      "name": "cycle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Cycle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MyReviewView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "put": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Save Self Review",
+    "operationId": "save_self_review_api_v1_talent_performance_reviews__cycle_id__self_put",
+    "parameters": [
+     {
+      "name": "cycle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Cycle Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewWriteIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MyReviewView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/reviews/{cycle_id}/team": {
+   "get": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Team Reviews",
+    "operationId": "team_reviews_api_v1_talent_performance_reviews__cycle_id__team_get",
+    "parameters": [
+     {
+      "name": "cycle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Cycle Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TeamReviewsView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/reviews/{cycle_id}/all": {
+   "get": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Review Overview",
+    "operationId": "review_overview_api_v1_talent_performance_reviews__cycle_id__all_get",
+    "parameters": [
+     {
+      "name": "cycle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Cycle Id"
+      }
+     },
+     {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
+      }
+     },
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 80
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 25,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OverviewPage"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/reviews/{cycle_id}/employees/{employee_id}": {
+   "put": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Save Manager Review",
+    "operationId": "save_manager_review_api_v1_talent_performance_reviews__cycle_id__employees__employee_id__put",
+    "parameters": [
+     {
+      "name": "cycle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Cycle Id"
+      }
+     },
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewWriteIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmployeeReviewView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Employee Review",
+    "operationId": "employee_review_api_v1_talent_performance_reviews__cycle_id__employees__employee_id__get",
+    "parameters": [
+     {
+      "name": "cycle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Cycle Id"
+      }
+     },
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmployeeReviewView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/reviews/{cycle_id}/employees/{employee_id}/calibrate": {
+   "post": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Calibrate",
+    "operationId": "calibrate_api_v1_talent_performance_reviews__cycle_id__employees__employee_id__calibrate_post",
+    "parameters": [
+     {
+      "name": "cycle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Cycle Id"
+      }
+     },
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CalibrationIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EmployeeReviewView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/feedback/requests": {
+   "post": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Request Feedback",
+    "operationId": "request_feedback_api_v1_talent_performance_feedback_requests_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FeedbackRequestIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FeedbackRequestOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/feedback/requests/mine": {
+   "get": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Requests To Answer",
+    "operationId": "requests_to_answer_api_v1_talent_performance_feedback_requests_mine_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/PendingRequestView"
+         },
+         "type": "array",
+         "title": "Response Requests To Answer Api V1 Talent Performance Feedback Requests Mine Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/feedback/requests/sent": {
+   "get": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Requests Sent",
+    "operationId": "requests_sent_api_v1_talent_performance_feedback_requests_sent_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/SentRequestView"
+         },
+         "type": "array",
+         "title": "Response Requests Sent Api V1 Talent Performance Feedback Requests Sent Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/feedback/requests/{request_id}/respond": {
+   "post": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Respond",
+    "operationId": "respond_api_v1_talent_performance_feedback_requests__request_id__respond_post",
+    "parameters": [
+     {
+      "name": "request_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Request Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnswerIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/feedback/360/{cycle_id}/{employee_id}": {
+   "get": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Summary 360",
+    "operationId": "summary_360_api_v1_talent_performance_feedback_360__cycle_id___employee_id__get",
+    "parameters": [
+     {
+      "name": "cycle_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Cycle Id"
+      }
+     },
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Summary360View"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/performance/feedback/notes": {
+   "post": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "Create Note",
+    "operationId": "create_note_api_v1_talent_performance_feedback_notes_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NoteIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NoteView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "talent-performance"
+    ],
+    "summary": "List Notes",
+    "operationId": "list_notes_api_v1_talent_performance_feedback_notes_get",
+    "parameters": [
+     {
+      "name": "box",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "enum": [
+        "received",
+        "sent",
+        "team",
+        "shared"
+       ],
+       "type": "string",
+       "default": "received",
+       "title": "Box"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 100,
+       "minimum": 1,
+       "default": 30,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/NotePage"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/talent/learning/skills": {
    "get": {
     "tags": [
@@ -8972,6 +10052,35 @@
     ],
     "title": "AnalysisOut"
    },
+   "AnswerIn": {
+    "properties": {
+     "ratings": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "maxProperties": 10,
+      "title": "Ratings"
+     },
+     "comments": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 1000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comments"
+     }
+    },
+    "type": "object",
+    "required": [
+     "ratings"
+    ],
+    "title": "AnswerIn"
+   },
    "ApplicationIn": {
     "properties": {
      "candidate_id": {
@@ -10169,6 +11278,27 @@
     ],
     "title": "BreakdownOut"
    },
+   "CalibrationIn": {
+    "properties": {
+     "overall": {
+      "type": "integer",
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Overall"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 500,
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "overall",
+     "note"
+    ],
+    "title": "CalibrationIn"
+   },
    "CancelIn": {
     "properties": {
      "reason": {
@@ -10743,6 +11873,67 @@
     ],
     "title": "ChainVerificationOut"
    },
+   "CheckinIn": {
+    "properties": {
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value"
+    ],
+    "title": "CheckinIn"
+   },
+   "CheckinView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "value",
+     "note",
+     "at"
+    ],
+    "title": "CheckinView"
+   },
    "CitationOut": {
     "properties": {
      "ref": {
@@ -10947,6 +12138,47 @@
      "effective_from"
     ],
     "title": "CompensationOut"
+   },
+   "CompetencyAverage": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "average": {
+      "type": "number",
+      "title": "Average"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "average"
+    ],
+    "title": "CompetencyAverage"
+   },
+   "CompetencyView": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label"
+    ],
+    "title": "CompetencyView"
    },
    "CompleteIn": {
     "properties": {
@@ -11635,6 +12867,145 @@
      "rest"
     ],
     "title": "CoverageRowOut"
+   },
+   "CycleIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 80,
+      "title": "Name"
+     },
+     "period_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Period Start"
+     },
+     "period_end": {
+      "type": "string",
+      "format": "date",
+      "title": "Period End"
+     },
+     "self_due": {
+      "type": "string",
+      "format": "date",
+      "title": "Self Due"
+     },
+     "manager_due": {
+      "type": "string",
+      "format": "date",
+      "title": "Manager Due"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "period_start",
+     "period_end",
+     "self_due",
+     "manager_due"
+    ],
+    "title": "CycleIn"
+   },
+   "CycleStatusIn": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "draft",
+       "goal_setting",
+       "self_review",
+       "manager_review",
+       "calibration",
+       "released"
+      ],
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "CycleStatusIn"
+   },
+   "CycleView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "period_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Period Start"
+     },
+     "period_end": {
+      "type": "string",
+      "format": "date",
+      "title": "Period End"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "self_due": {
+      "type": "string",
+      "format": "date",
+      "title": "Self Due"
+     },
+     "manager_due": {
+      "type": "string",
+      "format": "date",
+      "title": "Manager Due"
+     },
+     "released_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Released At"
+     },
+     "next_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Status"
+     },
+     "open_actions": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Open Actions"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "period_start",
+     "period_end",
+     "status",
+     "self_due",
+     "manager_due",
+     "released_at",
+     "next_status",
+     "open_actions"
+    ],
+    "title": "CycleView"
    },
    "DecisionView": {
     "properties": {
@@ -12687,6 +14058,104 @@
      "relationship"
     ],
     "title": "EmployeeProfile"
+   },
+   "EmployeeReviewView": {
+    "properties": {
+     "cycle": {
+      "$ref": "#/components/schemas/CycleView"
+     },
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "job_title": {
+      "type": "string",
+      "title": "Job Title"
+     },
+     "competencies": {
+      "items": {
+       "$ref": "#/components/schemas/CompetencyView"
+      },
+      "type": "array",
+      "title": "Competencies"
+     },
+     "scale": {
+      "items": {
+       "$ref": "#/components/schemas/ScaleView"
+      },
+      "type": "array",
+      "title": "Scale"
+     },
+     "self_review": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "manager_review": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "result": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ResultView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "goal_progress_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goal Progress Pct"
+     },
+     "can_write_manager_review": {
+      "type": "boolean",
+      "title": "Can Write Manager Review"
+     },
+     "can_calibrate": {
+      "type": "boolean",
+      "title": "Can Calibrate"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cycle",
+     "employee_id",
+     "employee_name",
+     "job_title",
+     "competencies",
+     "scale",
+     "self_review",
+     "manager_review",
+     "result",
+     "goal_progress_pct",
+     "can_write_manager_review",
+     "can_calibrate"
+    ],
+    "title": "EmployeeReviewView"
    },
    "EmployeeSkillView": {
     "properties": {
@@ -14388,6 +15857,66 @@
     ],
     "title": "FeedbackOut"
    },
+   "FeedbackRequestIn": {
+    "properties": {
+     "cycle_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Cycle Id"
+     },
+     "subject_employee_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Subject Employee Id"
+     },
+     "provider_employee_ids": {
+      "items": {
+       "type": "integer"
+      },
+      "type": "array",
+      "maxItems": 50,
+      "title": "Provider Employee Ids"
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due On"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cycle_id",
+     "provider_employee_ids"
+    ],
+    "title": "FeedbackRequestIn"
+   },
+   "FeedbackRequestOut": {
+    "properties": {
+     "created": {
+      "type": "integer",
+      "title": "Created"
+     }
+    },
+    "type": "object",
+    "required": [
+     "created"
+    ],
+    "title": "FeedbackRequestOut"
+   },
    "FeedbackView": {
     "properties": {
      "id": {
@@ -15332,6 +16861,505 @@
      "skills_total"
     ],
     "title": "GapsView"
+   },
+   "GoalDetailView": {
+    "properties": {
+     "goal": {
+      "$ref": "#/components/schemas/GoalView"
+     },
+     "checkins": {
+      "items": {
+       "$ref": "#/components/schemas/CheckinView"
+      },
+      "type": "array",
+      "title": "Checkins"
+     }
+    },
+    "type": "object",
+    "required": [
+     "goal",
+     "checkins"
+    ],
+    "title": "GoalDetailView"
+   },
+   "GoalIn": {
+    "properties": {
+     "cycle_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Cycle Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "objective",
+       "key_result",
+       "kpi"
+      ],
+      "title": "Kind"
+     },
+     "owner_kind": {
+      "type": "string",
+      "enum": [
+       "company",
+       "department",
+       "person"
+      ],
+      "title": "Owner Kind",
+      "default": "person"
+     },
+     "owner_employee_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Employee Id"
+     },
+     "owner_department_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Department Id"
+     },
+     "parent_goal_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Goal Id"
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 120,
+      "title": "Title"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 16
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "baseline": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baseline"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target"
+     },
+     "weight": {
+      "type": "number",
+      "maximum": 100.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Weight",
+      "default": 1.0
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due On"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cycle_id",
+     "kind",
+     "title"
+    ],
+    "title": "GoalIn"
+   },
+   "GoalPatch": {
+    "properties": {
+     "title": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 16
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "baseline": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baseline"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target"
+     },
+     "weight": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 100.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Weight"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "active",
+         "done",
+         "dropped"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due On"
+     },
+     "parent_goal_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Goal Id"
+     }
+    },
+    "type": "object",
+    "title": "GoalPatch"
+   },
+   "GoalTreeView": {
+    "properties": {
+     "cycle": {
+      "$ref": "#/components/schemas/CycleView"
+     },
+     "employee_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employee Id"
+     },
+     "nodes": {
+      "items": {
+       "$ref": "#/components/schemas/GoalView"
+      },
+      "type": "array",
+      "title": "Nodes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cycle",
+     "employee_id",
+     "nodes"
+    ],
+    "title": "GoalTreeView"
+   },
+   "GoalView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "cycle_id": {
+      "type": "integer",
+      "title": "Cycle Id"
+     },
+     "owner_kind": {
+      "type": "string",
+      "title": "Owner Kind"
+     },
+     "owner_employee_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Employee Id"
+     },
+     "owner_department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Department Id"
+     },
+     "owner_name": {
+      "type": "string",
+      "title": "Owner Name"
+     },
+     "parent_goal_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Goal Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "baseline": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Baseline"
+     },
+     "target": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Target"
+     },
+     "current": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Current"
+     },
+     "weight": {
+      "type": "number",
+      "title": "Weight"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due On"
+     },
+     "progress_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Progress Pct"
+     },
+     "depth": {
+      "type": "integer",
+      "title": "Depth"
+     },
+     "hidden_children": {
+      "type": "integer",
+      "title": "Hidden Children"
+     },
+     "can_edit": {
+      "type": "boolean",
+      "title": "Can Edit"
+     },
+     "can_checkin": {
+      "type": "boolean",
+      "title": "Can Checkin"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "cycle_id",
+     "owner_kind",
+     "owner_employee_id",
+     "owner_department_id",
+     "owner_name",
+     "parent_goal_id",
+     "kind",
+     "title",
+     "description",
+     "unit",
+     "baseline",
+     "target",
+     "current",
+     "weight",
+     "status",
+     "due_on",
+     "progress_pct",
+     "depth",
+     "hidden_children",
+     "can_edit",
+     "can_checkin"
+    ],
+    "title": "GoalView"
    },
    "GroupOut": {
     "properties": {
@@ -16734,6 +18762,84 @@
     ],
     "title": "MonthValueOut"
    },
+   "MyReviewView": {
+    "properties": {
+     "cycle": {
+      "$ref": "#/components/schemas/CycleView"
+     },
+     "competencies": {
+      "items": {
+       "$ref": "#/components/schemas/CompetencyView"
+      },
+      "type": "array",
+      "title": "Competencies"
+     },
+     "scale": {
+      "items": {
+       "$ref": "#/components/schemas/ScaleView"
+      },
+      "type": "array",
+      "title": "Scale"
+     },
+     "self_review": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "manager_review": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ReviewView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "result": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ResultView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "goal_progress_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goal Progress Pct"
+     },
+     "can_edit": {
+      "type": "boolean",
+      "title": "Can Edit"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cycle",
+     "competencies",
+     "scale",
+     "self_review",
+     "manager_review",
+     "result",
+     "goal_progress_pct",
+     "can_edit"
+    ],
+    "title": "MyReviewView"
+   },
    "MySkillOut": {
     "properties": {
      "skill_key": {
@@ -16756,6 +18862,129 @@
      "level"
     ],
     "title": "MySkillOut"
+   },
+   "NoteIn": {
+    "properties": {
+     "to_employee_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "To Employee Id"
+     },
+     "text": {
+      "type": "string",
+      "maxLength": 1000,
+      "title": "Text"
+     },
+     "visibility": {
+      "type": "string",
+      "enum": [
+       "private",
+       "shared"
+      ],
+      "title": "Visibility",
+      "default": "private"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "note",
+       "recognition"
+      ],
+      "title": "Kind",
+      "default": "note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "to_employee_id",
+     "text"
+    ],
+    "title": "NoteIn"
+   },
+   "NotePage": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/NoteView"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "NotePage"
+   },
+   "NoteView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "from_employee_id": {
+      "type": "integer",
+      "title": "From Employee Id"
+     },
+     "from_name": {
+      "type": "string",
+      "title": "From Name"
+     },
+     "to_employee_id": {
+      "type": "integer",
+      "title": "To Employee Id"
+     },
+     "to_name": {
+      "type": "string",
+      "title": "To Name"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     },
+     "visibility": {
+      "type": "string",
+      "title": "Visibility"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "from_employee_id",
+     "from_name",
+     "to_employee_id",
+     "to_name",
+     "kind",
+     "text",
+     "visibility",
+     "created_at"
+    ],
+    "title": "NoteView"
    },
    "NotificationInbox": {
     "properties": {
@@ -17483,6 +19712,120 @@
     "type": "object",
     "title": "OrgPositionPatch"
    },
+   "OverviewPage": {
+    "properties": {
+     "cycle": {
+      "$ref": "#/components/schemas/CycleView"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/OverviewRow"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cycle",
+     "items",
+     "total",
+     "limit",
+     "offset"
+    ],
+    "title": "OverviewPage"
+   },
+   "OverviewRow": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "job_title": {
+      "type": "string",
+      "title": "Job Title"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "self_status": {
+      "type": "string",
+      "title": "Self Status"
+     },
+     "manager_status": {
+      "type": "string",
+      "title": "Manager Status"
+     },
+     "manager_overall": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Manager Overall"
+     },
+     "calibrated_overall": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calibrated Overall"
+     },
+     "final_overall": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Final Overall"
+     },
+     "can_calibrate": {
+      "type": "boolean",
+      "title": "Can Calibrate"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "employee_name",
+     "job_title",
+     "department_name",
+     "self_status",
+     "manager_status",
+     "manager_overall",
+     "calibrated_overall",
+     "final_overall",
+     "can_calibrate"
+    ],
+    "title": "OverviewRow"
+   },
    "PanelistView": {
     "properties": {
      "employee_id": {
@@ -17837,6 +20180,57 @@
      "net"
     ],
     "title": "PayslipSummaryOut"
+   },
+   "PendingRequestView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "cycle_id": {
+      "type": "integer",
+      "title": "Cycle Id"
+     },
+     "cycle_name": {
+      "type": "string",
+      "title": "Cycle Name"
+     },
+     "subject_employee_id": {
+      "type": "integer",
+      "title": "Subject Employee Id"
+     },
+     "subject_name": {
+      "type": "string",
+      "title": "Subject Name"
+     },
+     "subject_job_title": {
+      "type": "string",
+      "title": "Subject Job Title"
+     },
+     "due_on": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due On"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "cycle_id",
+     "cycle_name",
+     "subject_employee_id",
+     "subject_name",
+     "subject_job_title",
+     "due_on"
+    ],
+    "title": "PendingRequestView"
    },
    "PipelineColumnView": {
     "properties": {
@@ -19113,6 +21507,29 @@
     ],
     "title": "RestructuringIn"
    },
+   "ResultView": {
+    "properties": {
+     "overall": {
+      "type": "integer",
+      "title": "Overall"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "calibrated": {
+      "type": "boolean",
+      "title": "Calibrated"
+     }
+    },
+    "type": "object",
+    "required": [
+     "overall",
+     "label",
+     "calibrated"
+    ],
+    "title": "ResultView"
+   },
    "ResultsOut": {
     "properties": {
      "survey": {
@@ -19170,6 +21587,147 @@
      "decision"
     ],
     "title": "ReviewIn"
+   },
+   "ReviewView": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "ratings": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Ratings"
+     },
+     "overall": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Overall"
+     },
+     "comments": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comments"
+     },
+     "reviewer_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewer Name"
+     },
+     "submitted_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Submitted At"
+     },
+     "calibrated_overall": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calibrated Overall"
+     },
+     "calibration_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Calibration Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "status",
+     "ratings",
+     "overall",
+     "comments",
+     "reviewer_name",
+     "submitted_at",
+     "calibrated_overall",
+     "calibration_note"
+    ],
+    "title": "ReviewView"
+   },
+   "ReviewWriteIn": {
+    "properties": {
+     "ratings": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "maxProperties": 10,
+      "title": "Ratings"
+     },
+     "overall": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Overall"
+     },
+     "comments": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Comments"
+     },
+     "submit": {
+      "type": "boolean",
+      "title": "Submit",
+      "default": false
+     }
+    },
+    "type": "object",
+    "title": "ReviewWriteIn"
    },
    "RiskFactorOut": {
     "properties": {
@@ -20132,6 +22690,24 @@
     ],
     "title": "SavedForecastOut"
    },
+   "ScaleView": {
+    "properties": {
+     "value": {
+      "type": "integer",
+      "title": "Value"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "label"
+    ],
+    "title": "ScaleView"
+   },
    "ScenarioIn": {
     "properties": {
      "name": {
@@ -20460,6 +23036,64 @@
      "terms"
     ],
     "title": "ScreeningView"
+   },
+   "SentRequestView": {
+    "properties": {
+     "cycle_id": {
+      "type": "integer",
+      "title": "Cycle Id"
+     },
+     "cycle_name": {
+      "type": "string",
+      "title": "Cycle Name"
+     },
+     "subject_employee_id": {
+      "type": "integer",
+      "title": "Subject Employee Id"
+     },
+     "subject_name": {
+      "type": "string",
+      "title": "Subject Name"
+     },
+     "provider_names": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Provider Names"
+     },
+     "requested": {
+      "type": "integer",
+      "title": "Requested"
+     },
+     "answered": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answered"
+     },
+     "minimum": {
+      "type": "integer",
+      "title": "Minimum"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cycle_id",
+     "cycle_name",
+     "subject_employee_id",
+     "subject_name",
+     "provider_names",
+     "requested",
+     "answered",
+     "minimum"
+    ],
+    "title": "SentRequestView"
    },
    "SeriesPointOut": {
     "properties": {
@@ -21025,6 +23659,72 @@
     ],
     "title": "SuggestionView"
    },
+   "Summary360View": {
+    "properties": {
+     "cycle_id": {
+      "type": "integer",
+      "title": "Cycle Id"
+     },
+     "subject_employee_id": {
+      "type": "integer",
+      "title": "Subject Employee Id"
+     },
+     "subject_name": {
+      "type": "string",
+      "title": "Subject Name"
+     },
+     "responses": {
+      "type": "integer",
+      "title": "Responses"
+     },
+     "minimum": {
+      "type": "integer",
+      "title": "Minimum"
+     },
+     "suppressed": {
+      "type": "boolean",
+      "title": "Suppressed"
+     },
+     "averages": {
+      "items": {
+       "$ref": "#/components/schemas/CompetencyAverage"
+      },
+      "type": "array",
+      "title": "Averages"
+     },
+     "overall_average": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Overall Average"
+     },
+     "comments": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Comments"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cycle_id",
+     "subject_employee_id",
+     "subject_name",
+     "responses",
+     "minimum",
+     "suppressed",
+     "averages",
+     "overall_average",
+     "comments"
+    ],
+    "title": "Summary360View"
+   },
    "SupplyCellOut": {
     "properties": {
      "skill_key": {
@@ -21588,6 +24288,76 @@
      "gap_skills"
     ],
     "title": "TeamMemberView"
+   },
+   "TeamReviewRow": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "job_title": {
+      "type": "string",
+      "title": "Job Title"
+     },
+     "goal_progress_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Goal Progress Pct"
+     },
+     "self_status": {
+      "type": "string",
+      "title": "Self Status"
+     },
+     "manager_status": {
+      "type": "string",
+      "title": "Manager Status"
+     },
+     "can_review": {
+      "type": "boolean",
+      "title": "Can Review"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "employee_name",
+     "job_title",
+     "goal_progress_pct",
+     "self_status",
+     "manager_status",
+     "can_review"
+    ],
+    "title": "TeamReviewRow"
+   },
+   "TeamReviewsView": {
+    "properties": {
+     "cycle": {
+      "$ref": "#/components/schemas/CycleView"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/TeamReviewRow"
+      },
+      "type": "array",
+      "title": "Rows"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cycle",
+     "rows"
+    ],
+    "title": "TeamReviewsView"
    },
    "TeamView": {
     "properties": {
