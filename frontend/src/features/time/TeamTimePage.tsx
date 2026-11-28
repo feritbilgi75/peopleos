@@ -4,7 +4,6 @@ import { Check, Eye, X } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/Button";
-import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Dialog } from "@/components/ui/Dialog";
 import { SelectField, TextAreaField } from "@/components/ui/Fields";
 import { PageHeader, Panel } from "@/components/ui/Page";
@@ -120,64 +119,51 @@ function TimesheetsPanel({ week, departmentId }: { week: string; departmentId: n
     },
     onError: (e) => toast({ tone: "error", title: "Could not save the decision", body: errorText(e) }),
   });
-  const columns: Column<TeamRow>[] = [
-    {
-      key: "person",
-      header: "Person",
-      cell: (r) => (
-        <div className="min-w-0">
-          <p className="t-body font-[560]">{r.employee_name}</p>
-          <p className="t-small text-muted">{r.job_title}</p>
-        </div>
-      ),
-    },
-    { key: "hours", header: "Hours", className: "tabular", cell: (r) => (r.total_minutes ? formatMinutes(r.total_minutes) : "—") },
-    {
-      key: "overtime",
-      header: "Overtime",
-      hideOnMobile: true,
-      className: "tabular",
-      cell: (r) => (r.overtime_minutes ? <span className="text-warning">{formatMinutes(r.overtime_minutes)}</span> : "—"),
-    },
-    { key: "status", header: "Status", cell: (r) => <Status map={TIMESHEET_STATUS} value={r.status} /> },
-    {
-      key: "actions",
-      header: "Decision",
-      cell: (r) => (
-        <div className="flex flex-wrap gap-1.5">
-          {r.timesheet_id !== null && (
-            <Button variant="ghost" size="sm" aria-label={`View hours of ${r.employee_name}`} onClick={() => setViewing(r)}>
-              <Eye aria-hidden className="size-4" />
-              View
-            </Button>
-          )}
-          {r.can_decide && (
-            <>
-              <Button size="sm" aria-label={`Approve ${r.employee_name}`} loading={decide.isPending && decide.variables?.row === r && decide.variables.decision === "approve"} onClick={() => decide.mutate({ row: r, decision: "approve" })}>
-                <Check aria-hidden className="size-4" />
-                Approve
-              </Button>
-              <Button variant="secondary" size="sm" aria-label={`Send back ${r.employee_name}`} onClick={() => setRejecting(r)}>
-                <X aria-hidden className="size-4" />
-                Send back
-              </Button>
-            </>
-          )}
-        </div>
-      ),
-    },
-  ];
   if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
+  const rows = q.data?.rows;
   return (
     <>
-      <DataTable
-        caption="Timesheets of your team for the week"
-        columns={columns}
-        rows={q.data?.rows}
-        loading={q.isPending}
-        rowKey={(r) => r.employee_id}
-        emptyText="No one reports to you for this view."
-      />
+      {q.isPending && <Skeleton className="h-48 w-full" />}
+      {rows?.length === 0 && <EmptyState title="No one to show">No one reports to you for this view.</EmptyState>}
+      {rows && rows.length > 0 && (
+        <ul className="enter divide-y divide-line rounded-md border border-line bg-surface" aria-label="Timesheets of your team for the week">
+          {rows.map((r) => (
+            <li key={r.employee_id} className="grid gap-x-4 gap-y-2 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
+              <div className="min-w-0">
+                <p className="t-body font-[560]">{r.employee_name}</p>
+                <p className="t-small text-muted">{r.job_title}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <p className="t-body tabular">
+                  {r.total_minutes ? formatMinutes(r.total_minutes) : "No hours"}
+                  {r.overtime_minutes > 0 && <span className="text-warning"> · overtime {formatMinutes(r.overtime_minutes)}</span>}
+                </p>
+                <Status map={TIMESHEET_STATUS} value={r.status} />
+              </div>
+              <div className="flex flex-wrap gap-1.5 sm:justify-end">
+                {r.timesheet_id !== null && (
+                  <Button variant="ghost" size="sm" aria-label={`View hours of ${r.employee_name}`} onClick={() => setViewing(r)}>
+                    <Eye aria-hidden className="size-4" />
+                    View
+                  </Button>
+                )}
+                {r.can_decide && (
+                  <>
+                    <Button size="sm" aria-label={`Approve ${r.employee_name}`} loading={decide.isPending && decide.variables?.row === r && decide.variables.decision === "approve"} onClick={() => decide.mutate({ row: r, decision: "approve" })}>
+                      <Check aria-hidden className="size-4" />
+                      Approve
+                    </Button>
+                    <Button variant="secondary" size="sm" aria-label={`Send back ${r.employee_name}`} onClick={() => setRejecting(r)}>
+                      <X aria-hidden className="size-4" />
+                      Send back
+                    </Button>
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
       <WeekDetail row={viewing} week={week} onClose={() => setViewing(null)} />
       <NoteDialog
         key={rejecting?.employee_id ?? "none"}

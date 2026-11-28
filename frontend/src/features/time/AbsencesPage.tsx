@@ -12,7 +12,7 @@ import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { timeApi, type AbsenceRecord } from "@/services/hr/time";
 import { EmployeePicker, FormMessage, errorText } from "./shared";
-import { ABSENCE_KIND, dateLong, formatDays } from "./weeks";
+import { ABSENCE_KIND, dayShort, formatDays } from "./weeks";
 
 const PAGE = 25;
 type Kind = "sick" | "unpaid" | "unexcused";
@@ -95,10 +95,10 @@ export function AbsencesPage() {
     {
       key: "dates",
       header: "Dates",
-      className: "tabular",
-      cell: (a) => (a.start_date === a.end_date ? dateLong(a.start_date) : `${dateLong(a.start_date)} to ${dateLong(a.end_date)}`),
+      className: "tabular whitespace-nowrap",
+      cell: (a) => (a.start_date === a.end_date ? dayShort(a.start_date) : `${dayShort(a.start_date)} – ${dayShort(a.end_date)}`),
     },
-    { key: "days", header: "Working days", className: "tabular", cell: (a) => formatDays(a.days) },
+    { key: "days", header: "Days", className: "tabular", cell: (a) => formatDays(a.days) },
     { key: "note", header: "Note", hideOnMobile: true, cell: (a) => <span className="t-small text-muted">{a.note ?? ""}</span> },
   ];
   return (
