@@ -1,7 +1,7 @@
 """m2 career
 
 Revision ID: m2_career
-Revises: m2_performance
+Revises: m2_lifecycle
 Create Date: 2026-11-28 05:05:10.314044
 """
 
@@ -11,7 +11,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "m2_career"
-down_revision: str | None = "m2_performance"
+down_revision: str | None = "m2_lifecycle"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
