@@ -161,6 +161,8 @@ function SummarySection() {
   if (cycles.isError) return <ErrorState error={cycles.error} onRetry={() => void cycles.refetch()} />;
   if (cycles.data.length === 0) return <EmptyState title="No review cycles yet">A 360 summary needs a review cycle. HR opens them.</EmptyState>;
   const notYet = who === "me" && q.error instanceof ApiError && q.error.status === 403;
+  // Nobody, HR included, sees a summary while answers can still arrive.
+  const stillOpen = q.error instanceof ApiError && q.error.code === "summary_hidden_until_closed";
   return (
     <div className="flex flex-col gap-4">
       <div className="grid items-start gap-4 sm:grid-cols-[minmax(0,18rem)_minmax(0,18rem)]">
@@ -185,7 +187,13 @@ function SummarySection() {
           <p className="t-body">Your 360 summary appears after your results are released.</p>
         </div>
       )}
-      {q.isError && !notYet && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
+      {stillOpen && (
+        <div className="enter flex flex-col gap-1 rounded-md border border-line bg-surface p-5">
+          <p className="t-heading">Hidden until feedback closes</p>
+          <p className="t-body text-muted measure">The summary opens when this cycle moves past its feedback phases, so no single answer can be traced.</p>
+        </div>
+      )}
+      {q.isError && !notYet && !stillOpen && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
       {q.data && <SummaryResult data={q.data} />}
     </div>
   );
