@@ -1,0 +1,33 @@
+// Report version of src/install.dot: same artifacts and edges, larger text for A4 print
+// (smallest text >= 7 pt). A label shared by a group of edges is written once.
+digraph install_report {
+  graph [rankdir=LR, fontname="Helvetica", fontsize=15, pad=0.02, nodesep=0.1, ranksep=0.35];
+  node [fontname="Helvetica", fontsize=15, margin="0.11,0.03", shape=note, style="filled", fillcolor="#FFFFFF", color="#5A6576"];
+  edge [fontname="Helvetica", fontsize=14, color="#4D5869"];
+  subgraph cluster_src { label="Source repository"; style="rounded"; color="#C4CAD1";
+    s1 [label="backend/app/**\n(Python package)"];
+    s3 [label="backend/pyproject.toml\n+ uv.lock (pinned\ndependencies)"];
+    s2 [label="backend/migrations/**\n(Alembic revisions)"];
+    s4 [label="frontend/src/**\n(TypeScript/React)"];
+    s5 [label="frontend/\npackage-lock.json"];
+    s6 [label="frontend/nginx.conf"];
+    s8 [label="docker-compose.yml"];
+    s7 [label=".env.example\n(config template)"];
+  }
+  subgraph cluster_art { label="Build artifacts"; style="rounded"; color="#C4CAD1";
+    i1 [label="peopleos-backend image\n(python:3.12-slim,\nnon-root uid 10001)", shape=box3d, fillcolor="#E5F3EC"];
+    i2 [label="peopleos-web image\n(nginx + dist/\nstatic bundle)", shape=box3d, fillcolor="#E8EEFD"];
+  }
+  subgraph cluster_env { label="Installation environment"; style="rounded"; color="#111A2B";
+    e1 [label="backend + migrate\n+ seed containers", shape=box, style="rounded,filled"];
+    e3 [label="PostgreSQL volume\n(schema at\nalembic head)", shape=cylinder, style="filled", fillcolor="#F5F6F3"];
+    e2 [label="web container", shape=box, style="rounded,filled"];
+    e4 [label="Environment variables\nPEOPLEOS_*", shape=box, style="rounded,filled"];
+  }
+  s1 -> i1 [label="docker build"]; {s2 s3} -> i1;
+  s4 -> i2 [label="npm ci &&\nvite build"]; {s5 s6} -> i2;
+  i1 -> e1 [label="installed in"]; i2 -> e2 [label="installed in"];
+  s2 -> e3 [label="alembic upgrade head", style=dashed];
+  s7 -> e4 [label="env_file"];
+  s8 -> e1 [label="orchestrates", style=dotted]; s8 -> e2 [style=dotted];
+}

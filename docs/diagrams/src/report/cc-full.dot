@@ -1,0 +1,52 @@
+// Report version of src/cc-full.dot: same components and connectors, laid out top to bottom
+// with larger text so it stays readable at full text width on A4 (smallest text >= 7 pt).
+// Repeated edge labels are written once; the title and the legend are in the report caption.
+digraph cc_full_report {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=15, pad=0.02, nodesep=0.08, ranksep=0.32, compound=true, newrank=true];
+  node [fontname="Helvetica", fontsize=15, margin="0.07,0.03", style="rounded,filled", shape=box, fillcolor="#FFFFFF", color="#5A6576"];
+  edge [fontname="Helvetica", fontsize=14, color="#4D5869"];
+
+  browser [label="Web client (SPA)\n[N browsers]", fillcolor="#E8EEFD", color="#2F5BEA"];
+  mobile [label="Mobile ESS client\n[N] (future)", fillcolor="#EDEFF2"];
+  proxy [label="Reverse proxy / TLS\nterminator", shape=box];
+
+  subgraph cluster_api { label="API server process «modular monolith»\l[2..n replicas, stateless]\lEdges inside: in-process call\l"; labeljust=l; style="rounded"; color="#111A2B"; fontsize=15;
+    gw [label="HTTP layer\n(auth, CSRF, rate limit,\nrequest id)", fillcolor="#E5F3EC", color="#1F7A4D"];
+    idc [label="Identity &\nAccess", fillcolor="#E5F3EC", color="#1F7A4D"];
+    auc [label="Audit", fillcolor="#E5F3EC", color="#1F7A4D"];
+    m1c [label="Core HR", fillcolor="#E8EEFD", color="#2F5BEA"];
+    m2c [label="Talent", fillcolor="#EDEFF2"];
+    m3c [label="Analytics\n(query side)", fillcolor="#EDEFF2"];
+    m4c [label="HR Experience\n& Automation\n(workflow engine\nin-process)", fillcolor="#E5F3EC", color="#1F7A4D"];
+    gw -> {idc m1c m2c m3c m4c} [arrowhead=vee];
+  }
+
+  subgraph cluster_workers { label="Worker processes [1..n]"; style="rounded,dashed"; color="#5A6576"; fontsize=15;
+    relay [label="Outbox relay", fillcolor="#EDEFF2"];
+    notif [label="Notification\nsender", fillcolor="#EDEFF2"];
+    proj [label="Analytics\nprojector", fillcolor="#EDEFF2"];
+  }
+
+  db [label="PostgreSQL\n«shared data repository»\ntables owned by module", shape=cylinder, fillcolor="#F5F6F3"];
+  bus [label="Event bus\n(Redis Streams)\n«pub-sub connector»", shape=box, style="filled", fillcolor="#FFFFFF"];
+  cache [label="Redis\n(rate limits,\ncache)", shape=cylinder, fillcolor="#F5F6F3"];
+  obj [label="Object\nstorage\n(documents)", shape=cylinder, fillcolor="#F5F6F3"];
+  llm [label="LLM provider\n(external or local)\n«untrusted»", fillcolor="#FDECEA", color="#B42318"];
+  ext [label="External systems\n(payroll, IdP, e-mail)", fillcolor="#EDEFF2"];
+
+  browser -> proxy [label="HTTPS / JSON REST\nrequest-reply", dir=both, arrowtail=dot];
+  mobile -> proxy [label="HTTPS / REST", style=dashed];
+  proxy -> gw [label="HTTP [load-balanced]"];
+  auc -> db [label="SQL/TCP,\ntransactional\n(every module)"];
+  {idc m1c m2c} -> db;
+  m4c -> db [label="state +\noutbox row\n(same\ntransaction)"];
+  gw -> cache [label="RESP"];
+  relay -> db [label="poll\noutbox\nSKIP\nLOCKED"];
+  relay -> bus [label="publish"];
+  bus -> notif; bus -> proj [taillabel="subscribe", labeldistance=4, labelangle=-25];
+  proj -> db [label="write read\nmodels"];
+  m4c -> llm [label="HTTPS,\ntimeout 8 s,\ntemplate\nfallback", color="#B42318"];
+  notif -> ext [label="SMTP /\nwebhook"];
+  m1c -> ext [label="payroll\nexport\n(batch)", style=dashed];
+  m1c -> obj [label="S3 API"];
+}
