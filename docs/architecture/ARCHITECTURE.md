@@ -1,6 +1,6 @@
 # PeopleOS — Software Architecture
 
-> Status: the architecture covers all four HRM modules. The prototype implements the shared platform and Module 4 (HR experience and automation). Modules 1–3 are architecture only. Their Core HR and Talent data are synthetic fixtures that feed Module 4. RC-001 was resolved on 2026-11-24 ([clarifications](../requirements/REQUIREMENT_CLARIFICATIONS.md)).
+> Status: the architecture covers all four HRM modules, and the prototype implements all four on a shared platform. Module 4 (HR experience and automation) was built first. Modules 1, 2 and 3 were built on 2026-11-28, after the instructor asked for all four modules (RC-001, superseded on 2026-11-27, see the [clarifications](../requirements/REQUIREMENT_CLARIFICATIONS.md)). All data is fictional and comes from the seed. The attrition model learns from synthetic data.
 
 ## 1. Product
 
@@ -54,18 +54,22 @@ Terminology follows the course:
 | Layered | Module style | Keep HTTP, use cases, rules and persistence apart | `api.py` → `service.py` → `policy.py`/`permissions.py` → `models.py`/`adapters.py`; [layered.svg](../diagrams/rendered/layered.svg) | Implemented, enforced by tests |
 | Client-Server (REST) | C&C style | Browser client, central server, many clients | `frontend/src/services/api.ts` ↔ `/api/v1/*` | Implemented |
 | Shared Data (repository) | C&C style | Persistent, consistent HR records | PostgreSQL, one transaction per request (`core/db.py: session_scope`) | Implemented |
-| Ports & Adapters | Pattern | Replace data sources (synthetic to real HRIS, LLM providers) without changing consumers | `CoreHRDirectory`, `LeaveLedger`, `SkillsDirectory`, `LLMProvider`; adapters are wired in `app/container.py: Ports` | Implemented |
+| Ports & Adapters | Pattern | Let modules read each other, and replace data sources (an HRIS, LLM providers), without changing consumers | 19 cross-module ports in `core_hr/ports.py`, `talent/ports.py` and `experience/ports.py`, plus `LLMProvider`. Adapters are wired in `app/container.py: Ports`. Module 3 reads the others only through ports. | Implemented |
 | Repository | Design pattern | Keep SQL out of use cases | `platform/identity/repository.py` | Implemented |
 | Dependency Injection / Composition root | Design pattern | Swap the clock, hasher and database in tests | `app/container.py`, FastAPI `Depends` in `identity/deps.py`; tests inject `FrozenClock` | Implemented |
-| Policy (authorization) object | Design pattern | Test resource-level rules on their own | `modules/core_hr/policy.py` | Implemented |
+| Policy (authorization) object | Design pattern | Test resource-level rules on their own | `modules/core_hr/policy.py`, and the `policy.py` or `domain.py` of each slice (for example `talent/recruiting/policy.py`, `analytics/policy.py`) | Implemented |
 | Hash chain (tamper-evident log) | Pattern (security tactic) | Detect changes to the audit log | `platform/audit/domain.py: canonical_hash`, `service.py: verify_chain` | Implemented |
 | Publish-Subscribe | C&C style | Separate producers (workflow transitions) from consumers (notifications, analytics) | Designed: [cc-full.svg](../diagrams/rendered/cc-full.svg). The prototype has one consumer (the relay) and no broker | Architecture only |
 | Transactional Outbox | Pattern | Publish events reliably without two-phase commit | `platform/notifications/service.py: EventPublisher`, `relay.py: OutboxRelay`, `tests/reliability/test_outbox_relay.py` | Implemented |
 | State Machine | Pattern | Allow only valid workflow transitions | `modules/experience/workflows/state_machine.py` (transition table as data), exhaustive test | Implemented |
 | Strategy | Design pattern | Interchangeable LLM providers | `providers/deterministic.py`, `providers/openai_compatible.py`, chosen by `providers/factory.py` | Implemented |
-| Idempotency key | Pattern (reliability tactic) | Safe retries when a request is submitted | `Idempotency-Key` header, unique `(requester, key)` | Implemented |
-| Pessimistic row lock | Concurrency tactic | One decision per approval step | `workflows/repository.py: instance(for_update=True)`, `tests/reliability/test_workflow_concurrency.py` | Implemented |
-| Communicating Processes | C&C style | Separate the API from background workers | The API and `app/worker.py` talk through the outbox table | Implemented |
+| Idempotency key | Pattern (reliability tactic) | Safe retries when a request is submitted | `Idempotency-Key` header, unique `(requester, key)`. Module 2 uses it for requisitions, applications and lifecycle cases. Forecast saves have none (FR-FORECAST-009). | Implemented |
+| Pessimistic row lock | Concurrency tactic | One decision per approval step. One booking at a time per leave balance. | `workflows/repository.py: instance(for_update=True)`, `tests/reliability/test_workflow_concurrency.py`; `core_hr/adapters.py: SqlLeaveLedger.book`, `tests/reliability/test_leave_ledger_concurrency.py` (PostgreSQL only, not run yet) | Implemented. The new test has not run on PostgreSQL. |
+| Communicating Processes | C&C style | Separate the API from background workers | The API and `app/worker.py` talk through the outbox table. The worker also runs three scheduled jobs. | Implemented |
+| Four eyes (separation of duties) | Security tactic | The person who prepares a money, hiring or people decision cannot approve it | Payroll run (`payroll/domain.py: approval_block`), bank change, requisition, lifecycle case, potential nomination, timesheet, recommendation. Tests: QA-SEC-011 in the requirements. | Implemented |
+| Append-only ledger | Pattern | Every change to a leave balance leaves a line, and the lines add up to the balance | `hr_leave_entry`, `core_hr/adapters.py: SqlLeaveLedger`, `core_hr/test_leave_ledger.py` | Implemented |
+| Small-group suppression | Privacy tactic | Never show a value built from fewer than 5 people, and stop subtraction attacks | `analytics/domain.py: suppress_cells`; Module 4 `engagement/aggregation.py`; 360 feedback uses 3 | Implemented |
+| Rule-based and linear models with human review | Design pattern | Explainable advice that never acts alone | CV screening, role matching, potential suggestions and the attrition model (pure-Python logistic regression, `attrition/ml.py`) | Implemented |
 
 Patterns marked "architecture only" are **not** claimed as implemented anywhere in the report.
 
@@ -86,9 +90,9 @@ Patterns marked "architecture only" are **not** claimed as implemented anywhere 
 
 **Ports & Adapters: Core HR directory**
 
-- *Problem:* Module 4 and the platform need employee, leave and compensation data, but Module 1 is not implemented.
-- *Participants:* the port `CoreHRDirectory` (a Protocol with DTOs), the adapter `SqlCoreHRDirectory` and the consumer `DirectoryService`.
-- *Benefits:* consumers never import ORM models (a test enforces this). A real HRIS client can replace the synthetic adapter without any change in consumers (QAS-MOD-1).
+- *Problem:* Modules 2, 3 and 4 and the platform need employee, leave and compensation data that Module 1 owns. They must not read its tables.
+- *Participants:* the port `CoreHRDirectory` (a Protocol with DTOs), the adapter `SqlCoreHRDirectory` and the consumers, for example `DirectoryService`. It was a fixture adapter until 2026-11-28. It now reads the real Module 1 tables.
+- *Benefits:* consumers never import ORM models (a test enforces this). A real HRIS client can replace the SQL adapter without any change in consumers (QAS-MOD-1). Module 3 tests swap in fakes for all ports (`tests/analytics/fakes.py`).
 - *Cost:* extra DTO mapping code and one more layer of indirection.
 - *Alternative:* consumers query the ORM directly. We rejected this because it would tie every module to the schema of Module 1.
 - *Quality impact:* better modifiability and testability. The performance cost is negligible.
@@ -118,7 +122,7 @@ Patterns marked "architecture only" are **not** claimed as implemented anywhere 
 | View | Style | Document | Diagram(s) |
 |---|---|---|---|
 | Module | Decomposition | [MODULE_VIEWS.md §1](MODULE_VIEWS.md#1-decomposition-style) | [module-decomposition](../diagrams/rendered/module-decomposition.svg) |
-| Module | Uses | [MODULE_VIEWS.md §2](MODULE_VIEWS.md#2-uses-style) | [module-uses](../diagrams/rendered/module-uses.svg) |
+| Module | Uses | [MODULE_VIEWS.md §2](MODULE_VIEWS.md#2-uses-style) | [module-uses](../diagrams/rendered/module-uses.svg) (drawn before Modules 1–3; the matrix in the document is current) |
 | Module | Layered | [MODULE_VIEWS.md §3](MODULE_VIEWS.md#3-layered-style) | [layered](../diagrams/rendered/layered.svg) |
 | Module | Data model | [MODULE_VIEWS.md §4](MODULE_VIEWS.md#4-data-model-style) | [erd](../diagrams/rendered/erd.svg) |
 | C&C | Client-Server, Shared Data, Pub-Sub, Communicating Processes | [CC_VIEWS.md](CC_VIEWS.md) | [cc-full](../diagrams/rendered/cc-full.svg), [cc-prototype](../diagrams/rendered/cc-prototype.svg) |

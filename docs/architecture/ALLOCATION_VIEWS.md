@@ -20,7 +20,7 @@ Allocation views map software elements to non-software environments: hardware/ex
 
 ![Deployment prototype](../diagrams/rendered/deployment-prototype.svg)
 
-`docker compose up --build` starts `db`, one-shot `migrate` and `seed` jobs, `backend` (uvicorn, 2 workers), `worker` (outbox relay, data network only) and `web` (nginx). The `data` network is `internal: true` — PostgreSQL has no published port. Only `web:8080` is published. For local development without Docker, PostgreSQL 16 runs natively and the Vite dev server proxies `/api` (see README).
+`docker compose up --build` starts these services. `db` is PostgreSQL. `migrate` and `seed` are one-shot jobs. `backend` is uvicorn with 2 workers. `worker` runs the outbox relay and three scheduled jobs, on the data network only. `web` is nginx. The `seed` job runs `python -m app.seed --employees 240`. It does not pass `--history`, so the attrition model is not trained in the Compose stack. The `data` network is `internal: true` — PostgreSQL has no published port. Only `web:8080` is published. For local development without Docker, PostgreSQL 16 runs natively and the Vite dev server proxies `/api` (see README).
 
 | Aspect | Prototype | Production (proposed) |
 |---|---|---|
@@ -53,9 +53,13 @@ The team members are named. We split the eight units evenly: each of the four me
 |---|---|---|---|
 | Kernel + deployment (Compose, CI) | `app/core`, Dockerfiles, `.github/workflows` | Ferit | Deniz |
 | Identity, audit and security tests | `/auth/*`, `/me`, `Principal`, `require()`, `/audit/*`, `AuditService` | Deniz | Mert |
-| Core HR fixture adapter + directory UI | `CoreHRDirectory` port, `/directory/*` | Burakhan | Ferit |
+| Core HR directory adapter + directory UI | `CoreHRDirectory` port, `/directory/*` | Burakhan | Ferit |
 | Web client shell + design system | `frontend/src/layouts`, `components/ui`, tokens | Mert | Deniz |
 | Module 4 — Copilot | `LLMProvider`, `/copilot/*` | Ferit | Burakhan |
 | Module 4 — Workflow engine | state machine, outbox, `/workflows/*` | Deniz | Mert |
 | Module 4 — Decision support & engagement | `/decision/*`, `/engagement/*` | Burakhan | Ferit |
 | Architecture documentation, report, benchmark | `docs/` | Mert | Burakhan |
+
+Modules 1, 2 and 3 were built on 28 Nov 2026 in 15 work packages (WP-1a to WP-3e). The file ownership of each package is in [`plans/OWNERSHIP.md`](plans/OWNERSHIP.md). The table above has no team owner for these units yet. The team has not recorded who owns and who reviews each slice.
+
+The Docker smoke test of the CI workflow (job "Docker compose smoke test") passed on 27 Nov 2026 in run 46065953231. It ran before Modules 1–3 existed. Nobody has run `docker compose up --build` on the development machine.
