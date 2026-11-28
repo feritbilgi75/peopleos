@@ -224,10 +224,12 @@ test.describe("Module 1: employee self-service", () => {
     const week = await sendAFreeWeekAsEmployee();
     await signIn(page, "manager");
     await page.goto("/team");
-    const row = page.getByRole("listitem").filter({ hasText: `Hours for ${week}` });
+    // Case-sensitive on purpose: the success toast says "Ayla Demir: hours for <week>" and would match a plain hasText.
+    const rowText = new RegExp(`^Hours for ${week}:`);
+    const row = page.getByRole("listitem").filter({ has: page.getByText(rowText) });
     await expect(row.getByText("Ayla Demir")).toBeVisible();
     await row.getByRole("button", { name: "Approve hours of Ayla Demir" }).click();
     await expect(page.getByText("Approved", { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole("listitem").filter({ hasText: `Hours for ${week}` })).toHaveCount(0);
+    await expect(page.getByText(rowText)).toHaveCount(0); // the pending row itself is gone, not just the toast
   });
 });
