@@ -196,6 +196,7 @@ test.describe("Module 1: employee self-service", () => {
     // Ayla's week 2026-W47 is submitted in the seed data; if an earlier run decided it, nothing is left to do.
     await signIn(page, "manager");
     await page.goto("/team");
+    await expect(page.getByText("Ayla Demir").first()).toBeVisible(); // the team has loaded; count() does not wait
     const approve = page.getByRole("button", { name: /^Approve hours of / }).first();
     if ((await approve.count()) === 0) test.skip(true, "no submitted week is waiting");
     const name = ((await approve.getAttribute("aria-label")) ?? "").replace("Approve hours of ", "");

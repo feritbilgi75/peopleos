@@ -71,7 +71,9 @@ test.describe("Module 2: careers and succession", () => {
     await page.getByLabel(/Also show people who meet fewer than two criteria/).check();
     const nominate = page.getByRole("button", { name: /^Nominate / }).first();
     let nominated = false;
-    if (await nominate.isVisible({ timeout: 5000 }).catch(() => false)) {
+    // Wait for the list (isVisible does not wait, so the step used to be skipped while it loaded).
+    await expect(page.getByText(/of 3 criteria met/).first().or(page.getByText("No one to show"))).toBeVisible();
+    if ((await nominate.count()) > 0) {
       await expect(page.getByText(/criteria met/).first()).toBeVisible();
       await nominate.click();
       const box = page.getByRole("dialog");
