@@ -207,6 +207,8 @@ def test_planted_data_gives_auc_above_0_6_and_right_signs() -> None:
     m = model.metrics
     assert set(m) >= {"accuracy", "precision", "recall", "f1", "auc", "base_rate", "calibration"}
     assert m["rows"] == model.n_test and model.n_train + model.n_test == len(rows)
+    test_people = split_groups(groups)
+    assert model.n_test == sum(1 for g in groups if g in test_people)  # split by person
 
 
 def test_model_recovers_signs_of_planted_coefficients() -> None:
