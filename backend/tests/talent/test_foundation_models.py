@@ -26,7 +26,7 @@ from app.modules.talent.support import AuditedDenial, committing_denials, deny
 from tests.conftest import Ctx
 
 BACKEND = Path(__file__).resolve().parents[2]
-PRE_M2_REVISION = "e0cb7010ca5e"  # head before M2-0
+PRE_M2_REVISION = "m1_core_columns"  # the revision M2-0 sits on (later revisions may follow it)
 
 
 # --- migration -------------------------------------------------------------------------
@@ -90,7 +90,7 @@ def test_m2_0_migration_keeps_existing_rows_valid_and_round_trips(tmp_path: Path
     } <= tables
     assert "no new upgrade operations" in _alembic(url, "check").lower()
 
-    _alembic(url, "downgrade", "-1")
+    _alembic(url, "downgrade", PRE_M2_REVISION)
     assert "ta_career_path" not in set(inspect(engine).get_table_names())
     with engine.connect() as c:  # the old columns and rows survive the round trip
         assert c.execute(text("SELECT level FROM ta_employee_skill")).scalar_one() == 2
