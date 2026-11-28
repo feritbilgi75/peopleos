@@ -2745,6 +2745,320 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/talent/career/paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Paths */
+        get: operations["list_paths_api_v1_talent_career_paths_get"];
+        put?: never;
+        /** Create Path */
+        post: operations["create_path_api_v1_talent_career_paths_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/paths/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Path */
+        get: operations["get_path_api_v1_talent_career_paths__key__get"];
+        /** Update Path */
+        put: operations["update_path_api_v1_talent_career_paths__key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/me/target": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Target */
+        get: operations["my_target_api_v1_talent_career_me_target_get"];
+        /** Set Target */
+        put: operations["set_target_api_v1_talent_career_me_target_put"];
+        post?: never;
+        /** Clear Target */
+        delete: operations["clear_target_api_v1_talent_career_me_target_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/me/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Readiness */
+        get: operations["my_readiness_api_v1_talent_career_me_readiness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/me/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Applications */
+        get: operations["my_applications_api_v1_talent_career_me_applications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/openings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Openings */
+        get: operations["list_openings_api_v1_talent_career_openings_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/openings/{req_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Apply */
+        post: operations["apply_api_v1_talent_career_openings__req_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/internal/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync Internal */
+        post: operations["sync_internal_api_v1_talent_career_internal_sync_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/potential/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggestions */
+        get: operations["suggestions_api_v1_talent_career_potential_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/potential/nominations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Nominations */
+        get: operations["list_nominations_api_v1_talent_career_potential_nominations_get"];
+        put?: never;
+        /** Nominate */
+        post: operations["nominate_api_v1_talent_career_potential_nominations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/potential/nominations/{nomination_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide */
+        post: operations["decide_api_v1_talent_career_potential_nominations__nomination_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/potential/nominations/{nomination_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw */
+        post: operations["withdraw_api_v1_talent_career_potential_nominations__nomination_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/succession/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Positions */
+        get: operations["list_positions_api_v1_talent_career_succession_positions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/succession/critical": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Critical Overview */
+        get: operations["critical_overview_api_v1_talent_career_succession_critical_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/succession/critical/{position_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Mark Critical */
+        put: operations["mark_critical_api_v1_talent_career_succession_critical__position_id__put"];
+        post?: never;
+        /** Unmark Critical */
+        delete: operations["unmark_critical_api_v1_talent_career_succession_critical__position_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/succession/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Plans */
+        get: operations["list_plans_api_v1_talent_career_succession_plans_get"];
+        put?: never;
+        /** Create Plan */
+        post: operations["create_plan_api_v1_talent_career_succession_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/succession/plans/{plan_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Plan */
+        get: operations["get_plan_api_v1_talent_career_succession_plans__plan_id__get"];
+        /** Update Plan */
+        put: operations["update_plan_api_v1_talent_career_succession_plans__plan_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/succession/plans/{plan_id}/successors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set Successors */
+        put: operations["set_successors_api_v1_talent_career_succession_plans__plan_id__successors_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/indicators": {
         parameters: {
             query?: never;
@@ -3754,6 +4068,541 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** CareerApplicationView */
+        CareerApplicationView: {
+            /** Id */
+            id: number;
+            /** Requisition Id */
+            requisition_id: number;
+            /** Title */
+            title: string;
+            /** Department Name */
+            department_name: string;
+            /** Stage */
+            stage: string;
+            /** Stage Text */
+            stage_text: string;
+            /**
+             * Applied At
+             * Format: date-time
+             */
+            applied_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CareerApplyIn */
+        CareerApplyIn: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** CareerCriterionView */
+        CareerCriterionView: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Rule */
+            rule: string;
+            /** Met */
+            met: boolean;
+            /** Has Data */
+            has_data: boolean;
+            /** Value */
+            value: string;
+            /** Detail */
+            detail: string;
+        };
+        /** CareerCriticalIn */
+        CareerCriticalIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** CareerCriticalOverview */
+        CareerCriticalOverview: {
+            /** Items */
+            items: components["schemas"]["CareerCriticalView"][];
+            pool: components["schemas"]["CareerPoolView"];
+        };
+        /** CareerCriticalView */
+        CareerCriticalView: {
+            /** Position Id */
+            position_id: number;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Department Id */
+            department_id: number;
+            /** Department Name */
+            department_name: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Marked At
+             * Format: date-time
+             */
+            marked_at: string;
+            /** Plan Id */
+            plan_id: number | null;
+            /** Incumbent Name */
+            incumbent_name: string | null;
+            /** Risk Of Loss */
+            risk_of_loss: string | null;
+            /** Successors Total */
+            successors_total: number;
+            /** Successors Ready Now */
+            successors_ready_now: number;
+            /** Warnings */
+            warnings: components["schemas"]["CareerWarningView"][];
+        };
+        /** CareerDecideIn */
+        CareerDecideIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "confirmed" | "declined";
+            /** Note */
+            note: string;
+        };
+        /** CareerGapView */
+        CareerGapView: {
+            /** Skill Key */
+            skill_key: string;
+            /** Skill Name */
+            skill_name: string;
+            /** Required */
+            required: number;
+            /** Current */
+            current: number;
+            /** Weight */
+            weight: number;
+        };
+        /** CareerNominateIn */
+        CareerNominateIn: {
+            /** Employee Id */
+            employee_id: number;
+            /** Reason */
+            reason: string;
+        };
+        /** CareerNominationView */
+        CareerNominationView: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Job Title */
+            job_title: string;
+            /** Status */
+            status: string;
+            /** Reason */
+            reason: string;
+            /** Nominated By Name */
+            nominated_by_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided By Name */
+            decided_by_name: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Met Count */
+            met_count: number;
+            /** Criteria */
+            criteria: components["schemas"]["CareerCriterionView"][];
+            /** Can Decide */
+            can_decide: boolean;
+            /** Can Withdraw */
+            can_withdraw: boolean;
+        };
+        /** CareerOpeningSkillView */
+        CareerOpeningSkillView: {
+            /** Skill Key */
+            skill_key: string;
+            /** Skill Name */
+            skill_name: string;
+            /** Min Level */
+            min_level: number;
+            /** My Level */
+            my_level: number | null;
+            /** Met */
+            met: boolean;
+            /** Required */
+            required: boolean;
+        };
+        /** CareerOpeningView */
+        CareerOpeningView: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Department Id */
+            department_id: number;
+            /** Department Name */
+            department_name: string;
+            /** Hiring Manager Name */
+            hiring_manager_name: string;
+            /** Headcount */
+            headcount: number;
+            /** Opened At */
+            opened_at: string | null;
+            /** Skills */
+            skills: components["schemas"]["CareerOpeningSkillView"][];
+            /** Skills Met */
+            skills_met: number;
+            /** Skills Total */
+            skills_total: number;
+            /** My Application Stage */
+            my_application_stage: string | null;
+            /** Can Apply */
+            can_apply: boolean;
+            /** Blocked Reason */
+            blocked_reason: string | null;
+        };
+        /** CareerPathCreateIn */
+        CareerPathCreateIn: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Steps */
+            steps: components["schemas"]["CareerStepIn"][];
+            /** Key */
+            key: string;
+        };
+        /** CareerPathIn */
+        CareerPathIn: {
+            /** Name */
+            name: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            /** Steps */
+            steps: components["schemas"]["CareerStepIn"][];
+        };
+        /** CareerPathView */
+        CareerPathView: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Description */
+            description: string;
+            /** Active */
+            active: boolean;
+            /** Steps */
+            steps: components["schemas"]["CareerStepView"][];
+        };
+        /** CareerPlanCreateIn */
+        CareerPlanCreateIn: {
+            /** Incumbent Employee Id */
+            incumbent_employee_id?: number | null;
+            /** Target Step Id */
+            target_step_id?: number | null;
+            /**
+             * Risk Of Loss
+             * @default medium
+             * @enum {string}
+             */
+            risk_of_loss: "low" | "medium" | "high";
+            /** Position Id */
+            position_id: number;
+        };
+        /** CareerPlanIn */
+        CareerPlanIn: {
+            /** Incumbent Employee Id */
+            incumbent_employee_id?: number | null;
+            /** Target Step Id */
+            target_step_id?: number | null;
+            /**
+             * Risk Of Loss
+             * @default medium
+             * @enum {string}
+             */
+            risk_of_loss: "low" | "medium" | "high";
+        };
+        /** CareerPlanView */
+        CareerPlanView: {
+            /** Id */
+            id: number;
+            /** Position Id */
+            position_id: number;
+            /** Position Title */
+            position_title: string;
+            /** Department Name */
+            department_name: string;
+            /** Incumbent Employee Id */
+            incumbent_employee_id: number | null;
+            /** Incumbent Name */
+            incumbent_name: string | null;
+            /** Target Step Id */
+            target_step_id: number | null;
+            /** Target Step Title */
+            target_step_title: string | null;
+            /** Risk Of Loss */
+            risk_of_loss: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Successors */
+            successors: components["schemas"]["CareerSuccessorView"][];
+            /** Warnings */
+            warnings: components["schemas"]["CareerWarningView"][];
+        };
+        /** CareerPoolView */
+        CareerPoolView: {
+            /** Critical Total */
+            critical_total: number;
+            /** With Plan */
+            with_plan: number;
+            /** With Ready Successor */
+            with_ready_successor: number;
+            /** Without Ready Successor */
+            without_ready_successor: number;
+        };
+        /** CareerPositionView */
+        CareerPositionView: {
+            /** Position Id */
+            position_id: number;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Department Id */
+            department_id: number;
+            /** Department Name */
+            department_name: string;
+            /** Status */
+            status: string;
+            /** Critical */
+            critical: boolean;
+        };
+        /** CareerReadinessView */
+        CareerReadinessView: {
+            /** Target Step Id */
+            target_step_id: number | null;
+            /** Steps */
+            steps: components["schemas"]["CareerStepReadinessView"][];
+        };
+        /** CareerStepIn */
+        CareerStepIn: {
+            /**
+             * Id
+             * @description Give it to keep an existing step.
+             */
+            id?: number | null;
+            /** Title */
+            title: string;
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+            /** Skills */
+            skills?: components["schemas"]["CareerStepSkillIn"][];
+        };
+        /** CareerStepReadinessView */
+        CareerStepReadinessView: {
+            /** Step Id */
+            step_id: number;
+            /** Path Key */
+            path_key: string;
+            /** Path Name */
+            path_name: string;
+            /** Position */
+            position: number;
+            /** Title */
+            title: string;
+            /** Readiness Pct */
+            readiness_pct: number;
+            /** Skills Met */
+            skills_met: number;
+            /** Skills Total */
+            skills_total: number;
+            /** Missing */
+            missing: components["schemas"]["CareerGapView"][];
+            /** Is Target */
+            is_target: boolean;
+        };
+        /** CareerStepSkillIn */
+        CareerStepSkillIn: {
+            /** Skill Key */
+            skill_key: string;
+            /** Required Level */
+            required_level: number;
+            /**
+             * Weight
+             * @default 1
+             */
+            weight: number;
+        };
+        /** CareerStepSkillView */
+        CareerStepSkillView: {
+            /** Skill Key */
+            skill_key: string;
+            /** Skill Name */
+            skill_name: string;
+            /** Required Level */
+            required_level: number;
+            /** Weight */
+            weight: number;
+        };
+        /** CareerStepView */
+        CareerStepView: {
+            /** Id */
+            id: number;
+            /** Position */
+            position: number;
+            /** Title */
+            title: string;
+            /** Summary */
+            summary: string;
+            /** Skills */
+            skills: components["schemas"]["CareerStepSkillView"][];
+        };
+        /** CareerSuccessorIn */
+        CareerSuccessorIn: {
+            /** Employee Id */
+            employee_id: number;
+            /**
+             * Readiness
+             * @description Left out: the readiness score for the target step decides.
+             */
+            readiness?: ("ready_now" | "one_to_two_years" | "later") | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** CareerSuccessorView */
+        CareerSuccessorView: {
+            /** Employee Id */
+            employee_id: number;
+            /** Name */
+            name: string;
+            /** Job Title */
+            job_title: string;
+            /** Rank */
+            rank: number;
+            /** Readiness */
+            readiness: string;
+            /** Readiness Text */
+            readiness_text: string;
+            /** Readiness Pct */
+            readiness_pct: number | null;
+            /** Suggested Readiness */
+            suggested_readiness: string | null;
+            /** Note */
+            note: string;
+        };
+        /** CareerSuccessorsIn */
+        CareerSuccessorsIn: {
+            /** Successors */
+            successors: components["schemas"]["CareerSuccessorIn"][];
+        };
+        /** CareerSuggestionView */
+        CareerSuggestionView: {
+            /** Employee Id */
+            employee_id: number;
+            /** Name */
+            name: string;
+            /** Job Title */
+            job_title: string;
+            /** Department Name */
+            department_name: string;
+            /** Met Count */
+            met_count: number;
+            /** Suggested */
+            suggested: boolean;
+            /** Criteria */
+            criteria: components["schemas"]["CareerCriterionView"][];
+            /** Nomination Status */
+            nomination_status: string | null;
+        };
+        /** CareerSuggestionsView */
+        CareerSuggestionsView: {
+            /** Items */
+            items: components["schemas"]["CareerSuggestionView"][];
+            /** Total */
+            total: number;
+            /** Advice */
+            advice: string;
+            /** Rule Version */
+            rule_version: string;
+        };
+        /** CareerSyncResult */
+        CareerSyncResult: {
+            /** Handled */
+            handled: number;
+            /** Applicant Notices */
+            applicant_notices: number;
+            /** Manager Notices */
+            manager_notices: number;
+            /** Moves */
+            moves: number;
+        };
+        /** CareerTargetIn */
+        CareerTargetIn: {
+            /** Step Id */
+            step_id: number;
+        };
+        /** CareerTargetResult */
+        CareerTargetResult: {
+            target: components["schemas"]["CareerTargetView"] | null;
+        };
+        /** CareerTargetView */
+        CareerTargetView: {
+            /** Step Id */
+            step_id: number;
+            /** Step Title */
+            step_title: string;
+            /** Path Key */
+            path_key: string;
+            /** Path Name */
+            path_name: string;
+            /**
+             * Set At
+             * Format: date-time
+             */
+            set_at: string;
+        };
+        /** CareerWarningView */
+        CareerWarningView: {
+            /** Code */
+            code: string;
+            /** Text */
+            text: string;
         };
         /** CellOut */
         CellOut: {
@@ -14037,6 +14886,735 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CertificationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_paths_api_v1_talent_career_paths_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerPathView"][];
+                };
+            };
+        };
+    };
+    create_path_api_v1_talent_career_paths_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareerPathCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerPathView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_path_api_v1_talent_career_paths__key__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerPathView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_path_api_v1_talent_career_paths__key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareerPathIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerPathView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_target_api_v1_talent_career_me_target_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerTargetResult"];
+                };
+            };
+        };
+    };
+    set_target_api_v1_talent_career_me_target_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareerTargetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerTargetResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_target_api_v1_talent_career_me_target_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerTargetResult"];
+                };
+            };
+        };
+    };
+    my_readiness_api_v1_talent_career_me_readiness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerReadinessView"];
+                };
+            };
+        };
+    };
+    my_applications_api_v1_talent_career_me_applications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerApplicationView"][];
+                };
+            };
+        };
+    };
+    list_openings_api_v1_talent_career_openings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerOpeningView"][];
+                };
+            };
+        };
+    };
+    apply_api_v1_talent_career_openings__req_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                req_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareerApplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerApplicationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_internal_api_v1_talent_career_internal_sync_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerSyncResult"];
+                };
+            };
+        };
+    };
+    suggestions_api_v1_talent_career_potential_suggestions_get: {
+        parameters: {
+            query?: {
+                only_suggested?: boolean;
+                department_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerSuggestionsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_nominations_api_v1_talent_career_potential_nominations_get: {
+        parameters: {
+            query?: {
+                status?: ("nominated" | "confirmed" | "declined" | "withdrawn") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerNominationView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    nominate_api_v1_talent_career_potential_nominations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareerNominateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerNominationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_api_v1_talent_career_potential_nominations__nomination_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nomination_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareerDecideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerNominationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_api_v1_talent_career_potential_nominations__nomination_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                nomination_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerNominationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_positions_api_v1_talent_career_succession_positions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerPositionView"][];
+                };
+            };
+        };
+    };
+    critical_overview_api_v1_talent_career_succession_critical_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerCriticalOverview"];
+                };
+            };
+        };
+    };
+    mark_critical_api_v1_talent_career_succession_critical__position_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                position_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareerCriticalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerCriticalView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmark_critical_api_v1_talent_career_succession_critical__position_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                position_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_plans_api_v1_talent_career_succession_plans_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerPlanView"][];
+                };
+            };
+        };
+    };
+    create_plan_api_v1_talent_career_succession_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareerPlanCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerPlanView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_plan_api_v1_talent_career_succession_plans__plan_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerPlanView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_plan_api_v1_talent_career_succession_plans__plan_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareerPlanIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerPlanView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_successors_api_v1_talent_career_succession_plans__plan_id__successors_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plan_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareerSuccessorsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerPlanView"];
                 };
             };
             /** @description Validation Error */
