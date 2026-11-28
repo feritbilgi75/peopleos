@@ -25,8 +25,8 @@ function HistoryRow({ h }: { h: JobHistoryRow }) {
           )}
         </p>
         <p className="t-body">{h.job_title}, {h.department_name}</p>
-        <p className="t-small text-muted">Manager: {h.manager_name ?? "none"}</p>
-        {h.note && <p className="mt-1 t-small text-muted">Note: {h.note}</p>}
+        <p className="t-small text-muted">{`Manager: ${h.manager_name ?? "none"}`}</p>
+        {h.note && <p className="mt-1 t-small text-muted">{`Note: ${h.note}`}</p>}
       </div>
     </li>
   );
