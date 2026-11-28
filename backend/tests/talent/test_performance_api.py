@@ -8,16 +8,22 @@ history never matters.
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.modules.core_hr.models import HrEmployee
-from app.modules.talent.performance.models import TaFeedbackResponse, TaReview
+from app.modules.talent.performance.models import (
+    TaFeedbackRequest,
+    TaFeedbackResponse,
+    TaReview,
+)
 from app.platform.audit.models import AuditEventRow
+from app.platform.identity.models import UserAccount
 from app.platform.notifications.models import NtfOutboxEvent
-from tests.conftest import Ctx
+from tests.conftest import EMAILS, PASSWORD, Ctx
 
 API = "/api/v1/talent/performance"
 ORDER = ["draft", "goal_setting", "self_review", "manager_review", "calibration", "released"]
@@ -30,16 +36,29 @@ def who(ctx: Ctx) -> SimpleNamespace:
         ayla = db.get(HrEmployee, ctx.employee_id("employee"))
         assert ayla is not None
         mert = ctx.employee_id("manager")
+        chain: list[int] = []  # Ayla's managers, from Mert up to the top
+        boss = ayla.manager_id
+        while boss is not None:
+            chain.append(boss)
+            boss = db.get(HrEmployee, boss).manager_id  # type: ignore[union-attr]
+        # People who are none of the demo accounts and not above Ayla: free to answer a 360.
         others = [
             i
             for i in db.execute(select(HrEmployee.id).order_by(HrEmployee.id)).scalars()
             if i
-            not in {ayla.id, mert, ctx.employee_id("hr_specialist"), ctx.employee_id("hr_admin")}
+            not in {
+                ayla.id,
+                mert,
+                ctx.employee_id("hr_specialist"),
+                ctx.employee_id("hr_admin"),
+                *chain,
+            }
         ]
         dept = ayla.department_id
     return SimpleNamespace(
         employee=ayla.id,
         manager=mert,
+        chain=chain,
         hr=ctx.employee_id("hr_specialist"),
         hr_admin=ctx.employee_id("hr_admin"),
         dept=dept,
@@ -823,13 +842,57 @@ def ask(ctx: Ctx, c: TestClient, cid: int, providers: list[int], **kw: object) -
     )
 
 
-def provider_clients(ctx: Ctx, who: SimpleNamespace) -> dict[int, TestClient]:
-    """The four other demo people can answer as providers."""
-    return {
-        who.manager: ctx.as_role("manager"),
-        who.hr: ctx.as_role("hr_specialist"),
-        who.hr_admin: ctx.as_role("hr_admin"),
-    }
+def colleague_clients(ctx: Ctx, who: SimpleNamespace, n: int) -> dict[int, TestClient]:
+    """``n`` fictional colleagues of Ayla (not her managers), each signed in.
+
+    The demo has too few login accounts for a 360 above the minimum, so the test gives
+    some seeded employees an account with the demo password.
+    """
+    ids = who.others[:n]
+    with ctx.db() as db, db.begin():
+        password_hash = db.execute(
+            select(UserAccount.password_hash).where(UserAccount.email == EMAILS["employee"])
+        ).scalar_one()
+        have = set(db.execute(select(UserAccount.employee_id)).scalars())
+        emails = {eid: db.get(HrEmployee, eid).work_email for eid in ids}  # type: ignore[union-attr]
+        for eid in ids:
+            if eid in have:
+                continue
+            db.add(
+                UserAccount(
+                    email=emails[eid],
+                    display_name=f"Colleague {eid}",
+                    password_hash=password_hash,
+                    role="employee",
+                    employee_id=eid,
+                    is_active=True,
+                    created_at=ctx.clock.now(),
+                )
+            )
+    out: dict[int, TestClient] = {}
+    for eid in ids:
+        c = ctx.new_client()
+        r = c.post(
+            "/api/v1/auth/login",
+            json={"email": emails[eid], "password": PASSWORD},
+        )
+        assert r.status_code == 200, r.text
+        out[eid] = c
+    return out
+
+
+def answer_360(
+    ctx: Ctx, client: TestClient, cid: int, ratings: dict[str, int], comments: str | None
+) -> Any:
+    pending = [
+        r for r in client.get(f"{API}/feedback/requests/mine").json() if r["cycle_id"] == cid
+    ]
+    assert len(pending) == 1, pending
+    return ctx.post(
+        client,
+        f"{API}/feedback/requests/{pending[0]['id']}/respond",
+        {"ratings": ratings, "comments": comments},
+    )
 
 
 def test_360_request_rules(
@@ -874,51 +937,144 @@ def test_360_requests_only_in_open_phases(
 
 
 def full_360(
-    ctx: Ctx, hr: TestClient, employee: TestClient, who: SimpleNamespace, answer: int
+    ctx: Ctx,
+    hr: TestClient,
+    employee: TestClient,
+    who: SimpleNamespace,
+    answer: int,
+    asked: int = 6,
 ) -> tuple[int, list[TestClient]]:
-    """Ayla asks the three other demo people (all can log in); ``answer`` of them reply."""
+    """Ayla asks ``asked`` colleagues (none of them her managers); ``answer`` of them reply."""
     cid = new_cycle(ctx, hr, "self_review")
-    people = provider_clients(ctx, who)
+    people = colleague_clients(ctx, who, asked)
     assert ask(ctx, employee, cid, list(people)).status_code == 201
     clients = list(people.values())
     for client in clients[:answer]:
-        pending = [
-            r for r in client.get(f"{API}/feedback/requests/mine").json() if r["cycle_id"] == cid
-        ]
-        assert len(pending) == 1 and pending[0]["subject_employee_id"] == who.employee
-        r = ctx.post(
-            client,
-            f"{API}/feedback/requests/{pending[0]['id']}/respond",
-            {"ratings": {"delivery": 4, "growth": 3}, "comments": "ZZZ-360-comment"},
-        )
+        r = answer_360(ctx, client, cid, {"delivery": 4, "growth": 3}, "ZZZ-360-comment")
         assert r.status_code == 204, r.text
     return cid, clients
 
 
-def test_360_summary_suppressed_below_three(
+def summary_of(c: TestClient, cid: int, employee_id: int) -> Any:
+    return c.get(f"{API}/feedback/360/{cid}/{employee_id}")
+
+
+def test_360_summary_suppressed_below_five(
     ctx: Ctx, hr: TestClient, employee: TestClient, manager: TestClient, who: SimpleNamespace
 ) -> None:
-    cid, _ = full_360(ctx, hr, employee, who, answer=2)
+    cid, _ = full_360(ctx, hr, employee, who, answer=4)
+    advance(ctx, hr, cid, "calibration")
     for viewer in (hr, manager):
         s = viewer.get(f"{API}/feedback/360/{cid}/{who.employee}").json()
-        assert s["suppressed"] is True and s["responses"] == 2
+        assert s["suppressed"] is True and s["responses"] == 4 and s["minimum"] == 5
         assert s["averages"] == [] and s["comments"] == [] and s["overall_average"] is None
 
 
-def test_360_summary_appears_at_three(
+def test_360_summary_appears_at_five_once_feedback_closes(
     ctx: Ctx, hr: TestClient, employee: TestClient, manager: TestClient, who: SimpleNamespace
 ) -> None:
-    cid, _ = full_360(ctx, hr, employee, who, answer=3)
+    cid, _ = full_360(ctx, hr, employee, who, answer=5)
+    advance(ctx, hr, cid, "calibration")
     s = manager.get(f"{API}/feedback/360/{cid}/{who.employee}").json()
-    assert s["suppressed"] is False and s["responses"] == 3
+    assert s["suppressed"] is False and s["responses"] == 5
     assert {a["key"]: a["average"] for a in s["averages"]} == {"delivery": 4.0, "growth": 3.0}
-    assert s["comments"] == ["ZZZ-360-comment"] * 3
+    assert s["comments"] == ["ZZZ-360-comment"] * 5
+
+
+def test_360_summary_hidden_from_everyone_while_feedback_is_open(
+    ctx: Ctx, hr: TestClient, employee: TestClient, manager: TestClient, who: SimpleNamespace
+) -> None:
+    """No one, HR included, reads the summary while answers can still arrive."""
+    cid, _ = full_360(ctx, hr, employee, who, answer=6)
+    for phase in ("self_review", "manager_review"):
+        advance(ctx, hr, cid, phase)
+        for viewer in (manager, hr, ctx.as_role("hr_admin")):
+            r = summary_of(viewer, cid, who.employee)
+            assert r.status_code == 409, r.text
+            body = r.json()
+            assert body["error"]["code"] == "summary_hidden_until_closed"
+            assert "Hidden until feedback closes" in body["error"]["message"]
+            assert "ZZZ" not in r.text
+    advance(ctx, hr, cid, "calibration")
+    assert summary_of(hr, cid, who.employee).json()["responses"] == 6
+
+
+def test_360_summary_is_frozen_once_feedback_closes(
+    ctx: Ctx, hr: TestClient, employee: TestClient, manager: TestClient, who: SimpleNamespace
+) -> None:
+    """After the close no answer can be added, so the summary cannot move by one answer."""
+    cid, clients = full_360(ctx, hr, employee, who, answer=5)
+    advance(ctx, hr, cid, "calibration")
+    before = summary_of(manager, cid, who.employee).json()
+    late = clients[5]
+    assert [
+        r for r in late.get(f"{API}/feedback/requests/mine").json() if r["cycle_id"] == cid
+    ] == []
+    with ctx.db() as db:
+        rid = next(
+            r.id
+            for r in db.execute(select(TaFeedbackRequest)).scalars()
+            if r.cycle_id == cid and r.status == "requested"
+        )
+    r = ctx.post(late, f"{API}/feedback/requests/{rid}/respond", {"ratings": {"delivery": 1}})
+    assert r.status_code == 409 and r.json()["error"]["code"] == "wrong_phase"
+    assert ask(ctx, employee, cid, who.others[6:9]).status_code == 409  # no new askers either
+    advance(ctx, hr, cid, "released")
+    assert summary_of(manager, cid, who.employee).json() == before
+
+
+def test_360_audit_attack_manager_and_colluder_cannot_isolate_an_answer(
+    ctx: Ctx, hr: TestClient, employee: TestClient, manager: TestClient, who: SimpleNamespace
+) -> None:
+    """The security audit's probe: the manager names themself and a friend as providers,
+    both answer with known values, and the summary then gives away a third person's
+    answer; reading it again after one more answer gives away the next one by difference.
+    """
+    cid = new_cycle(ctx, hr, "self_review")
+    people = colleague_clients(ctx, who, 6)
+    ids = list(people)
+    # (a) the manager cannot answer a 360 about their own report
+    r = ask(ctx, manager, cid, [who.manager, *ids[:3]], subject_employee_id=who.employee)
+    assert r.status_code == 422 and r.json()["error"]["code"] == "respondent_not_allowed"
+    assert ask(ctx, manager, cid, ids, subject_employee_id=who.employee).status_code == 201
+    known = dict.fromkeys(cycle_keys(), 3)
+    assert answer_360(ctx, people[ids[0]], cid, known, "colluder known").status_code == 204
+    victim = {"delivery": 1, "collaboration": 5, "ownership": 2, "communication": 4, "growth": 1}
+    for eid in ids[1:5]:
+        r = answer_360(ctx, people[eid], cid, victim, f"VICTIM-{eid} secret opinion")
+        assert r.status_code == 204
+    # (b) the summary is not readable while answers can still come in
+    r = summary_of(manager, cid, who.employee)
+    assert r.status_code == 409 and "VICTIM" not in r.text
+    late = answer_360(ctx, people[ids[5]], cid, known, "VICTIM-late")
+    assert late.status_code == 204
+    assert summary_of(manager, cid, who.employee).status_code == 409
+
+
+def cycle_keys() -> list[str]:
+    return ["delivery", "collaboration", "ownership", "communication", "growth"]
+
+
+def test_360_respondents_exclude_the_requester_and_the_subjects_managers(
+    ctx: Ctx, hr: TestClient, employee: TestClient, manager: TestClient, who: SimpleNamespace
+) -> None:
+    cid = new_cycle(ctx, hr)
+    fine = who.others[:3]
+    for bad in who.chain:  # Mert, his manager, and so on to the top
+        r = ask(ctx, employee, cid, [bad, *fine])
+        assert r.status_code == 422 and r.json()["error"]["code"] == "respondent_not_allowed"
+        r = ask(ctx, manager, cid, [bad, *fine], subject_employee_id=who.employee)
+        assert r.status_code == 422 and r.json()["error"]["code"] == "respondent_not_allowed"
+    r = ask(ctx, employee, cid, [who.employee, *fine])
+    assert r.status_code == 422 and r.json()["error"]["code"] == "provider_is_subject"
+    assert ask(ctx, manager, cid, fine, subject_employee_id=who.employee).status_code == 201
 
 
 def test_360_summary_access(
     ctx: Ctx, hr: TestClient, employee: TestClient, manager: TestClient, who: SimpleNamespace
 ) -> None:
-    cid, _ = full_360(ctx, hr, employee, who, answer=3)
+    cid, _ = full_360(ctx, hr, employee, who, answer=5)
+    advance(ctx, hr, cid, "calibration")
     r = employee.get(f"{API}/feedback/360/{cid}/{who.employee}")
     assert r.status_code == 403 and denied(ctx, "summary_not_released") == 1  # not before release
     other = ctx.as_role("hr_admin")
@@ -931,16 +1087,20 @@ def test_360_summary_access(
 def test_provider_responds_once(
     ctx: Ctx, hr: TestClient, employee: TestClient, who: SimpleNamespace
 ) -> None:
-    _, clients = full_360(ctx, hr, employee, who, answer=0)
+    cid, clients = full_360(ctx, hr, employee, who, answer=0)
     first = clients[0]
-    rid = first.get(f"{API}/feedback/requests/mine").json()[0]["id"]
+
+    def mine(c: TestClient) -> list[dict]:  # seeded requests to the same people are ignored
+        return [r for r in c.get(f"{API}/feedback/requests/mine").json() if r["cycle_id"] == cid]
+
+    rid = mine(first)[0]["id"]
     body = {"ratings": {"delivery": 5}, "comments": None}
     assert ctx.post(first, f"{API}/feedback/requests/{rid}/respond", body).status_code == 204
     again = ctx.post(first, f"{API}/feedback/requests/{rid}/respond", body)
     assert again.status_code == 409 and again.json()["error"]["code"] == "already_answered"
-    assert first.get(f"{API}/feedback/requests/mine").json() == []
+    assert mine(first) == []
     # someone else cannot answer for the provider
-    other_rid = clients[1].get(f"{API}/feedback/requests/mine").json()[0]["id"]
+    other_rid = mine(clients[1])[0]["id"]
     r = ctx.post(first, f"{API}/feedback/requests/{other_rid}/respond", body)
     assert r.status_code == 403 and denied(ctx, "not_provider") == 1
     assert ctx.post(first, f"{API}/feedback/requests/999999/respond", body).status_code == 404
@@ -1021,16 +1181,16 @@ def test_360_audit_and_outbox_do_not_link_answers_to_subjects(
 def test_requester_sees_who_was_asked_and_only_a_thresholded_count(
     ctx: Ctx, hr: TestClient, employee: TestClient, who: SimpleNamespace
 ) -> None:
-    cid, _ = full_360(ctx, hr, employee, who, answer=2)
+    cid, _ = full_360(ctx, hr, employee, who, answer=4)
     sent = employee.get(f"{API}/feedback/requests/sent").json()
     row = next(s for s in sent if s["cycle_id"] == cid)
-    assert row["requested"] == 3 and len(row["provider_names"]) == 3
-    assert row["answered"] is None  # two answers are below the minimum, so no count
-    cid2, _ = full_360(ctx, hr, employee, who, answer=3)
+    assert row["requested"] == 6 and len(row["provider_names"]) == 6
+    assert row["answered"] is None  # four answers are below the minimum, so no count
+    cid2, _ = full_360(ctx, hr, employee, who, answer=5)
     row2 = next(
         s for s in employee.get(f"{API}/feedback/requests/sent").json() if s["cycle_id"] == cid2
     )
-    assert row2["answered"] == 3
+    assert row2["answered"] == 5
 
 
 # --- Continuous notes -----------------------------------------------------------------

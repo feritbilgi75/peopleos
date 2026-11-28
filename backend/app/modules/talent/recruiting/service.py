@@ -1362,6 +1362,16 @@ class RecruitingService:
             raise Conflict("This requisition is not open.", code="requisition_not_open")
         now = self._now()
         if outcome == "hire":
+            # Lock the requisition, not only this application: two hires on different
+            # applications would otherwise both see a free opening. The count is read
+            # under the lock.
+            self._repo.requisition(req.id, for_update=True)
+            if not pl.accepts_moves(req.status):
+                raise Conflict("This requisition is not open.", code="requisition_not_open")
+            if self._repo.hire_count(req.id) >= req.headcount:
+                raise Conflict(
+                    "Every opening on this requisition is filled.", code="requisition_full"
+                )
             if start_date is None:
                 raise InvalidInput("Give the start date.", field="start_date")
             if start_date < now.date():

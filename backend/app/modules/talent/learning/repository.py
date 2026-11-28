@@ -39,6 +39,11 @@ def _chunks(values: list[int]) -> Iterable[list[int]]:
         yield values[i : i + CHUNK]
 
 
+def _escape_like(term: str) -> str:
+    """Make ``%``, ``_`` and ``\\`` plain text in a LIKE pattern (use with ``escape="\\"``)."""
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 class LearningRepository:
     def __init__(self, db: Session) -> None:
         self._db = db
@@ -160,9 +165,12 @@ class LearningRepository:
         if skill_key:
             q = q.where(TaCourse.skill_key == skill_key)
         if query:
-            like = f"%{query.lower()}%"
+            like = f"%{_escape_like(query.lower())}%"
             q = q.where(
-                or_(func.lower(TaCourse.title).like(like), func.lower(TaCourse.key).like(like))
+                or_(
+                    func.lower(TaCourse.title).like(like, escape="\\"),
+                    func.lower(TaCourse.key).like(like, escape="\\"),
+                )
             )
         return list(self._db.execute(q.limit(300)).scalars())
 

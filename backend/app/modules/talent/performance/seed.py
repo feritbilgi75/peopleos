@@ -631,7 +631,7 @@ def _seed_feedback(
             if done:
                 responses.append(_response_row(cycle_id, subject, rng, day + timedelta(days=5)))
 
-    ask(cycles[4], demo.id, peers[:4], 4, date(2026, 2, 2))  # released: all answered
+    ask(cycles[4], demo.id, peers[:5], 5, date(2026, 2, 2))  # released: all five answered
     ask(cycles[5], demo.id, peers[:5], 3, date(2026, 10, 12))  # current: three of five answered
     ask(cycles[5], peers[0].id, [demo, peers[1], peers[2]], 0, date(2026, 11, 2))  # Ayla owes one
     _bulk(db, TaFeedbackRequest, requests)

@@ -15,7 +15,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
 from app.modules.core_hr.models import HrDepartment, HrEmployee
-from app.modules.talent.recruiting.models import TaCandidate
+from app.modules.talent.recruiting.models import TaCandidate, TaRequisition
 from app.platform.audit.models import AuditEventRow
 from app.platform.notifications.models import NtfNotification, NtfOutboxEvent
 from tests.conftest import Ctx
@@ -734,6 +734,56 @@ def test_requisition_closes_when_headcount_filled(
         e for e in _audit(ctx, "requisition.status_changed") if e.details.get("reason") == "filled"
     ]
     assert len(closed_events) == 1
+
+
+def test_hire_beyond_headcount_is_refused_even_if_the_requisition_still_looks_open(
+    ctx: Ctx, hr: TestClient, hiring_manager: TestClient, hr_admin: TestClient
+) -> None:
+    """Two hires racing on the last opening: the second one must see the count under the
+    requisition lock and stop. SQLite has no row locks, so the test stands in for the race
+    by putting the filled requisition back to open, as the late reader would have seen it."""
+    rid = _open_requisition(ctx, hiring_manager, hr_admin, headcount=1)
+    apps = [
+        _apply(ctx, hr, rid, _candidate(ctx, hr, f"Racer {i}", f"racer{i}@mail.example"))
+        for i in range(2)
+    ]
+    for a in apps:
+        _advance(ctx, hr, a, "offer")
+    assert _decide(ctx, hiring_manager, apps[0]).status_code == 200
+    with ctx.db() as db, db.begin():
+        db.execute(update(TaRequisition).where(TaRequisition.id == rid).values(status="open"))
+    second = _decide(ctx, hiring_manager, apps[1])
+    assert second.status_code == 409 and second.json()["error"]["code"] == "requisition_full"
+    assert hr.get(f"{API}/requisitions/{rid}").json()["hired_count"] == 1
+    assert hr.get(f"{API}/applications/{apps[1]}").json()["stage"] == "offer"
+
+
+@pytest.mark.skipif(
+    "postgresql" not in __import__("os").environ.get("PEOPLEOS_TEST_DATABASE_URL", ""),
+    reason="needs PostgreSQL row locking",
+)
+def test_two_concurrent_hires_do_not_exceed_headcount(
+    ctx: Ctx, hr: TestClient, hiring_manager: TestClient, hr_admin: TestClient
+) -> None:
+    from concurrent.futures import ThreadPoolExecutor
+
+    rid = _open_requisition(ctx, hiring_manager, hr_admin, headcount=1)
+    apps = [
+        _apply(ctx, hr, rid, _candidate(ctx, hr, f"Racer {i}", f"racer{i}@mail.example"))
+        for i in range(2)
+    ]
+    for a in apps:
+        _advance(ctx, hr, a, "offer")
+    clients = [ctx.as_role("manager") for _ in apps]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        codes = sorted(
+            pool.map(
+                lambda pair: _decide(ctx, pair[0], pair[1]).status_code,
+                zip(clients, apps, strict=True),
+            )
+        )
+    assert codes == [200, 409]
+    assert hr.get(f"{API}/requisitions/{rid}").json()["hired_count"] == 1
 
 
 def test_only_hiring_manager_or_hr_admin_decides(

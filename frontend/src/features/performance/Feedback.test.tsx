@@ -342,6 +342,24 @@ describe("360 summary", () => {
     expect(screen.queryByText(/Your role doesn't include access/)).toBeNull();
   });
 
+  it("says the summary is hidden until feedback closes, instead of an error", async () => {
+    const hidden = () =>
+      new Response(JSON.stringify({ error: { code: "summary_hidden_until_closed", message: "Hidden until feedback closes." } }), {
+        status: 409,
+        headers: { "Content-Type": "application/json" },
+      });
+    page(
+      "/?tab=summary",
+      stub((url) => (url.pathname === `${BASE}/feedback/360/3/12` ? hidden() : undefined)),
+      ["performance:use", "performance:review:team"],
+    );
+    await userEvent.selectOptions(await screen.findByLabelText("Whose summary"), "other");
+    await screen.findByRole("option", { name: "Lena Moss, Engineer" });
+    await userEvent.selectOptions(screen.getByLabelText("Person"), "12");
+    expect(await screen.findByText("Hidden until feedback closes")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /try again|retry/i })).toBeNull();
+  });
+
   it("lets a manager look up someone else", async () => {
     const { requested } = page(
       "/?tab=summary",

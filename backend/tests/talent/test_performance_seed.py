@@ -99,11 +99,14 @@ def test_demo_users_find_something_on_every_screen(
     tree = employee.get(f"{API}/goals/tree", params={"cycle_id": current["id"]}).json()["nodes"]
     mine_goals = [n for n in tree if n["owner_employee_id"] == ayla]
     assert any(n["kind"] == "key_result" and n["progress_pct"] is not None for n in mine_goals)
-    # a team to review, a 360 with three answers, a request waiting for Ayla, and notes
+    # a team to review, a released 360 with five answers, the current one still hidden
+    # while feedback is open, a request waiting for Ayla, and notes
     team = manager.get(f"{API}/reviews/{current['id']}/team").json()["rows"]
     assert ayla in [r["employee_id"] for r in team]
-    s = manager.get(f"{API}/feedback/360/{current['id']}/{ayla}").json()
-    assert s["suppressed"] is False and s["responses"] == 3
+    r = manager.get(f"{API}/feedback/360/{current['id']}/{ayla}")
+    assert r.status_code == 409 and r.json()["error"]["code"] == "summary_hidden_until_closed"
+    s = employee.get(f"{API}/feedback/360/{last_released['id']}/{ayla}").json()
+    assert s["suppressed"] is False and s["responses"] == 5
     assert len(employee.get(f"{API}/feedback/requests/mine").json()) == 1
     assert employee.get(f"{API}/feedback/notes", params={"box": "received"}).json()["total"] >= 1
     assert hr.get(f"{API}/reviews/{current['id']}/all").json()["total"] > 0
