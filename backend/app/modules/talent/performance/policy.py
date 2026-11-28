@@ -171,7 +171,8 @@ def deny_feedback_request(
 def deny_feedback_summary(
     p: Principal, subject_id: int, manager_chain: Collection[int], released: bool
 ) -> str | None:
-    """The subject reads their summary after release. Managers and HR read it any time."""
+    """The subject reads their summary after release. Managers and HR read it once the
+    feedback phase has closed (the service checks the phase)."""
     if is_self(p, subject_id):
         return None if released else "summary_not_released"
     if in_chain(p, manager_chain) or is_hr(p):

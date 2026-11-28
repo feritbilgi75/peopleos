@@ -3,16 +3,24 @@
 Answers are anonymous. This file only ever sees ratings and comments, never who wrote
 them. A summary is shown only when at least ``MIN_RESPONSES`` answers exist. Below that
 it returns the count and nothing else, so one answer can never be read as a person's.
+
+Two more rules stop a reader from working one answer out by difference:
+- The summary is shown only after the feedback phase has closed (``summary_open``). By
+  then no answer can be added, so the numbers never move by one answer.
+- The person who asks and the subject's managers cannot answer. They read the summary,
+  so their own known answer would shrink the group the others hide in.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from app.modules.talent.performance.cycle import COMPETENCIES
 
-MIN_RESPONSES = 3
+MIN_RESPONSES = 5
+# Feedback is open in the earlier phases (see ``cycle.PHASES``); the summary waits for these.
+SUMMARY_PHASES = frozenset({"calibration", "released"})
 MIN_PROVIDERS = 3
 MAX_PROVIDERS = 8
 MAX_NOTE = 1000
@@ -59,8 +67,22 @@ def summarise(
     return Summary360(count, minimum, False, averages, overall, comments)
 
 
-def check_providers(subject_id: int, provider_ids: Sequence[int], already_asked: int = 0) -> None:
-    """3 to 8 different people, none of them the subject, 8 in total at most."""
+def summary_open(status: str) -> bool:
+    """True once the feedback phase of the cycle is over."""
+    return status in SUMMARY_PHASES
+
+
+def check_providers(
+    subject_id: int,
+    provider_ids: Sequence[int],
+    already_asked: int = 0,
+    *,
+    not_allowed: Collection[int] = (),
+) -> None:
+    """3 to 8 different people, none of them the subject, 8 in total at most.
+
+    ``not_allowed`` holds the person asking and the subject's managers.
+    """
     if len(provider_ids) < MIN_PROVIDERS or len(provider_ids) > MAX_PROVIDERS:
         raise FeedbackRuleError(
             "provider_count",
@@ -74,6 +96,12 @@ def check_providers(subject_id: int, provider_ids: Sequence[int], already_asked:
     if subject_id in provider_ids:
         raise FeedbackRuleError(
             "provider_is_subject", "You cannot ask the person themself.", "provider_employee_ids"
+        )
+    if any(pid in not_allowed for pid in provider_ids):
+        raise FeedbackRuleError(
+            "respondent_not_allowed",
+            "You cannot ask yourself or the person's managers.",
+            "provider_employee_ids",
         )
     if already_asked + len(provider_ids) > MAX_PROVIDERS:
         raise FeedbackRuleError(

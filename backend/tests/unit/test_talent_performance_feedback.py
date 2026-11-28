@@ -48,7 +48,8 @@ def test_summary_only_after_feedback_closes() -> None:
 
 def test_comments_are_sorted_not_in_arrival_order() -> None:
     got = f.summarise(
-        [({"delivery": 3}, "zebra"), ({"delivery": 3}, "apple"), ({"delivery": 3}, "mango")]
+        [({"delivery": 3}, "zebra"), ({"delivery": 3}, "apple"), ({"delivery": 3}, "mango")],
+        minimum=3,
     )
     assert got.comments == ["apple", "mango", "zebra"]
 
@@ -61,7 +62,9 @@ def test_summary_input_has_no_identity() -> None:
 
 
 def test_blank_comments_are_skipped() -> None:
-    s = f.summarise([({"delivery": 3}, None), ({"delivery": 3}, "  "), ({"delivery": 3}, "ok")])
+    s = f.summarise(
+        [({"delivery": 3}, None), ({"delivery": 3}, "  "), ({"delivery": 3}, "ok")], minimum=3
+    )
     assert s.comments == ["ok"]
 
 

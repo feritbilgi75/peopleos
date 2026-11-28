@@ -3,7 +3,8 @@
 Anonymity: a 360 answer is stored without the person who wrote it (see ``models.py``).
 The request row says who still owes an answer. Nothing links a request to an answer, no
 timestamp is kept for answering, and the notification and audit event for an answer never
-name the person the answer is about. A summary is shown only above the minimum count.
+name the person the answer is about. A summary is shown only above the minimum count and
+only after the feedback phase has closed; the asker and the subject's managers cannot answer.
 """
 
 from __future__ import annotations
@@ -124,7 +125,12 @@ class FeedbackService(PerformanceBase):
         self._require_feedback_open(c.status)
         asked = self._repo.asked_providers(c.id, subject)
         try:
-            rules.check_providers(subject, provider_ids, already_asked=len(asked))
+            rules.check_providers(
+                subject,
+                provider_ids,
+                already_asked=len(asked),
+                not_allowed={me, *self._chain(subject)},
+            )
         except rules.FeedbackRuleError as exc:
             raise _feedback_error(exc) from exc
         again = asked & set(provider_ids)
@@ -253,6 +259,10 @@ class FeedbackService(PerformanceBase):
         )
         if reason is not None:
             raise self._deny(p, f"cycle:{c.id}:feedback:{employee_id}", reason)
+        if not rules.summary_open(c.status):
+            # Even HR waits: a summary read while answers still arrive gives each new one
+            # away by difference. Once closed, no answer can be added (see ``respond``).
+            raise Conflict("Hidden until feedback closes.", code="summary_hidden_until_closed")
         answers = [
             (dict(r.ratings or {}), r.comments) for r in self._repo.responses(c.id, employee_id)
         ]
