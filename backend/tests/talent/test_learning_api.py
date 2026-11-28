@@ -427,6 +427,22 @@ def test_catalogue_search_and_skill_filter(ctx: Ctx, employee: Any) -> None:
     assert employee.get(f"{API}/skills").status_code == 200
 
 
+def test_catalogue_search_treats_percent_and_underscore_as_text(
+    ctx: Ctx, employee: Any, hr: Any
+) -> None:
+    """``%`` and ``_`` are LIKE wildcards; a search for them must not match every course."""
+    new_course(ctx, hr, "pct-101", title="Ship 100% of it")
+    new_course(ctx, hr, "snake-101", title="Read snake_case code")
+    everything = {c["key"] for c in employee.get(f"{API}/courses").json()}
+    assert len(everything) > 2
+    pct = employee.get(f"{API}/courses", params={"q": "%"}).json()
+    assert [c["key"] for c in pct] == ["pct-101"]
+    under = employee.get(f"{API}/courses", params={"q": "_"}).json()
+    assert [c["key"] for c in under] == ["snake-101"]
+    slash = employee.get(f"{API}/courses", params={"q": "\\"}).json()
+    assert slash == []
+
+
 # --- Enrolments --------------------------------------------------------------------------
 
 
