@@ -799,10 +799,332 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hr/time/clock-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clock In */
+        post: operations["clock_in_api_v1_hr_time_clock_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/time/clock-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clock Out */
+        post: operations["clock_out_api_v1_hr_time_clock_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/time/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Entry */
+        post: operations["add_entry_api_v1_hr_time_entries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/time/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Entry */
+        delete: operations["delete_entry_api_v1_hr_time_entries__entry_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/time/timesheets/{employee_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Timesheet */
+        get: operations["get_timesheet_api_v1_hr_time_timesheets__employee_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/time/timesheets/{timesheet_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Timesheet */
+        post: operations["submit_timesheet_api_v1_hr_time_timesheets__timesheet_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/time/timesheets/{timesheet_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Timesheet */
+        post: operations["decide_timesheet_api_v1_hr_time_timesheets__timesheet_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/time/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Team Week */
+        get: operations["team_week_api_v1_hr_time_team_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/absences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Absences */
+        get: operations["list_absences_api_v1_hr_absences_get"];
+        put?: never;
+        /** Record Absence */
+        post: operations["record_absence_api_v1_hr_absences_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/leave/{employee_id}/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Leave Ledger */
+        get: operations["leave_ledger_api_v1_hr_leave__employee_id__ledger_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/leave/adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adjust Leave */
+        post: operations["adjust_leave_api_v1_hr_leave_adjustments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/leave/entitlements/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Entitlements */
+        post: operations["run_entitlements_api_v1_hr_leave_entitlements_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/flex": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Flex */
+        get: operations["list_flex_api_v1_hr_flex_get"];
+        put?: never;
+        /** Request Flex */
+        post: operations["request_flex_api_v1_hr_flex_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/flex/{flex_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Flex */
+        post: operations["decide_flex_api_v1_hr_flex__flex_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AbsenceIn */
+        AbsenceIn: {
+            /** Employee Id */
+            employee_id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "sick" | "unpaid" | "unexcused";
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** AbsenceRecordPage */
+        AbsenceRecordPage: {
+            /** Items */
+            items: components["schemas"]["AbsenceRecordView"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** AbsenceRecordView */
+        AbsenceRecordView: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Days */
+            days: string;
+            /** Note */
+            note: string | null;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+        };
+        /** AdjustmentIn */
+        AdjustmentIn: {
+            /** Employee Id */
+            employee_id: number;
+            /**
+             * Leave Type
+             * @enum {string}
+             */
+            leave_type: "annual" | "sick" | "personal";
+            /** Year */
+            year: number;
+            /**
+             * Delta Days
+             * @description Signed days.
+             */
+            delta_days: number | string;
+            /** Reason */
+            reason: string;
+        };
         /** AnalysisOut */
         AnalysisOut: {
             /** Employee Id */
@@ -969,16 +1291,6 @@ export interface components {
             /** Gap */
             gap: number;
         };
-        /** DecisionIn */
-        DecisionIn: {
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "approve" | "reject" | "complete";
-            /** Comment */
-            comment?: string | null;
-        };
         /** DefinitionIn */
         DefinitionIn: {
             /**
@@ -1113,6 +1425,29 @@ export interface components {
             /** Manager Id */
             manager_id: number | null;
         };
+        /** EntitlementRunIn */
+        EntitlementRunIn: {
+            /** Year */
+            year: number;
+        };
+        /** EntryIn */
+        EntryIn: {
+            /**
+             * Work Date
+             * Format: date
+             */
+            work_date: string;
+            /**
+             * Start
+             * Format: time
+             */
+            start: string;
+            /**
+             * End
+             * Format: time
+             */
+            end: string;
+        };
         /** ExperienceSummary */
         ExperienceSummary: {
             /** Open Requests */
@@ -1164,6 +1499,60 @@ export interface components {
             required: boolean;
             /** Options */
             options?: string[] | null;
+        };
+        /** FlexArrangementView */
+        FlexArrangementView: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Kind */
+            kind: string;
+            /** Weekdays */
+            weekdays: string[];
+            /** Weekly Hours */
+            weekly_hours: string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Can Decide */
+            can_decide: boolean;
+        };
+        /** FlexIn */
+        FlexIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "remote_days" | "compressed_week" | "reduced_hours";
+            /** Weekdays */
+            weekdays?: ("MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT" | "SUN")[];
+            /** Weekly Hours */
+            weekly_hours?: number | string | null;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date?: string | null;
         };
         /** GroupOut */
         GroupOut: {
@@ -1286,6 +1675,61 @@ export interface components {
             used_days: string;
             /** Remaining Days */
             remaining_days: string;
+        };
+        /** LeaveBalanceView */
+        LeaveBalanceView: {
+            /** Leave Type */
+            leave_type: string;
+            /** Year */
+            year: number;
+            /** Entitled Days */
+            entitled_days: string;
+            /** Used Days */
+            used_days: string;
+            /** Remaining Days */
+            remaining_days: string;
+        };
+        /** LeaveEntitlementResult */
+        LeaveEntitlementResult: {
+            /** Year */
+            year: number;
+            /** Created */
+            created: number;
+            /** Existing */
+            existing: number;
+        };
+        /** LeaveLedgerLineView */
+        LeaveLedgerLineView: {
+            /** Id */
+            id: number;
+            /** Leave Type */
+            leave_type: string;
+            /** Delta Days */
+            delta_days: string;
+            /** Source */
+            source: string;
+            /** Reference */
+            reference: string | null;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** LeaveLedgerView */
+        LeaveLedgerView: {
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Year */
+            year: number;
+            /** Balances */
+            balances: components["schemas"]["LeaveBalanceView"][];
+            /** Entries */
+            entries: components["schemas"]["LeaveLedgerLineView"][];
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1691,6 +2135,118 @@ export interface components {
             /** Comment */
             comment: string | null;
         };
+        /** TimeDayView */
+        TimeDayView: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Minutes */
+            minutes: number;
+            /** Entries */
+            entries: components["schemas"]["TimeEntryView"][];
+        };
+        /** TimeEntryView */
+        TimeEntryView: {
+            /** Id */
+            id: number;
+            /**
+             * Work Date
+             * Format: date
+             */
+            work_date: string;
+            /** Clock In */
+            clock_in: string | null;
+            /** Clock Out */
+            clock_out: string | null;
+            /** Minutes */
+            minutes: number;
+            /** Source */
+            source: string;
+            /** Is Open */
+            is_open: boolean;
+        };
+        /** TimeTeamRow */
+        TimeTeamRow: {
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Job Title */
+            job_title: string;
+            /** Status */
+            status: string;
+            /** Timesheet Id */
+            timesheet_id: number | null;
+            /** Total Minutes */
+            total_minutes: number;
+            /** Overtime Minutes */
+            overtime_minutes: number;
+            /** Pending Flex */
+            pending_flex: number;
+            /** Can Decide */
+            can_decide: boolean;
+        };
+        /** TimeTeamWeek */
+        TimeTeamWeek: {
+            /** Week */
+            week: string;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /**
+             * Week End
+             * Format: date
+             */
+            week_end: string;
+            /** Rows */
+            rows: components["schemas"]["TimeTeamRow"][];
+        };
+        /** TimesheetWeekView */
+        TimesheetWeekView: {
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Week */
+            week: string;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /**
+             * Week End
+             * Format: date
+             */
+            week_end: string;
+            /** Status */
+            status: string;
+            /** Timesheet Id */
+            timesheet_id: number | null;
+            /** Total Minutes */
+            total_minutes: number;
+            /** Overtime Minutes */
+            overtime_minutes: number;
+            /** Weekly Limit Minutes */
+            weekly_limit_minutes: number;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /** Days */
+            days: components["schemas"]["TimeDayView"][];
+            open_entry: components["schemas"]["TimeEntryView"] | null;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Submit */
+            can_submit: boolean;
+            /** Can Decide */
+            can_decide: boolean;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1703,6 +2259,26 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** DecisionIn */
+        app__modules__core_hr__attendance__api__DecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /** Note */
+            note?: string | null;
+        };
+        /** DecisionIn */
+        app__modules__experience__workflows__api__DecisionIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "approve" | "reject" | "complete";
+            /** Comment */
+            comment?: string | null;
         };
     };
     responses: never;
@@ -2401,7 +2977,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DecisionIn"];
+                "application/json": components["schemas"]["app__modules__experience__workflows__api__DecisionIn"];
             };
         };
         responses: {
@@ -3199,6 +3775,508 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExperienceSummary"];
+                };
+            };
+        };
+    };
+    clock_in_api_v1_hr_time_clock_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntryView"];
+                };
+            };
+        };
+    };
+    clock_out_api_v1_hr_time_clock_out_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntryView"];
+                };
+            };
+        };
+    };
+    add_entry_api_v1_hr_time_entries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeEntryView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_entry_api_v1_hr_time_entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_timesheet_api_v1_hr_time_timesheets__employee_id__get: {
+        parameters: {
+            query?: {
+                /** @description ISO week such as 2026-W48. */
+                week?: string | null;
+            };
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetWeekView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_timesheet_api_v1_hr_time_timesheets__timesheet_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                timesheet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetWeekView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_timesheet_api_v1_hr_time_timesheets__timesheet_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                timesheet_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__core_hr__attendance__api__DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetWeekView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    team_week_api_v1_hr_time_team_get: {
+        parameters: {
+            query?: {
+                /** @description ISO week such as 2026-W48. */
+                week?: string | null;
+                department_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimeTeamWeek"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_absences_api_v1_hr_absences_get: {
+        parameters: {
+            query?: {
+                employee_id?: number | null;
+                year?: number | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceRecordPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_absence_api_v1_hr_absences_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbsenceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AbsenceRecordView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_ledger_api_v1_hr_leave__employee_id__ledger_get: {
+        parameters: {
+            query?: {
+                year?: number | null;
+            };
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveLedgerView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    adjust_leave_api_v1_hr_leave_adjustments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdjustmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveBalanceView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_entitlements_api_v1_hr_leave_entitlements_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntitlementRunIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveEntitlementResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_flex_api_v1_hr_flex_get: {
+        parameters: {
+            query?: {
+                employee_id?: number | null;
+                scope?: "mine" | "team";
+                status?: ("requested" | "approved" | "rejected") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlexArrangementView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_flex_api_v1_hr_flex_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlexIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlexArrangementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_flex_api_v1_hr_flex__flex_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flex_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__core_hr__attendance__api__DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlexArrangementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
