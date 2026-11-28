@@ -12,7 +12,8 @@ tests there expect an empty path list. A larger demo (240 or 5,000 employees) ge
 - critical positions (department heads and two team leads), five succession plans with
   ranked successors, one vacant post and two without any plan, so the warnings show;
 - five potential nominations from released ratings, some decided by HR;
-- internal openings, internal applications at several stages and one earlier internal hire.
+- internal applications at several stages and one earlier internal hire, on requisitions that
+  recruiting's own seed already opened to employees (none is added or changed).
 
 Deterministic for one organisation size and one calendar date. Rows go in as small batches.
 """
@@ -46,7 +47,6 @@ from app.modules.talent.recruiting.models import (
     TaApplicationEvent,
     TaHireDecision,
     TaRequisition,
-    TaRequisitionSkill,
 )
 from app.platform.identity.accounts import AccountDirectory
 from app.platform.identity.permissions import Role
@@ -207,41 +207,6 @@ CRITICAL_REASONS = [
     "Few people hold the skills and the trust this role needs.",
     "A long notice period and a hard market make this post slow to refill.",
 ]
-# (title, department code, status, headcount, visibility, [(skill, min level, weight, required)])
-OPENINGS: list[tuple[str, str, str, int, str, list[tuple[str, int, int, bool]]]] = [
-    (
-        "Senior Software Engineer",
-        "ENG",
-        "open",
-        1,
-        "internal",
-        [("python", 4, 4, True), ("cloud", 3, 3, False), ("testing", 3, 2, False)],
-    ),
-    (
-        "Product Manager",
-        "PRD",
-        "open",
-        1,
-        "both",
-        [("product_discovery", 4, 4, True), ("data_analysis", 3, 2, False)],
-    ),
-    (
-        "Senior Analyst",
-        "FIN",
-        "open",
-        2,
-        "internal",
-        [("data_analysis", 4, 4, True), ("sql", 4, 3, False), ("financial_modelling", 3, 2, False)],
-    ),
-    (
-        "Team Lead",
-        "OPS",
-        "closed",
-        1,
-        "internal",
-        [("leadership", 3, 4, True), ("communication", 3, 2, False)],
-    ),
-]
 HIRE_REASON = (
     "Strong interviews and a clear fit for the team; the move was agreed with both managers."
 )
@@ -267,7 +232,7 @@ def seed_career(
     departments = {d.code: d for d in directory.departments()}
     _succession(db, rng, ports, departments, workforce, steps, demo_ids, accounts)
     _nominations(db, rng, ports, workforce, steps, demo_ids, accounts, today)
-    _internal(db, rng, ports, departments, workforce, demo_ids, accounts, today)
+    _internal(db, rng, ports, workforce, demo_ids, accounts, today)
     db.flush()
 
 
@@ -489,12 +454,15 @@ def _internal(
     db: Session,
     rng: random.Random,
     ports: Ports,
-    departments: dict[str, DepartmentDTO],
     workforce: dict[int, EmployeeFactDTO],
     demo_ids: set[int],
     accounts: AccountDirectory,
     today: date,
 ) -> None:
+    """Internal applications on requisitions the recruiting seed already opened to employees.
+
+    No requisition is created or changed here, so recruiting's own seed counts stay the same.
+    """
     admin = accounts.with_roles([Role.HR_ADMIN])
     if not admin:
         return
@@ -510,50 +478,56 @@ def _internal(
         ("applied", "screening", "interview"),
         ("applied", "screening", "interview", "offer"),
     ]
-    for index, (title, code, status, headcount, visibility, skills) in enumerate(OPENINGS):
-        dept = departments.get(code)
-        if dept is None or dept.head_employee_id is None:
-            continue
-        opened = today - timedelta(days=rng.randint(8, 30) + (60 if status == "closed" else 0))
-        req = TaRequisition(
-            title=title,
-            department_id=dept.id,
-            position_id=None,
-            hiring_manager_employee_id=dept.head_employee_id,
-            headcount=headcount,
-            status=status,
-            visibility=visibility,
-            created_by_user_id=user,
-            approved_by_user_id=user,
-            created_at=_at(opened - timedelta(days=3)),
-            opened_at=_at(opened),
-            closed_at=_at(today - timedelta(days=45)) if status == "closed" else None,
+
+    def internal(status: str, limit: int) -> list[TaRequisition]:
+        return list(
+            db.execute(
+                select(TaRequisition)
+                .where(
+                    TaRequisition.status == status,
+                    TaRequisition.visibility != "external",
+                    TaRequisition.opened_at.is_not(None),
+                )
+                .order_by(TaRequisition.id)
+                .limit(limit)
+            ).scalars()
         )
-        db.add(req)
-        db.flush()
-        db.add_all(
-            TaRequisitionSkill(
-                requisition_id=req.id, skill_key=s, min_level=lvl, weight=w, required=need
-            )
-            for s, lvl, w, need in skills
-        )
+
+    def others(req: TaRequisition) -> list[int]:
         # Applicants come from other departments, so the move is a real change of team.
-        others = [
+        return [
             e
             for d, people in sorted(pool_by_dept.items())
-            if d != dept.id
+            if d != req.department_id
             for e in people
-            if e != dept.head_employee_id
+            if e != req.hiring_manager_employee_id
         ]
-        count = 1 if status == "closed" else rng.randint(2, 4)
-        for n, emp in enumerate(rng.sample(others, k=min(len(others), count))):
-            path = (
-                ("applied", "screening", "interview", "offer", "hired")
-                if status == "closed"
-                else stages[(index + n) % len(stages)]
-            )
+
+    for index, req in enumerate(internal("open", 4)):
+        assert req.opened_at is not None
+        opened = min(req.opened_at.date(), today)
+        pool = others(req)
+        for n, emp in enumerate(rng.sample(pool, k=min(len(pool), rng.randint(2, 3)))):
+            path = stages[(index + n) % len(stages)]
+            _application(db, directory, req, emp, path, opened, today, user, hire=False)
+    for req in internal("closed", 1):
+        assert req.opened_at is not None
+        opened = min(req.opened_at.date(), today)
+        pool = others(req)
+        closed = req.closed_at.date() if req.closed_at else today
+        if pool:
+            path = ("applied", "screening", "interview", "offer", "hired")
             _application(
-                db, directory, req, emp, path, opened, today, user, hire=status == "closed"
+                db,
+                directory,
+                req,
+                rng.choice(pool),
+                path,
+                opened,
+                today,
+                user,
+                hire=True,
+                decided_on=closed,
             )
     db.flush()
 
@@ -569,6 +543,7 @@ def _application(
     user: int,
     *,
     hire: bool,
+    decided_on: date | None = None,
 ) -> None:
     person = directory.get(employee_id)
     if person is None:
@@ -619,6 +594,6 @@ def _application(
                 reason=HIRE_REASON,
                 start_date=today - timedelta(days=30),
                 decided_by_user_id=user,
-                decided_at=_at(today - timedelta(days=45), 15),
+                decided_at=_at(decided_on or today - timedelta(days=45), 15),
             )
         )

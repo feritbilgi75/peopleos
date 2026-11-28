@@ -93,7 +93,7 @@ def test_the_seed_can_be_forced_for_a_small_organisation() -> None:
 
 
 def test_the_demo_has_paths_plans_nominations_and_internal_mobility() -> None:
-    with seeded() as db:
+    with seeded(240) as db:
         assert count(db, m.TaCareerPath) == 4 and count(db, m.TaCareerStep) == 12
         assert count(db, m.TaCareerStepSkill) >= 40
         assert 12 <= count(db, m.TaCareerTarget) <= 24
@@ -119,14 +119,17 @@ def test_the_demo_has_paths_plans_nominations_and_internal_mobility() -> None:
                 select(TaApplication).where(TaApplication.employee_id.is_not(None))
             ).scalars()
         )
-        assert len(internal) >= 6 and {a.stage for a in internal} >= {"applied", "interview"}
+        # The recruiting seed opens few requisitions to employees, so the 240 demo is modest.
+        assert len(internal) >= 3 and len({a.stage for a in internal}) >= 2
         assert count(db, m.TaInternalApplication) == len(internal)
-        open_internal = db.execute(
-            select(func.count())
-            .select_from(TaRequisition)
-            .where(TaRequisition.status == "open", TaRequisition.visibility != "external")
-        ).scalar_one()
-        assert open_internal >= 3
+        # They sit on requisitions that recruiting's own seed opened to employees.
+        visible = set(
+            db.execute(
+                select(TaRequisition.id).where(TaRequisition.visibility != "external")
+            ).scalars()
+        )
+        assert {a.requisition_id for a in internal} <= visible
+        assert any(a.stage == "hired" for a in internal)
 
 
 def test_the_demo_accounts_keep_a_clean_first_run() -> None:
@@ -191,7 +194,8 @@ def test_the_career_seed_does_not_move_existing_values() -> None:
                 assert len(after) >= len(before[table.name])
             else:
                 assert after == before[table.name], f"{table.name} changed"
-        assert len(dump(full, TaRequisition.__table__)) > len(before["ta_requisition"])  # type: ignore[attr-defined]
+        # No requisition is created: recruiting's own seed counts stay the same.
+        assert len(dump(full, TaRequisition.__table__)) == len(before["ta_requisition"])  # type: ignore[attr-defined]
 
 
 @pytest.mark.parametrize("size", [100, 240])
