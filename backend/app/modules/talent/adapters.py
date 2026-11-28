@@ -36,5 +36,8 @@ class SqlSkillsDirectory:
         return dict(out)
 
     def courses(self) -> list[CourseDTO]:
-        rows = self._db.execute(select(TaCourse).order_by(TaCourse.title)).scalars()
+        # Inactive courses stay out of Module 4's suggestions. Seeded courses are active.
+        rows = self._db.execute(
+            select(TaCourse).where(TaCourse.active.is_(True)).order_by(TaCourse.title)
+        ).scalars()
         return [CourseDTO(c.key, c.title, c.skill_key, c.target_level, c.hours) for c in rows]
