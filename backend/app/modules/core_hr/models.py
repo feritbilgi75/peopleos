@@ -56,8 +56,10 @@ class HrEmployee(Base):
     )
     termination_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     termination_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    # FK to hr_position is added by the m1_org migration (WP-1b), not here.
-    position_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # FK to hr_position (org/models.py) is created by the m1_org migration.
+    position_id: Mapped[int | None] = mapped_column(
+        ForeignKey("hr_position.id"), nullable=True, index=True
+    )
     emergency_contact_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     emergency_contact_phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
 

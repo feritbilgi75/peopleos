@@ -2153,6 +2153,508 @@
     }
    }
   },
+  "/api/v1/hr/org/tree": {
+   "get": {
+    "tags": [
+     "hr-org"
+    ],
+    "summary": "Org Tree",
+    "operationId": "org_tree_api_v1_hr_org_tree_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/OrgDepartmentOut"
+         },
+         "type": "array",
+         "title": "Response Org Tree Api V1 Hr Org Tree Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/org/chart/{employee_id}": {
+   "get": {
+    "tags": [
+     "hr-org"
+    ],
+    "summary": "Org Chart",
+    "operationId": "org_chart_api_v1_hr_org_chart__employee_id__get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrgChartOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/org/departments": {
+   "post": {
+    "tags": [
+     "hr-org"
+    ],
+    "summary": "Create Department",
+    "operationId": "create_department_api_v1_hr_org_departments_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OrgDepartmentIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrgDepartmentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/org/departments/{department_id}": {
+   "patch": {
+    "tags": [
+     "hr-org"
+    ],
+    "summary": "Update Department",
+    "operationId": "update_department_api_v1_hr_org_departments__department_id__patch",
+    "parameters": [
+     {
+      "name": "department_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Department Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OrgDepartmentPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrgDepartmentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/org/positions": {
+   "get": {
+    "tags": [
+     "hr-org"
+    ],
+    "summary": "List Positions",
+    "operationId": "list_positions_api_v1_hr_org_positions_get",
+    "parameters": [
+     {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "active",
+          "frozen",
+          "closed"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/OrgPositionOut"
+         },
+         "title": "Response List Positions Api V1 Hr Org Positions Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "hr-org"
+    ],
+    "summary": "Create Position",
+    "operationId": "create_position_api_v1_hr_org_positions_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OrgPositionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrgPositionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/org/positions/{position_id}": {
+   "patch": {
+    "tags": [
+     "hr-org"
+    ],
+    "summary": "Update Position",
+    "operationId": "update_position_api_v1_hr_org_positions__position_id__patch",
+    "parameters": [
+     {
+      "name": "position_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Position Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OrgPositionPatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrgPositionOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/employees/{employee_id}/position": {
+   "put": {
+    "tags": [
+     "hr-org"
+    ],
+    "summary": "Assign Position",
+    "operationId": "assign_position_api_v1_hr_employees__employee_id__position_put",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OrgAssignIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrgAssignmentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/employees/{employee_id}/manager": {
+   "put": {
+    "tags": [
+     "hr-org"
+    ],
+    "summary": "Change Manager",
+    "operationId": "change_manager_api_v1_hr_employees__employee_id__manager_put",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OrgManagerIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrgManagerOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/org/headcount": {
+   "get": {
+    "tags": [
+     "hr-org"
+    ],
+    "summary": "Headcount",
+    "operationId": "headcount_api_v1_hr_org_headcount_get",
+    "parameters": [
+     {
+      "name": "as_of",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "format": "date"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "As Of"
+      }
+     },
+     {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrgHeadcountOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/analytics/indicators": {
    "get": {
     "tags": [
@@ -4207,6 +4709,665 @@
      "read"
     ],
     "title": "NotificationOut"
+   },
+   "OrgAssignIn": {
+    "properties": {
+     "position_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Position Id"
+     },
+     "allow_over_budget": {
+      "type": "boolean",
+      "title": "Allow Over Budget",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "position_id"
+    ],
+    "title": "OrgAssignIn"
+   },
+   "OrgAssignmentOut": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "position_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Position Id"
+     },
+     "department_id": {
+      "type": "integer",
+      "title": "Department Id"
+     },
+     "department_changed": {
+      "type": "boolean",
+      "title": "Department Changed"
+     },
+     "over_budget_override": {
+      "type": "boolean",
+      "title": "Over Budget Override"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "position_id",
+     "department_id",
+     "department_changed",
+     "over_budget_override"
+    ],
+    "title": "OrgAssignmentOut"
+   },
+   "OrgChartOut": {
+    "properties": {
+     "person": {
+      "$ref": "#/components/schemas/OrgPersonOut"
+     },
+     "chain": {
+      "items": {
+       "$ref": "#/components/schemas/OrgPersonOut"
+      },
+      "type": "array",
+      "title": "Chain"
+     },
+     "reports": {
+      "items": {
+       "$ref": "#/components/schemas/OrgPersonOut"
+      },
+      "type": "array",
+      "title": "Reports"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person",
+     "chain",
+     "reports"
+    ],
+    "title": "OrgChartOut"
+   },
+   "OrgDepartmentIn": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "maxLength": 16,
+      "minLength": 2,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]+$",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Name"
+     },
+     "parent_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Id"
+     },
+     "head_employee_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Head Employee Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code",
+     "name"
+    ],
+    "title": "OrgDepartmentIn"
+   },
+   "OrgDepartmentOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "parent_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Id"
+     },
+     "depth": {
+      "type": "integer",
+      "title": "Depth"
+     },
+     "head_employee_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Head Employee Id"
+     },
+     "head_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Head Name"
+     },
+     "member_count": {
+      "type": "integer",
+      "title": "Member Count"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "name",
+     "parent_id",
+     "depth",
+     "head_employee_id",
+     "head_name",
+     "member_count"
+    ],
+    "title": "OrgDepartmentOut"
+   },
+   "OrgDepartmentPatch": {
+    "properties": {
+     "name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "parent_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Parent Id"
+     },
+     "head_employee_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Head Employee Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "OrgDepartmentPatch",
+    "description": "Send only the fields to change. ``parent_id: null`` moves to the top level."
+   },
+   "OrgHeadcountLineOut": {
+    "properties": {
+     "department_id": {
+      "type": "integer",
+      "title": "Department Id"
+     },
+     "department_code": {
+      "type": "string",
+      "title": "Department Code"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "depth": {
+      "type": "integer",
+      "title": "Depth"
+     },
+     "budgeted_fte": {
+      "type": "number",
+      "title": "Budgeted Fte"
+     },
+     "filled_fte": {
+      "type": "number",
+      "title": "Filled Fte"
+     },
+     "open_fte": {
+      "type": "number",
+      "title": "Open Fte"
+     },
+     "variance_fte": {
+      "type": "number",
+      "title": "Variance Fte"
+     }
+    },
+    "type": "object",
+    "required": [
+     "department_id",
+     "department_code",
+     "department_name",
+     "depth",
+     "budgeted_fte",
+     "filled_fte",
+     "open_fte",
+     "variance_fte"
+    ],
+    "title": "OrgHeadcountLineOut"
+   },
+   "OrgHeadcountOut": {
+    "properties": {
+     "as_of": {
+      "type": "string",
+      "format": "date",
+      "title": "As Of"
+     },
+     "rows": {
+      "items": {
+       "$ref": "#/components/schemas/OrgHeadcountLineOut"
+      },
+      "type": "array",
+      "title": "Rows"
+     },
+     "totals": {
+      "$ref": "#/components/schemas/OrgHeadcountTotalsOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "as_of",
+     "rows",
+     "totals"
+    ],
+    "title": "OrgHeadcountOut"
+   },
+   "OrgHeadcountTotalsOut": {
+    "properties": {
+     "budgeted_fte": {
+      "type": "number",
+      "title": "Budgeted Fte"
+     },
+     "filled_fte": {
+      "type": "number",
+      "title": "Filled Fte"
+     },
+     "open_fte": {
+      "type": "number",
+      "title": "Open Fte"
+     },
+     "variance_fte": {
+      "type": "number",
+      "title": "Variance Fte"
+     }
+    },
+    "type": "object",
+    "required": [
+     "budgeted_fte",
+     "filled_fte",
+     "open_fte",
+     "variance_fte"
+    ],
+    "title": "OrgHeadcountTotalsOut"
+   },
+   "OrgManagerIn": {
+    "properties": {
+     "manager_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Manager Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "manager_id"
+    ],
+    "title": "OrgManagerIn"
+   },
+   "OrgManagerOut": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "manager_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Manager Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "manager_id"
+    ],
+    "title": "OrgManagerOut"
+   },
+   "OrgPersonOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "first_name": {
+      "type": "string",
+      "title": "First Name"
+     },
+     "last_name": {
+      "type": "string",
+      "title": "Last Name"
+     },
+     "job_title": {
+      "type": "string",
+      "title": "Job Title"
+     },
+     "department_id": {
+      "type": "integer",
+      "title": "Department Id"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "first_name",
+     "last_name",
+     "job_title",
+     "department_id",
+     "department_name"
+    ],
+    "title": "OrgPersonOut"
+   },
+   "OrgPositionIn": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "maxLength": 24,
+      "minLength": 2,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]+$",
+      "title": "Code"
+     },
+     "title": {
+      "type": "string",
+      "maxLength": 120,
+      "minLength": 2,
+      "title": "Title"
+     },
+     "department_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Department Id"
+     },
+     "pay_grade": {
+      "type": "string",
+      "maxLength": 8,
+      "minLength": 1,
+      "title": "Pay Grade"
+     },
+     "budgeted_fte": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 50.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Budgeted Fte"
+     },
+     "reports_to_position_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reports To Position Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code",
+     "title",
+     "department_id",
+     "pay_grade",
+     "budgeted_fte"
+    ],
+    "title": "OrgPositionIn"
+   },
+   "OrgPositionOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "department_id": {
+      "type": "integer",
+      "title": "Department Id"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "pay_grade": {
+      "type": "string",
+      "title": "Pay Grade"
+     },
+     "budgeted_fte": {
+      "type": "number",
+      "title": "Budgeted Fte"
+     },
+     "filled_fte": {
+      "type": "number",
+      "title": "Filled Fte"
+     },
+     "open_fte": {
+      "type": "number",
+      "title": "Open Fte"
+     },
+     "reports_to_position_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reports To Position Id"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "active",
+       "frozen",
+       "closed"
+      ],
+      "title": "Status"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "title",
+     "department_id",
+     "department_name",
+     "pay_grade",
+     "budgeted_fte",
+     "filled_fte",
+     "open_fte",
+     "reports_to_position_id",
+     "status"
+    ],
+    "title": "OrgPositionOut"
+   },
+   "OrgPositionPatch": {
+    "properties": {
+     "title": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120,
+        "minLength": 2
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Title"
+     },
+     "pay_grade": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 8,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pay Grade"
+     },
+     "budgeted_fte": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 50.0,
+        "exclusiveMinimum": 0.0
+       },
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Budgeted Fte"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "active",
+         "frozen",
+         "closed"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "reports_to_position_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reports To Position Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "OrgPositionPatch"
    },
    "PointOut": {
     "properties": {

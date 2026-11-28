@@ -799,6 +799,160 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hr/org/tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Org Tree */
+        get: operations["org_tree_api_v1_hr_org_tree_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/org/chart/{employee_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Org Chart */
+        get: operations["org_chart_api_v1_hr_org_chart__employee_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/org/departments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Department */
+        post: operations["create_department_api_v1_hr_org_departments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/org/departments/{department_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Department */
+        patch: operations["update_department_api_v1_hr_org_departments__department_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/hr/org/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Positions */
+        get: operations["list_positions_api_v1_hr_org_positions_get"];
+        put?: never;
+        /** Create Position */
+        post: operations["create_position_api_v1_hr_org_positions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/org/positions/{position_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Position */
+        patch: operations["update_position_api_v1_hr_org_positions__position_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/hr/employees/{employee_id}/position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Assign Position */
+        put: operations["assign_position_api_v1_hr_employees__employee_id__position_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/employees/{employee_id}/manager": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change Manager */
+        put: operations["change_manager_api_v1_hr_employees__employee_id__manager_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/org/headcount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Headcount */
+        get: operations["headcount_api_v1_hr_org_headcount_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/indicators": {
         parameters: {
             query?: never;
@@ -1495,6 +1649,203 @@ export interface components {
             created_at: string;
             /** Read */
             read: boolean;
+        };
+        /** OrgAssignIn */
+        OrgAssignIn: {
+            /** Position Id */
+            position_id: number | null;
+            /**
+             * Allow Over Budget
+             * @default false
+             */
+            allow_over_budget: boolean;
+        };
+        /** OrgAssignmentOut */
+        OrgAssignmentOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** Position Id */
+            position_id: number | null;
+            /** Department Id */
+            department_id: number;
+            /** Department Changed */
+            department_changed: boolean;
+            /** Over Budget Override */
+            over_budget_override: boolean;
+        };
+        /** OrgChartOut */
+        OrgChartOut: {
+            person: components["schemas"]["OrgPersonOut"];
+            /** Chain */
+            chain: components["schemas"]["OrgPersonOut"][];
+            /** Reports */
+            reports: components["schemas"]["OrgPersonOut"][];
+        };
+        /** OrgDepartmentIn */
+        OrgDepartmentIn: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id?: number | null;
+            /** Head Employee Id */
+            head_employee_id?: number | null;
+        };
+        /** OrgDepartmentOut */
+        OrgDepartmentOut: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Parent Id */
+            parent_id: number | null;
+            /** Depth */
+            depth: number;
+            /** Head Employee Id */
+            head_employee_id: number | null;
+            /** Head Name */
+            head_name: string | null;
+            /** Member Count */
+            member_count: number;
+        };
+        /**
+         * OrgDepartmentPatch
+         * @description Send only the fields to change. ``parent_id: null`` moves to the top level.
+         */
+        OrgDepartmentPatch: {
+            /** Name */
+            name?: string | null;
+            /** Parent Id */
+            parent_id?: number | null;
+            /** Head Employee Id */
+            head_employee_id?: number | null;
+        };
+        /** OrgHeadcountLineOut */
+        OrgHeadcountLineOut: {
+            /** Department Id */
+            department_id: number;
+            /** Department Code */
+            department_code: string;
+            /** Department Name */
+            department_name: string;
+            /** Depth */
+            depth: number;
+            /** Budgeted Fte */
+            budgeted_fte: number;
+            /** Filled Fte */
+            filled_fte: number;
+            /** Open Fte */
+            open_fte: number;
+            /** Variance Fte */
+            variance_fte: number;
+        };
+        /** OrgHeadcountOut */
+        OrgHeadcountOut: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Rows */
+            rows: components["schemas"]["OrgHeadcountLineOut"][];
+            totals: components["schemas"]["OrgHeadcountTotalsOut"];
+        };
+        /** OrgHeadcountTotalsOut */
+        OrgHeadcountTotalsOut: {
+            /** Budgeted Fte */
+            budgeted_fte: number;
+            /** Filled Fte */
+            filled_fte: number;
+            /** Open Fte */
+            open_fte: number;
+            /** Variance Fte */
+            variance_fte: number;
+        };
+        /** OrgManagerIn */
+        OrgManagerIn: {
+            /** Manager Id */
+            manager_id: number | null;
+        };
+        /** OrgManagerOut */
+        OrgManagerOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** Manager Id */
+            manager_id: number | null;
+        };
+        /** OrgPersonOut */
+        OrgPersonOut: {
+            /** Id */
+            id: number;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Job Title */
+            job_title: string;
+            /** Department Id */
+            department_id: number;
+            /** Department Name */
+            department_name: string;
+        };
+        /** OrgPositionIn */
+        OrgPositionIn: {
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Department Id */
+            department_id: number;
+            /** Pay Grade */
+            pay_grade: string;
+            /** Budgeted Fte */
+            budgeted_fte: number | string;
+            /** Reports To Position Id */
+            reports_to_position_id?: number | null;
+        };
+        /** OrgPositionOut */
+        OrgPositionOut: {
+            /** Id */
+            id: number;
+            /** Code */
+            code: string;
+            /** Title */
+            title: string;
+            /** Department Id */
+            department_id: number;
+            /** Department Name */
+            department_name: string;
+            /** Pay Grade */
+            pay_grade: string;
+            /** Budgeted Fte */
+            budgeted_fte: number;
+            /** Filled Fte */
+            filled_fte: number;
+            /** Open Fte */
+            open_fte: number;
+            /** Reports To Position Id */
+            reports_to_position_id: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "frozen" | "closed";
+        };
+        /** OrgPositionPatch */
+        OrgPositionPatch: {
+            /** Title */
+            title?: string | null;
+            /** Pay Grade */
+            pay_grade?: string | null;
+            /** Budgeted Fte */
+            budgeted_fte?: number | string | null;
+            /** Status */
+            status?: ("active" | "frozen" | "closed") | null;
+            /** Reports To Position Id */
+            reports_to_position_id?: number | null;
         };
         /** PointOut */
         PointOut: {
@@ -3350,6 +3701,327 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExperienceSummary"];
+                };
+            };
+        };
+    };
+    org_tree_api_v1_hr_org_tree_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgDepartmentOut"][];
+                };
+            };
+        };
+    };
+    org_chart_api_v1_hr_org_chart__employee_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgChartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_department_api_v1_hr_org_departments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgDepartmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgDepartmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_department_api_v1_hr_org_departments__department_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                department_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgDepartmentPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgDepartmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_positions_api_v1_hr_org_positions_get: {
+        parameters: {
+            query?: {
+                department_id?: number | null;
+                status?: ("active" | "frozen" | "closed") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgPositionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_position_api_v1_hr_org_positions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgPositionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgPositionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_position_api_v1_hr_org_positions__position_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                position_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgPositionPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgPositionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assign_position_api_v1_hr_employees__employee_id__position_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgAssignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgAssignmentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_manager_api_v1_hr_employees__employee_id__manager_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrgManagerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgManagerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    headcount_api_v1_hr_org_headcount_get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+                department_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrgHeadcountOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
