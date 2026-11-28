@@ -850,6 +850,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/forecasts/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview Forecast */
+        post: operations["preview_forecast_api_v1_analytics_forecasts_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/forecasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Forecasts */
+        get: operations["list_forecasts_api_v1_analytics_forecasts_get"];
+        put?: never;
+        /** Save Forecast */
+        post: operations["save_forecast_api_v1_analytics_forecasts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/forecasts/{forecast_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Forecast */
+        get: operations["get_forecast_api_v1_analytics_forecasts__forecast_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/scenarios/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulate Scenario */
+        post: operations["simulate_scenario_api_v1_analytics_scenarios_simulate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scenarios */
+        get: operations["list_scenarios_api_v1_analytics_scenarios_get"];
+        put?: never;
+        /** Save Scenario */
+        post: operations["save_scenario_api_v1_analytics_scenarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/scenarios/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare Scenarios */
+        get: operations["compare_scenarios_api_v1_analytics_scenarios_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/scenarios/{scenario_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Scenario */
+        get: operations["get_scenario_api_v1_analytics_scenarios__scenario_id__get"];
+        /** Update Scenario */
+        put: operations["update_scenario_api_v1_analytics_scenarios__scenario_id__put"];
+        post?: never;
+        /** Delete Scenario */
+        delete: operations["delete_scenario_api_v1_analytics_scenarios__scenario_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -987,6 +1110,53 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ComparisonColumnOut */
+        ComparisonColumnOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Headcount End */
+            headcount_end: number;
+            /** Headcount Delta */
+            headcount_delta: number;
+            /** Cost 12 Months */
+            cost_12_months: number;
+            /** Cost Delta */
+            cost_delta: number;
+            /** Capacity 12 Months */
+            capacity_12_months: number;
+            /** Capacity Delta */
+            capacity_delta: number;
+            /** Series */
+            series: components["schemas"]["SeriesPointOut"][];
+        };
+        /** ComparisonOut */
+        ComparisonOut: {
+            /** Same As Of */
+            same_as_of: boolean;
+            /** Columns */
+            columns: components["schemas"]["ComparisonColumnOut"][];
+        };
+        /** CompensationIn */
+        CompensationIn: {
+            /** Percent */
+            percent: number;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "all" | "department" | "pay_grade";
+            /** Scope Value */
+            scope_value?: string | null;
+            /** Month */
+            month: number;
+        };
         /** CompensationOut */
         CompensationOut: {
             /** Employee Id */
@@ -1123,6 +1293,31 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** DepartmentResultOut */
+        DepartmentResultOut: {
+            /** Department Id */
+            department_id: number;
+            /** Name */
+            name: string;
+            /** Suppressed */
+            suppressed: boolean;
+            /** Start Headcount */
+            start_headcount: number | null;
+            /** Start Monthly Cost */
+            start_monthly_cost: number | null;
+            /** Turnover Pct */
+            turnover_pct: number | null;
+            /** Absenteeism Pct */
+            absenteeism_pct: number | null;
+            /** Baseline End Headcount */
+            baseline_end_headcount: number | null;
+            /** Scenario End Headcount */
+            scenario_end_headcount: number | null;
+            /** Baseline End Cost */
+            baseline_end_cost: number | null;
+            /** Scenario End Cost */
+            scenario_end_cost: number | null;
+        };
         /** EmployeePage */
         EmployeePage: {
             /** Items */
@@ -1197,6 +1392,19 @@ export interface components {
             /** Manager Id */
             manager_id: number | null;
         };
+        /** EventOut */
+        EventOut: {
+            /** Month */
+            month: string;
+            /** Kind */
+            kind: string;
+            /** Department Id */
+            department_id: number | null;
+            /** Detail */
+            detail: {
+                [key: string]: unknown;
+            } | null;
+        };
         /** ExperienceSummary */
         ExperienceSummary: {
             /** Open Requests */
@@ -1249,6 +1457,177 @@ export interface components {
             /** Options */
             options?: string[] | null;
         };
+        /** FitOut */
+        FitOut: {
+            /** Alpha */
+            alpha: number | null;
+            /** Beta */
+            beta: number | null;
+            /** Sigma */
+            sigma: number;
+            /** Holdout Months */
+            holdout_months: number;
+            /** N History */
+            n_history: number;
+        };
+        /** ForecastIn */
+        ForecastIn: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "headcount" | "fte" | "labour_cost";
+            /**
+             * Department Id
+             * @description Omit for the whole company
+             */
+            department_id?: number | null;
+            /**
+             * Horizon
+             * @description Months to forecast
+             * @default 12
+             */
+            horizon: number;
+            /**
+             * Method
+             * @default auto
+             * @enum {string}
+             */
+            method: "auto" | "moving_average" | "holt";
+            /**
+             * Growth Pct
+             * @description Business objective: growth in %
+             * @default 0
+             */
+            growth_pct: number;
+            /**
+             * Raise Pct
+             * @description Pay raise in %
+             * @default 0
+             */
+            raise_pct: number;
+            /**
+             * Raise Month
+             * @description Forecast month the raise starts in
+             * @default 1
+             */
+            raise_month: number;
+        };
+        /** ForecastListItemOut */
+        ForecastListItemOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Target */
+            target: string;
+            /** Department Id */
+            department_id: number | null;
+            /** Method */
+            method: string;
+            /** Horizon */
+            horizon: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By User Id */
+            created_by_user_id: number;
+            /** Mape */
+            mape: {
+                [key: string]: components["schemas"]["MapeOut"];
+            };
+        };
+        /** ForecastOut */
+        ForecastOut: {
+            /** Target */
+            target: string;
+            /** Department Id */
+            department_id: number | null;
+            /** Horizon */
+            horizon: number;
+            /** Method */
+            method: string;
+            /** Requested Method */
+            requested_method: string;
+            /** As Of */
+            as_of: string;
+            /** History */
+            history: components["schemas"]["HistoryPointOut"][];
+            /** Forecast */
+            forecast: components["schemas"]["ForecastPointOut"][];
+            /** Mape */
+            mape: {
+                [key: string]: components["schemas"]["MapeOut"];
+            };
+            fit: components["schemas"]["FitOut"];
+            /** Interval Note */
+            interval_note: string;
+            /** Filled Months */
+            filled_months: string[];
+            planning: components["schemas"]["PlanningOut"];
+            /** Notes */
+            notes: string[];
+            /** Data Label */
+            data_label: string;
+        };
+        /** ForecastPointOut */
+        ForecastPointOut: {
+            /** Month */
+            month: string;
+            /** Value */
+            value: number;
+            /** Lower */
+            lower: number;
+            /** Upper */
+            upper: number;
+        };
+        /** ForecastSaveIn */
+        ForecastSaveIn: {
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "headcount" | "fte" | "labour_cost";
+            /**
+             * Department Id
+             * @description Omit for the whole company
+             */
+            department_id?: number | null;
+            /**
+             * Horizon
+             * @description Months to forecast
+             * @default 12
+             */
+            horizon: number;
+            /**
+             * Method
+             * @default auto
+             * @enum {string}
+             */
+            method: "auto" | "moving_average" | "holt";
+            /**
+             * Growth Pct
+             * @description Business objective: growth in %
+             * @default 0
+             */
+            growth_pct: number;
+            /**
+             * Raise Pct
+             * @description Pay raise in %
+             * @default 0
+             */
+            raise_pct: number;
+            /**
+             * Raise Month
+             * @description Forecast month the raise starts in
+             * @default 1
+             */
+            raise_month: number;
+            /** Name */
+            name: string;
+        };
         /** GroupOut */
         GroupOut: {
             /** Label */
@@ -1267,6 +1646,17 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HirePlanIn */
+        HirePlanIn: {
+            /** Department Id */
+            department_id: number;
+            /** Month */
+            month: number;
+            /** Count */
+            count: number;
+            /** Annual Cost Per Hire */
+            annual_cost_per_hire: number;
+        };
         /** HistoryOut */
         HistoryOut: {
             /** From State */
@@ -1284,6 +1674,15 @@ export interface components {
              * Format: date-time
              */
             at: string;
+        };
+        /** HistoryPointOut */
+        HistoryPointOut: {
+            /** Month */
+            month: string;
+            /** Value */
+            value: number;
+            /** Filled */
+            filled: boolean;
         };
         /** InboxItemOut */
         InboxItemOut: {
@@ -1405,6 +1804,15 @@ export interface components {
             /** Remaining Days */
             remaining_days: string;
         };
+        /** LeversIn */
+        LeversIn: {
+            /** Hiring */
+            hiring?: components["schemas"]["HirePlanIn"][];
+            /** Restructuring */
+            restructuring?: components["schemas"]["RestructuringIn"][];
+            /** Compensation */
+            compensation?: components["schemas"]["CompensationIn"][];
+        };
         /** LoginRequest */
         LoginRequest: {
             /**
@@ -1414,6 +1822,17 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /** MapeOut */
+        MapeOut: {
+            /** Value */
+            value: number | null;
+            /** Used */
+            used: number;
+            /** Skipped Zero */
+            skipped_zero: number;
+            /** Reason */
+            reason: string | null;
         };
         /** MarkRead */
         MarkRead: {
@@ -1462,6 +1881,20 @@ export interface components {
              */
             created_at: string;
         };
+        /** MonthHoursOut */
+        MonthHoursOut: {
+            /** Month */
+            month: string;
+            /** Hours */
+            hours: number;
+        };
+        /** MonthValueOut */
+        MonthValueOut: {
+            /** Month */
+            month: string;
+            /** Value */
+            value: number;
+        };
         /** MySkillOut */
         MySkillOut: {
             /** Skill Key */
@@ -1495,6 +1928,23 @@ export interface components {
             created_at: string;
             /** Read */
             read: boolean;
+        };
+        /** PlanningOut */
+        PlanningOut: {
+            /** Growth Pct */
+            growth_pct: number;
+            /** Forecast Headcount End */
+            forecast_headcount_end: number;
+            /** Required Headcount */
+            required_headcount: number;
+            /** Staffing Gap */
+            staffing_gap: number;
+            /** Absenteeism Pct */
+            absenteeism_pct: number;
+            /** Capacity Hours */
+            capacity_hours: components["schemas"]["MonthHoursOut"][];
+            /** Personnel Cost */
+            personnel_cost: components["schemas"]["MonthValueOut"][] | null;
         };
         /** PointOut */
         PointOut: {
@@ -1649,6 +2099,25 @@ export interface components {
                 [key: string]: number | string;
             };
         };
+        /** RestructuringIn */
+        RestructuringIn: {
+            /** From Department Id */
+            from_department_id: number;
+            /** To Department Id */
+            to_department_id?: number | null;
+            /**
+             * Positions Removed
+             * @default 0
+             */
+            positions_removed: number;
+            /** Month */
+            month: number;
+            /**
+             * Severance Months
+             * @default 0
+             */
+            severance_months: number;
+        };
         /** ResultsOut */
         ResultsOut: {
             survey: components["schemas"]["SurveyOut"];
@@ -1710,12 +2179,163 @@ export interface components {
             /** Weight */
             weight: number;
         };
+        /** RunOut */
+        RunOut: {
+            /** Series */
+            series: components["schemas"]["SeriesPointOut"][];
+            totals: components["schemas"]["TotalsOut"];
+        };
+        /** SavedForecastOut */
+        SavedForecastOut: {
+            /** Target */
+            target: string;
+            /** Department Id */
+            department_id: number | null;
+            /** Horizon */
+            horizon: number;
+            /** Method */
+            method: string;
+            /** Requested Method */
+            requested_method: string;
+            /** As Of */
+            as_of: string;
+            /** History */
+            history: components["schemas"]["HistoryPointOut"][];
+            /** Forecast */
+            forecast: components["schemas"]["ForecastPointOut"][];
+            /** Mape */
+            mape: {
+                [key: string]: components["schemas"]["MapeOut"];
+            };
+            fit: components["schemas"]["FitOut"];
+            /** Interval Note */
+            interval_note: string;
+            /** Filled Months */
+            filled_months: string[];
+            planning: components["schemas"]["PlanningOut"];
+            /** Notes */
+            notes: string[];
+            /** Data Label */
+            data_label: string;
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By User Id */
+            created_by_user_id: number;
+        };
+        /** ScenarioIn */
+        ScenarioIn: {
+            /** Name */
+            name: string;
+            levers: components["schemas"]["LeversIn"];
+        };
+        /** ScenarioListItemOut */
+        ScenarioListItemOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Owner User Id */
+            owner_user_id: number;
+            /** Owner Name */
+            owner_name: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Lever Kinds */
+            lever_kinds: string[];
+            /** Headcount Delta */
+            headcount_delta: number;
+            /** Cost Delta */
+            cost_delta: number;
+        };
+        /** ScenarioOut */
+        ScenarioOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            levers: components["schemas"]["LeversIn"];
+            result: components["schemas"]["ScenarioResultOut"];
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Owner User Id */
+            owner_user_id: number;
+            /** Owner Name */
+            owner_name: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Can Edit */
+            can_edit: boolean;
+        };
+        /** ScenarioResultOut */
+        ScenarioResultOut: {
+            /** First Month */
+            first_month: string;
+            start: components["schemas"]["StartOut"];
+            baseline: components["schemas"]["RunOut"];
+            scenario: components["schemas"]["RunOut"];
+            deltas: components["schemas"]["TotalsOut"];
+            /** Departments */
+            departments: components["schemas"]["DepartmentResultOut"][];
+            /** Events */
+            events: components["schemas"]["EventOut"][];
+            /** Warnings */
+            warnings: string[];
+            /** Assumptions */
+            assumptions: string[];
+        };
         /** ScopeOut */
         ScopeOut: {
             /** Kind */
             kind: string;
             /** Department Id */
             department_id: number | null;
+        };
+        /** SeriesPointOut */
+        SeriesPointOut: {
+            /** Month */
+            month: string;
+            /** Headcount */
+            headcount: number;
+            /** Fte */
+            fte: number;
+            /** Cost */
+            cost: number;
+            /** Capacity Hours */
+            capacity_hours: number;
+            /** One Off Cost */
+            one_off_cost: number;
+        };
+        /** SimulateIn */
+        SimulateIn: {
+            levers: components["schemas"]["LeversIn"];
         };
         /** SkillOut */
         SkillOut: {
@@ -1740,6 +2360,15 @@ export interface components {
             rows: number;
             /** Created */
             created: boolean;
+        };
+        /** StartOut */
+        StartOut: {
+            /** Headcount */
+            headcount: number;
+            /** Fte */
+            fte: number;
+            /** Monthly Cost */
+            monthly_cost: number;
         };
         /** StatusIn */
         StatusIn: {
@@ -1841,6 +2470,21 @@ export interface components {
             decided_at: string | null;
             /** Comment */
             comment: string | null;
+        };
+        /** TotalsOut */
+        TotalsOut: {
+            /** Headcount End */
+            headcount_end: number;
+            /** Fte End */
+            fte_end: number;
+            /** Cost Month 12 */
+            cost_month_12: number;
+            /** Cost 12 Months */
+            cost_12_months: number;
+            /** Capacity 12 Months */
+            capacity_12_months: number;
+            /** One Off Total */
+            one_off_total: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -3443,6 +4087,358 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SnapshotOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_forecast_api_v1_analytics_forecasts_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForecastIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_forecasts_api_v1_analytics_forecasts_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastListItemOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_forecast_api_v1_analytics_forecasts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForecastSaveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedForecastOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_forecast_api_v1_analytics_forecasts__forecast_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                forecast_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedForecastOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_scenario_api_v1_analytics_scenarios_simulate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_scenarios_api_v1_analytics_scenarios_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioListItemOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_scenario_api_v1_analytics_scenarios_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    compare_scenarios_api_v1_analytics_scenarios_compare_get: {
+        parameters: {
+            query: {
+                /** @description 2 to 4 ids, comma separated */
+                ids: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_scenario_api_v1_analytics_scenarios__scenario_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_scenario_api_v1_analytics_scenarios__scenario_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_scenario_api_v1_analytics_scenarios__scenario_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
