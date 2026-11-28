@@ -42,7 +42,7 @@ Architecture & 126 & Layer and module rules, dependency matrix, table prefixes, 
 \midrule
 Backend on SQLite (28 Nov) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{BACKENDPASSED}{} passed}, \var{BACKENDSKIPPED}{} skipped. The skipped tests need PostgreSQL, or the setting \code{PEOPLEOS\_\allowbreak{}PERF=1} for one timing test. \\
 \rl
-Backend on PostgreSQL 16.2 (28 Nov) & Full package: \textcolor{okc}{\var{PGPASSED}{} passed}. The first full run had 16 failures from id sequences after the seed. We fixed them (finding F10) and they pass. One wall-clock test failed that always uses SQLite, so it is no PostgreSQL defect. \\
+Backend on PostgreSQL 16.2 (28 Nov) & Full package: \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{PGPASSED}{} passed}, \var{PGSKIPPED}{} skipped, none failed. The run took \var{PGMINUTES}{} minutes and we did not repeat it. PostgreSQL passed 7 more tests than SQLite, because the PostgreSQL-only tests ran there. The tool pytest printed no summary line. We counted the progress characters: 2,030 dots, two skips, no failures. The collected total agrees. An earlier run had 16 failures from id sequences (finding F10), now fixed. \\
 \rl
 Migrations (28 Nov) & One head, \code{m2\_\allowbreak{}career}. \code{alembic check} reports no new operations on SQLite. On PostgreSQL, \code{upgrade head}, \code{check}, \code{downgrade} and \code{upgrade} ran clean, and the schema equals the SQLite one. \\
 \rl
@@ -52,7 +52,7 @@ Lint, format, types (28 Nov) & \code{ruff check} and \code{ruff format} clean, \
 \rl
 Frontend unit tests (28 Nov) & \textcolor{okc}{\var{VITEST}{} passed} in \var{VITESTFILES}{} files with Vitest. \\
 \rl
-End-to-end tests & \var{E2E}{} tests in \var{E2EFILES}{} spec files. SQLite: \textcolor{okc}{\var{E2E}{} of \var{E2E}{} passed}, twice in a row on the main branch, about 5.5 minutes per run. Before each run we applied the migrations and reset the seed with history data. PostgreSQL 16.2: \var{E2E}{} of \var{E2E}{} passed once, after the same reset. In that run three outdated expectations ran with a temporary fix. We then fixed them for good and checked the suite on SQLite twice. The permanent fixes have not run separately on PostgreSQL. \\
+End-to-end tests & \var{E2E}{} tests in \var{E2EFILES}{} spec files. SQLite: \textcolor{okc}{\var{E2E}{} of \var{E2E}{} passed}, twice in a row on the main branch, about 5.5 minutes per run. Before each run we applied the migrations and reset the seed with history data. PostgreSQL 16.2: \textcolor{okc}{\var{E2E}{} of \var{E2E}{} passed}, twice, in 7.1 and 7.6 minutes, with the same reset before each run and the permanent fixes in the code. An earlier run used a temporary fix and also passed. \\
 \rl
 Dependency audits (24 Nov) & No known vulnerabilities in Python packages, none high or critical in the frontend. We did not repeat the audits. \\
 \rl

@@ -1,6 +1,6 @@
 % Numbers used in the text. Change a number here only; the text reads it with \var{NAME}.
 % Sources: docs/testing/TEST_REPORT.md, PROJECT_STATUS.md, benchmarks/results/SUMMARY.md, and commands run on 28 Nov 2026.
-% One value is not known yet: PGPASSED. It holds a placeholder name until the PostgreSQL run is recorded. Replace the text in braces only.
+% PGPASSED, PGSKIPPED and PGMINUTES come from the full backend package on PostgreSQL 16.2 on 28 Nov 2026 (main commit aa54813).
 % BACKENDPASSED, BACKENDSKIPPED, COVERAGE and STATEMENTS come from pytest --cov=app on SQLite, 28 Nov 2026.
 \newcommand{\var}[1]{\csname var#1\endcsname}
 \expandafter\newcommand\csname varE2E\endcsname{78}          % end-to-end tests (Playwright), 15 spec files
@@ -13,6 +13,8 @@
 \expandafter\newcommand\csname varREPORTDATE\endcsname{28 November 2026}
 \expandafter\newcommand\csname varBACKENDPASSED\endcsname{2,023}
 \expandafter\newcommand\csname varBACKENDSKIPPED\endcsname{9}
-\expandafter\newcommand\csname varPGPASSED\endcsname{TODOPGPASSED}
+\expandafter\newcommand\csname varPGPASSED\endcsname{2,030}  % PostgreSQL full package, counted from the progress output (no summary line)
+\expandafter\newcommand\csname varPGSKIPPED\endcsname{2}
+\expandafter\newcommand\csname varPGMINUTES\endcsname{164}
 \expandafter\newcommand\csname varCOVERAGE\endcsname{97.7}
 \expandafter\newcommand\csname varSTATEMENTS\endcsname{21,548}

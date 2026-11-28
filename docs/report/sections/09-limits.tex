@@ -8,12 +8,12 @@ The module catalogue marks two sub-features as partial. These are the reasons.
 \item \textbf{Decision support (4.2.3) is partial.} Recruitment recommendations (FR-DECISION-007) and workforce allocation (FR-DECISION-008) are not built. Role matching ranks existing employees for one role. It does not rank candidates, plan headcount or move people between teams.
 \item \textbf{Copilot and benefits (4.2.1).} The Copilot answers benefit questions from the policy text only. It does not read the enrolments or payslips of the asker, and it cannot enrol anyone.
 \item \textbf{Modules 1 to 3.} Four rows are not built. Pay for part of a month, overtime pay and pay cuts for unpaid absence (FR-PAY-009). An HR-approved change of name or work e-mail (FR-ESS-009). Leave requests inside Module 1 (FR-TIME-009), which stay in Module 4 on purpose. A duplicate guard for saved forecasts (FR-FORECAST-009).
-\item \textbf{Five rows are partial.} The ledger concurrency test needs PostgreSQL (FR-TIME-006). The 390 px proof is one unit test and one end-to-end spec (FR-ESS-008). Candidate retention dates are stored and nothing deletes data (FR-ATS-009). An internal hire does not change the employee record in Module 1 (FR-CAREER-005). The attrition model has no group fairness metric (FR-ATTR-009).
+\item \textbf{Five rows are partial.} The ledger concurrency test runs only on PostgreSQL, where it passed (FR-TIME-006). The 390 px proof is one unit test and one end-to-end spec (FR-ESS-008). Candidate retention dates are stored and nothing deletes data (FR-ATS-009). An internal hire does not change the employee record in Module 1 (FR-CAREER-005). The attrition model has no group fairness metric (FR-ATTR-009).
 \end{itemize}
 
 \needspace{6\baselineskip}\subsection{What we did not verify}\label{s9-2}
 \begin{itemize}
-\item We ran PostgreSQL only as an embedded 16.2 build on Windows, not the image of the Compose file. We never ran \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build}. The CI Docker job passed on 27 November, before Modules 1 to 3.
+\item We ran PostgreSQL only as an embedded 16.2 build on Windows, not the image of the Compose file. The full package ran there once, and pytest printed no summary line, so we counted the progress characters. We never ran \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build}. The CI Docker job passed on 27 November, before Modules 1 to 3.
 \item No continuous integration run covers Modules 1 to 3.
 \item No real language model was called. The OpenAI-compatible adapter is tested only with a fake transport.
 \item The attrition model learns from synthetic data. No test checks that the seeded model reaches AUC 0.60. The AUC values prove the pipeline, not model quality.
