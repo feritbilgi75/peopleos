@@ -4293,6 +4293,78 @@
     }
    }
   },
+  "/api/v1/hr/payroll/bonuses/{bonus_id}": {
+   "delete": {
+    "tags": [
+     "hr-payroll"
+    ],
+    "summary": "Delete Bonus",
+    "operationId": "delete_bonus_api_v1_hr_payroll_bonuses__bonus_id__delete",
+    "parameters": [
+     {
+      "name": "bonus_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Bonus Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/payroll/deductions/{deduction_id}": {
+   "delete": {
+    "tags": [
+     "hr-payroll"
+    ],
+    "summary": "Delete Deduction",
+    "operationId": "delete_deduction_api_v1_hr_payroll_deductions__deduction_id__delete",
+    "parameters": [
+     {
+      "name": "deduction_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Deduction Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/hr/payroll/benefit-plans": {
    "get": {
     "tags": [
@@ -17086,7 +17158,7 @@
      "data_notice": {
       "type": "string",
       "title": "Data Notice",
-      "default": "Fictional demo data supplied by the Core HR fixture adapter."
+      "default": "Fictional demo data, served by Module 1 (Core HR) from its own tables."
      }
     },
     "type": "object",
