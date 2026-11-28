@@ -1,1 +1,0 @@
-{ "name": "peopleos-diagrams", "private": true, "type": "module", "scripts": { "render": "node render.mjs" }, "devDependencies": { "@viz-js/viz": "3.31.0", "playwright-core": "1.65.1" } }

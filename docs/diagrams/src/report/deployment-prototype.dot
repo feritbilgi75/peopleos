@@ -1,5 +1,5 @@
-// Report version of src/deployment-prototype.dot: same nodes and edges, larger text for A4
-// print (smallest text >= 7 pt). The title is in the report caption.
+// Report copy of src/deployment-prototype.dot (state 28 Nov 2026): same nodes and edges.
+// Changes for A4 print only: larger text, shorter lines, no title (the caption carries it).
 digraph deploy_proto_report {
   graph [rankdir=LR, fontname="Helvetica", fontsize=15, pad=0.02, nodesep=0.12, ranksep=0.3];
   node [fontname="Helvetica", fontsize=15, margin="0.06,0.03", shape=box, style="rounded,filled", fillcolor="#FFFFFF", color="#5A6576"];
@@ -11,8 +11,8 @@ digraph deploy_proto_report {
     be [label="backend container\nuvicorn ×2\nworkers :8000\n(edge + data\nnetworks)"];
     subgraph cluster_data { label="network: data (internal: true)"; style="dashed"; color="#B42318";
       db [label="db container\npostgres:16-alpine\nvolume pgdata", shape=cylinder, fillcolor="#F5F6F3"];
-      jobs [label="migrate + seed\none-shot containers"];
-      wk [label="worker container\npython -m app.worker\n(outbox relay, data\nnetwork only)"]; }
+      jobs [label="migrate + seed\none-shot containers\n(alembic upgrade head;\ndemo data for all four\nmodules, 240 employees)"];
+      wk [label="worker container\npython -m app.worker\noutbox relay + 3 scheduled\njobs: certification expiry,\noverdue tasks, internal\nmobility sync\n(data network only)"]; }
   }
   br -> web [label="HTTP\n:8080"]; web -> be [label="HTTP\n:8000"]; be -> db [label="5432"];
   jobs -> db [label="5432 (alembic,\nseed)"]; wk -> db [label="5432"];

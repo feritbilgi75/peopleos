@@ -1,0 +1,40 @@
+// Report copy of src/cc-prototype.dot (state 28 Nov 2026), simplified for A4 print.
+// Same components and connectors; shorter labels (the full lists of routes, services and ports stay in
+// src/cc-prototype.dot and rendered/cc-prototype.svg). Each module box joins its routers and its services
+// (src: r1..r5 -> s1..s5). Repeated edge labels are written once. No title: the caption carries it.
+digraph cc_proto_report {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=15, pad=0.02, nodesep=0.1, ranksep=0.28, newrank=true];
+  node [fontname="Helvetica", fontsize=15, margin="0.06,0.03", style="rounded,filled", shape=box, fillcolor="#FFFFFF", color="#5A6576"];
+  edge [fontname="Helvetica", fontsize=14, color="#4D5869"];
+
+  b [label="Browser: React SPA\n(polls notifications\nevery 30 s)", fillcolor="#E8EEFD", color="#2F5BEA"];
+  p [label="Vite dev proxy (dev) /\nnginx (Compose)\nserves SPA, proxies /api", fillcolor="#FFFFFF"];
+  subgraph cluster_proc { label="API process: Uvicorn + FastAPI (2 workers in Compose)\l"; labeljust=l; style="rounded"; color="#111A2B"; fontsize=15;
+    mw [label="RequestContextMiddleware\n(request id, metrics,\nsecurity headers, access log)", fillcolor="#E5F3EC", color="#1F7A4D"];
+    s1 [label="Platform routers\nand services\n(auth, audit,\nnotifications)", fillcolor="#E5F3EC", color="#1F7A4D"];
+    s2 [label="Module 1\nrouters and\nservices\n(/directory, /hr)", fillcolor="#E5F3EC", color="#1F7A4D"];
+    s3 [label="Module 2\nrouters and\nservices\n(/talent)", fillcolor="#E5F3EC", color="#1F7A4D"];
+    s4 [label="Module 3\nrouters and\nservices\n(/analytics)", fillcolor="#E5F3EC", color="#1F7A4D"];
+    s5 [label="Module 4\nrouters and\nservices (/workflows,\n/copilot, ...)", fillcolor="#E5F3EC", color="#1F7A4D"];
+    pub [label="EventPublisher\n(outbox row in the\nsame transaction)", fillcolor="#FFFFFF"];
+    ad [label="Port adapters\n(19 SQL adapters,\nwired in container.py)", fillcolor="#E8EEFD", color="#2F5BEA"];
+    llm [label="LLMProvider\n(deterministic default,\nOpenAI-compatible\noptional)", fillcolor="#E8EEFD", color="#2F5BEA"];
+    { rank=same; s1; s2; s3; s4; s5; }
+    mw -> s1 [label="call"]; mw -> {s2 s3 s4 s5};
+    s3 -> ad [label="ports"]; s4 -> ad; s5 -> ad;
+    s5 -> llm [label="compose()"]; s3 -> pub [label="publish()"]; s5 -> pub;
+  }
+  subgraph cluster_worker { label="Worker process:\lpython -m app.worker\l"; labeljust=l; style="rounded"; color="#111A2B"; fontsize=15;
+    relay [label="OutboxRelay\n(poll 1 s, SKIP LOCKED,\nbackoff, 5 attempts)", fillcolor="#E5F3EC", color="#1F7A4D"];
+    jobs [label="JobRunner: 3 scheduled\njobs (certification expiry,\noverdue tasks, internal\nmobility sync)", fillcolor="#E5F3EC", color="#1F7A4D"];
+  }
+  db [label="PostgreSQL 16\n99 tables", shape=cylinder, fillcolor="#F5F6F3"];
+  ext [label="OpenAI-compatible\nendpoint (optional,\nnot used in tests)", style="rounded,dashed", fillcolor="#FFFFFF"];
+  b -> p [label="HTTP + JSON, cookie\nsession, CSRF header", dir=both, arrowtail=dot];
+  p -> mw [label="HTTP proxy"];
+  {s1 s2 s3 s4 s5 pub} -> db;
+  ad -> db [label="SQLAlchemy, 1 transaction\nper request"];
+  relay -> db [label="claim event,\ninsert notification,\nmark published"];
+  jobs -> db [label="outbox rows,\nreminder markers"];
+  llm -> ext [label="HTTPS, 8 s timeout,\nfallback on error", style=dashed];
+}

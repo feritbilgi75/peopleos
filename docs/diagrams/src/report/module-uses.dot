@@ -1,35 +1,27 @@
-// Report version of src/module-uses.dot: same modules and "uses" edges, larger text for A4
-// print (smallest text >= 7 pt). Title and legend are in the report caption:
-// solid green = implemented and import-checked, dashed grey = designed.
+// Report copy of src/module-uses.dot (state 28 Nov 2026): same modules, edges and port names.
+// Changes for A4 print only: larger text, shorter lines, no title and no legend (both are in the caption).
 digraph uses_report {
-  graph [rankdir=TB, fontname="Helvetica", fontsize=15, pad=0.02, nodesep=0.18, ranksep=0.32];
-  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=15, margin="0.06,0.03", fillcolor="#FFFFFF", color="#5A6576"];
-  edge [fontname="Helvetica", fontsize=14, color="#4D5869", arrowhead=vee, style=dashed];
+  graph [rankdir=TB, fontname="Helvetica", fontsize=15, pad=0.02, nodesep=0.2, ranksep=0.32, newrank=true, compound=true];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=15, margin="0.07,0.03", fillcolor="#E5F3EC", color="#1F7A4D"];
+  edge [fontname="Helvetica", fontsize=14, color="#1F7A4D", arrowhead=vee];
 
   subgraph cluster_business { label="Business modules"; labeljust=l; style="rounded"; color="#DCE0E4"; fontsize=15;
-    m4 [label="4. HR Experience\n& Automation", fillcolor="#E5F3EC", color="#1F7A4D"];
-    m3 [label="3. People Analytics", fillcolor="#EDEFF2"];
-    m2 [label="2. Talent\n(ports: SkillsDirectory,\nsynthetic)", fillcolor="#E8EEFD", color="#2F5BEA"];
-    m1 [label="1. Core HR\n(ports: CoreHRDirectory,\nLeaveLedger)", fillcolor="#E8EEFD", color="#2F5BEA"];
+    m3 [label="3. People Analytics\n(analytics)"];
+    m4 [label="4. HR Experience &\nAutomation\n(experience)"];
+    m2 [label="2. Talent\n(talent)"];
+    m1 [label="1. Core HR\n(core_hr)"];
   }
-  subgraph cluster_platform { label="Shared platform"; labeljust=l; style="rounded"; color="#DCE0E4"; fontsize=15;
-    id [label="Identity & Access\n(permissions, deps,\naccounts)", fillcolor="#E5F3EC", color="#1F7A4D"];
-    au [label="Audit\n(service, domain)", fillcolor="#E5F3EC", color="#1F7A4D"];
-    ev [label="Event bus", fillcolor="#EDEFF2"];
-    nt [label="Notifications\n(EventPublisher\n→ outbox)", fillcolor="#E5F3EC", color="#1F7A4D"];
-  }
-  k [label="Kernel (app.core)", fillcolor="#E5F3EC", color="#1F7A4D"];
+  plat [label=<<B>Shared platform</B> (public interfaces only)<BR/>Identity &amp; Access (permissions,<BR/>deps, accounts)<BR/>Audit (service, domain)<BR/>Notifications (service:<BR/>EventPublisher → outbox)>, shape=box];
+  k [label="Kernel (app.core)"];
 
-  m4 -> m1 [label="CoreHRDirectory,\nLeaveLedger ports", color="#1F7A4D", style=solid];
-  m4 -> m2 [label="SkillsDirectory\nport", color="#1F7A4D", style=solid];
-  m4 -> nt [label="publish()", color="#1F7A4D", style=solid];
-  m3 -> m1 [label="read\nmodels"]; m3 -> m2 [label="read\nmodels"]; m3 -> m4 [label="engagement\naggregates"];
-  m2 -> m1 [label="create\nemployee"]; m2 -> ev [label="publish"];
-  m1 -> ev [label="publish"];
-  m1 -> id [label="Principal,\nrequire()", color="#1F7A4D", style=solid];
-  m1 -> au [label="record()", color="#1F7A4D", style=solid];
-  m4 -> id [color="#1F7A4D", style=solid]; m4 -> au [color="#1F7A4D", style=solid]; m2 -> id; m3 -> id;
-  id -> au [label="record()", color="#1F7A4D", style=solid];
-  nt -> ev [label="relay to bus\n(future)"];
-  {id au m1 m4 nt} -> k [color="#1F7A4D", style=solid];
+  m3 -> m4 [label="RoleMatcher", constraint=true];
+  m4 -> m2 [label="SkillsDirectory"];
+  m2 -> m1 [label="CoreHRDirectory,\nOrgDirectory,\nWorkforceFacts,\nEmployeeLifecycle\n(write)"];
+  m4 -> m1 [label="CoreHRDirectory,\nLeaveLedger (write)", constraint=false];
+  m3 -> m2 [label="SkillsDirectory,\nPerformanceFacts,\nPerformanceRecords,\nRecruitingPipeline", constraint=false];
+  m3 -> m1 [label="CoreHRDirectory,\nEmploymentHistory,\nAbsenceRecords,\nPayrollAggregates", constraint=false];
+
+  // every module uses identity and audit; only talent and experience also use notifications
+  m1 -> plat [ltail=cluster_business, label="all four modules: identity, audit\ntalent and experience also:\nnotifications", color="#8A93A1", arrowsize=0.7];
+  plat -> k [color="#8A93A1", arrowsize=0.7];
 }

@@ -225,8 +225,8 @@ Every module has the same layers, and a layer may use only the layers below it. 
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.56\linewidth]{../diagrams/rendered/module-uses.png}
-\caption{Uses view. An edge from A to B means that A needs a correct B. Every edge exists in the code, and tests check it. The label names the ports used.\newline  \textit{Links to:} QA-MOD-001, ADR-003.}\label{f-uses}
+\includegraphics[width=0.52\linewidth]{../diagrams/rendered/report/module-uses.pdf}
+\caption{Uses view. An edge from A to B means that A needs a correct B. Every edge exists in the code, and tests check it. The label names the ports used. Grey edges lead to the shared platform and the kernel.\newline  \textit{Links to:} QA-MOD-001, ADR-003.}\label{f-uses}
 \end{figure}
 
 \begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}tests/\allowbreak{}architecture/\allowbreak{}test\_\allowbreak{}module\_\allowbreak{}boundaries.\allowbreak{}py}, lines 229--246. The boundary test for cross-module imports. It fails the build when one module imports anything from another module except its ports.\newline \textit{Links to:} QA-MOD-001 and QA-MOD-002. Architecture decision: ADR-003.},label={c-bounds}]
@@ -253,25 +253,26 @@ Every module has the same layers, and a layer may use only the layers below it. 
 \subsubsection*{Data model}
 Each module owns tables with its own prefix. The platform has six tables (\code{identity\_\allowbreak{}}, \code{audit\_\allowbreak{}}, \code{ntf\_\allowbreak{}}). Module 1 has 24 tables (\code{hr\_\allowbreak{}}), Module 2 has 45 (\code{ta\_\allowbreak{}}), Module 3 has 7 (\code{pa\_\allowbreak{}}) and Module 4 has 17 (\code{xp\_\allowbreak{}}). That makes 99 tables. A foreign key may point only to a table of the same module. A reference to another module is a plain id, for example the employee id in a requisition. This costs us database-checked integrity across modules, so we check it in application code. In return, any module can move to its own database later.
 
-The schema grows through 15 Alembic migrations in one chain. A test fails the build when the chain has more than one head. The head is \code{m2\_\allowbreak{}career}. \autoref{f-erd1}, \autoref{f-erd23} and \autoref{f-erd4} show the tables of the four modules, drawn with Graphviz. They show key columns only.
+The schema grows through 15 Alembic migrations in one chain. A test fails the build when the chain has more than one head. The head is \code{m2\_\allowbreak{}career}. \autoref{f-erd1}, \autoref{f-erd23} and \autoref{f-erd4} show the tables of the four modules, drawn with Graphviz. In this report they show table names and foreign keys only. The diagrams with key columns are in \code{docs/\allowbreak{}diagrams/\allowbreak{}rendered}.
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=1.0\linewidth]{../diagrams/rendered/erd-module1.png}
+\includegraphics[width=1.0\linewidth]{../diagrams/rendered/report/erd-module1.pdf}
 \caption{Data model of Module 1 (24 tables, prefix \code{hr\_\allowbreak{}}), grouped by sub-module. Solid edges are foreign keys. Dashed edges are ids stored by value.\newline \textit{Links to:} FR-HRIS-001, FR-ORG-001, FR-PAY-001, ADR-004.}\label{f-erd1}
 \end{figure}
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[height=8.2cm]{../diagrams/rendered/erd-module2.png}\hfill\includegraphics[height=8.2cm]{../diagrams/rendered/erd-module3.png}
-\caption{Left: tables of Module 2 (45 tables, prefix \code{ta\_\allowbreak{}}) in five sub-modules. Right: the seven tables of Module 3 (prefix \code{pa\_\allowbreak{}}). It stores only results and reads the other modules through ports.\newline \textit{Links to:} FR-ATS-001, FR-PERF-001, FR-ATTR-001, ADR-004, ADR-012.}\label{f-erd23}
+\includegraphics[width=0.92\linewidth]{../diagrams/rendered/report/erd-module2.pdf}\\[2mm]
+\includegraphics[width=0.62\linewidth]{../diagrams/rendered/report/erd-module3.pdf}
+\caption{Top: 22 key tables of Module 2 (45 tables, prefix \code{ta\_\allowbreak{}}) in its five sub-modules. All 45 are in \code{erd-\allowbreak{}module2.\allowbreak{}svg}. Bottom: the seven tables of Module 3 (prefix \code{pa\_\allowbreak{}}). It stores only results and reads the other modules through ports.\newline \textit{Links to:} FR-ATS-001, FR-PERF-001, FR-ATTR-001, ADR-004, ADR-012.}\label{f-erd23}
 \end{figure}
 
 Two parts of the model protect privacy. A survey answer has a random UUID and a date but no user. A separate participation table records who has answered, with no key to the answer. A 360 feedback answer has no column for the respondent either. A database administrator can still try to match rows by their physical order or through the request rows. We accept this risk in the prototype. Workflow definitions are data, and a new version never changes a running request.
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[height=14cm]{../diagrams/rendered/erd-module4.png}
+\includegraphics[width=0.74\linewidth]{../diagrams/rendered/report/erd-module4.pdf}
 \caption{Data model of Module 4 (prefix \code{xp\_\allowbreak{}}) with the notification tables (prefix \code{ntf\_\allowbreak{}}). The Module 2 skills tables are read through a port. Survey participation and survey responses are deliberately unlinked.\newline \textit{Links to:} FR-ENGAGE-005, FR-WORKFLOW-001, QA-PRIV-003, ADR-004.}\label{f-erd4}
 \end{figure}
 
