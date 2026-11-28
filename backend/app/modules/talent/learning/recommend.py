@@ -77,7 +77,8 @@ def _course_reason(gap: GapItem, course: CourseOption, step_title: str) -> str:
         else f"This course targets level {course.target_level} ({course.hours} h) "
         f"and closes part of the gap."
     )
-    return f"{gap.skill_name}: you are at level {gap.current}, {step_title} needs {gap.required}. {effect}"
+    need = f"{gap.skill_name}: you are at level {gap.current}, {step_title} needs {gap.required}."
+    return f"{need} {effect}"
 
 
 def _renewal(cert: CertificationFact, today: date) -> Suggestion | None:
@@ -146,6 +147,6 @@ def recommend(
     ranked.sort(key=lambda r: r[:3])
 
     renewals = [s for c in certifications if (s := _renewal(c, today)) is not None]
-    renewals.sort(key=lambda s: (s.certification_id or 0))
+    renewals.sort(key=lambda s: s.certification_id or 0)
     items = renewals + [r[3] for r in ranked]
     return items[:limit]

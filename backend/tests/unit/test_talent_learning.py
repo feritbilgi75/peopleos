@@ -94,8 +94,12 @@ def test_certification_status_boundaries_on_the_clock_date() -> None:
     assert (sixty - TODAY).days == 60
     assert levels.certification_status(sixty, False, TODAY).code == levels.EXPIRING
     assert levels.certification_status(date(2027, 1, 24), False, TODAY).code == levels.VALID
-    assert levels.certification_status(date(2026, 12, 4), False, TODAY).text == "Expiring in 10 days"
-    assert levels.certification_status(date(2026, 11, 20), False, TODAY).text == "Expired 4 days ago"
+    assert (
+        levels.certification_status(date(2026, 12, 4), False, TODAY).text == "Expiring in 10 days"
+    )
+    assert (
+        levels.certification_status(date(2026, 11, 20), False, TODAY).text == "Expired 4 days ago"
+    )
 
 
 def test_reminder_thresholds_are_due_once() -> None:
@@ -215,7 +219,16 @@ def test_recommend_signature_has_no_personal_fields() -> None:
         "today",
         "limit",
     }
-    for forbidden in ("name", "age", "gender", "birth", "email", "employee", "nationality", "health"):
+    for forbidden in (
+        "name",
+        "age",
+        "gender",
+        "birth",
+        "email",
+        "employee",
+        "nationality",
+        "health",
+    ):
         assert not any(forbidden in p for p in params)
     for cls in (CourseOption, EnrolmentFact, CertificationFact, GapItem):
         for field in inspect.signature(cls).parameters:

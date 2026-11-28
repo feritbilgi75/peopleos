@@ -45,7 +45,9 @@ class TaProgramCourse(Base):
         CheckConstraint("position >= 1", name="position_positive"),
     )
 
-    program_key: Mapped[str] = mapped_column(ForeignKey("ta_training_program.key"), primary_key=True)
+    program_key: Mapped[str] = mapped_column(
+        ForeignKey("ta_training_program.key"), primary_key=True
+    )
     course_key: Mapped[str] = mapped_column(ForeignKey("ta_course.key"), primary_key=True)
     position: Mapped[int] = mapped_column(Integer)
 
@@ -54,9 +56,7 @@ class TaEnrolment(Base):
     __tablename__ = "ta_enrolment"
     __table_args__ = (
         CheckConstraint("status IN ('enrolled','completed','withdrawn')", name="enrolment_status"),
-        CheckConstraint(
-            "outcome IS NULL OR outcome IN ('pass','fail')", name="enrolment_outcome"
-        ),
+        CheckConstraint("outcome IS NULL OR outcome IN ('pass','fail')", name="enrolment_outcome"),
         # One open enrolment per person and course, enforced by the database too.
         Index(
             "uq_ta_enrolment_open",
