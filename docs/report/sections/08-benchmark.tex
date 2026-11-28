@@ -1,5 +1,5 @@
 \needspace{16\baselineskip}\section{Benchmark and comparison with the market}\label{s7}
-The assignment asks us to compare our product with examples from the market. We read this in two ways. First, we measured our own performance under load. Second, we compared features and architecture with commercial HR products, using only public vendor pages. Vendors do not publish latency figures or internal designs, so we compare no speed with any vendor.
+The assignment asks us to compare our product with examples from the market. We read this in two ways. First, we measured our own performance. Second, we compared features and architecture with commercial HR products, using only public vendor pages. Vendors do not publish latency figures or internal designs, so we compare no speed with any vendor. The load test of 24 November covers the platform and Module 4 only. For Modules 1 to 3 we have a few local measurements.
 
 \needspace{6\baselineskip}\subsection{Measured performance of PeopleOS}\label{s7-1}
 We used Locust, a load-testing tool, on one laptop. It was an Apple M2 Pro with 16 GiB of RAM. Server, database and load generator ran on the same machine. The server was Uvicorn with 4 worker processes, and the database was a local PostgreSQL 16. The data set held 5,000 fictional employees with pay, leave and skills. Each scenario ran for 60 seconds. Reader and Module 4 users waited 0.5 to 1.5 seconds between requests, and login users waited 0.5 to 1.0 seconds.
@@ -27,8 +27,6 @@ We ran three workloads. Readers signed in once and then looped over the profile,
 \arrayrulecolor{linec}\hline
 100 readers & GET /directory/employees/\{id\} & 1,518 & 0 & 5 & 7 & 10 \\
 \arrayrulecolor{linec}\hline
-100 readers & GET /modules & 500 & 0 & 3 & 5 & 7 \\
-\arrayrulecolor{linec}\hline
 20 login users & POST /auth/login (scrypt) & 1,493 & 0 & 36 & 65 & 110 \\
 \arrayrulecolor{linec}\hline
 50 Module 4 users & POST /copilot/ask (deterministic) & 725 & 0 & 11 & 17 & 48 \\
@@ -36,8 +34,6 @@ We ran three workloads. Readers signed in once and then looped over the profile,
 50 Module 4 users & POST /workflows/requests (a write) & 237 & 0 & 12 & 18 & 38 \\
 \arrayrulecolor{linec}\hline
 50 Module 4 users & GET /workflows/inbox & 353 & 0 & 14 & 44 & 61 \\
-\arrayrulecolor{linec}\hline
-50 Module 4 users & GET /workflows/requests/mine & 494 & 0 & 14 & 22 & 31 \\
 \arrayrulecolor{linec}\hline
 50 Module 4 users & GET /notifications & 501 & 0 & 5 & 8 & 35 \\
 \arrayrulecolor{linec}\hline
@@ -70,14 +66,20 @@ QAS-PERF-2: sign-in p95 under 800 ms at 20 users & p95 of 65 ms & Met \\
 Error rate under 1 \% & 0 failures in all 15,497 requests of the run & Met \\
 \arrayrulecolor{linec}\hline
 QA-PERF-004: role matching p95 under 300 ms at 5,000 employees & About 1.1 to 1.4 s. One measurement on 27 Nov, on the Windows development machine without PostgreSQL, on SQLite & Not met \\
+\arrayrulecolor{linec}\hline
+QA-PERF-005: forecast and scenario jobs p95 under 1,500 ms at 5,000 employees & 215 to 551 ms in two runs of 28 Nov. Synthetic fakes, no HTTP, no database & Met in this setup \\
+\arrayrulecolor{linec}\hline
+QA-PERF-006: attrition training under 20 s at 5,000 employees & The whole test took 5.6 s in two runs. It builds over 20,000 rows and trains on at most 8,000 & Met in this setup \\
+\arrayrulecolor{linec}\hline
+QA-PERF-008: dashboard p95 under 500 ms at 5,000 employees (ADR-012) & Not measured & Open \\
 \end{longtable}
 \endgroup
-Keep three limits in mind when you read these numbers. First, the load was a closed workload: each user waits before the next request, so throughput followed the number of users. We did not push the server to its limit. Second, the worker process was off, so we did not measure outbox delivery. Third, role matching is slow because of the Core HR and Talent adapters and not because of the scoring, which we already batch. We did not build a repeatable benchmark for it.
+The demo seed took 2.6 s for 240 employees and 62.8 s for 5,000 on SQLite (one run each). With 24 months of history it took 76.2 s. On PostgreSQL 16.2, one run each, the seed with history took 9.1 s, and the 5,000-employee mode took 133 s. Keep three limits in mind when you read these numbers. First, the load was a closed workload: each user waits before the next request, so throughput followed the number of users. We did not push the server to its limit. Second, the worker process was off, so we did not measure outbox delivery. Third, role matching is slow because of the Core HR and Talent adapters and not because of the scoring, which we already batch. We did not build a repeatable benchmark for it. No load task covers Modules 1 to 3 either.
 
 The benchmark also found a real defect: the first run had one failure, a request right after a successful sign-in that returned 401. FastAPI’s default dependency scope committed the database transaction after it sent the response, so the new session row was not yet visible. We fixed it with a function-scoped dependency and added a regression test. The later runs had no failures.
 
 \needspace{6\baselineskip}\subsection{Features compared with commercial products}\label{s7-2}
-We took the capabilities below from the public pages of five vendors. We accessed all pages on 24 November 2026. They are vendor claims, and we did not verify them. Some announced features may still be rolling out. We left out Oracle Fusion Cloud HCM, because we did not research it, and we will not describe it from memory. The bracketed codes refer to the sources at the end of this section.
+We took the capabilities below from the public pages of five vendors. They cover the area of Module 4 only. We did not research vendors for Modules 1 to 3. We accessed all pages on 24 November 2026. They are vendor claims, and we did not verify them. Some announced features may still be rolling out. We left out Oracle Fusion Cloud HCM, because we did not research it, and we will not describe it from memory. The bracketed codes refer to the sources at the end of this section.
 
 \needspace{9\baselineskip}\begingroup\vendorfont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1095\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}}
@@ -132,7 +134,9 @@ Workflows & Data-defined state machine, outbox, idempotency and a pessimistic ro
 \arrayrulecolor{linec}\hline
 Engagement & Anonymous responses with no user link. Results for groups under 5 are hidden. & Implemented. \\
 \arrayrulecolor{linec}\hline
-Decision support & Simple, explainable weighted scoring. A human reviews every recommendation. & Implemented. Recommendations stay proposals. \\
+Decision support & Simple, explainable weighted scoring. A human reviews every recommendation. & Implemented, with limits. Recommendations stay proposals. \\
+\arrayrulecolor{linec}\hline
+Modules 1 to 3 & Payroll, recruiting, reviews, learning, careers, analytics and an attrition model in one platform, with the same permission and audit rules. & Implemented on fictional data. No vendor comparison: we did not research these areas. \\
 \arrayrulecolor{linec}\hline
 Deployment & Self-hostable with Compose or Kubernetes, as well as SaaS. & The Compose file exists. We did not run it. Kubernetes is a design only. \\
 \end{longtable}
@@ -145,7 +149,7 @@ PeopleOS covers the same areas on a much smaller scale, for example assistants, 
 \item Module boundaries are clear and tests enforce them.
 \end{itemize}
 
-The commercial products are far ahead in other areas. They offer payroll in many countries, applicant tracking, learning and analytics. They also bring certifications, scale, mobile apps, integrations and AI features that run in production. Our assistant is rule-based by default, our skills data is synthetic and we have no integrations.
+The commercial products are far ahead in other areas. They offer payroll in many countries, applicant tracking, learning and analytics. They also bring certifications, scale, mobile apps, integrations and AI features that run in production. Our assistant is rule-based by default, all demo data and the payroll rates are made up, and we have no integrations. Our attrition model learns from synthetic data and claims no accuracy.
 
 \subsubsection*{Sources, accessed on 2026-11-24}
 {\footnotesize

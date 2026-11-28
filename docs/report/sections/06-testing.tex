@@ -1,12 +1,12 @@
 \needspace{16\baselineskip}\section{Testing}\label{s6}
 \needspace{6\baselineskip}\subsection{Strategy and results}\label{s6-1}
-We test against the requirements. Test names carry requirement IDs, and the catalogue lists the tests of each requirement. The suite is a pyramid. Many fast unit tests check pure rules. Integration tests call the HTTP API through a test client with a real database. Security tests list every route from the OpenAPI document. Each route must need a session, so a new route cannot ship without authentication. Reliability tests run concurrent requests and simulate crashes. Architecture tests check the import rules of section 4. The browser side has Vitest tests for forms and role-aware screens. End-to-end tests drive the real running stack with Playwright, and the same run produces the screenshots of this report.
+We test against the requirements. Test names carry requirement IDs, and the catalogue lists the tests of each requirement. The suite is a pyramid. Many fast unit tests check pure rules. Integration tests call the HTTP API through a test client with a real database. Security tests list every route from the OpenAPI document, and each route must need a session. Reliability tests run concurrent requests and simulate crashes. Architecture tests check the import rules of section~\ref{s4}. Vitest tests cover forms and role-aware screens. End-to-end tests drive the running stack with Playwright.
 
-Time and data are deterministic. Tests use a frozen clock, a seeded data set and the deterministic Copilot provider. No test needs a network or a paid key. \autoref{t-suites} counts the backend tests by category.
+Time and data are deterministic. Tests use a frozen clock, a seeded data set and the deterministic Copilot provider. No test needs a network or a paid key. Most API tests of Module 3 run on synthetic port fakes. Only the five cross-module flows and the seed test use the real adapters. \autoref{t-suites} counts the backend tests by category. We counted them with \code{pytest --\allowbreak{}collect-\allowbreak{}only} on 28 November 2026.
 
 \needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1194\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0697\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.8060\linewidth-2\tabcolsep\relax}}
-\caption{Backend tests by category on 27 November 2026. Each case of a parametrized test counts once.}\label{t-suites}\\
+\begin{longtable}{Y{0.17}R{0.07}Y{0.76}}
+\caption{Backend tests by category on 28 November 2026. Each case of a parametrized test counts once.}\label{t-suites}\\
 \toprule
 \rowcolor{sunken} \textbf{Category} & \textbf{Tests} & \textbf{What the tests prove} \\
 \midrule
@@ -15,28 +15,34 @@ Time and data are deterministic. Tests use a frozen clock, a seeded data set and
 \rowcolor{sunken} \textbf{Category} & \textbf{Tests} & \textbf{What the tests prove} \\
 \midrule
 \endhead
-\arrayrulecolor{linec}\hline
+\rl
 \endfoot
 \bottomrule
 \endlastfoot
-Unit & 198 & Password hashing, sessions, audit chain, access policy, rate limiter. Every state, action and guard of the workflow state machine. Form validation, intents and scope rules, BM25 and the citation guard, both model providers with fallback, scoring, sentiment, aggregation. \\
-\arrayrulecolor{linec}\hline
-Integration & 36 & Login, logout, lockout and rate limit over HTTP. Role matrix, audit API, accurate module catalogue, directory, health, request ids and metrics. \\
-\arrayrulecolor{linec}\hline
-Module 4 & 110 & Workflows from end to end, including leave booking, approver routing, idempotency and the builder. Copilot answers, refusals, injection prompts, restricted policies and private history. Decision support scope and review. Engagement anonymity, difference attacks and notifications. \\
-\arrayrulecolor{linec}\hline
-Security & 12 & Authentication on every route, peer pay denied, CSRF, role escalation, headers, log privacy. \\
-\arrayrulecolor{linec}\hline
-Reliability & 9 & Commit before response, parallel audit appends, parallel wrong passwords, outbox crash and redelivery, parallel approvals. Three of these need PostgreSQL, and they passed there on 27 November. \\
-\arrayrulecolor{linec}\hline
-Architecture & 25 & Layer rules, module boundaries, data ownership, no package cycles. \\
-\arrayrulecolor{linec}\hline
-\textbf{Total} & \textbf{\var{BACKENDCOLLECTED}{}} & \var{BACKENDPASSED}{} passed, \var{BACKENDSKIPPED}{} skipped, 0 failed on SQLite. \\
+Unit & 489 & Passwords, sessions, audit chain, access policy, rate limiter. The workflow state machine. Copilot rules, scoring, sentiment. Pure rules of Module 2: screening, pipeline, checklists, review cycle, 360 feedback, learning, career. \\
+\rl
+Integration & 61 & Login, role matrix, audit API, catalogue, directory, health, seed command, worker jobs, the five cross-module flows and the seed id sequences. \\
+\rl
+Core HR (Module 1) & 455 & HRIS, organisation, time and leave, payroll, self-service, the leave ledger, seed. \\
+\rl
+Talent (Module 2) & 372 & Recruiting, onboarding and offboarding, performance, learning, careers and succession, port adapters, seed. \\
+\rl
+Analytics (Module 3) & 396 & Dashboard, forecasts and scenarios, attrition model, skills. \\
+\rl
+Module 4 & 110 & Workflows, Copilot, decision support, engagement. \\
+\rl
+Security & 13 & Authentication on every route, peer pay denied, CSRF, role escalation, headers, log privacy, payroll log privacy. \\
+\rl
+Reliability & 10 & Commit before response, audit appends, lockout, outbox, approvals, leave ledger. Four need PostgreSQL. \\
+\rl
+Architecture & 126 & Layer and module rules, dependency matrix, table prefixes, single Alembic head, pure domain files, permission matrix against the code, frozen skills port. \\
+\rl
+\textbf{Total} & \textbf{\var{BACKENDCOLLECTED}{}} & \\
 \end{longtable}
 \endgroup
 \needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.2388\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7562\linewidth-2\tabcolsep\relax}}
-\caption{Test results. The first group was run on 27 November on a Windows machine without Docker. The second group comes from the runs of 24 November.}\label{t-results}\\
+\begin{longtable}{Y{0.22}Y{0.78}}
+\caption{Test results. Dates are the days of the runs. The runs of 28 November used Windows 11 and Python 3.12. PostgreSQL was an embedded 16.2 build, not the Docker image.}\label{t-results}\\
 \toprule
 \rowcolor{sunken} \textbf{Suite} & \textbf{Result} \\
 \midrule
@@ -45,32 +51,34 @@ Architecture & 25 & Layer rules, module boundaries, data ownership, no package c
 \rowcolor{sunken} \textbf{Suite} & \textbf{Result} \\
 \midrule
 \endhead
-\arrayrulecolor{linec}\hline
+\rl
 \endfoot
 \bottomrule
 \endlastfoot
-Backend on SQLite (27 Nov) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{BACKENDPASSED}{} passed}, \var{BACKENDSKIPPED}{} skipped (they need PostgreSQL, and passed there), 0 failed \\
-\arrayrulecolor{linec}\hline
-Backend coverage (27 Nov) & \var{COVERAGE}{} \% of \var{STATEMENTS}{} statements, measured on SQLite. The worker file is at 0 \%. \\
-\arrayrulecolor{linec}\hline
-Lint, format, types (27 Nov) & Ruff and mypy clean for the backend. Lint, type check and build clean for the frontend. \\
-\arrayrulecolor{linec}\hline
-Frontend unit tests & \textcolor{okc}{\var{VITEST}{} passed} with Vitest \\
-\arrayrulecolor{linec}\hline
-End-to-end tests & \textcolor{okc}{\var{E2E}{} passed} with Playwright on SQLite (Chromium, UTC). The suite passed \var{E2E}{} of \var{E2E}{} in \var{E2ERUNS}{} runs in a row, and the last \var{E2ERUNSFINAL}{} runs used the final merged code. It also passed \var{E2E}{} of \var{E2E}{} in \var{E2ERUNSPG}{} runs in a row on PostgreSQL. \\
-\arrayrulecolor{linec}\hline
-Backend on PostgreSQL 16.2 (27 Nov) & \textcolor{okc}{\var{BACKENDPGPASSED}{} passed}, 0 skipped, 0 failed, on an embedded PostgreSQL build (not the Docker image). The three concurrency tests passed, and the drift check was clean. A Mac run on 24 November gave 331 passed. \\
-\arrayrulecolor{linec}\hline
-Dependency audits (24 Nov) & No known vulnerabilities in Python packages. No high or critical ones in the frontend. We did not repeat the audits. \\
-\arrayrulecolor{linec}\hline
-Continuous integration & One run on 24 November. Backend, frontend and API-contract jobs passed. The end-to-end job failed, because the wait step sent a HEAD request and the health endpoint answers only GET. We fixed the workflow. \textcolor{warnc}{\textbf{No run exists after the fix.}} \\
+Backend on SQLite (28 Nov) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{TODOBACKENDPASSED}{} passed}, \var{TODOBACKENDSKIPPED}{} skipped. The skipped tests need PostgreSQL, or the setting \code{PEOPLEOS\_\allowbreak{}PERF=1} for one timing test. \\
+\rl
+Backend on PostgreSQL 16.2 (28 Nov) & Full package: \textcolor{okc}{\var{TODOPGPASSED}{} passed}. The first full run had 16 failures from id sequences after the seed. We fixed them (finding F10) and they pass. One wall-clock test failed that always uses SQLite, so it is no PostgreSQL defect. \\
+\rl
+Migrations (28 Nov) & One head, \code{m2\_\allowbreak{}career}. \code{alembic check} reports no new operations on SQLite. On PostgreSQL, \code{upgrade head}, \code{check}, \code{downgrade} and \code{upgrade} ran clean, and the schema equals the SQLite one. \\
+\rl
+Backend coverage (28 Nov) & \var{TODOCOVERAGE}{} \% of \var{TODOSTATEMENTS}{} statements, line coverage on SQLite. \\
+\rl
+Lint, format, types (28 Nov) & \code{ruff check} and \code{ruff format} clean, \code{mypy} clean on 228 source files. Frontend: \code{tsc} 0 errors, \code{vite build} clean. The result of \code{npm run lint} was not recorded. \\
+\rl
+Frontend unit tests (28 Nov) & \textcolor{okc}{\var{VITEST}{} passed} in \var{VITESTFILES}{} files with Vitest. \\
+\rl
+End-to-end tests & \var{E2E}{} tests in \var{E2EFILES}{} spec files. SQLite: \textcolor{okc}{\var{E2E}{} of \var{E2E}{} passed}, twice in a row on the main branch. PostgreSQL 16.2: \var{E2E}{} of \var{E2E}{} passed once, after a reset with history data. In that run three outdated expectations ran with a temporary fix. We then fixed them for good and checked the suite on SQLite twice. \\
+\rl
+Dependency audits (24 Nov) & No known vulnerabilities in Python packages, none high or critical in the frontend. We did not repeat the audits. \\
+\rl
+Continuous integration & Five runs on 27 November all succeeded. The Docker smoke test passed in the last one. No run exists after 27 November 20:46 UTC, so none covers Modules 1 to 3. We never ran \code{docker compose up} on our machines. \\
 \end{longtable}
 \endgroup
 \needspace{6\baselineskip}\subsection{From requirement to test}\label{s6-2}
-\autoref{t-map} shows how key requirements map to tests. Appendix A gives the full table with code locations.
+\autoref{t-map} shows how key requirements map to tests. Appendix~\ref{appA} gives the groups with code locations. Test names are real and sit under \code{backend/\allowbreak{}tests}.
 
 \needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1592\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3582\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4776\linewidth-2\tabcolsep\relax}}
+\begin{longtable}{Y{0.15}Y{0.36}Y{0.49}}
 \caption{Key requirements and the tests that check them.}\label{t-map}\\
 \toprule
 \rowcolor{sunken} \textbf{Requirement} & \textbf{What the test shows} & \textbf{Test} \\
@@ -80,131 +88,74 @@ Continuous integration & One run on 24 November. Backend, frontend and API-contr
 \rowcolor{sunken} \textbf{Requirement} & \textbf{What the test shows} & \textbf{Test} \\
 \midrule
 \endhead
-\arrayrulecolor{linec}\hline
+\rl
 \endfoot
 \bottomrule
 \endlastfoot
-FR-PLAT-001 & Valid sign-in sets a cookie. Wrong, unknown and locked cases give one 401. & \code{test\_\allowbreak{}auth\_\allowbreak{}api.\allowbreak{}py}, \code{LoginPage.\allowbreak{}test.\allowbreak{}tsx} \\
-\arrayrulecolor{linec}\hline
+FR-PLAT-001 & Wrong, unknown and locked cases give one 401. & \code{test\_\allowbreak{}auth\_\allowbreak{}api.\allowbreak{}py} \\
+\rl
 QA-SEC-001 & Every route in OpenAPI rejects a missing session. & \code{test\_\allowbreak{}all\_\allowbreak{}routes\_\allowbreak{}require\_\allowbreak{}auth} \\
-\arrayrulecolor{linec}\hline
-QA-SEC-002 & An employee cannot read a peer’s pay. The denial is audited. & \code{test\_\allowbreak{}employee\_\allowbreak{}cannot\_\allowbreak{}read\_\allowbreak{}peer\_\allowbreak{}compensation} \\
-\arrayrulecolor{linec}\hline
-FR-AI-002 & Questions about other people are refused and audited. Injection prompts do not widen scope. & \code{test\_\allowbreak{}other\_\allowbreak{}person\_\allowbreak{}questions\_\allowbreak{}are\_\allowbreak{}refused}, \code{test\_\allowbreak{}prompt\_\allowbreak{}injection\_\allowbreak{}cannot\_\allowbreak{}widen\_\allowbreak{}scope} \\
-\arrayrulecolor{linec}\hline
-FR-WORKFLOW-003 & Every state and action pair behaves as the table says. Invalid moves give 409. & \code{test\_\allowbreak{}every\_\allowbreak{}state\_\allowbreak{}action\_\allowbreak{}pair} \\
-\arrayrulecolor{linec}\hline
-FR-WORKFLOW-004 & Only the assignee decides. Nobody decides their own request. & \code{test\_\allowbreak{}nobody\_\allowbreak{}approves\_\allowbreak{}their\_\allowbreak{}own\_\allowbreak{}request} \\
-\arrayrulecolor{linec}\hline
-FR-WORKFLOW-007 & A key that was used before, with a different body, gives 422. & \code{test\_\allowbreak{}reused\_\allowbreak{}idempotency\_\allowbreak{}key\_\allowbreak{}with\_\allowbreak{}different\_\allowbreak{}content\_\allowbreak{}is\_\allowbreak{}rejected} \\
-\arrayrulecolor{linec}\hline
-FR-WORKFLOW-007 & The same key and the same body return the same request. & \code{test\_\allowbreak{}idempotency\_\allowbreak{}key\_\allowbreak{}returns\_\allowbreak{}the\_\allowbreak{}same\_\allowbreak{}instance} \\
-\arrayrulecolor{linec}\hline
-QA-REL-002 & A crash before commit and a lost acknowledgement each give one notification. & \code{test\_\allowbreak{}outbox\_\allowbreak{}relay.\allowbreak{}py} \\
-\arrayrulecolor{linec}\hline
+\rl
+FR-AI-002 & Questions about other people are refused and audited. & \code{test\_\allowbreak{}other\_\allowbreak{}person\_\allowbreak{}questions\_\allowbreak{}are\_\allowbreak{}refused} \\
+\rl
+FR-WORKFLOW-003 & Every state and action pair behaves as the table says. & \code{test\_\allowbreak{}every\_\allowbreak{}state\_\allowbreak{}action\_\allowbreak{}pair} \\
+\rl
 QA-REL-003 & Four parallel approvals give one 200 and three 409. & \code{test\_\allowbreak{}parallel\_\allowbreak{}approvals\_\allowbreak{}decide\_\allowbreak{}once} \\
-\arrayrulecolor{linec}\hline
-FR-DECISION-004 & Every recommendation needs a human review, and a second review gives 409. & \code{test\_\allowbreak{}recommendations\_\allowbreak{}need\_\allowbreak{}human\_\allowbreak{}review} \\
-\arrayrulecolor{linec}\hline
-FR-DECISION-004, 006 & The creator cannot review their own recommendation. & \code{test\_\allowbreak{}proposer\_\allowbreak{}cannot\_\allowbreak{}review\_\allowbreak{}their\_\allowbreak{}own\_\allowbreak{}recommendation} \\
-\arrayrulecolor{linec}\hline
-FR-ENGAGE-006, 007 & Small groups stay hidden. Subtraction and live views leak nothing for managers. & \code{test\_\allowbreak{}small\_\allowbreak{}groups\_\allowbreak{}are\_\allowbreak{}suppressed}, \code{test\_\allowbreak{}engagement\_\allowbreak{}privacy.\allowbreak{}py} \\
-\arrayrulecolor{linec}\hline
-QA-MOD-001 & A forbidden import fails the build. & \code{test\_\allowbreak{}module\_\allowbreak{}boundaries.\allowbreak{}py} \\
+\rl
+FR-ENGAGE-007 & Subtraction and live views leak nothing for managers. & \code{test\_\allowbreak{}engagement\_\allowbreak{}privacy.\allowbreak{}py} \\
+\rl
+FR-HRIS-007 & A colleague cannot read a contract. & \code{test\_\allowbreak{}employee\_\allowbreak{}reads\_\allowbreak{}own\_\allowbreak{}contract\_\allowbreak{}not\_\allowbreak{}others} \\
+\rl
+FR-PAY-005 & The person who calculated a run cannot approve it. & \code{test\_\allowbreak{}calculator\_\allowbreak{}cannot\_\allowbreak{}approve\_\allowbreak{}own\_\allowbreak{}run} \\
+\rl
+FR-TIME-005 & Approved sick leave reaches the ledger, the balance and Module 3. & \code{test\_\allowbreak{}approved\_\allowbreak{}sick\_\allowbreak{}leave\_\allowbreak{}reaches\_\allowbreak{}the\_\allowbreak{}ledger\_\allowbreak{}the\_\allowbreak{}balance\_\allowbreak{}and\_\allowbreak{}module\_\allowbreak{}3} \\
+\rl
+FR-ATS-008 & Two parallel hires cannot exceed the headcount (PostgreSQL). & \code{test\_\allowbreak{}two\_\allowbreak{}concurrent\_\allowbreak{}hires\_\allowbreak{}do\_\allowbreak{}not\_\allowbreak{}exceed\_\allowbreak{}headcount} \\
+\rl
+FR-PERF-008 & Nobody reads the 360 summary while feedback is open. & \code{test\_\allowbreak{}360\_\allowbreak{}summary\_\allowbreak{}hidden\_\allowbreak{}from\_\allowbreak{}everyone\_\allowbreak{}while\_\allowbreak{}feedback\_\allowbreak{}is\_\allowbreak{}open} \\
+\rl
+FR-DASH-005 & No total minus visible cells reveals a small group. & \code{test\_\allowbreak{}total\_\allowbreak{}is\_\allowbreak{}hidden\_\allowbreak{}when\_\allowbreak{}no\_\allowbreak{}partner\_\allowbreak{}cell\_\allowbreak{}is\_\allowbreak{}left} \\
+\rl
+FR-ATTR-004 & A model below AUC 0.60 cannot be activated. & \code{test\_\allowbreak{}activation\_\allowbreak{}refused\_\allowbreak{}below\_\allowbreak{}auc\_\allowbreak{}floor} \\
+\rl
+QA-MOD-001 & A forbidden import fails the build. & \code{test\_\allowbreak{}cross\_\allowbreak{}package\_\allowbreak{}imports\_\allowbreak{}use\_\allowbreak{}public\_\allowbreak{}interfaces\_\allowbreak{}only} \\
 \end{longtable}
 \endgroup
 \needspace{6\baselineskip}\subsection{Does the test measure anything? Mutation checks}\label{s6-3}
-A green test proves little. A test that stays green after we remove the fix measures nothing. So for important fixes we did a mutation check: we removed or reverted the fix, ran the test, and saw it fail. \autoref{c-mut} shows the test for concurrent approvals. We removed the row lock from \code{repository.\allowbreak{}instance}. All four requests then returned 200. This happened in three of three runs. With the lock back in place the test returns 200 once and 409 three times.
-
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}tests/\allowbreak{}reliability/\allowbreak{}test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py}, lines 38--58. The core of the concurrency test. Four signed-in clients approve one task at the same time. The result must be one success and three conflicts, and the leave balance must grow by the length of the leave.\newline \textit{Links to:} QA-REL-003 and FR-WORKFLOW-003. The test needs PostgreSQL, because SQLite serializes all writers.},label={c-mut}]
-(*@\lnum{38}@*)    clients = []
-(*@\lnum{39}@*)    for _ in range(4):
-(*@\lnum{40}@*)        c = TestClient(ctx.client.app)
-(*@\lnum{41}@*)        c.post("/api/v1/auth/login", json={"email": EMAILS["manager"], "password": PASSWORD})
-(*@\lnum{42}@*)        clients.append(c)
-(*@\lnum{43}@*)
-(*@\lnum{44}@*)    def approve(c: TestClient) -> int:
-(*@\lnum{45}@*)        return ctx.post(
-(*@\lnum{46}@*)            c, f"/api/v1/workflows/tasks/{task}/decision", {"action": "approve"}
-(*@\lnum{47}@*)        ).status_code
-(*@\lnum{48}@*)
-(*@\lnum{49}@*)    with ThreadPoolExecutor(max_workers=4) as pool:
-(*@\lnum{50}@*)        codes = sorted(pool.map(approve, clients))
-(*@\lnum{51}@*)    assert codes == [200, 409, 409, 409]
-(*@\lnum{52}@*)    with ctx.db() as db:
-(*@\lnum{53}@*)        used = db.execute(
-(*@\lnum{54}@*)            select(HrLeaveBalance.used_days).where(
-(*@\lnum{55}@*)                HrLeaveBalance.employee_id == ayla_emp, HrLeaveBalance.leave_type == "annual"
-(*@\lnum{56}@*)            )
-(*@\lnum{57}@*)        ).scalar_one()
-(*@\lnum{58}@*)    assert used == Decimal(2)
-\end{lstlisting}\end{minipage}
+A green test proves little. A test that stays green after we break the code measures nothing. So for important rules we did a mutation check: we changed the code on purpose, ran the guarding tests and saw them fail. On 28 November we made six changes in a throwaway copy of the code. The original files were not touched. \autoref{t-mut} lists them. Every change made tests fail. The older checks of 24 and 27 November are in the same table.
 
 \needspace{9\baselineskip}\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.2985\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2985\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3980\linewidth-2\tabcolsep\relax}}
-\caption{Fixes and what happened to their tests without the fix.}\label{t-mut}\\
+\begin{longtable}{Y{0.50}Y{0.50}}
+\caption{Deliberate changes to the code and the tests that failed.}\label{t-mut}\\
 \toprule
-\rowcolor{sunken} \textbf{Fix} & \textbf{Test} & \textbf{Without the fix} \\
+\rowcolor{sunken} \textbf{Change} & \textbf{Result} \\
 \midrule
 \endfirsthead
 \toprule
-\rowcolor{sunken} \textbf{Fix} & \textbf{Test} & \textbf{Without the fix} \\
+\rowcolor{sunken} \textbf{Change} & \textbf{Result} \\
 \midrule
 \endhead
-\arrayrulecolor{linec}\hline
+\rl
 \endfoot
 \bottomrule
 \endlastfoot
-Row lock on approvals & \code{test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py} & Four 200 answers in 3 of 3 runs \\
-\arrayrulecolor{linec}\hline
-Row lock on sign-in & \code{test\_\allowbreak{}lockout\_\allowbreak{}concurrency.\allowbreak{}py} & Failed in 3 of 3 runs \\
-\arrayrulecolor{linec}\hline
-Commit before the response & \code{test\_\allowbreak{}commit\_\allowbreak{}before\_\allowbreak{}response.\allowbreak{}py} & Fails with the old default dependency scope \\
-\arrayrulecolor{linec}\hline
-Approver routing, leave schema, idempotency body & \code{test\_\allowbreak{}workflow\_\allowbreak{}routing\_\allowbreak{}and\_\allowbreak{}validation.\allowbreak{}py} & We committed the failing tests first (commit c68dc2a), then the fix \\
-\arrayrulecolor{linec}\hline
-Four survey anonymity leaks & \code{test\_\allowbreak{}engagement\_\allowbreak{}privacy.\allowbreak{}py} & We committed the red tests first (commit 3a87dd3), then the fix \\
-\arrayrulecolor{linec}\hline
-Copilot scope guard, review by the creator, pay date on Windows & see section 6.4 & \textcolor{warnc}{\textbf{No mutation check done.}} These tests pass today. We did not prove that they fail without the fix. \\
+First tax bracket limit moved from 158,000 to 158,001 & 8 tests failed in \code{test\_\allowbreak{}payroll\_\allowbreak{}calc.\allowbreak{}py} \\
+\rl
+Four eyes switched off in \code{approval\_\allowbreak{}block} & 2 tests failed \\
+\rl
+Personnel file readable by everyone (\code{read\_\allowbreak{}denial}) & 4 tests failed in \code{test\_\allowbreak{}hris\_\allowbreak{}api.\allowbreak{}py} \\
+\rl
+Attrition AUC floor lowered from 0.60 to 0 & 3 tests failed \\
+\rl
+\code{gender} removed from the protected attributes & 3 tests failed \\
+\rl
+Complementary suppression switched off (\code{suppress\_\allowbreak{}cells}) & 11 tests failed in three files \\
+\rl
+Row lock removed from approvals (24 Nov) & Four 200 answers in 3 of 3 runs \\
+\rl
+Row lock removed from sign-in (24 Nov) & \code{test\_\allowbreak{}lockout\_\allowbreak{}concurrency.\allowbreak{}py} failed in 3 of 3 runs \\
+\rl
+Fixes of 27 and 28 November: Copilot scope, self review, \code{\%-\allowbreak{}d} date, audit fixes & No mutation check. For some, we committed red tests first. For the audit fixes the red state was not recorded. \\
 \end{longtable}
 \endgroup
-\needspace{6\baselineskip}\subsection{Defects found and fixed}\label{s6-4}
-Tests, the benchmark and a review of the code found real defects. \autoref{t-defects} lists the main ones.
 
-\begin{table}[!htbp]
-\centering\tablefont
-\caption{Defects found by tests, by the benchmark and by the review, with fix and regression test.}\label{t-defects}
-\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.4279\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2985\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2686\linewidth-2\tabcolsep\relax}}
-\toprule
-\rowcolor{sunken} \textbf{Defect} & \textbf{Fix} & \textbf{Regression test} \\
-\midrule
-Package cycle between identity and audit & Audit router moved to its own file & \code{test\_\allowbreak{}no\_\allowbreak{}cycles\_\allowbreak{}between\_\allowbreak{}packages} \\
-\arrayrulecolor{linec}\hline
-Audit hash mismatch: PostgreSQL returned times in +03:00 & Normalize to UTC before hashing & \code{test\_\allowbreak{}audit\_\allowbreak{}chain.\allowbreak{}py} \\
-\arrayrulecolor{linec}\hline
-Two first writers both created the chain head & Insert with ON CONFLICT DO NOTHING, then lock & \code{test\_\allowbreak{}audit\_\allowbreak{}concurrency.\allowbreak{}py} \\
-\arrayrulecolor{linec}\hline
-A request right after sign-in got 401. The commit ran after the response. & Function-scoped database dependency & \code{test\_\allowbreak{}commit\_\allowbreak{}before\_\allowbreak{}response.\allowbreak{}py} \\
-\arrayrulecolor{linec}\hline
-Forged client IP bypassed the login limit. Lockout race. Locked accounts revealed e-mails. & nginx overwrites the header. Row lock. Same 401 for all failures. & \code{test\_\allowbreak{}client\_\allowbreak{}ip.\allowbreak{}py}, \code{test\_\allowbreak{}lockout\_\allowbreak{}concurrency.\allowbreak{}py} \\
-\arrayrulecolor{linec}\hline
-Skill maxima rounded alone summed to 100.1 & Largest-remainder split in tenths & \code{test\_\allowbreak{}allocation\_\allowbreak{}always\_\allowbreak{}sums\_\allowbreak{}to\_\allowbreak{}100} \\
-\arrayrulecolor{linec}\hline
-Four parallel approvals all returned 200 & Row lock on the request & \code{test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py} \\
-\arrayrulecolor{linec}\hline
-Ask HR page crashed in a new Chromium & Effect bodies use braces & manual check and the end-to-end suite \\
-\arrayrulecolor{linec}\hline
-The pay date used a format that fails on Windows & The day comes from \code{pay.\allowbreak{}day} & The payroll test reaches the line \\
-\arrayrulecolor{linec}\hline
-Scope guard missed “my manager”, possessives and lower-case names & Wider patterns & \code{test\_\allowbreak{}copilot\_\allowbreak{}scope.\allowbreak{}py} (15 and 10 cases) \\
-\arrayrulecolor{linec}\hline
-A person could review the recommendation they created & 403 and an audit event & \code{test\_\allowbreak{}proposer\_\allowbreak{}cannot\_\allowbreak{}review\_\allowbreak{}their\_\allowbreak{}own\_\allowbreak{}recommendation} \\
-\arrayrulecolor{linec}\hline
-A step went to a manager without account or permission & Route to the People team, or answer 409 & \code{test\_\allowbreak{}submit\_\allowbreak{}fails\_\allowbreak{}clearly\_\allowbreak{}when\_\allowbreak{}nobody\_\allowbreak{}can\_\allowbreak{}approve} \\
-\arrayrulecolor{linec}\hline
-Same idempotency key with another body returned the first request & Store a body hash. Answer 422. & \code{test\_\allowbreak{}reused\_\allowbreak{}idempotency\_\allowbreak{}key\_\allowbreak{}with\_\allowbreak{}different\_\allowbreak{}content\_\allowbreak{}is\_\allowbreak{}rejected} \\
-\arrayrulecolor{linec}\hline
-Survey anonymity leaks: subtraction, two live views, drafts, audit log & Pooling, closed-only results for managers, 404 for drafts & \code{test\_\allowbreak{}engagement\_\allowbreak{}privacy.\allowbreak{}py} (8 tests) \\
-\bottomrule
-\end{tabular}
-\end{table}

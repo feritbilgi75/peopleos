@@ -1,0 +1,91 @@
+\needspace{10\baselineskip}\subsection{Module 4: AI-powered HR experience and process automation}\label{s5-m4}
+Module 4 was built first. It reads Modules 1 and 2 through ports. Since 28 November it reads real data: skills come from Module 2, and approved leave books the ledger of Module 1.
+
+\subsubsection*{HR Copilot (4.2.1)}\label{s5-copilot}
+The HR Copilot answers questions about policy, pay, leave and benefits in plain language. In the demo it works without any language model. A rule-based composer builds each answer from the asker’s own record and from a versioned policy handbook, and the answer lists its sources. An optional adapter can call an OpenAI-compatible model instead. We tested that adapter only with a fake transport, because we have not chosen a provider. For leave the Copilot reads the balances of the asker. For benefits it answers from the policy text only. It cannot book leave or enrol anyone.
+
+The central design rule is that authorization comes before retrieval. Rules classify the question into an intent. A scope check refuses the question if it asks for another person’s pay or leave. This covers “his salary”, “my manager’s bonus”, names in lower case and employee numbers. For allowed questions, code reads facts about the signed-in employee only, and the id comes from the session and never from the question. The policy search ranks text chunks with BM25, a classic word-matching score, after the database has filtered the chunks by role. A citation guard then removes every citation that was not retrieved. A rate limit of 20 questions a minute per user protects the endpoint. The Copilot never writes the question or the answer text to logs or to the audit log.
+
+\begin{figure}[!htb]
+\centering
+\begin{minipage}[t]{0.56\linewidth}\vspace{0pt}\centering\shotframe{\includegraphics[trim=520bp 155bp 30bp 225bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/13-ask-hr.png}}\end{minipage}\hfill
+\begin{minipage}[t]{0.30\linewidth}\vspace{0pt}\centering\shotframe{\includegraphics[trim=0bp 340bp 0bp 0bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/23-mobile-ask-hr.png}}\end{minipage}
+\caption{Left: the Ask HR page. The first answer uses the leave balance of the asker and cites a policy. The second question is about a colleague, and the guard refuses it. Right: the same page at 390 px.\newline \textit{Links to:} FR-AI-001, FR-AI-002, QA-SEC-010, QA-USE-001. Decision: ADR-011.}\label{f-copilot}
+\end{figure}
+
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}copilot/\allowbreak{}intents.\allowbreak{}py}, lines 181--189. The scope check. It runs before any data is read. The service adds a directory lookup for names.\newline \textit{Links to:} FR-AI-002 and QA-SEC-010. Decision: authorization before retrieval, outside the model (ADR-011).},label={c-scope}]
+(*@\lnum{181}@*)    if intent not in (Intent.PAYROLL, Intent.LEAVE):
+(*@\lnum{182}@*)        return ScopeCheck(False)
+(*@\lnum{183}@*)    if _BULK.search(question) or _THIRD_PARTY.search(question):
+(*@\lnum{184}@*)        return ScopeCheck(True, "bulk_or_third_party")
+(*@\lnum{185}@*)    if _EMPLOYEE_NUMBER.search(question) or _POSSESSIVE_DATA.search(question):
+(*@\lnum{186}@*)        return ScopeCheck(True, "bulk_or_third_party", candidate_names(question))
+(*@\lnum{187}@*)    if _RELATION.search(question) and not _ADDRESSED.search(question):
+(*@\lnum{188}@*)        return ScopeCheck(True, "bulk_or_third_party", candidate_names(question))
+(*@\lnum{189}@*)    return ScopeCheck(False, None, candidate_names(question))
+\end{lstlisting}\end{minipage}
+
+\subsubsection*{Intelligent workflow automation (4.2.2)}
+Employees send requests, and managers or the People team approve them. The employee fills a short form and sees who will decide. The approver finds the request in an inbox, and every request keeps a history. Four design decisions make the engine safe.
+
+\begin{enumerate}
+\item \textbf{Legal moves are data.} The state machine lists every allowed combination of state, action and guard in one table (\autoref{c-state}). Everything else raises an error. A test walks through all 112 combinations.
+\item \textbf{Permission is not enough.} A user needs the approval permission and must be the assignee of the step. Nobody may decide their own request.
+\item \textbf{Retries are safe.} A client may send the same submission twice with an idempotency key. The server returns the first request. A reused key with a different body gets 422.
+\item \textbf{Concurrent decisions are serialized.} A row lock makes the second approver wait and then fail with 409 (\autoref{c-lock}). Two managers who approve the same leave in the same moment book it once.
+\end{enumerate}
+
+\begin{figure}[!htb]
+\centering
+\shotframe{\includegraphics[trim=270bp 325bp 20bp 130bp,clip,width=0.485\linewidth]{../screenshots/16-new-request-form.png}}\hfill\shotframe{\includegraphics[trim=270bp 525bp 20bp 90bp,clip,width=0.485\linewidth]{../screenshots/15-approvals-inbox.png}}\\[1.2mm]
+\shotframe{\includegraphics[trim=284bp 105bp 406bp 420bp,clip,width=0.58\linewidth]{../screenshots/14-request-detail-history.png}}\hfill\shotframe{\includegraphics[trim=920bp 410bp 0bp 70bp,clip,width=0.38\linewidth]{../screenshots/19-request-type-builder.png}}
+\caption{Module 4 workflows. Top left: a request form with the panel “Who decides”. Top right: the approval inbox of a manager. Bottom left: the history of an approved request. Bottom right: the request type builder for HR administrators.\newline \textit{Links to:} FR-WORKFLOW-002, FR-WORKFLOW-004, FR-WORKFLOW-006, FR-WORKFLOW-008, FR-WORKFLOW-009.}\label{f-wf}
+\end{figure}
+
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}workflows/\allowbreak{}state\_\allowbreak{}machine.\allowbreak{}py}, lines 49--60. The transition table. The function next\_state reads it and raises InvalidTransition for any combination that is not in the table.\newline \textit{Links to:} FR-WORKFLOW-003. Pattern: State Machine as data.},label={c-state}]
+(*@\lnum{49}@*)TRANSITIONS: tuple[Transition, ...] = (
+(*@\lnum{50}@*)    Transition(State.DRAFT, Action.SUBMIT, Guard.NONE, State.SUBMITTED),
+(*@\lnum{51}@*)    Transition(State.SUBMITTED, Action.ROUTE, Guard.NONE, State.PENDING_APPROVAL),
+(*@\lnum{52}@*)    Transition(State.PENDING_APPROVAL, Action.APPROVE, Guard.MORE_STEPS, State.PENDING_APPROVAL),
+(*@\lnum{53}@*)    Transition(State.PENDING_APPROVAL, Action.APPROVE, Guard.LAST_STEP, State.APPROVED),
+(*@\lnum{54}@*)    Transition(State.PENDING_APPROVAL, Action.REJECT, Guard.NONE, State.REJECTED),
+(*@\lnum{55}@*)    Transition(State.DRAFT, Action.CANCEL, Guard.NONE, State.CANCELLED),
+(*@\lnum{56}@*)    Transition(State.SUBMITTED, Action.CANCEL, Guard.NONE, State.CANCELLED),
+(*@\lnum{57}@*)    Transition(State.PENDING_APPROVAL, Action.CANCEL, Guard.NONE, State.CANCELLED),
+(*@\lnum{58}@*)    Transition(State.APPROVED, Action.START, Guard.NONE, State.IN_PROGRESS),
+(*@\lnum{59}@*)    Transition(State.IN_PROGRESS, Action.COMPLETE, Guard.NONE, State.COMPLETED),
+(*@\lnum{60}@*))
+\end{lstlisting}\end{minipage}
+
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}workflows/\allowbreak{}service.\allowbreak{}py}, lines 511--522. The start of a decision. The first line locks the request row with SELECT ... FOR UPDATE. A concurrent decision waits here, then finds the task already decided and gets 409.\newline \textit{Links to:} FR-WORKFLOW-003, FR-WORKFLOW-004, QA-REL-003. Pattern: pessimistic row lock.},label={c-lock}]
+(*@\lnum{511}@*)        inst = self._repo.instance(probe.instance_id, for_update=True)
+(*@\lnum{512}@*)        assert inst is not None
+(*@\lnum{513}@*)        task = self._repo.task(task_id)
+(*@\lnum{514}@*)        assert task is not None
+(*@\lnum{515}@*)        self._repo.db.refresh(task)
+(*@\lnum{516}@*)
+(*@\lnum{517}@*)        ref = policy.TaskRef(task.status, task.assignee_employee_id, task.assignee_group)
+(*@\lnum{518}@*)        allowed, reason = policy.can_act(p, ref, inst.requester_user_id)
+(*@\lnum{519}@*)        if not allowed:
+(*@\lnum{520}@*)            raise deny(self._audit, self._meta, p, f"workflow_task:{task.id}", reason)
+(*@\lnum{521}@*)        if task.status != "pending":
+(*@\lnum{522}@*)            raise Conflict("This step has already been decided.", code="already_decided")
+\end{lstlisting}\end{minipage}
+
+Notifications use the transactional outbox. A decision writes its history row, its audit row and an outbox row in one transaction. The worker process delivers the outbox rows to the in-app inbox, which the bell icon opens. A crash before the commit rolls everything back. A crash after delivery but before the “published” mark causes a second delivery, and the unique key on (event, recipient) turns it into one notification.
+
+\subsubsection*{Decision support (4.2.3) and engagement (4.2.4)}
+Decision support compares the skill levels of an employee with the profile of a role. Each skill has a required level from 1 to 5 and a weight. The score is out of 100. The screen shows the points per skill, the gaps and a suggested course for each gap. The method is plain weighted arithmetic. A manager can check every number, and no personal attribute can enter the score. Every recommendation is a proposal. A person must accept or dismiss it, a dismissal needs a note, and the person who created it cannot review it (403 and an audit event). It builds no recommendation for candidates and none for workforce allocation. These two items stay open.
+
+Engagement lets HR open surveys and employees answer them, optionally without a name. HR reads aggregated results and a feedback inbox of written answers. A word list estimates the sentiment of written text, and the screen labels it as an estimate. Anonymity needs more than leaving out the name. If HR sees the total and every department, a small department can be found by subtraction. A group needs at least 5 answers. Smaller departments are pooled in “Other departments”, and the smallest visible department joins the pool when the pool is still too small. A manager sees results only after the survey closes, a draft returns 404 for managers, and an anonymous answer writes no audit event.
+
+\begin{figure}[!htb]
+\centering
+\shotframe{\includegraphics[trim=284bp 435bp 36bp 230bp,clip,width=0.8\linewidth]{../screenshots/17-survey-results.png}}\\[1.2mm]
+\shotframe{\includegraphics[trim=284bp 42bp 36bp 688bp,clip,width=0.8\linewidth]{../screenshots/26-survey-results-closed.png}}
+\caption{Top: survey results for all employees, with averages and a sentiment count. Bottom: the end of the same page, where “Other departments” says that groups with fewer than 5 responses are counted together. The seed data does not produce this group. We lowered the answers of one department below 5 in the local demo database (demo data adjusted).\newline \textit{Links to:} FR-ENGAGE-006, FR-ENGAGE-007, QA-PRIV-003.}\label{f-engage}
+\end{figure}
+
+\needspace{6\baselineskip}\subsection{How the modules work together}\label{s5-flows}
+The modules meet only at ports. Five tests follow one business event through the real adapters, with no fakes. A hire decision in Module 2 opens an onboarding case, and its approval creates the employee in Module 1. The person then shows up in the directory, the organisation data and Module 3. An approved offboarding case ends the job, removes the person from search and moves turnover. A sick leave request approved in Module 4 books the ledger and the balance and reaches the absence data of Module 3. A pay change and an approved pay run move labour cost in Module 3. A released review cycle moves the rating indicator. The leave flow found a real defect, described in section~\ref{s7}.
+

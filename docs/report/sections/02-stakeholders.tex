@@ -20,11 +20,11 @@ Employee\textsuperscript{\textdagger} & Fast HR answers. Easy requests. Only own
 \arrayrulecolor{linec}\hline
 Manager\textsuperscript{\textdagger} & Quick approvals. Team status. Explained recommendations. & Approvals, recognition, team goals & Reporting-line scope, explainable scoring (ADR-007). FR-WORKFLOW-003, FR-DECISION \\
 \arrayrulecolor{linec}\hline
-HR specialist\textsuperscript{\textdagger} & Less repetitive work. Correct automated answers. Audit evidence. & Case handling, policy texts, surveys & Workflow history, versioned policies. FR-AI-004, FR-WORKFLOW-006 \\
+HR specialist\textsuperscript{\textdagger} & Less repetitive work. Correct pay runs, hiring and review cycles. Audit evidence. & Case handling, payroll runs, hiring, policy texts, surveys & Four-eyes approval, workflow history, versioned policies. FR-PAY, FR-ATS, FR-AI-004, FR-WORKFLOW-006 \\
 \arrayrulecolor{linec}\hline
 HR administrator\textsuperscript{\textdagger} & Change workflows and role profiles without a developer. & Request types, role profiles, survey templates & Workflows stored as data. FR-WORKFLOW-008 \\
 \arrayrulecolor{linec}\hline
-Executive & Reliable workforce indicators, no personal details in totals. & Strategy, sponsorship & Aggregates only, minimum group size. FR-ENGAGE-006 \\
+Executive & Reliable workforce indicators, forecasts and scenarios. No personal details in totals. & Strategy, sponsorship & Aggregates only, groups of 5 or more (ADR-012). FR-DASH, FR-FORECAST, FR-ENGAGE-006 \\
 \arrayrulecolor{linec}\hline
 System administrator\textsuperscript{\textdagger} & Easy to run, patch and recover. & Deployment, backups, accounts & No HR data by default. Health checks, Compose (ADR-009). FR-PLAT-007 \\
 \arrayrulecolor{linec}\hline
@@ -38,12 +38,12 @@ QA engineers & Testable requirements. Predictable AI output. & Test design and l
 \arrayrulecolor{linec}\hline
 Operations & Predictable runtime. Graceful failure. & Monitoring, on-call & Request ids, readiness probe, outbox (ADR-006). QA-OBS-*, QA-REL-* \\
 \arrayrulecolor{linec}\hline
-Candidates & A fair, timely hiring process. & Applications & Module 2 boundary. Future work. \\
+Candidates & A fair, timely hiring process. & Applications and CV text & Explained screening score. A person decides every stage. FR-ATS-004, FR-ATS-006 \\
 \arrayrulecolor{linec}\hline
 Customer organisation & Security, privacy, speed, reliability. No lock-in. & Funding, requirements, acceptance & API-first, self-hostable, provider-independent AI. All QA-* drivers \\
 \arrayrulecolor{linec}\hline
 Instructor and TA & Views, rationale, patterns, demo, tests, benchmark. & Assessment & This report and the traceability tables \\
 \end{longtable}
 \endgroup
-Two stakeholders want different things. Employees want quick answers from the HR assistant, and the security officer wants no leak of other people’s data. We settled this with one rule: plain code, not the language model, decides whose data the assistant may read. Section 5.4 shows that code.
+Two stakeholders want different things. Employees want quick answers from the HR assistant, and the security officer wants no leak of other people’s data. We settled this with one rule: plain code, not the language model, decides whose data the assistant may read. Section~\ref{s5-copilot} shows that code.
 
