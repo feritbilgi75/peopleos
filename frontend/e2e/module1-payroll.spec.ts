@@ -120,6 +120,14 @@ test.describe("Module 1: payroll", () => {
     await expect(bonuses.getByText("TRY 4,500.50")).toBeVisible();
     await expect(bonuses.getByText("Project launch")).toBeVisible();
 
+    // Removing the bonus asks first, then it is gone from the list.
+    await bonuses.getByRole("button", { name: /^Remove bonus of / }).click();
+    const confirm = page.getByRole("dialog", { name: "Remove this bonus?" });
+    await confirm.getByRole("button", { name: "Remove bonus" }).click();
+    await expect(confirm).toHaveCount(0);
+    await expect(bonuses.getByText("Project launch")).toHaveCount(0);
+    await expect(page.getByText("No bonuses yet.")).toBeVisible();
+
     await page.getByRole("button", { name: "Add deduction" }).click();
     const deduction = page.getByRole("dialog", { name: "Add deduction" });
     await deduction.getByLabel("Kind").selectOption("union_fee");

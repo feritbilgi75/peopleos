@@ -72,6 +72,9 @@ const nth = <T,>(xs: T[], i = 0): T => {
   return x;
 };
 
+/** A pattern that matches the text whatever kind of space the money format puts after TRY. */
+const text = (t: string) => new RegExp(`^${t.replace(/[.*+?^$()[\]\\]/g, "\\$&").replace(/ /g, "\\s")}`);
+
 const section = (name: string) => screen.getByRole("region", { name });
 const buttons = () => screen.queryAllByRole("button").map((b) => b.textContent?.trim());
 
@@ -303,6 +306,82 @@ describe("Add deduction", () => {
   });
 });
 
+describe("Change pay in a locked month", () => {
+  it("explains a 409 period_locked and suggests a later date", async () => {
+    const { user } = await openPay(MANAGE, { write: () => apiError(409, "period_locked", "The change reaches a period whose payroll run is approved and locked.") });
+    await user.click(await screen.findByRole("button", { name: "Change pay" }));
+    const dialog = screen.getByRole("dialog");
+    await user.type(within(dialog).getByLabelText("New annual base salary (TRY)"), "1300000");
+    await user.type(within(dialog).getByLabelText("Reason"), "Backdated");
+    await user.click(within(dialog).getByRole("button", { name: "Save pay change" }));
+    expect(await within(dialog).findByText(/Choose a later effective date/)).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+});
+
+describe("Remove a bonus or a deduction", () => {
+  const noContent = () => new Response(null, { status: 204 });
+
+  it("offers Remove only to payroll managers, and not on their own file", async () => {
+    const reader = await openPay(READ);
+    await screen.findByRole("table", { name: "Bonuses of Ada Lovelace" });
+    expect(screen.queryAllByRole("button", { name: /^Remove/ })).toHaveLength(0);
+    expect(reader.writes()).toHaveLength(0);
+    cleanup();
+    vi.unstubAllGlobals();
+    await openPay(MANAGE, { id: SELF_ID, read: history({ employee_id: SELF_ID }) });
+    await screen.findByRole("table", { name: "Bonuses of Ada Lovelace" });
+    expect(screen.queryAllByRole("button", { name: /^Remove/ })).toHaveLength(0);
+  });
+
+  it("asks first, sends nothing until confirmed, then removes the bonus and reloads the record", async () => {
+    const { user, writes, calls } = await openPay(MANAGE, { write: noContent });
+    await user.click(await screen.findByRole("button", { name: text("Remove bonus of TRY 9,000.50 for December 2026") }));
+    const dialog = screen.getByRole("dialog", { name: "Remove this bonus?" });
+    expect(within(dialog).getByText(/Bonus of TRY\s9,000\.50 for December 2026/)).toBeInTheDocument();
+    expect(writes()).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Remove bonus" }));
+    await vi.waitFor(() => expect(writes()).toHaveLength(1));
+    expect(nth(writes()).method).toBe("DELETE");
+    expect(nth(writes()).url.pathname).toBe("/api/v1/hr/payroll/bonuses/12");
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await vi.waitFor(() => expect(calls.filter((c) => c.url.pathname.endsWith("/pay-history")).length).toBeGreaterThan(1));
+  });
+
+  it("cancelling the confirmation sends nothing", async () => {
+    const { user, writes } = await openPay(MANAGE, { write: noContent });
+    await user.click(await screen.findByRole("button", { name: text("Remove bonus of TRY 25,000.00") }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(writes()).toHaveLength(0);
+  });
+
+  it("removes a deduction through its own address", async () => {
+    const { user, writes } = await openPay(MANAGE, { write: noContent });
+    await user.click(await screen.findByRole("button", { name: text("Remove union fee of TRY 350.00") }));
+    await user.click(within(screen.getByRole("dialog", { name: "Remove this deduction?" })).getByRole("button", { name: "Remove deduction" }));
+    await vi.waitFor(() => expect(writes()).toHaveLength(1));
+    expect(nth(writes()).method).toBe("DELETE");
+    expect(nth(writes()).url.pathname).toBe("/api/v1/hr/payroll/deductions/21");
+  });
+
+  it("says the month is locked (409 period_locked) and keeps the dialog open", async () => {
+    const { user } = await openPay(MANAGE, { write: () => apiError(409, "period_locked", "The payroll run for this period is locked.") });
+    await user.click(await screen.findByRole("button", { name: text("Remove bonus of TRY 25,000.00") }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Remove bonus" }));
+    expect(await within(dialog).findByText(/already approved and locked, so it can.t be removed/)).toBeInTheDocument();
+  });
+
+  it("says nobody removes their own pay entries (403)", async () => {
+    const { user } = await openPay(MANAGE, { write: () => apiError(403, "forbidden", "You do not have access to this resource.") });
+    await user.click(await screen.findByRole("button", { name: /^Remove union fee/ }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Remove deduction" }));
+    expect(await within(dialog).findByText(/Nobody can change their own pay/)).toBeInTheDocument();
+  });
+});
+
 describe("decimal helpers", () => {
   it("subtracts money as exact decimals", () => {
     expect(decimalDifference("1200000.10", "1000000.30")).toBe("199999.80");
@@ -314,6 +393,8 @@ describe("decimal helpers", () => {
 
   it("keeps the server's own words for other failures", () => {
     expect(payProblem(new ApiError(422, "before_hire", "The change cannot start before the hire date.")).message).toBe("The change cannot start before the hire date.");
+    expect(payProblem(new ApiError(409, "period_locked", "x"), "change").message).toMatch(/later effective date/);
+    expect(payProblem(new ApiError(409, "period_locked", "x"), "remove").message).toMatch(/can.t be removed/);
     expect(payProblem(new ApiError(409, "something_new", "Another conflict.")).message).toBe("Another conflict.");
   });
 });
