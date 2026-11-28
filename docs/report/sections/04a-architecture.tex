@@ -120,7 +120,7 @@ Communicating processes & Separate the API from background work & API and \code{
 Publish-Subscribe (designed only) & Separate event producers from many consumers & Not built. The prototype has one consumer and no broker. \\
 \end{longtable}
 \endgroup
-Two of these patterns matter most for reliability. The transactional outbox writes the event row in the same database transaction as the state change. A relay process delivers the event later. A crash can then neither lose an event nor send one for a rolled-back change. The state machine as data lists every legal move in one table, so tests can walk through all combinations of state, action and guard. Section 5.5 shows both in code.
+Two of these patterns matter most for reliability. The transactional outbox writes the event row in the same database transaction as the state change. A relay process delivers the event later. A crash can then neither lose an event nor send one for a rolled-back change. The state machine as data lists every legal move in one table, so tests can walk through all combinations of state, action and guard. Section~\ref{s5-m4} shows both in code.
 
 \needspace{6\baselineskip}\subsection{Module views}\label{s4-3}
 A module view shows code units and their static relations. It says nothing about running processes. We give four module views: decomposition, uses, layers and data model.
@@ -239,7 +239,7 @@ Every module has the same layers, and a layer may use only the layers below it. 
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.78\linewidth]{../diagrams/rendered/module-uses.png}
+\includegraphics[width=0.56\linewidth]{../diagrams/rendered/module-uses.png}
 \caption{Uses view. An edge from A to B means that A needs a correct B. Every edge exists in the code, and tests check it. The label names the ports used.\newline  \textit{Links to:} QA-MOD-001, ADR-003.}\label{f-uses}
 \end{figure}
 

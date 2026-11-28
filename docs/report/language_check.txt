@@ -1,13 +1,21 @@
 Language check
-  fragments and sentences checked : 1716 (10661 words)
-  average length, all fragments   : 6.2 words
-  average length, sentences of 6+ : 10.6 words (789 sentences)
-  longest sentence                : 25 words
-  sentences longer than 25 words : 0
+  fragments and sentences checked : 1917 (13155 words)
+  average length, all fragments   : 6.9 words
+  average length, sentences of 6+ : 11.0 words (982 sentences)
+  longest sentence                : 50 words
+  sentences longer than 25 words : 7
   forbidden words and patterns    : none
   five longest:
-    25: The fictional data in Modules 1 and 2 only gives Module 4 something to work on, and we never present it as an HR feature.
-    25: The password hash is slow by design: it costs about 50 to 100 ms of CPU per sign-in and slows attackers by the same factor.
-    25: The cycle test found a real cycle between identity and audit: the audit router needed the login code of identity, and identity wrote audit e...
-    24: The state machine as data lists every legal move in one table, so tests can walk through all combinations of state, action and guard.
-    23: A port is an interface that the module owns, and an adapter is the code that connects the port to a real system.
+    50: Four rows are not built: pay for part of a month, overtime pay and pay cuts for unpaid absence (FR-PAY-009), an HR-approved change of name o...
+    35: We logged this point as clarification RC-001 and wrote down four readings: a leftover name for Module 4, a new fifth module, the recruiting ...
+    29: It gives the build order: Module 1 needs no other module, Module 2 uses it, Module 4 uses 1 and 2, and Module 3 reads 1, 2 and 4.
+    27: It shows twelve indicators: headcount, full-time equivalent, turnover, voluntary turnover, absenteeism, time to fill, offer acceptance, open...
+    26: The other four are part-month pay (FR-PAY-009), an HR-approved name change (FR-ESS-009), leave requests inside Module 1 (FR-TIME-009) and a ...
+  too long:
+    35: We logged this point as clarification RC-001 and wrote down four readings: a leftover name for Module 4, a new fifth module, the recruiting part of Module 2, or a free choice of one module.
+    26: The other four are part-month pay (FR-PAY-009), an HR-approved name change (FR-ESS-009), leave requests inside Module 1 (FR-TIME-009) and a duplicate guard for saved forecasts (FR-FORECAST-009).
+    29: It gives the build order: Module 1 needs no other module, Module 2 uses it, Module 4 uses 1 and 2, and Module 3 reads 1, 2 and 4.
+    26: A database administrator can still try to match rows by their physical order or through the request rows, and we accept this risk in the prototype.
+    27: It shows twelve indicators: headcount, full-time equivalent, turnover, voluntary turnover, absenteeism, time to fill, offer acceptance, open requisitions, review rating, two labour cost measures and goal attainment.
+    26: A person must accept or dismiss it, a dismissal needs a note, and the person who created it cannot review it (403 and an audit event).
+    50: Four rows are not built: pay for part of a month, overtime pay and pay cuts for unpaid absence (FR-PAY-009), an HR-approved change of name or work e-mail (FR-ESS-009), leave requests inside Module 1 (FR-TIME-009, they stay in Module 4 on purpose) and a duplicate guard for saved forecasts (FR-FORECAST-009).

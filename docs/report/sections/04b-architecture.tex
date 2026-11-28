@@ -24,7 +24,7 @@ API to language model & Optional HTTPS call with a minimal prompt. No ids, no cr
 \end{table}
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.84\linewidth]{../diagrams/rendered/cc-full.png}
+\includegraphics[width=0.74\linewidth]{../diagrams/rendered/cc-full.png}
 \caption{Component and connector view of the full architecture. It combines Client-Server, Shared Data, Publish-Subscribe and Communicating Processes.\newline  \textit{Links to:} QA-REL-002, QA-SEC-010, QA-PERF-001, ADR-001, ADR-006.}\label{f-ccfull}
 \end{figure}
 
@@ -97,31 +97,8 @@ Module 4: workflow engine and engagement & Mert & Burakhan \\
 \end{tabular}
 \end{table}
 \needspace{6\baselineskip}\subsection{Behavior: two approvers decide at once}\label{s4-6}
-The structural views do not show order in time. One short sequence diagram fills that gap. It shows the case that is hardest for reliability: two managers approve the same leave request in the same moment. The risk is that both succeed and the leave days are booked twice.
+The structural views do not show order in time. One case matters most for reliability: two managers approve the same leave request in the same moment. The risk is that both succeed and the leave days are booked twice. \autoref{c-lock} in section~\ref{s5-m4} shows the code.
 
-\begin{figure}[!htb]
-\centering
-\begin{tikzpicture}[x=1cm,y=1cm]
-\node[anchor=north west,draw=accentc,fill=accentsoft,rounded corners=3pt,line width=0.5pt,minimum width=2.760cm,minimum height=0.607cm,align=center,inner sep=1pt,font=\fontsize{7}{8.6}\selectfont] at (0.552,-0.166) {\textbf{Approver A}};
-\node[anchor=north west,draw=accentc,fill=accentsoft,rounded corners=3pt,line width=0.5pt,minimum width=2.760cm,minimum height=0.607cm,align=center,inner sep=1pt,font=\fontsize{7}{8.6}\selectfont] at (4.692,-0.166) {\textbf{Approver B}};
-\node[anchor=north west,draw=successc,fill=successsoft,rounded corners=3pt,line width=0.5pt,minimum width=3.312cm,minimum height=0.607cm,align=center,inner sep=1pt,font=\fontsize{7}{8.6}\selectfont] at (9.108,-0.166) {\textbf{Workflow service}};
-\node[anchor=north west,draw=neutralc,fill=sunken,rounded corners=3pt,line width=0.5pt,minimum width=2.760cm,minimum height=0.607cm,align=center,inner sep=1pt,font=\fontsize{7}{8.6}\selectfont] at (14.352,-0.166) {\textbf{PostgreSQL}};
-\draw[dashed,draw=linestrong,line width=0.5pt] (1.932,-0.773) -- (1.932,-6.790);
-\draw[dashed,draw=linestrong,line width=0.5pt] (6.072,-0.773) -- (6.072,-6.790);
-\draw[dashed,draw=linestrong,line width=0.5pt] (10.764,-0.773) -- (10.764,-6.790);
-\draw[dashed,draw=linestrong,line width=0.5pt] (15.732,-0.773) -- (15.732,-6.790);
-\draw[->,line width=0.5pt] (1.932,-1.270) -- (10.709,-1.270);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (6.320,-1.214) {1 approve task 7};
-\draw[->,line width=0.5pt] (6.072,-1.711) -- (10.709,-1.711);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (8.390,-1.656) {1 approve task 7, at the same moment};
-\draw[->,line width=0.5pt] (10.819,-2.374) -- (15.677,-2.374);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (13.248,-2.318) {2 lock the request row (FOR UPDATE)};
-\node[anchor=west,font=\fontsize{6.6}{8}\selectfont,align=center] at (11.040,-2.870) {{\color{warningc}B now waits for the lock}};
-\draw[->,line width=0.5pt] (10.819,-4.140) -- (15.677,-4.140);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (13.248,-4.085) {3 save decision, history, audit row,\\outbox row and booked leave days};
-\draw[->,dashed,line width=0.5pt] (10.819,-4.858) -- (1.987,-4.858);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (6.403,-4.802) {4 200 OK. The commit frees the lock.};
-\draw[->,line width=0.5pt] (10.819,-5.410) -- (15.677,-5.410);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (13.248,-5.354) {5 B gets the lock and reads the task};
-\draw[->,dashed,line width=0.5pt] (10.819,-6.238) -- (6.127,-6.238);\node[anchor=south,font=\fontsize{6.6}{8}\selectfont,align=center] at (8.473,-6.182) {6 409 already\_decided};
-\node[anchor=west,font=\fontsize{6.4}{7.800000000000001}\selectfont,align=center] at (11.040,-6.679) {{\color{inkmuted}Result: one approval, and the leave is booked once.}};
-\end{tikzpicture}
-\caption{Sequence of two concurrent approvals of one step. The row lock turns a race into an order.\newline \textit{Links to:} FR-WORKFLOW-003, FR-WORKFLOW-004, QA-REL-003, ADR-006.}\label{f-seq}
-\end{figure}
+The service locks the request row before it checks anything, so the second approver waits. When the lock frees, that approver reads the task, finds it already decided and gets 409. Leave is booked once. A concurrency test with four parallel approvers checks this on PostgreSQL. The repository holds eight sequence diagrams. One of them draws this case. The others cover sign-in, a sensitive read, a Copilot question, a request submission, the outbox relay, an anonymous survey response and a role match.
 
-The service locks the request row before it checks anything, so the second approver waits. When the lock frees, that approver reads the task, finds it already decided and gets 409. Leave is booked once. The repository holds eight sequence diagrams in total. They cover sign-in, a sensitive read, a Copilot question, a request submission, the outbox relay, an anonymous survey response and a role match.
 
