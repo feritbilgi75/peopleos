@@ -16,7 +16,7 @@ import { QualificationsTab } from "./tabs/QualificationsTab";
 import type { TabContext } from "./tabs/types";
 
 const tabClass =
-  "h-9 shrink-0 border-b-2 border-transparent px-1 t-small font-[550] text-muted hover:text-ink data-[state=active]:border-accent data-[state=active]:text-ink";
+  "h-9 shrink-0 border-b-2 border-transparent px-0 sm:px-1 t-small font-[550] text-muted hover:text-ink data-[state=active]:border-accent data-[state=active]:text-ink";
 
 function EmployeeFileView({ id }: { id: number }) {
   const { user, can } = useAuth();
@@ -79,7 +79,7 @@ function EmployeeFileView({ id }: { id: number }) {
         </p>
       )}
       <Tabs.Root value={tab} onValueChange={select}>
-        <Tabs.List aria-label="Employee file" className="mb-5 flex gap-5 overflow-x-auto border-b border-line">
+        <Tabs.List aria-label="Employee file" className="mb-5 flex gap-4 overflow-x-auto sm:gap-5 border-b border-line">
           {tabs.map((t) => (
             <Tabs.Trigger key={t.value} value={t.value} className={tabClass}>{t.name}</Tabs.Trigger>
           ))}

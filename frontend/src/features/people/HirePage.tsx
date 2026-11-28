@@ -147,14 +147,14 @@ export function HirePage() {
         <Section title="Person" description="Who is joining and how to reach them.">
           <TextField label="First name" autoComplete="off" error={errors.first_name?.message} {...register("first_name")} />
           <TextField label="Last name" autoComplete="off" error={errors.last_name?.message} {...register("last_name")} />
-          <TextField label="Work email" type="email" autoComplete="off" className="sm:col-span-2" error={errors.work_email?.message} {...register("work_email")} />
-          <TextField label="Date of birth" type="date" max={today()} error={errors.birth_date?.message} {...register("birth_date")} />
+          <TextField label="Work email" type="email" autoComplete="off" error={errors.work_email?.message} {...register("work_email")} />
           <TextField label="Phone" type="tel" autoComplete="off" placeholder="+90 532 555 0101" error={errors.phone?.message} {...register("phone")} />
-          <TextField label="Home city" autoComplete="off" className="sm:col-span-2" error={errors.home_city?.message} {...register("home_city")} />
+          <TextField label="Date of birth" type="date" max={today()} error={errors.birth_date?.message} {...register("birth_date")} />
+          <TextField label="Home city" autoComplete="off" error={errors.home_city?.message} {...register("home_city")} />
         </Section>
 
         <Section title="Job" description="Where the person works and who they report to.">
-          <TextField label="Job title" autoComplete="off" className="sm:col-span-2" error={errors.job_title?.message} {...register("job_title")} />
+          <TextField label="Job title" autoComplete="off" error={errors.job_title?.message} {...register("job_title")} />
           <SelectField
             label="Department"
             placeholder="Choose a department"
