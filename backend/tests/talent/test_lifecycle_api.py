@@ -729,7 +729,6 @@ def test_only_assignee_or_hr_updates_task(
 ) -> None:
     other = _free_employee(ctx, not_dept=_dept_of(ctx, "manager"))
     view = _active_case(ctx, hr, hr_admin, other, kind="onboarding", when=_today(ctx))
-    cid = _cid(view)
     manager_task = _task(view, "Welcome meeting")  # owner: line manager of the person
     hr_task = _task(view, "HR welcome session")  # owner: HR group
     self_task = _task(view, "Read the handbook")  # owner: the person (no login in this test)
@@ -799,7 +798,7 @@ def test_task_status_rules(ctx: Ctx, hr: TestClient, hr_admin: TestClient, ayla:
     reopen = _set(ctx, hr, task["id"], "open")
     assert reopen.status_code == 409 and reopen.json()["error"]["code"] == "task_closed"
     assert _set(ctx, hr, task["id"], "weird").status_code == 422
-    assert [e.details for e in _audit(ctx, "lifecycle.task_updated")][0] == {
+    assert next(e.details for e in _audit(ctx, "lifecycle.task_updated")) == {
         "case_id": _cid(view),
         "from": "open",
         "to": "blocked",
