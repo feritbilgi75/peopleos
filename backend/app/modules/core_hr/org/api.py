@@ -59,7 +59,7 @@ def _committing_denials[T](db: Session, fn: Callable[[], T]) -> T:
 # --- Output models -------------------------------------------------------------------------
 
 
-class DepartmentOut(BaseModel):
+class OrgDepartmentOut(BaseModel):
     id: int
     code: str
     name: str
@@ -70,7 +70,7 @@ class DepartmentOut(BaseModel):
     member_count: int
 
 
-class PersonOut(BaseModel):
+class OrgPersonOut(BaseModel):
     id: int
     first_name: str
     last_name: str
@@ -79,13 +79,13 @@ class PersonOut(BaseModel):
     department_name: str
 
 
-class ChartOut(BaseModel):
-    person: PersonOut
-    chain: list[PersonOut]
-    reports: list[PersonOut]
+class OrgChartOut(BaseModel):
+    person: OrgPersonOut
+    chain: list[OrgPersonOut]
+    reports: list[OrgPersonOut]
 
 
-class PositionOut(BaseModel):
+class OrgPositionOut(BaseModel):
     id: int
     code: str
     title: str
@@ -99,7 +99,7 @@ class PositionOut(BaseModel):
     status: Literal["active", "frozen", "closed"]
 
 
-class HeadcountLineOut(BaseModel):
+class OrgHeadcountLineOut(BaseModel):
     department_id: int
     department_code: str
     department_name: str
@@ -110,20 +110,20 @@ class HeadcountLineOut(BaseModel):
     variance_fte: float
 
 
-class HeadcountTotalsOut(BaseModel):
+class OrgHeadcountTotalsOut(BaseModel):
     budgeted_fte: float
     filled_fte: float
     open_fte: float
     variance_fte: float
 
 
-class HeadcountOut(BaseModel):
+class OrgHeadcountOut(BaseModel):
     as_of: date
-    rows: list[HeadcountLineOut]
-    totals: HeadcountTotalsOut
+    rows: list[OrgHeadcountLineOut]
+    totals: OrgHeadcountTotalsOut
 
 
-class AssignmentOut(BaseModel):
+class OrgAssignmentOut(BaseModel):
     employee_id: int
     position_id: int | None
     department_id: int
@@ -131,33 +131,33 @@ class AssignmentOut(BaseModel):
     over_budget_override: bool
 
 
-class ManagerOut(BaseModel):
+class OrgManagerOut(BaseModel):
     employee_id: int
     manager_id: int | None
 
 
-def _dept(v: svc.DepartmentView) -> DepartmentOut:
-    return DepartmentOut(**v.__dict__)
+def _dept(v: svc.DepartmentView) -> OrgDepartmentOut:
+    return OrgDepartmentOut(**v.__dict__)
 
 
-def _person(v: svc.PersonView) -> PersonOut:
-    return PersonOut(**v.__dict__)
+def _person(v: svc.PersonView) -> OrgPersonOut:
+    return OrgPersonOut(**v.__dict__)
 
 
-def _position(v: svc.PositionView) -> PositionOut:
+def _position(v: svc.PositionView) -> OrgPositionOut:
     data: dict[str, Any] = {
         **v.__dict__,
         "budgeted_fte": float(v.budgeted_fte),
         "filled_fte": float(v.filled_fte),
         "open_fte": float(v.open_fte),
     }
-    return PositionOut(**data)
+    return OrgPositionOut(**data)
 
 
 # --- Input models --------------------------------------------------------------------------
 
 
-class DepartmentIn(BaseModel):
+class OrgDepartmentIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     code: Annotated[_Code, Field(min_length=2, max_length=16)]
@@ -166,7 +166,7 @@ class DepartmentIn(BaseModel):
     head_employee_id: _Id | None = None
 
 
-class DepartmentPatch(BaseModel):
+class OrgDepartmentPatch(BaseModel):
     """Send only the fields to change. ``parent_id: null`` moves to the top level."""
 
     model_config = ConfigDict(extra="forbid")
@@ -176,7 +176,7 @@ class DepartmentPatch(BaseModel):
     head_employee_id: _Id | None = None
 
 
-class PositionIn(BaseModel):
+class OrgPositionIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     code: Annotated[_Code, Field(min_length=2, max_length=24)]
@@ -187,7 +187,7 @@ class PositionIn(BaseModel):
     reports_to_position_id: _Id | None = None
 
 
-class PositionPatch(BaseModel):
+class OrgPositionPatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     title: _Name | None = None
@@ -197,14 +197,14 @@ class PositionPatch(BaseModel):
     reports_to_position_id: _Id | None = None
 
 
-class AssignIn(BaseModel):
+class OrgAssignIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     position_id: _Id | None
     allow_over_budget: bool = False
 
 
-class ManagerIn(BaseModel):
+class OrgManagerIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     manager_id: _Id | None
@@ -213,22 +213,22 @@ class ManagerIn(BaseModel):
 # --- Endpoints -----------------------------------------------------------------------------
 
 
-@router.get("/org/tree", response_model=list[DepartmentOut])
+@router.get("/org/tree", response_model=list[OrgDepartmentOut])
 def org_tree(
     p: Principal = Depends(require(Permission.DIRECTORY_READ)),
     service: svc.OrgService = Depends(get_org_service),
-) -> list[DepartmentOut]:
+) -> list[OrgDepartmentOut]:
     return [_dept(v) for v in service.tree(p)]
 
 
-@router.get("/org/chart/{employee_id}", response_model=ChartOut)
+@router.get("/org/chart/{employee_id}", response_model=OrgChartOut)
 def org_chart(
     employee_id: int = Path(ge=1),
     p: Principal = Depends(require(Permission.DIRECTORY_READ)),
     service: svc.OrgService = Depends(get_org_service),
-) -> ChartOut:
+) -> OrgChartOut:
     c = service.chart(p, employee_id)
-    return ChartOut(
+    return OrgChartOut(
         person=_person(c.person),
         chain=[_person(x) for x in c.chain],
         reports=[_person(x) for x in c.reports],
@@ -237,15 +237,15 @@ def org_chart(
 
 @router.post(
     "/org/departments",
-    response_model=DepartmentOut,
+    response_model=OrgDepartmentOut,
     status_code=201,
     dependencies=[Depends(csrf_protect)],
 )
 def create_department(
-    body: DepartmentIn,
+    body: OrgDepartmentIn,
     p: Principal = Depends(require(Permission.ORG_MANAGE)),
     service: svc.OrgService = Depends(get_org_service),
-) -> DepartmentOut:
+) -> OrgDepartmentOut:
     return _dept(
         service.create_department(
             p,
@@ -259,40 +259,40 @@ def create_department(
 
 @router.patch(
     "/org/departments/{department_id}",
-    response_model=DepartmentOut,
+    response_model=OrgDepartmentOut,
     dependencies=[Depends(csrf_protect)],
 )
 def update_department(
-    body: DepartmentPatch,
+    body: OrgDepartmentPatch,
     department_id: int = Path(ge=1),
     p: Principal = Depends(require(Permission.ORG_MANAGE)),
     service: svc.OrgService = Depends(get_org_service),
-) -> DepartmentOut:
+) -> OrgDepartmentOut:
     sent = {k: getattr(body, k) for k in body.model_fields_set}
     return _dept(service.update_department(p, department_id, **sent))
 
 
-@router.get("/org/positions", response_model=list[PositionOut])
+@router.get("/org/positions", response_model=list[OrgPositionOut])
 def list_positions(
     department_id: int | None = Query(None, ge=1),
     status: Literal["active", "frozen", "closed"] | None = None,
     p: Principal = Depends(require(Permission.ORG_READ)),
     service: svc.OrgService = Depends(get_org_service),
-) -> list[PositionOut]:
+) -> list[OrgPositionOut]:
     return [_position(v) for v in service.positions(p, department_id=department_id, status=status)]
 
 
 @router.post(
     "/org/positions",
-    response_model=PositionOut,
+    response_model=OrgPositionOut,
     status_code=201,
     dependencies=[Depends(csrf_protect)],
 )
 def create_position(
-    body: PositionIn,
+    body: OrgPositionIn,
     p: Principal = Depends(require(Permission.ORG_MANAGE)),
     service: svc.OrgService = Depends(get_org_service),
-) -> PositionOut:
+) -> OrgPositionOut:
     return _position(
         service.create_position(
             p,
@@ -308,72 +308,72 @@ def create_position(
 
 @router.patch(
     "/org/positions/{position_id}",
-    response_model=PositionOut,
+    response_model=OrgPositionOut,
     dependencies=[Depends(csrf_protect)],
 )
 def update_position(
-    body: PositionPatch,
+    body: OrgPositionPatch,
     position_id: int = Path(ge=1),
     p: Principal = Depends(require(Permission.ORG_MANAGE)),
     service: svc.OrgService = Depends(get_org_service),
-) -> PositionOut:
+) -> OrgPositionOut:
     sent = {k: getattr(body, k) for k in body.model_fields_set}
     return _position(service.update_position(p, position_id, **sent))
 
 
 @router.put(
     "/employees/{employee_id}/position",
-    response_model=AssignmentOut,
+    response_model=OrgAssignmentOut,
     dependencies=[Depends(csrf_protect)],
 )
 def assign_position(
-    body: AssignIn,
+    body: OrgAssignIn,
     employee_id: int = Path(ge=1),
     p: Principal = Depends(require(Permission.ORG_MANAGE)),
     service: svc.OrgService = Depends(get_org_service),
     db: Session = DB,
-) -> AssignmentOut:
+) -> OrgAssignmentOut:
     a = _committing_denials(
         db,
         lambda: service.assign_position(
             p, employee_id, body.position_id, allow_over_budget=body.allow_over_budget
         ),
     )
-    return AssignmentOut(**a.__dict__)
+    return OrgAssignmentOut(**a.__dict__)
 
 
 @router.put(
     "/employees/{employee_id}/manager",
-    response_model=ManagerOut,
+    response_model=OrgManagerOut,
     dependencies=[Depends(csrf_protect)],
 )
 def change_manager(
-    body: ManagerIn,
+    body: OrgManagerIn,
     employee_id: int = Path(ge=1),
     p: Principal = Depends(require(Permission.ORG_MANAGE)),
     service: svc.OrgService = Depends(get_org_service),
     db: Session = DB,
-) -> ManagerOut:
+) -> OrgManagerOut:
     m = _committing_denials(db, lambda: service.change_manager(p, employee_id, body.manager_id))
-    return ManagerOut(**m.__dict__)
+    return OrgManagerOut(**m.__dict__)
 
 
-@router.get("/org/headcount", response_model=HeadcountOut)
+@router.get("/org/headcount", response_model=OrgHeadcountOut)
 def headcount(
     as_of: date | None = None,
     department_id: int | None = Query(None, ge=1),
     p: Principal = Depends(require(Permission.HEADCOUNT_READ)),
     service: svc.OrgService = Depends(get_org_service),
     db: Session = DB,
-) -> HeadcountOut:
+) -> OrgHeadcountOut:
     h = _committing_denials(
         db, lambda: service.headcount(p, as_of=as_of, department_id=department_id)
     )
     assert h.totals is not None
-    return HeadcountOut(
+    return OrgHeadcountOut(
         as_of=h.as_of,
         rows=[
-            HeadcountLineOut(
+            OrgHeadcountLineOut(
                 **{
                     **r.__dict__,
                     "budgeted_fte": float(r.budgeted_fte),
@@ -384,7 +384,7 @@ def headcount(
             )
             for r in h.rows
         ],
-        totals=HeadcountTotalsOut(
+        totals=OrgHeadcountTotalsOut(
             budgeted_fte=float(h.totals.budgeted_fte),
             filled_fte=float(h.totals.filled_fte),
             open_fte=float(h.totals.open_fte),
