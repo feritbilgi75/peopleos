@@ -48,6 +48,7 @@ async function signOut(page: Page) {
 
 test.describe("Module 1: payroll", () => {
   test("specialist calculates, administrator approves, employee reads the payslip", async ({ page }) => {
+    test.slow(); // a long multi-user flow: 16.6 s on the CI runner against a 30 s limit
     // The HR specialist can manage runs but not approve them.
     await signIn(page, "hr_specialist");
     await page.goto("/payroll");

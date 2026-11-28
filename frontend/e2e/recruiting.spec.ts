@@ -19,6 +19,7 @@ async function signOut(page: Page) {
 
 test.describe("Module 2: recruitment and applicant tracking", () => {
   test("manager raises, HR approves, HR screens and moves, manager hires", async ({ page }) => {
+    test.slow(); // a long multi-user flow: 15.7 s on the CI runner against a 30 s limit
     // 1. The manager raises a requisition and sends it for approval.
     await signIn(page, "manager");
     await page.goto("/recruiting/requisitions/new");

@@ -39,6 +39,7 @@ async function pickLeaver(): Promise<{ id: number; first: string; last: string }
 
 test.describe("Module 2: onboarding and offboarding", () => {
   test("HR opens a leaver case, a second HR user approves, access is revoked, HR closes it", async ({ page }) => {
+    test.slow(); // a long multi-user flow: 20.9 s on the CI runner against a 30 s limit
     const leaver = await pickLeaver();
 
     // 1. HR opens the case and sends it for approval.
