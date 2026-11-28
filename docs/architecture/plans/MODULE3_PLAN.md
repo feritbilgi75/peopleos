@@ -4,9 +4,11 @@ Source: PDF §3.2.1–3.2.5. Deadline: 11 Dec 2026. Written on 28 Nov 2026.
 The instructor asked on 27 Nov 2026 for all four modules to be built.
 This plan covers Module 3 only. Modules 1 and 2 have their own plans.
 
-## 1. Current state
+Status on 28 Nov 2026: Module 3 is built (`backend/app/modules/analytics`). Section 1 describes the state before the build and is kept as the starting point. The built state is in `PROJECT_STATUS.md` and `docs/requirements/REQUIREMENTS.md`.
 
-Module 3 has no code today. Only architecture documents describe it.
+## 1. Current state (before the build)
+
+Module 3 had no code at the time of writing. Only architecture documents described it.
 
 | What exists | Where | Use for Module 3 |
 |---|---|---|
@@ -123,7 +125,7 @@ As a manager, I see the same for my own reporting tree.
 | Key | Formula | Source port |
 |---|---|---|
 | `headcount` | People employed on the last day of P: `hire_date ≤ d` and (`termination_date` is null or `> d`) | `EmploymentHistory` |
-| `fte` | Sum of FTE on the last day of P. `full_time` = 1.0, `part_time` = 0.5. Contractors are excluded | `EmploymentHistory` |
+| `fte` | Sum of FTE on the last day of P. `full_time` = 1.0, `part_time` = 0.5, `contractor` = 1.0 (one rule for the HRIS, the organisation headcount and this indicator) | `EmploymentHistory` |
 | `turnover_rate` | Leavers in last 12 months ÷ average headcount × 100. Average = mean of 13 month-end headcounts | `EmploymentHistory` |
 | `voluntary_turnover_rate` | Same, voluntary leavers only | `EmploymentHistory` |
 | `absenteeism_rate` | Unplanned absence days ÷ scheduled working days × 100. Scheduled days = working days employed × FTE. Planned annual leave is not absence | `AbsenceRecords` |
@@ -694,7 +696,7 @@ class EmploymentSpellDTO:
     hire_date: date
     termination_date: date | None
     termination_type: str | None  # "voluntary" | "involuntary"
-    fte: Decimal  # 1.0 full time, 0.5 part time, 0 contractor
+    fte: Decimal  # 1.0 full time, 0.5 part time, 1.0 contractor
     pay_grade: str
 
 

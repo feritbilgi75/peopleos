@@ -20,7 +20,7 @@ PeopleOS is a modular monolith: one application split into separate modules. It 
 | **4.2.2 Workflow automation**: leave, document, onboarding and general requests; multi-step approvals with a state machine, history, approval inbox, idempotent submission, outbox-delivered notifications, request-type builder for HR administrators | Implemented |
 | **4.2.3 Decision support**: skill-gap analysis, training suggestions and role matching with a visible score breakdown; every recommendation needs a human review | Implemented (skills come from Module 2) |
 | **4.2.4 Engagement**: anonymous surveys with a minimum group size of 5, feedback inbox, recognition, lexicon-based sentiment estimates | Implemented |
-| **Module 1, Core HR**: employee file, organisation and positions, time and leave, payroll and benefits, self-service | Implemented (payroll rates are fictional; no pay for part of a month) |
+| **Module 1, Core HR**: employee file, organisation and positions, time and leave, payroll and benefits (pay history, change pay, bonuses, deductions), self-service | Implemented (payroll rates are fictional; no pay for part of a month) |
 | **Module 2, Talent**: recruiting, onboarding and offboarding, performance and goals, learning, career and succession | Implemented (candidate data is not deleted yet; internal hires do not change the Module 1 record) |
 | **Module 3, People analytics**: dashboard, forecasts, attrition model, skills, scenarios | Implemented (the attrition model learns from synthetic data and claims no real accuracy) |
 
@@ -52,7 +52,7 @@ PeopleOS is a modular monolith: one application split into separate modules. It 
 docker compose up --build
 ```
 
-Open http://localhost:8080. Migrations, the fictional seed data and the worker start automatically. The seed job runs `python -m app.seed --employees 240` without `--history`. The Docker smoke test of our GitHub CI passed on 27 November 2026 (before Modules 1–3 were added). We have not run this path on our own machines; see PROJECT_STATUS.
+Open http://localhost:8080. Migrations, the fictional seed data and the worker start automatically. The seed job runs `python -m app.seed --employees 240 --history`. The history adds 24 months of leavers, which Module 3 needs for the attrition model and the forecasts. The Docker smoke test of our GitHub CI passed on 27 November 2026 (before Modules 1–3 were added). We have not run this path on our own machines; see PROJECT_STATUS.
 
 ### Option B — local development
 
@@ -135,7 +135,7 @@ For end-to-end tests, the backend, worker and frontend must be running. For repe
 cd frontend && npx playwright install chromium && npx playwright test
 ```
 
-On 28 November 2026 the backend has 1,999 tests (1,993 passed, 6 skipped on SQLite) and the frontend has 593 Vitest tests. The tests of Modules 1–3 have not run on PostgreSQL yet. Latest results and traceability: [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md).
+On 28 November 2026 the lead's run on SQLite passed 2,020 backend tests (7 skipped), and 649 Vitest tests passed in the frontend. The current branch collects 2,032 backend tests. The full backend package also ran on PostgreSQL 16.2: [PG-TAM-PAKET]. The 78 end-to-end tests: [E2E-SONUCU]. Latest results and traceability: [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md).
 
 ## Benchmark
 

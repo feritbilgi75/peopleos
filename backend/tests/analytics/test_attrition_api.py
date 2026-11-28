@@ -1,8 +1,8 @@
 """Attrition API (FR-ANALYTICS-303, MODULE3_PLAN.md section 3.3) against the port fakes.
 
-The Module 1 and 2 adapters are still stubs, so the container's ports are swapped for
-``tests/analytics/fakes.py``. The company is ``ClearSignalWorkforce``: synthetic, with a
-planted exit rule. Logins and audit rows use the normal seeded database.
+The container's ports are swapped for the in-memory fakes in ``tests/analytics/fakes.py``,
+so the tests run on a known workforce. The company is ``ClearSignalWorkforce``: synthetic,
+with a planted exit rule. Logins and audit rows use the normal seeded database.
 """
 
 from __future__ import annotations

@@ -281,7 +281,7 @@ class EmploymentSpellDTO:
     hire_date: date
     termination_date: date | None
     termination_type: str | None  # voluntary | involuntary
-    fte: Decimal  # 1.0 full time, 0.5 part time, 0 contractor
+    fte: Decimal  # 1.0 full time, 0.5 part time, 1.0 contractor
     pay_grade: str
 
 

@@ -1,6 +1,6 @@
 # Module 4 — Implementation Plan
 
-RC-001 was resolved on 2026-11-24: Module 4 is confirmed. REQUIREMENTS.md and PROJECT_STATUS.md track the status of each milestone.
+RC-001 was resolved on 2026-11-24: Module 4 is confirmed. On 2026-11-27 the instructor asked for all four modules, and Modules 1–3 were built on 2026-11-28. The Module 4 decision stands, and Module 4 is built. This plan describes the Module 4 build as it was on 2026-11-24 and 2026-11-27. The plans of the other modules are in `plans/`. REQUIREMENTS.md and PROJECT_STATUS.md track the status of each milestone.
 
 ## 0. Package layout
 
@@ -19,8 +19,8 @@ backend/app/modules/experience/
   engagement/         aggregation.py, sentiment.py (pure); service.py, api.py, models.py
   providers/          deterministic.py (default), openai_compatible.py (optional), factory.py
 backend/app/platform/notifications/   service.py (EventPublisher), relay.py (OutboxRelay), models.py, api.py
-backend/app/modules/talent/           ports.py (SkillsDirectory), adapters.py, models.py (synthetic skills)
-backend/app/worker.py                 runs the outbox relay only (same image, `python -m app.worker`)
+backend/app/modules/talent/           ports.py (SkillsDirectory), adapters.py, models.py (skills; synthetic on 2026-11-27, real Module 2 data now)
+backend/app/worker.py                 outbox relay (on 2026-11-27 only; three scheduled jobs added 2026-11-28)
 frontend/src/features/{copilot,requests,admin,policies,growth,talent,engagement}/
 ```
 
@@ -29,7 +29,7 @@ frontend/src/features/{copilot,requests,admin,policies,growth,talent,engagement}
 - There is no `outbox.py` in `workflows/`. The outbox is a platform part (`platform/notifications`). The workflow service writes to it through `EventPublisher`.
 - The ports `SkillsDirectory` and `LeaveLedger` live in `modules/talent/ports.py` and `modules/core_hr/ports.py`. There is no `PolicyRetriever` or `NotificationSender` port in `experience/ports.py`. The relay has an `ExternalSender` protocol.
 - There is no `providers/local.py`.
-- The worker runs the outbox relay and nothing else. The workflow engine runs in the API process.
+- On 2026-11-27 the worker ran the outbox relay and nothing else. Since 2026-11-28 it also runs three scheduled jobs for Module 2. The workflow engine runs in the API process.
 
 The boundary tests extend automatically. `experience` imports `core_hr.ports`, `talent.ports` and public platform interfaces only.
 
@@ -42,7 +42,7 @@ The boundary tests extend automatically. `experience` imports `core_hr.ports`, `
 | M3 | Done (form-based builder, not drag-and-drop) | `frontend/src/features/admin/RequestTypesPage.tsx`, `test_builder_*`, `e2e/module4.spec.ts` |
 | M4 | Done (lexical BM25 retrieval instead of PostgreSQL full-text, so tests run on SQLite too) | `copilot/`, `tests/module4/test_copilot_api.py` |
 | M5 | Done for an OpenAI-compatible adapter, tested with a fake transport; no local model adapter; no real provider called | `providers/`, `tests/unit/test_copilot_domain.py` |
-| M6 | Done (skills from a synthetic Module 2 fixture) | `decision/`, `modules/talent/`, `tests/module4/test_decision_api.py` |
+| M6 | Done (skills came from a synthetic fixture on 2026-11-24. Since 2026-11-28 they come from the real Module 2 data through the same `SkillsDirectory` port) | `decision/`, `modules/talent/`, `tests/module4/test_decision_api.py` |
 | M7 | Done | `engagement/`, `tests/module4/test_engagement_api.py` |
 | M8 | Done: overview "Waiting for you" uses real counts; Locust `ExperienceUser` scenario with Copilot as its own row | `benchmarks/`, `docs/benchmarking/PERFORMANCE_RESULTS.md` |
 

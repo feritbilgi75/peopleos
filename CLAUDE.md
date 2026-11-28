@@ -3,7 +3,7 @@
 CS411 Project #2. Source of truth: `docs/requirements/CS411-Project#2-2026.pdf`. Read `PROJECT_STATUS.md` first.
 
 ## Scope rule (RC-001)
-The PDF asks for a "Marketing Automation Module" that it never defines. RC-001 was resolved on 2026-11-24: **Module 4 is the module to implement** and it is built (`backend/app/modules/experience`). Modules 1–3 stay architecture-only; their fictional fixtures (`core_hr`, `talent`) exist only to feed Module 4. Never describe fixtures as implemented HR features.
+The PDF asks for a "Marketing Automation Module" that it never defines. RC-001 was resolved on 2026-11-24: Module 4 is the module to implement, and it is built (`backend/app/modules/experience`). On 2026-11-27 the instructor wrote that all four HRM modules should be implemented. Modules 1–3 are now built too: `core_hr`, `talent` and `analytics`, in `backend/app/modules`. All four modules are implemented; the RC-001 decision on Module 4 stands. All data is fictional and comes from `app/seed.py` (seed data, not real HR records). Never describe more than the code does: the known limits are in `PROJECT_STATUS.md` (for example, payroll rates are fictional and the attrition model learns from synthetic data).
 
 ## Architecture constraints (enforced by `backend/tests/architecture`)
 - Modular monolith: `app/core` (kernel) → `app/platform/*` → `app/modules/*`. Composition root: `app/main.py`, `app/api.py`, `app/container.py`.
