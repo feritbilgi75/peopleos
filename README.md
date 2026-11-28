@@ -20,9 +20,9 @@ PeopleOS is a modular monolith: one application split into separate modules. It 
 | **4.2.2 Workflow automation**: leave, document, onboarding and general requests; multi-step approvals with a state machine, history, approval inbox, idempotent submission, outbox-delivered notifications, request-type builder for HR administrators | Implemented |
 | **4.2.3 Decision support**: skill-gap analysis, training suggestions and role matching with a visible score breakdown; every recommendation needs a human review | Implemented (skills come from Module 2) |
 | **4.2.4 Engagement**: anonymous surveys with a minimum group size of 5, feedback inbox, recognition, lexicon-based sentiment estimates | Implemented |
-| **Module 1, Core HR**: hire and edit with job history, contracts, documents, termination; department tree, positions and headcount; time, timesheets, absences, leave ledger, flexible work; payroll runs with four-eyes approval, payslips, benefits, statutory report; self-service with bank change approval | Implemented (payroll rates are fictional; no pay for part of a month) |
-| **Module 2, Talent**: requisitions, CV screening with explanation, interviews, pipeline, hire decision; onboarding and offboarding with HR approval; review cycles, goals, calibration, anonymous 360 feedback; courses, skills, certifications; career paths, internal openings, succession | Implemented (candidate data is not deleted yet; internal hires do not change the Module 1 record) |
-| **Module 3, People analytics**: 12 indicators with small-group suppression, forecasts, attrition model with human review, skill gaps and role coverage, scenarios | Implemented (the attrition model learns from synthetic data and claims no real accuracy) |
+| **Module 1, Core HR**: employee file, organisation and positions, time and leave, payroll and benefits, self-service | Implemented (payroll rates are fictional; no pay for part of a month) |
+| **Module 2, Talent**: recruiting, onboarding and offboarding, performance and goals, learning, career and succession | Implemented (candidate data is not deleted yet; internal hires do not change the Module 1 record) |
+| **Module 3, People analytics**: dashboard, forecasts, attrition model, skills, scenarios | Implemented (the attrition model learns from synthetic data and claims no real accuracy) |
 
 ## Repository map
 

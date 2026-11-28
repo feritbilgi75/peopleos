@@ -11,7 +11,11 @@ All four HRM modules are implemented. Module 4 was built on 2026-11-24. On 2026-
   - **Slides: not started.** `docs/presentation/` does not exist. The user will write them later.
 - Phase 10, final audit: pending.
 
-## Remaining work
+## Blocker
+
+There is no blocker now. The scope question of 2026-11-27 (all four modules) is answered in code: all four are built. One risk stays: the instructor gave no depth or grading detail, and the confirmation e-mail is pending (item 5 below).
+
+## Pending
 
 1. **Run the tests of Modules 1–3 on PostgreSQL.** They have never run there. The last PostgreSQL run (2026-11-27, embedded 16.2) had 390 tests, before the new modules. Five tests need PostgreSQL and are skipped on SQLite. Also run `alembic upgrade head` and `alembic check` on PostgreSQL.
 2. **Run the end-to-end suite again.** There are 77 `test(...)` blocks in 15 spec files. 26 of them (platform and Module 4) were green on 2026-11-27. The other 51 are in 12 new spec files. Result: [e2e sonucu şef tarafından eklenecek]
@@ -21,6 +25,9 @@ All four HRM modules are implemented. Module 4 was built on 2026-11-24. On 2026-
 6. **Push and read a CI run.** No CI run exists after 2026-11-27 20:46 UTC, so none has seen Modules 1–3.
 7. **Re-measure backend coverage** with `cd backend && uv run python -m pytest --cov=app` (about 50 minutes). The last value (97.6 %) comes from an agent run of 2026-11-28.
 8. Update the diagrams in `docs/diagrams/`. A data model diagram for Modules 1–3 is missing. Seven existing diagrams still describe Modules 1–3 as architecture only or synthetic.
+9. Automated accessibility audit (axe). Not done.
+10. Optional: try the OpenAI-compatible adapter against a real or local model. This needs a decision on provider and data agreement. Only a fake transport has been tested.
+11. Optional: repeat the PostgreSQL suite on a standard PostgreSQL 16 install or the Docker image. The embedded 16.2 build passed on 2026-11-27 for the 390 older tests.
 
 ## Done
 
@@ -74,7 +81,17 @@ All four HRM modules are implemented. Module 4 was built on 2026-11-24. On 2026-
 - HR Copilot ("Ask HR") with a scope guard, a citation guard, a rate limit and private history. Optional OpenAI-compatible adapter with fallback.
 - Decision support: skill scoring, training suggestions, role matching, human review. Skills now come from the real Module 2 data.
 - Engagement: anonymous surveys with k = 5 suppression, feedback inbox, recognition, lexicon sentiment.
-- Fixes of 2026-11-27 (Copilot scope, self-review, approver routing, idempotency hash, survey privacy) are in the code with tests. Details in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md).
+- 13 frontend screens and a notification bell.
+- 26 screenshots in `docs/screenshots` (Module 4 and platform only).
+
+### Fixes of 2026-11-27 (in the code, with tests)
+
+- **Copilot:** the pay date no longer uses `%-d`, which fails on Windows. The scope guard now refuses questions about "my manager", possessives such as "x's salary", names in lower case and CV-numbers.
+- **Decision support:** the person who created a recommendation cannot accept or dismiss it. The result is 403 and an `access.denied` audit event. Role matching is scored in one batch.
+- **Workflows:** a step goes to the line manager only if that manager has an active account and the `workflow:approve` permission. If not, it goes to the People team. If nobody else can approve, submit returns 409 `no_approver`. Leave request types are checked when they are created and when a request is submitted (422). The same idempotency key with different content returns 422 `idempotency_key_reused`. The content hash is in the new column `xp_workflow_instance.request_hash` (migration `20261127_e0cb7010ca5e`).
+- **Surveys:** departments with fewer than 5 respondents are pooled in "Other departments". The smallest visible department joins the pool when the pool is still too small. A manager without `engagement:manage` sees results only after the survey closes. A draft survey's results return 404 for that role. Anonymous answers write no `survey.responded` audit event. Opening a survey for one department uses a constant number of queries.
+- **CI end-to-end job:** `wait-on` now polls `http-get://127.0.0.1:8000/health/ready`, and uvicorn binds to 127.0.0.1.
+- **Frontend:** accessible heading links, paging, empty and error states, a Talent "Employee analysis" tab and a mobile Copilot history page.
 
 ## Test status
 
