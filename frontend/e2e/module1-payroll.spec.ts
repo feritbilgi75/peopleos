@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { signIn } from "./helpers";
+import { apiAs, signIn } from "./helpers";
 
 /**
  * Module 1 payroll end to end (WP-1d): the HR specialist opens and calculates a period, the HR
@@ -14,6 +14,31 @@ import { signIn } from "./helpers";
 const year = 2100 + (Math.floor(Date.now() / 1000) % 7000);
 const period = `${year}-01`;
 const label = `January ${year}`;
+const run = Date.now().toString(36);
+
+/** A fresh employee, so the pay record under test starts empty on any database. */
+async function newEmployee() {
+  const hr = await apiAs("hr_specialist");
+  const departments = (await (await hr.get("/api/v1/directory/departments")).json()) as { id: number }[];
+  const res = await hr.post("/api/v1/hr/employees", {
+    first_name: "Pay",
+    last_name: `Record${run}`,
+    work_email: `pay.record.${run}@corvane.example`,
+    job_title: "Support analyst",
+    department_id: departments[0]!.id,
+    location: "Istanbul",
+    employment_type: "full_time",
+    birth_date: "1992-03-14",
+    phone: "+90 532 555 0143",
+    home_city: "Izmir",
+    contract_type: "permanent",
+    start_date: "2025-01-06",
+  });
+  expect(res.status()).toBe(201);
+  const person = (await res.json()) as { id: number };
+  await hr.dispose();
+  return person;
+}
 
 async function signOut(page: Page) {
   await page.getByRole("button", { name: /^Account:/ }).click();
@@ -66,6 +91,44 @@ test.describe("Module 1: payroll", () => {
     const dialog = page.getByRole("dialog", { name: new RegExp(`Payslip, ${label}`) });
     await expect(dialog.getByText("Net pay")).toBeVisible();
     await expect(dialog.getByText(/Fictional demo data/)).toBeVisible();
+  });
+
+  test("HR specialist changes pay and adds a bonus and a deduction: each shows in the Pay tab", async ({ page }) => {
+    const person = await newEmployee();
+    await signIn(page, "hr_specialist");
+    await page.goto(`/people/${person.id}?tab=pay`);
+    await expect(page.getByRole("heading", { name: "Pay history", level: 2 })).toBeVisible();
+
+    await page.getByRole("button", { name: "Change pay" }).click();
+    const change = page.getByRole("dialog", { name: "Change pay" });
+    await change.getByLabel("New annual base salary (TRY)").fill("1234567");
+    await change.getByLabel("Pay grade").fill("G4");
+    await change.getByLabel("Bonus target (%)").fill("12.5");
+    await change.getByLabel("Reason").fill("Annual review");
+    await change.getByRole("button", { name: "Save pay change" }).click();
+    const history = page.getByRole("table", { name: /^Pay history of / });
+    await expect(history.getByText("TRY 1,234,567.00").first()).toBeVisible();
+    await expect(history.getByText("Annual review")).toBeVisible();
+
+    await page.getByRole("button", { name: "Add bonus" }).click();
+    const bonus = page.getByRole("dialog", { name: "Add bonus" });
+    await bonus.getByLabel("Paid in").fill(`${year}-06`);
+    await bonus.getByLabel("Amount (TRY)").fill("4500.50");
+    await bonus.getByLabel("Reason").fill("Project launch");
+    await bonus.getByRole("button", { name: "Add bonus" }).click();
+    const bonuses = page.getByRole("table", { name: /^Bonuses of / });
+    await expect(bonuses.getByText("TRY 4,500.50")).toBeVisible();
+    await expect(bonuses.getByText("Project launch")).toBeVisible();
+
+    await page.getByRole("button", { name: "Add deduction" }).click();
+    const deduction = page.getByRole("dialog", { name: "Add deduction" });
+    await deduction.getByLabel("Kind").selectOption("union_fee");
+    await deduction.getByLabel("Amount each month (TRY)").fill("350");
+    await deduction.getByLabel("From").fill(`${year}-06`);
+    await deduction.getByRole("button", { name: "Add deduction" }).click();
+    const deductions = page.getByRole("table", { name: /^Deductions of / });
+    await expect(deductions.getByText("Union fee")).toBeVisible();
+    await expect(deductions.getByText("TRY 350.00")).toBeVisible();
   });
 
   test("a manager cannot open payroll, and the API refuses too", async ({ page }) => {
