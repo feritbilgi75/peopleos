@@ -2346,6 +2346,211 @@
      }
     }
    }
+  },
+  "/api/v1/analytics/skills/supply": {
+   "get": {
+    "tags": [
+     "analytics-skills"
+    ],
+    "summary": "Supply",
+    "operationId": "supply_api_v1_analytics_skills_supply_get",
+    "parameters": [
+     {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SupplyOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/skills/gaps": {
+   "get": {
+    "tags": [
+     "analytics-skills"
+    ],
+    "summary": "Gaps",
+    "operationId": "gaps_api_v1_analytics_skills_gaps_get",
+    "parameters": [
+     {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GapsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/skills/targets": {
+   "put": {
+    "tags": [
+     "analytics-skills"
+    ],
+    "summary": "Put Targets",
+    "operationId": "put_targets_api_v1_analytics_skills_targets_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TargetsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TargetsOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/skills/role-coverage": {
+   "get": {
+    "tags": [
+     "analytics-skills"
+    ],
+    "summary": "Role Coverage",
+    "operationId": "role_coverage_api_v1_analytics_skills_role_coverage_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CoverageOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/skills/employees/{employee_id}/matches": {
+   "get": {
+    "tags": [
+     "analytics-skills"
+    ],
+    "summary": "Employee Matches",
+    "operationId": "employee_matches_api_v1_analytics_skills_employees__employee_id__matches_get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/MatchesOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
@@ -2873,6 +3078,74 @@
     ],
     "title": "ConversationOut"
    },
+   "CountCellOut": {
+    "properties": {
+     "count": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Count"
+     },
+     "suppressed": {
+      "type": "boolean",
+      "title": "Suppressed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "count",
+     "suppressed"
+    ],
+    "title": "CountCellOut"
+   },
+   "CourseHintOut": {
+    "properties": {
+     "course_key": {
+      "type": "string",
+      "title": "Course Key"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "hours": {
+      "type": "integer",
+      "title": "Hours"
+     },
+     "target_level": {
+      "type": "integer",
+      "title": "Target Level"
+     },
+     "skill_key": {
+      "type": "string",
+      "title": "Skill Key"
+     },
+     "skill_name": {
+      "type": "string",
+      "title": "Skill Name"
+     },
+     "gap": {
+      "type": "integer",
+      "title": "Gap"
+     }
+    },
+    "type": "object",
+    "required": [
+     "course_key",
+     "title",
+     "hours",
+     "target_level",
+     "skill_key",
+     "skill_name",
+     "gap"
+    ],
+    "title": "CourseHintOut"
+   },
    "CourseOut": {
     "properties": {
      "course_key": {
@@ -2915,6 +3188,91 @@
      "gap"
     ],
     "title": "CourseOut"
+   },
+   "CoverageOut": {
+    "properties": {
+     "min_group_size": {
+      "type": "integer",
+      "title": "Min Group Size"
+     },
+     "headcount": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headcount"
+     },
+     "ready_from": {
+      "type": "number",
+      "title": "Ready From"
+     },
+     "development_from": {
+      "type": "number",
+      "title": "Development From"
+     },
+     "roles": {
+      "items": {
+       "$ref": "#/components/schemas/CoverageRowOut"
+      },
+      "type": "array",
+      "title": "Roles"
+     }
+    },
+    "type": "object",
+    "required": [
+     "min_group_size",
+     "headcount",
+     "ready_from",
+     "development_from",
+     "roles"
+    ],
+    "title": "CoverageOut"
+   },
+   "CoverageRowOut": {
+    "properties": {
+     "role_key": {
+      "type": "string",
+      "title": "Role Key"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "total": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Total"
+     },
+     "ready": {
+      "$ref": "#/components/schemas/CountCellOut"
+     },
+     "development": {
+      "$ref": "#/components/schemas/CountCellOut"
+     },
+     "rest": {
+      "$ref": "#/components/schemas/CountCellOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "role_key",
+     "title",
+     "total",
+     "ready",
+     "development",
+     "rest"
+    ],
+    "title": "CoverageRowOut"
    },
    "DecisionIn": {
     "properties": {
@@ -3512,6 +3870,158 @@
     ],
     "title": "FieldOut"
    },
+   "GapOut": {
+    "properties": {
+     "department_id": {
+      "type": "integer",
+      "title": "Department Id"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "skill_key": {
+      "type": "string",
+      "title": "Skill Key"
+     },
+     "skill_name": {
+      "type": "string",
+      "title": "Skill Name"
+     },
+     "target_level": {
+      "type": "integer",
+      "title": "Target Level"
+     },
+     "target_share": {
+      "type": "number",
+      "title": "Target Share"
+     },
+     "suppressed": {
+      "type": "boolean",
+      "title": "Suppressed"
+     },
+     "headcount": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headcount"
+     },
+     "holders": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Holders"
+     },
+     "actual_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Actual Share"
+     },
+     "gap_pp": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Gap Pp"
+     },
+     "people_short": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "People Short"
+     },
+     "coverage": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Coverage"
+     },
+     "critical": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Critical"
+     }
+    },
+    "type": "object",
+    "required": [
+     "department_id",
+     "department_name",
+     "skill_key",
+     "skill_name",
+     "target_level",
+     "target_share",
+     "suppressed",
+     "headcount",
+     "holders",
+     "actual_share",
+     "gap_pp",
+     "people_short",
+     "coverage",
+     "critical"
+    ],
+    "title": "GapOut"
+   },
+   "GapsOut": {
+    "properties": {
+     "scope": {
+      "$ref": "#/components/schemas/ScopeOut"
+     },
+     "min_group_size": {
+      "type": "integer",
+      "title": "Min Group Size"
+     },
+     "gaps": {
+      "items": {
+       "$ref": "#/components/schemas/GapOut"
+      },
+      "type": "array",
+      "title": "Gaps"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scope",
+     "min_group_size",
+     "gaps"
+    ],
+    "title": "GapsOut"
+   },
    "GroupOut": {
     "properties": {
      "label": {
@@ -3998,6 +4508,37 @@
     },
     "type": "object",
     "title": "MarkRead"
+   },
+   "MatchesOut": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "job_title": {
+      "type": "string",
+      "title": "Job Title"
+     },
+     "matches": {
+      "items": {
+       "$ref": "#/components/schemas/RoleMatchOut"
+      },
+      "type": "array",
+      "title": "Matches"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "employee_name",
+     "job_title",
+     "matches"
+    ],
+    "title": "MatchesOut"
    },
    "MeResponse": {
     "properties": {
@@ -4707,6 +5248,55 @@
     "title": "RoleIn",
     "description": "Job requirements only: the schema has no field for personal attributes."
    },
+   "RoleMatchOut": {
+    "properties": {
+     "role_key": {
+      "type": "string",
+      "title": "Role Key"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "score": {
+      "type": "number",
+      "title": "Score"
+     },
+     "band": {
+      "type": "string",
+      "title": "Band"
+     },
+     "explanation": {
+      "type": "string",
+      "title": "Explanation"
+     },
+     "skills": {
+      "items": {
+       "$ref": "#/components/schemas/SkillPointsOut"
+      },
+      "type": "array",
+      "title": "Skills"
+     },
+     "courses": {
+      "items": {
+       "$ref": "#/components/schemas/CourseHintOut"
+      },
+      "type": "array",
+      "title": "Courses"
+     }
+    },
+    "type": "object",
+    "required": [
+     "role_key",
+     "title",
+     "score",
+     "band",
+     "explanation",
+     "skills",
+     "courses"
+    ],
+    "title": "RoleMatchOut"
+   },
    "RoleOut": {
     "properties": {
      "key": {
@@ -4814,6 +5404,72 @@
      "name"
     ],
     "title": "SkillOut"
+   },
+   "SkillPointsOut": {
+    "properties": {
+     "skill_key": {
+      "type": "string",
+      "title": "Skill Key"
+     },
+     "skill_name": {
+      "type": "string",
+      "title": "Skill Name"
+     },
+     "required": {
+      "type": "integer",
+      "title": "Required"
+     },
+     "actual": {
+      "type": "integer",
+      "title": "Actual"
+     },
+     "weight": {
+      "type": "integer",
+      "title": "Weight"
+     },
+     "max_points": {
+      "type": "number",
+      "title": "Max Points"
+     },
+     "points": {
+      "type": "number",
+      "title": "Points"
+     },
+     "gap": {
+      "type": "integer",
+      "title": "Gap"
+     }
+    },
+    "type": "object",
+    "required": [
+     "skill_key",
+     "skill_name",
+     "required",
+     "actual",
+     "weight",
+     "max_points",
+     "points",
+     "gap"
+    ],
+    "title": "SkillPointsOut"
+   },
+   "SkillRefOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "name"
+    ],
+    "title": "SkillRefOut"
    },
    "SnapshotIn": {
     "properties": {
@@ -4937,6 +5593,143 @@
      "definition_key"
     ],
     "title": "SubmitIn"
+   },
+   "SupplyCellOut": {
+    "properties": {
+     "skill_key": {
+      "type": "string",
+      "title": "Skill Key"
+     },
+     "holders": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Holders"
+     },
+     "share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Share"
+     },
+     "mean_level": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mean Level"
+     }
+    },
+    "type": "object",
+    "required": [
+     "skill_key",
+     "holders",
+     "share",
+     "mean_level"
+    ],
+    "title": "SupplyCellOut"
+   },
+   "SupplyGroupOut": {
+    "properties": {
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "headcount": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Headcount"
+     },
+     "suppressed": {
+      "type": "boolean",
+      "title": "Suppressed"
+     },
+     "cells": {
+      "items": {
+       "$ref": "#/components/schemas/SupplyCellOut"
+      },
+      "type": "array",
+      "title": "Cells"
+     }
+    },
+    "type": "object",
+    "required": [
+     "department_id",
+     "label",
+     "headcount",
+     "suppressed",
+     "cells"
+    ],
+    "title": "SupplyGroupOut"
+   },
+   "SupplyOut": {
+    "properties": {
+     "scope": {
+      "$ref": "#/components/schemas/ScopeOut"
+     },
+     "min_group_size": {
+      "type": "integer",
+      "title": "Min Group Size"
+     },
+     "level": {
+      "type": "integer",
+      "title": "Level"
+     },
+     "skills": {
+      "items": {
+       "$ref": "#/components/schemas/SkillRefOut"
+      },
+      "type": "array",
+      "title": "Skills"
+     },
+     "groups": {
+      "items": {
+       "$ref": "#/components/schemas/SupplyGroupOut"
+      },
+      "type": "array",
+      "title": "Groups"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scope",
+     "min_group_size",
+     "level",
+     "skills",
+     "groups"
+    ],
+    "title": "SupplyOut"
    },
    "SurveyIn": {
     "properties": {
@@ -5074,6 +5867,125 @@
      "closed_at"
     ],
     "title": "SurveyOut"
+   },
+   "TargetIn": {
+    "properties": {
+     "skill_key": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Skill Key"
+     },
+     "target_level": {
+      "type": "integer",
+      "maximum": 5.0,
+      "minimum": 1.0,
+      "title": "Target Level"
+     },
+     "target_share": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 100.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Target Share"
+     }
+    },
+    "type": "object",
+    "required": [
+     "skill_key",
+     "target_level",
+     "target_share"
+    ],
+    "title": "TargetIn"
+   },
+   "TargetOut": {
+    "properties": {
+     "skill_key": {
+      "type": "string",
+      "title": "Skill Key"
+     },
+     "skill_name": {
+      "type": "string",
+      "title": "Skill Name"
+     },
+     "target_level": {
+      "type": "integer",
+      "title": "Target Level"
+     },
+     "target_share": {
+      "type": "number",
+      "title": "Target Share"
+     }
+    },
+    "type": "object",
+    "required": [
+     "skill_key",
+     "skill_name",
+     "target_level",
+     "target_share"
+    ],
+    "title": "TargetOut"
+   },
+   "TargetsIn": {
+    "properties": {
+     "department_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Department Id"
+     },
+     "targets": {
+      "items": {
+       "$ref": "#/components/schemas/TargetIn"
+      },
+      "type": "array",
+      "maxItems": 60,
+      "title": "Targets"
+     }
+    },
+    "type": "object",
+    "required": [
+     "department_id",
+     "targets"
+    ],
+    "title": "TargetsIn",
+    "description": "The complete target list of one department. Missing skills are removed."
+   },
+   "TargetsOut": {
+    "properties": {
+     "department_id": {
+      "type": "integer",
+      "title": "Department Id"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "count": {
+      "type": "integer",
+      "title": "Count"
+     },
+     "targets": {
+      "items": {
+       "$ref": "#/components/schemas/TargetOut"
+      },
+      "type": "array",
+      "title": "Targets"
+     }
+    },
+    "type": "object",
+    "required": [
+     "department_id",
+     "department_name",
+     "count",
+     "targets"
+    ],
+    "title": "TargetsOut"
    },
    "TaskOut": {
     "properties": {

@@ -850,6 +850,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/skills/supply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Supply */
+        get: operations["supply_api_v1_analytics_skills_supply_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/skills/gaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Gaps */
+        get: operations["gaps_api_v1_analytics_skills_gaps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/skills/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put Targets */
+        put: operations["put_targets_api_v1_analytics_skills_targets_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/skills/role-coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Role Coverage */
+        get: operations["role_coverage_api_v1_analytics_skills_role_coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/skills/employees/{employee_id}/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Employee Matches */
+        get: operations["employee_matches_api_v1_analytics_skills_employees__employee_id__matches_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1036,6 +1121,30 @@ export interface components {
              */
             updated_at: string;
         };
+        /** CountCellOut */
+        CountCellOut: {
+            /** Count */
+            count: number | null;
+            /** Suppressed */
+            suppressed: boolean;
+        };
+        /** CourseHintOut */
+        CourseHintOut: {
+            /** Course Key */
+            course_key: string;
+            /** Title */
+            title: string;
+            /** Hours */
+            hours: number;
+            /** Target Level */
+            target_level: number;
+            /** Skill Key */
+            skill_key: string;
+            /** Skill Name */
+            skill_name: string;
+            /** Gap */
+            gap: number;
+        };
         /** CourseOut */
         CourseOut: {
             /** Course Key */
@@ -1052,6 +1161,31 @@ export interface components {
             skill_name: string;
             /** Gap */
             gap: number;
+        };
+        /** CoverageOut */
+        CoverageOut: {
+            /** Min Group Size */
+            min_group_size: number;
+            /** Headcount */
+            headcount: number | null;
+            /** Ready From */
+            ready_from: number;
+            /** Development From */
+            development_from: number;
+            /** Roles */
+            roles: components["schemas"]["CoverageRowOut"][];
+        };
+        /** CoverageRowOut */
+        CoverageRowOut: {
+            /** Role Key */
+            role_key: string;
+            /** Title */
+            title: string;
+            /** Total */
+            total: number | null;
+            ready: components["schemas"]["CountCellOut"];
+            development: components["schemas"]["CountCellOut"];
+            rest: components["schemas"]["CountCellOut"];
         };
         /** DecisionIn */
         DecisionIn: {
@@ -1249,6 +1383,45 @@ export interface components {
             /** Options */
             options?: string[] | null;
         };
+        /** GapOut */
+        GapOut: {
+            /** Department Id */
+            department_id: number;
+            /** Department Name */
+            department_name: string;
+            /** Skill Key */
+            skill_key: string;
+            /** Skill Name */
+            skill_name: string;
+            /** Target Level */
+            target_level: number;
+            /** Target Share */
+            target_share: number;
+            /** Suppressed */
+            suppressed: boolean;
+            /** Headcount */
+            headcount: number | null;
+            /** Holders */
+            holders: number | null;
+            /** Actual Share */
+            actual_share: number | null;
+            /** Gap Pp */
+            gap_pp: number | null;
+            /** People Short */
+            people_short: number | null;
+            /** Coverage */
+            coverage: number | null;
+            /** Critical */
+            critical: boolean | null;
+        };
+        /** GapsOut */
+        GapsOut: {
+            scope: components["schemas"]["ScopeOut"];
+            /** Min Group Size */
+            min_group_size: number;
+            /** Gaps */
+            gaps: components["schemas"]["GapOut"][];
+        };
         /** GroupOut */
         GroupOut: {
             /** Label */
@@ -1422,6 +1595,17 @@ export interface components {
              * @description Omit to mark all as read.
              */
             ids?: number[] | null;
+        };
+        /** MatchesOut */
+        MatchesOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Job Title */
+            job_title: string;
+            /** Matches */
+            matches: components["schemas"]["RoleMatchOut"][];
         };
         /** MeResponse */
         MeResponse: {
@@ -1685,6 +1869,23 @@ export interface components {
             /** Skills */
             skills: components["schemas"]["RoleSkill"][];
         };
+        /** RoleMatchOut */
+        RoleMatchOut: {
+            /** Role Key */
+            role_key: string;
+            /** Title */
+            title: string;
+            /** Score */
+            score: number;
+            /** Band */
+            band: string;
+            /** Explanation */
+            explanation: string;
+            /** Skills */
+            skills: components["schemas"]["SkillPointsOut"][];
+            /** Courses */
+            courses: components["schemas"]["CourseHintOut"][];
+        };
         /** RoleOut */
         RoleOut: {
             /** Key */
@@ -1719,6 +1920,32 @@ export interface components {
         };
         /** SkillOut */
         SkillOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
+        /** SkillPointsOut */
+        SkillPointsOut: {
+            /** Skill Key */
+            skill_key: string;
+            /** Skill Name */
+            skill_name: string;
+            /** Required */
+            required: number;
+            /** Actual */
+            actual: number;
+            /** Weight */
+            weight: number;
+            /** Max Points */
+            max_points: number;
+            /** Points */
+            points: number;
+            /** Gap */
+            gap: number;
+        };
+        /** SkillRefOut */
+        SkillRefOut: {
             /** Key */
             key: string;
             /** Name */
@@ -1777,6 +2004,42 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** SupplyCellOut */
+        SupplyCellOut: {
+            /** Skill Key */
+            skill_key: string;
+            /** Holders */
+            holders: number | null;
+            /** Share */
+            share: number | null;
+            /** Mean Level */
+            mean_level: number | null;
+        };
+        /** SupplyGroupOut */
+        SupplyGroupOut: {
+            /** Department Id */
+            department_id: number | null;
+            /** Label */
+            label: string;
+            /** Headcount */
+            headcount: number | null;
+            /** Suppressed */
+            suppressed: boolean;
+            /** Cells */
+            cells: components["schemas"]["SupplyCellOut"][];
+        };
+        /** SupplyOut */
+        SupplyOut: {
+            scope: components["schemas"]["ScopeOut"];
+            /** Min Group Size */
+            min_group_size: number;
+            /** Level */
+            level: number;
+            /** Skills */
+            skills: components["schemas"]["SkillRefOut"][];
+            /** Groups */
+            groups: components["schemas"]["SupplyGroupOut"][];
+        };
         /** SurveyIn */
         SurveyIn: {
             /** Title */
@@ -1820,6 +2083,47 @@ export interface components {
             opened_at: string | null;
             /** Closed At */
             closed_at: string | null;
+        };
+        /** TargetIn */
+        TargetIn: {
+            /** Skill Key */
+            skill_key: string;
+            /** Target Level */
+            target_level: number;
+            /** Target Share */
+            target_share: number | string;
+        };
+        /** TargetOut */
+        TargetOut: {
+            /** Skill Key */
+            skill_key: string;
+            /** Skill Name */
+            skill_name: string;
+            /** Target Level */
+            target_level: number;
+            /** Target Share */
+            target_share: number;
+        };
+        /**
+         * TargetsIn
+         * @description The complete target list of one department. Missing skills are removed.
+         */
+        TargetsIn: {
+            /** Department Id */
+            department_id: number;
+            /** Targets */
+            targets: components["schemas"]["TargetIn"][];
+        };
+        /** TargetsOut */
+        TargetsOut: {
+            /** Department Id */
+            department_id: number;
+            /** Department Name */
+            department_name: string;
+            /** Count */
+            count: number;
+            /** Targets */
+            targets: components["schemas"]["TargetOut"][];
         };
         /** TaskOut */
         TaskOut: {
@@ -3442,6 +3746,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SnapshotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    supply_api_v1_analytics_skills_supply_get: {
+        parameters: {
+            query?: {
+                department_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    gaps_api_v1_analytics_skills_gaps_get: {
+        parameters: {
+            query?: {
+                department_id?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GapsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_targets_api_v1_analytics_skills_targets_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TargetsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TargetsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    role_coverage_api_v1_analytics_skills_role_coverage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverageOut"];
+                };
+            };
+        };
+    };
+    employee_matches_api_v1_analytics_skills_employees__employee_id__matches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchesOut"];
                 };
             };
             /** @description Validation Error */
