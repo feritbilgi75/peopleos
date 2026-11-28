@@ -1659,6 +1659,127 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hr/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Hr */
+        get: operations["my_hr_api_v1_hr_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/me/personal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Personal */
+        patch: operations["update_personal_api_v1_hr_me_personal_patch"];
+        trace?: never;
+    };
+    "/api/v1/hr/me/bank-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Bank Account */
+        get: operations["my_bank_account_api_v1_hr_me_bank_account_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/me/bank-account/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Bank Change */
+        post: operations["request_bank_change_api_v1_hr_me_bank_account_changes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/me/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Documents */
+        get: operations["my_documents_api_v1_hr_me_documents_get"];
+        put?: never;
+        /** Upload My Document */
+        post: operations["upload_my_document_api_v1_hr_me_documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/me/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download My Document */
+        get: operations["download_my_document_api_v1_hr_me_documents__document_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete My Document */
+        delete: operations["delete_my_document_api_v1_hr_me_documents__document_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Team */
+        get: operations["my_team_api_v1_hr_team_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/indicators": {
         parameters: {
             query?: never;
@@ -3025,6 +3146,379 @@ export interface components {
              * Format: time
              */
             end: string;
+        };
+        /** EssAlertOut */
+        EssAlertOut: {
+            /** Kind */
+            kind: string;
+            /** Severity */
+            severity: string;
+            /** Subject */
+            subject: string;
+            /** Due Date */
+            due_date: string | null;
+            /** Days Left */
+            days_left: number | null;
+            /** Path */
+            path: string;
+        };
+        /** EssBalanceOut */
+        EssBalanceOut: {
+            /** Leave Type */
+            leave_type: string;
+            /** Year */
+            year: number;
+            /** Entitled Days */
+            entitled_days: string;
+            /** Used Days */
+            used_days: string;
+            /** Remaining Days */
+            remaining_days: string;
+        };
+        /** EssBankAccountOut */
+        EssBankAccountOut: {
+            /** Has Account */
+            has_account: boolean;
+            /** Iban Masked */
+            iban_masked: string | null;
+            /** Holder Name */
+            holder_name: string | null;
+            /** Updated At */
+            updated_at: string | null;
+            pending_change: components["schemas"]["EssBankChangeOut"] | null;
+            /** Changes */
+            changes: components["schemas"]["EssBankChangeOut"][];
+        };
+        /** EssBankChangeIn */
+        EssBankChangeIn: {
+            /** Iban */
+            iban: string;
+            /** Holder Name */
+            holder_name: string;
+        };
+        /** EssBankChangeOut */
+        EssBankChangeOut: {
+            /** Id */
+            id: number;
+            /** Iban Masked */
+            iban_masked: string;
+            /** Holder Name */
+            holder_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected";
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Note */
+            note: string | null;
+        };
+        /** EssContractOut */
+        EssContractOut: {
+            /** Contract Type */
+            contract_type: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /** Weekly Hours */
+            weekly_hours: string;
+            /** Probation End */
+            probation_end: string | null;
+        };
+        /** EssDocumentOut */
+        EssDocumentOut: {
+            /** Id */
+            id: number;
+            /** Category */
+            category: string;
+            /** Title */
+            title: string;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+            /** Uploaded By Me */
+            uploaded_by_me: boolean;
+            /** Can Delete */
+            can_delete: boolean;
+        };
+        /** EssManagerOut */
+        EssManagerOut: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Job Title */
+            job_title: string;
+        };
+        /** EssMeOut */
+        EssMeOut: {
+            profile: components["schemas"]["EssProfileOut"];
+            contract: components["schemas"]["EssContractOut"] | null;
+            /** Leave Balances */
+            leave_balances: components["schemas"]["EssBalanceOut"][];
+            week: components["schemas"]["EssWeekOut"];
+            latest_payslip: components["schemas"]["EssPayslipOut"] | null;
+            /** Open Items */
+            open_items: components["schemas"]["EssOpenItemOut"][];
+            /** Alerts */
+            alerts: components["schemas"]["EssAlertOut"][];
+            /** Shortcuts */
+            shortcuts: components["schemas"]["EssShortcutOut"][];
+            /** Data Notice */
+            data_notice: string;
+        };
+        /** EssOpenItemOut */
+        EssOpenItemOut: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Status */
+            status: string;
+            /** Since */
+            since: string | null;
+            /** Path */
+            path: string;
+        };
+        /** EssPayslipOut */
+        EssPayslipOut: {
+            /** Id */
+            id: number;
+            /** Period */
+            period: string;
+            /** Gross */
+            gross: string;
+            /** Net */
+            net: string;
+        };
+        /** EssPendingFlexOut */
+        EssPendingFlexOut: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Kind */
+            kind: string;
+            /** Weekdays */
+            weekdays: string[];
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+        };
+        /** EssPendingTimesheetOut */
+        EssPendingTimesheetOut: {
+            /** Timesheet Id */
+            timesheet_id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Week */
+            week: string;
+            /** Total Minutes */
+            total_minutes: number;
+            /** Overtime Minutes */
+            overtime_minutes: number;
+        };
+        /**
+         * EssPersonalPatch
+         * @description Only these four fields. Any other field (name, job title, pay) is a 422.
+         */
+        EssPersonalPatch: {
+            /** Phone */
+            phone?: string | null;
+            /** Home City */
+            home_city?: string | null;
+            /** Emergency Contact Name */
+            emergency_contact_name?: string | null;
+            /** Emergency Contact Phone */
+            emergency_contact_phone?: string | null;
+        };
+        /** EssProfileOut */
+        EssProfileOut: {
+            /** Id */
+            id: number;
+            /** Employee Number */
+            employee_number: string;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Job Title */
+            job_title: string;
+            /** Department Name */
+            department_name: string;
+            /** Location */
+            location: string;
+            /** Work Email */
+            work_email: string;
+            /**
+             * Hire Date
+             * Format: date
+             */
+            hire_date: string;
+            /** Employment Type */
+            employment_type: string;
+            /** Phone */
+            phone: string;
+            /** Home City */
+            home_city: string;
+            /** Emergency Contact Name */
+            emergency_contact_name: string | null;
+            /** Emergency Contact Phone */
+            emergency_contact_phone: string | null;
+            /** Status */
+            status: string;
+            manager: components["schemas"]["EssManagerOut"] | null;
+        };
+        /** EssShortcutOut */
+        EssShortcutOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Path */
+            path: string;
+            /** Enabled */
+            enabled: boolean;
+        };
+        /** EssTeamEventOut */
+        EssTeamEventOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /** End Date */
+            end_date: string | null;
+            /** Days */
+            days: string | null;
+        };
+        /**
+         * EssTeamMemberOut
+         * @description Basic work fields only. There is no pay, birth date, phone or home city here.
+         */
+        EssTeamMemberOut: {
+            /** Id */
+            id: number;
+            /** First Name */
+            first_name: string;
+            /** Last Name */
+            last_name: string;
+            /** Job Title */
+            job_title: string;
+            /** Department Name */
+            department_name: string;
+            /** Location */
+            location: string;
+            /** Work Email */
+            work_email: string;
+            /** Direct */
+            direct: boolean;
+            /** Annual Entitled Days */
+            annual_entitled_days: string | null;
+            /** Annual Remaining Days */
+            annual_remaining_days: string | null;
+            /** Week Status */
+            week_status: string;
+            /** Week Total Minutes */
+            week_total_minutes: number;
+            /** Pending Flex */
+            pending_flex: number;
+        };
+        /** EssTeamOut */
+        EssTeamOut: {
+            /** Week */
+            week: string;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /**
+             * Week End
+             * Format: date
+             */
+            week_end: string;
+            /**
+             * Window Start
+             * Format: date
+             */
+            window_start: string;
+            /**
+             * Window End
+             * Format: date
+             */
+            window_end: string;
+            /** Members */
+            members: components["schemas"]["EssTeamMemberOut"][];
+            /** Calendar */
+            calendar: components["schemas"]["EssTeamEventOut"][];
+            /** Pending Timesheets */
+            pending_timesheets: components["schemas"]["EssPendingTimesheetOut"][];
+            /** Pending Flex */
+            pending_flex: components["schemas"]["EssPendingFlexOut"][];
+        };
+        /** EssWeekOut */
+        EssWeekOut: {
+            /** Week */
+            week: string;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /**
+             * Week End
+             * Format: date
+             */
+            week_end: string;
+            /** Status */
+            status: string;
+            /** Timesheet Id */
+            timesheet_id: number | null;
+            /** Total Minutes */
+            total_minutes: number;
+            /** Overtime Minutes */
+            overtime_minutes: number;
+            /** Weekly Limit Minutes */
+            weekly_limit_minutes: number;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Clocked In */
+            clocked_in: boolean;
+            /** Can Submit */
+            can_submit: boolean;
         };
         /** EventOut */
         EventOut: {
@@ -8647,6 +9141,232 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_hr_api_v1_hr_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EssMeOut"];
+                };
+            };
+        };
+    };
+    update_personal_api_v1_hr_me_personal_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EssPersonalPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EssProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_bank_account_api_v1_hr_me_bank_account_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EssBankAccountOut"];
+                };
+            };
+        };
+    };
+    request_bank_change_api_v1_hr_me_bank_account_changes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EssBankChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EssBankChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_documents_api_v1_hr_me_documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EssDocumentOut"][];
+                };
+            };
+        };
+    };
+    upload_my_document_api_v1_hr_me_documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EssDocumentOut"];
+                };
+            };
+        };
+    };
+    download_my_document_api_v1_hr_me_documents__document_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_my_document_api_v1_hr_me_documents__document_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_team_api_v1_hr_team_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EssTeamOut"];
                 };
             };
         };

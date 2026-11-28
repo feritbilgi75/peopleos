@@ -4992,6 +4992,270 @@
     }
    }
   },
+  "/api/v1/hr/me": {
+   "get": {
+    "tags": [
+     "hr-ess"
+    ],
+    "summary": "My Hr",
+    "operationId": "my_hr_api_v1_hr_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EssMeOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/me/personal": {
+   "patch": {
+    "tags": [
+     "hr-ess"
+    ],
+    "summary": "Update Personal",
+    "operationId": "update_personal_api_v1_hr_me_personal_patch",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EssPersonalPatch"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EssProfileOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/me/bank-account": {
+   "get": {
+    "tags": [
+     "hr-ess"
+    ],
+    "summary": "My Bank Account",
+    "operationId": "my_bank_account_api_v1_hr_me_bank_account_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EssBankAccountOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/me/bank-account/changes": {
+   "post": {
+    "tags": [
+     "hr-ess"
+    ],
+    "summary": "Request Bank Change",
+    "operationId": "request_bank_change_api_v1_hr_me_bank_account_changes_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EssBankChangeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EssBankChangeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/me/documents": {
+   "get": {
+    "tags": [
+     "hr-ess"
+    ],
+    "summary": "My Documents",
+    "operationId": "my_documents_api_v1_hr_me_documents_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/EssDocumentOut"
+         },
+         "type": "array",
+         "title": "Response My Documents Api V1 Hr Me Documents Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "hr-ess"
+    ],
+    "summary": "Upload My Document",
+    "operationId": "upload_my_document_api_v1_hr_me_documents_post",
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EssDocumentOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/me/documents/{document_id}": {
+   "get": {
+    "tags": [
+     "hr-ess"
+    ],
+    "summary": "Download My Document",
+    "operationId": "download_my_document_api_v1_hr_me_documents__document_id__get",
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Document Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "hr-ess"
+    ],
+    "summary": "Delete My Document",
+    "operationId": "delete_my_document_api_v1_hr_me_documents__document_id__delete",
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Document Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/team": {
+   "get": {
+    "tags": [
+     "hr-ess"
+    ],
+    "summary": "My Team",
+    "operationId": "my_team_api_v1_hr_team_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EssTeamOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/analytics/indicators": {
    "get": {
     "tags": [
@@ -9243,6 +9507,1097 @@
      "end"
     ],
     "title": "EntryIn"
+   },
+   "EssAlertOut": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "severity": {
+      "type": "string",
+      "title": "Severity"
+     },
+     "subject": {
+      "type": "string",
+      "title": "Subject"
+     },
+     "due_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Due Date"
+     },
+     "days_left": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days Left"
+     },
+     "path": {
+      "type": "string",
+      "title": "Path"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "severity",
+     "subject",
+     "due_date",
+     "days_left",
+     "path"
+    ],
+    "title": "EssAlertOut"
+   },
+   "EssBalanceOut": {
+    "properties": {
+     "leave_type": {
+      "type": "string",
+      "title": "Leave Type"
+     },
+     "year": {
+      "type": "integer",
+      "title": "Year"
+     },
+     "entitled_days": {
+      "type": "string",
+      "title": "Entitled Days"
+     },
+     "used_days": {
+      "type": "string",
+      "title": "Used Days"
+     },
+     "remaining_days": {
+      "type": "string",
+      "title": "Remaining Days"
+     }
+    },
+    "type": "object",
+    "required": [
+     "leave_type",
+     "year",
+     "entitled_days",
+     "used_days",
+     "remaining_days"
+    ],
+    "title": "EssBalanceOut"
+   },
+   "EssBankAccountOut": {
+    "properties": {
+     "has_account": {
+      "type": "boolean",
+      "title": "Has Account"
+     },
+     "iban_masked": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Iban Masked"
+     },
+     "holder_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Holder Name"
+     },
+     "updated_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Updated At"
+     },
+     "pending_change": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EssBankChangeOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/EssBankChangeOut"
+      },
+      "type": "array",
+      "title": "Changes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "has_account",
+     "iban_masked",
+     "holder_name",
+     "updated_at",
+     "pending_change",
+     "changes"
+    ],
+    "title": "EssBankAccountOut"
+   },
+   "EssBankChangeIn": {
+    "properties": {
+     "iban": {
+      "type": "string",
+      "maxLength": 42,
+      "minLength": 10,
+      "title": "Iban"
+     },
+     "holder_name": {
+      "type": "string",
+      "maxLength": 160,
+      "minLength": 2,
+      "title": "Holder Name"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "iban",
+     "holder_name"
+    ],
+    "title": "EssBankChangeIn"
+   },
+   "EssBankChangeOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "iban_masked": {
+      "type": "string",
+      "title": "Iban Masked"
+     },
+     "holder_name": {
+      "type": "string",
+      "title": "Holder Name"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "approved",
+       "rejected"
+      ],
+      "title": "Status"
+     },
+     "requested_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Requested At"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "iban_masked",
+     "holder_name",
+     "status",
+     "requested_at",
+     "decided_at",
+     "note"
+    ],
+    "title": "EssBankChangeOut"
+   },
+   "EssContractOut": {
+    "properties": {
+     "contract_type": {
+      "type": "string",
+      "title": "Contract Type"
+     },
+     "start_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Start Date"
+     },
+     "end_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "End Date"
+     },
+     "weekly_hours": {
+      "type": "string",
+      "title": "Weekly Hours"
+     },
+     "probation_end": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Probation End"
+     }
+    },
+    "type": "object",
+    "required": [
+     "contract_type",
+     "start_date",
+     "end_date",
+     "weekly_hours",
+     "probation_end"
+    ],
+    "title": "EssContractOut"
+   },
+   "EssDocumentOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "content_type": {
+      "type": "string",
+      "title": "Content Type"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "title": "Size Bytes"
+     },
+     "uploaded_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Uploaded At"
+     },
+     "uploaded_by_me": {
+      "type": "boolean",
+      "title": "Uploaded By Me"
+     },
+     "can_delete": {
+      "type": "boolean",
+      "title": "Can Delete"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "category",
+     "title",
+     "filename",
+     "content_type",
+     "size_bytes",
+     "uploaded_at",
+     "uploaded_by_me",
+     "can_delete"
+    ],
+    "title": "EssDocumentOut"
+   },
+   "EssManagerOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "job_title": {
+      "type": "string",
+      "title": "Job Title"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "job_title"
+    ],
+    "title": "EssManagerOut"
+   },
+   "EssMeOut": {
+    "properties": {
+     "profile": {
+      "$ref": "#/components/schemas/EssProfileOut"
+     },
+     "contract": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EssContractOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "leave_balances": {
+      "items": {
+       "$ref": "#/components/schemas/EssBalanceOut"
+      },
+      "type": "array",
+      "title": "Leave Balances"
+     },
+     "week": {
+      "$ref": "#/components/schemas/EssWeekOut"
+     },
+     "latest_payslip": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EssPayslipOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "open_items": {
+      "items": {
+       "$ref": "#/components/schemas/EssOpenItemOut"
+      },
+      "type": "array",
+      "title": "Open Items"
+     },
+     "alerts": {
+      "items": {
+       "$ref": "#/components/schemas/EssAlertOut"
+      },
+      "type": "array",
+      "title": "Alerts"
+     },
+     "shortcuts": {
+      "items": {
+       "$ref": "#/components/schemas/EssShortcutOut"
+      },
+      "type": "array",
+      "title": "Shortcuts"
+     },
+     "data_notice": {
+      "type": "string",
+      "title": "Data Notice"
+     }
+    },
+    "type": "object",
+    "required": [
+     "profile",
+     "contract",
+     "leave_balances",
+     "week",
+     "latest_payslip",
+     "open_items",
+     "alerts",
+     "shortcuts",
+     "data_notice"
+    ],
+    "title": "EssMeOut"
+   },
+   "EssOpenItemOut": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "since": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Since"
+     },
+     "path": {
+      "type": "string",
+      "title": "Path"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "label",
+     "status",
+     "since",
+     "path"
+    ],
+    "title": "EssOpenItemOut"
+   },
+   "EssPayslipOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "period": {
+      "type": "string",
+      "title": "Period"
+     },
+     "gross": {
+      "type": "string",
+      "title": "Gross"
+     },
+     "net": {
+      "type": "string",
+      "title": "Net"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "period",
+     "gross",
+     "net"
+    ],
+    "title": "EssPayslipOut"
+   },
+   "EssPendingFlexOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "weekdays": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Weekdays"
+     },
+     "start_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Start Date"
+     },
+     "end_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "End Date"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "employee_id",
+     "employee_name",
+     "kind",
+     "weekdays",
+     "start_date",
+     "end_date"
+    ],
+    "title": "EssPendingFlexOut"
+   },
+   "EssPendingTimesheetOut": {
+    "properties": {
+     "timesheet_id": {
+      "type": "integer",
+      "title": "Timesheet Id"
+     },
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "week": {
+      "type": "string",
+      "title": "Week"
+     },
+     "total_minutes": {
+      "type": "integer",
+      "title": "Total Minutes"
+     },
+     "overtime_minutes": {
+      "type": "integer",
+      "title": "Overtime Minutes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "timesheet_id",
+     "employee_id",
+     "employee_name",
+     "week",
+     "total_minutes",
+     "overtime_minutes"
+    ],
+    "title": "EssPendingTimesheetOut"
+   },
+   "EssPersonalPatch": {
+    "properties": {
+     "phone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32,
+        "pattern": "^\\+?[0-9][0-9 ()-]{4,30}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Phone"
+     },
+     "home_city": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Home City"
+     },
+     "emergency_contact_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 120
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Emergency Contact Name"
+     },
+     "emergency_contact_phone": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 32,
+        "pattern": "^\\+?[0-9][0-9 ()-]{4,30}$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Emergency Contact Phone"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "EssPersonalPatch",
+    "description": "Only these four fields. Any other field (name, job title, pay) is a 422."
+   },
+   "EssProfileOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "employee_number": {
+      "type": "string",
+      "title": "Employee Number"
+     },
+     "first_name": {
+      "type": "string",
+      "title": "First Name"
+     },
+     "last_name": {
+      "type": "string",
+      "title": "Last Name"
+     },
+     "job_title": {
+      "type": "string",
+      "title": "Job Title"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "location": {
+      "type": "string",
+      "title": "Location"
+     },
+     "work_email": {
+      "type": "string",
+      "title": "Work Email"
+     },
+     "hire_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Hire Date"
+     },
+     "employment_type": {
+      "type": "string",
+      "title": "Employment Type"
+     },
+     "phone": {
+      "type": "string",
+      "title": "Phone"
+     },
+     "home_city": {
+      "type": "string",
+      "title": "Home City"
+     },
+     "emergency_contact_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Emergency Contact Name"
+     },
+     "emergency_contact_phone": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Emergency Contact Phone"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "manager": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EssManagerOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "employee_number",
+     "first_name",
+     "last_name",
+     "job_title",
+     "department_name",
+     "location",
+     "work_email",
+     "hire_date",
+     "employment_type",
+     "phone",
+     "home_city",
+     "emergency_contact_name",
+     "emergency_contact_phone",
+     "status",
+     "manager"
+    ],
+    "title": "EssProfileOut"
+   },
+   "EssShortcutOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "path": {
+      "type": "string",
+      "title": "Path"
+     },
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "path",
+     "enabled"
+    ],
+    "title": "EssShortcutOut"
+   },
+   "EssTeamEventOut": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "start_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Start Date"
+     },
+     "end_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "End Date"
+     },
+     "days": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Days"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "employee_name",
+     "kind",
+     "start_date",
+     "end_date",
+     "days"
+    ],
+    "title": "EssTeamEventOut"
+   },
+   "EssTeamMemberOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "first_name": {
+      "type": "string",
+      "title": "First Name"
+     },
+     "last_name": {
+      "type": "string",
+      "title": "Last Name"
+     },
+     "job_title": {
+      "type": "string",
+      "title": "Job Title"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "location": {
+      "type": "string",
+      "title": "Location"
+     },
+     "work_email": {
+      "type": "string",
+      "title": "Work Email"
+     },
+     "direct": {
+      "type": "boolean",
+      "title": "Direct"
+     },
+     "annual_entitled_days": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Annual Entitled Days"
+     },
+     "annual_remaining_days": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Annual Remaining Days"
+     },
+     "week_status": {
+      "type": "string",
+      "title": "Week Status"
+     },
+     "week_total_minutes": {
+      "type": "integer",
+      "title": "Week Total Minutes"
+     },
+     "pending_flex": {
+      "type": "integer",
+      "title": "Pending Flex"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "first_name",
+     "last_name",
+     "job_title",
+     "department_name",
+     "location",
+     "work_email",
+     "direct",
+     "annual_entitled_days",
+     "annual_remaining_days",
+     "week_status",
+     "week_total_minutes",
+     "pending_flex"
+    ],
+    "title": "EssTeamMemberOut",
+    "description": "Basic work fields only. There is no pay, birth date, phone or home city here."
+   },
+   "EssTeamOut": {
+    "properties": {
+     "week": {
+      "type": "string",
+      "title": "Week"
+     },
+     "week_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Week Start"
+     },
+     "week_end": {
+      "type": "string",
+      "format": "date",
+      "title": "Week End"
+     },
+     "window_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Window Start"
+     },
+     "window_end": {
+      "type": "string",
+      "format": "date",
+      "title": "Window End"
+     },
+     "members": {
+      "items": {
+       "$ref": "#/components/schemas/EssTeamMemberOut"
+      },
+      "type": "array",
+      "title": "Members"
+     },
+     "calendar": {
+      "items": {
+       "$ref": "#/components/schemas/EssTeamEventOut"
+      },
+      "type": "array",
+      "title": "Calendar"
+     },
+     "pending_timesheets": {
+      "items": {
+       "$ref": "#/components/schemas/EssPendingTimesheetOut"
+      },
+      "type": "array",
+      "title": "Pending Timesheets"
+     },
+     "pending_flex": {
+      "items": {
+       "$ref": "#/components/schemas/EssPendingFlexOut"
+      },
+      "type": "array",
+      "title": "Pending Flex"
+     }
+    },
+    "type": "object",
+    "required": [
+     "week",
+     "week_start",
+     "week_end",
+     "window_start",
+     "window_end",
+     "members",
+     "calendar",
+     "pending_timesheets",
+     "pending_flex"
+    ],
+    "title": "EssTeamOut"
+   },
+   "EssWeekOut": {
+    "properties": {
+     "week": {
+      "type": "string",
+      "title": "Week"
+     },
+     "week_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Week Start"
+     },
+     "week_end": {
+      "type": "string",
+      "format": "date",
+      "title": "Week End"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "timesheet_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Timesheet Id"
+     },
+     "total_minutes": {
+      "type": "integer",
+      "title": "Total Minutes"
+     },
+     "overtime_minutes": {
+      "type": "integer",
+      "title": "Overtime Minutes"
+     },
+     "weekly_limit_minutes": {
+      "type": "integer",
+      "title": "Weekly Limit Minutes"
+     },
+     "decision_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Note"
+     },
+     "clocked_in": {
+      "type": "boolean",
+      "title": "Clocked In"
+     },
+     "can_submit": {
+      "type": "boolean",
+      "title": "Can Submit"
+     }
+    },
+    "type": "object",
+    "required": [
+     "week",
+     "week_start",
+     "week_end",
+     "status",
+     "timesheet_id",
+     "total_minutes",
+     "overtime_minutes",
+     "weekly_limit_minutes",
+     "decision_note",
+     "clocked_in",
+     "can_submit"
+    ],
+    "title": "EssWeekOut"
    },
    "EventOut": {
     "properties": {
