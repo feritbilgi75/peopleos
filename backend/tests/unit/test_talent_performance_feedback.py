@@ -13,28 +13,37 @@ def answers(n: int) -> list[tuple[dict[str, int], str | None]]:
     return [({"delivery": 3 + (i % 3), "growth": 4}, f"comment {i}") for i in range(n)]
 
 
-def test_summary_hidden_below_three_answers() -> None:
-    for n in (0, 1, 2):
+def test_summary_hidden_below_five_answers() -> None:
+    for n in (0, 1, 2, 3, 4):
         s = f.summarise(answers(n))
         assert s.suppressed
         assert s.responses == n
         assert s.averages == {} and s.overall_average is None and s.comments == []
 
 
-def test_summary_shown_from_three_answers() -> None:
-    s = f.summarise(answers(3))
+def test_summary_shown_from_five_answers() -> None:
+    s = f.summarise(answers(6))
     assert not s.suppressed
-    assert s.responses == 3
-    assert s.averages["delivery"] == 4.0  # (3 + 4 + 5) / 3
+    assert s.responses == 6
+    assert s.averages["delivery"] == 4.0  # (3 + 4 + 5 + 3 + 4 + 5) / 6
     assert s.averages["growth"] == 4.0
     assert s.overall_average == 4.0
-    assert len(s.comments) == 3
+    assert len(s.comments) == 6
 
 
-def test_threshold_is_three_and_can_be_raised_not_bypassed() -> None:
-    assert f.MIN_RESPONSES == 3
-    assert f.summarise(answers(4), minimum=5).suppressed
-    assert not f.summarise(answers(5), minimum=5).suppressed
+def test_threshold_is_five_and_can_be_raised_not_bypassed() -> None:
+    assert f.MIN_RESPONSES == 5
+    assert f.summarise(answers(4)).suppressed
+    assert not f.summarise(answers(5)).suppressed
+    assert f.summarise(answers(6), minimum=7).suppressed
+    assert not f.summarise(answers(7), minimum=7).suppressed
+
+
+def test_summary_only_after_feedback_closes() -> None:
+    for status in ("draft", "goal_setting", "self_review", "manager_review"):
+        assert not f.summary_open(status)
+    for status in ("calibration", "released"):
+        assert f.summary_open(status)
 
 
 def test_comments_are_sorted_not_in_arrival_order() -> None:
@@ -72,6 +81,14 @@ def test_subject_cannot_be_a_provider_and_duplicates_are_refused() -> None:
     with pytest.raises(f.FeedbackRuleError) as exc:
         f.check_providers(1, [2, 2, 3])
     assert exc.value.code == "provider_duplicate"
+
+
+def test_requester_and_the_subjects_managers_cannot_answer() -> None:
+    f.check_providers(1, [2, 3, 4], not_allowed={5, 6})
+    for blocked in (5, 6):
+        with pytest.raises(f.FeedbackRuleError) as exc:
+            f.check_providers(1, [2, 3, blocked], not_allowed={5, 6})
+        assert exc.value.code == "respondent_not_allowed"
 
 
 def test_total_providers_capped_across_requests() -> None:
