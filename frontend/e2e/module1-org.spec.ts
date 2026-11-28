@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { apiAs, signIn } from "./helpers";
+import { apiAs, refusal, signIn, toast } from "./helpers";
 
 /**
  * Module 1 organisation and positions (MODULE1_PLAN.md 3.2). Runs against the live stack.
@@ -20,7 +20,7 @@ test.describe("Module 1: organisation and positions", () => {
     await page.getByLabel("Name", { exact: true }).fill(`Quality ${run}`);
     await page.getByLabel("Code", { exact: true }).fill(code);
     await page.getByRole("button", { name: "Create department" }).click();
-    await expect(page.getByText("Department created")).toBeVisible();
+    await expect(toast(page, "Department created")).toBeVisible();
     const child = tree.getByRole("treeitem", { name: new RegExp(`Quality ${run}`) });
     await expect(child).toHaveAttribute("aria-level", "2");
   });
@@ -56,7 +56,9 @@ test.describe("Module 1: organisation and positions", () => {
 
   test("assigning over budget needs an explicit, audited override", async ({ page }) => {
     const hr = await apiAs("hr_admin");
-    const dept = (await (await hr.get("/api/v1/hr/org/tree")).json())[0] as { id: number };
+    // A seeded department with people: other tests add empty root departments that may sort first.
+    const tree = (await (await hr.get("/api/v1/hr/org/tree")).json()) as { id: number; code: string }[];
+    const dept = tree.find((d) => d.code === "ENG")!;
     const pos = (await (await hr.post("/api/v1/hr/org/positions", {
       code: `OB${run}`, title: `Budget test ${run}`, department_id: dept.id, pay_grade: "E2", budgeted_fte: "1",
     })).json()) as { id: number };
@@ -79,7 +81,7 @@ test.describe("Module 1: organisation and positions", () => {
         await page.getByLabel(/Assign anyway/).check();
         await page.getByRole("button", { name: "Assign position" }).last().click();
       }
-      await expect(page.getByText("Position assigned")).toBeVisible();
+      await expect(toast(page, "Position assigned")).toBeVisible();
     }
     expect(pos.id).toBeGreaterThan(0);
   });
@@ -90,7 +92,7 @@ test.describe("Module 1: organisation and positions", () => {
     await expect(page.getByRole("table", { name: /Positions with department/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /New position/ })).toHaveCount(0);
     await page.goto("/org/headcount");
-    await expect(page.getByText("Your role doesn't include access to this")).toBeVisible();
+    await expect(refusal(page)).toBeVisible();
   });
 
   test("an employee reads the org chart but not positions or headcount", async ({ page }) => {
@@ -106,7 +108,8 @@ test.describe("Module 1: organisation and positions", () => {
     await signIn(page, "employee");
     await page.goto("/org");
     await expect(page.getByRole("tree", { name: "Departments" })).toBeVisible();
-    await page.getByRole("treeitem").first().click();
+    // Engineering, not the first item: other tests add empty departments that may sort first.
+    await page.getByRole("treeitem", { name: /^Engineering/ }).click();
     await expect(page.getByRole("list", { name: /^People in / })).toBeVisible();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);

@@ -70,6 +70,18 @@ export async function numberedShot(page: Page, n: number, slug: string) {
   await shot(page, `${n}-${slug}`);
 }
 
+/**
+ * A toast by its text. Radix repeats a toast's text once more in a hidden live region for screen
+ * readers, so a page-wide getByText finds two elements; this reads the visible toast only.
+ */
+export const toast = (page: Page, text: string | RegExp) => page.getByRole("region", { name: /Notifications/ }).getByText(text);
+
+/**
+ * The refusal a person sees when their role does not allow a page: the route guard's 403 page
+ * ("...this page") or a refused API call inside a page ("...access to this").
+ */
+export const refusal = (page: Page) => page.getByText(/^Your role doesn't include (this page|access to this)$/);
+
 /** A menu entry in the main navigation, by its exact label. */
 export const menuLink = (page: Page, name: string) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name, exact: true });
 
