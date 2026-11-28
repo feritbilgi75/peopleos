@@ -63,7 +63,8 @@ function Models() {
       {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {q.data?.length === 0 && <EmptyState title="No models yet">Press Train a new model. It needs enough past leavers to learn from.</EmptyState>}
       {q.data && q.data.length > 0 && (
-        <div className="overflow-x-auto rounded-md border border-line bg-surface">
+        // `relative` keeps the visually hidden "Action" header inside the scrolling box, not past the edge of the page.
+        <div className="relative overflow-x-auto rounded-md border border-line bg-surface">
           <table className="w-full border-collapse text-left">
             <caption className="sr-only">Trained attrition models</caption>
             <thead>
