@@ -3726,6 +3726,413 @@
     }
    }
   },
+  "/api/v1/analytics/attrition/models": {
+   "get": {
+    "tags": [
+     "analytics-attrition"
+    ],
+    "summary": "List Models",
+    "operationId": "list_models_api_v1_analytics_attrition_models_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AttritionModelRunOut"
+         },
+         "type": "array",
+         "title": "Response List Models Api V1 Analytics Attrition Models Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "analytics-attrition"
+    ],
+    "summary": "Train Model",
+    "operationId": "train_model_api_v1_analytics_attrition_models_post",
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AttritionModelRunOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/attrition/models/{run_id}": {
+   "get": {
+    "tags": [
+     "analytics-attrition"
+    ],
+    "summary": "Get Model",
+    "operationId": "get_model_api_v1_analytics_attrition_models__run_id__get",
+    "parameters": [
+     {
+      "name": "run_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Run Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AttritionModelRunOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/attrition/models/{run_id}/activate": {
+   "post": {
+    "tags": [
+     "analytics-attrition"
+    ],
+    "summary": "Activate Model",
+    "operationId": "activate_model_api_v1_analytics_attrition_models__run_id__activate_post",
+    "parameters": [
+     {
+      "name": "run_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Run Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AttritionActivationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/attrition/models/{run_id}/deactivate": {
+   "post": {
+    "tags": [
+     "analytics-attrition"
+    ],
+    "summary": "Deactivate Model",
+    "operationId": "deactivate_model_api_v1_analytics_attrition_models__run_id__deactivate_post",
+    "parameters": [
+     {
+      "name": "run_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Run Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AttritionModelRunOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/attrition/summary": {
+   "get": {
+    "tags": [
+     "analytics-attrition"
+    ],
+    "summary": "Summary",
+    "operationId": "summary_api_v1_analytics_attrition_summary_get",
+    "parameters": [
+     {
+      "name": "by",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "pattern": "^department$",
+       "default": "department",
+       "title": "By"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiskSummaryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/attrition/scores": {
+   "get": {
+    "tags": [
+     "analytics-attrition"
+    ],
+    "summary": "List Scores",
+    "operationId": "list_scores_api_v1_analytics_attrition_scores_get",
+    "parameters": [
+     {
+      "name": "department_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "integer",
+         "minimum": 1
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Department Id"
+      }
+     },
+     {
+      "name": "band",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "low",
+          "medium",
+          "high"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Band"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiskScorePageOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/attrition/scores/{employee_id}": {
+   "get": {
+    "tags": [
+     "analytics-attrition"
+    ],
+    "summary": "Score Detail",
+    "operationId": "score_detail_api_v1_analytics_attrition_scores__employee_id__get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiskScoreDetailOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/attrition/scores/{employee_id}/reviews": {
+   "post": {
+    "tags": [
+     "analytics-attrition"
+    ],
+    "summary": "Add Review",
+    "operationId": "add_review_api_v1_analytics_attrition_scores__employee_id__reviews_post",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RiskReviewIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiskReviewOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/analytics/skills/supply": {
    "get": {
     "tags": [
@@ -4051,6 +4458,206 @@
      "message"
     ],
     "title": "AskOut"
+   },
+   "AttritionActivationOut": {
+    "properties": {
+     "model": {
+      "$ref": "#/components/schemas/AttritionModelRunOut"
+     },
+     "scored": {
+      "type": "integer",
+      "title": "Scored"
+     }
+    },
+    "type": "object",
+    "required": [
+     "model",
+     "scored"
+    ],
+    "title": "AttritionActivationOut"
+   },
+   "AttritionCoefficientOut": {
+    "properties": {
+     "feature": {
+      "type": "string",
+      "title": "Feature"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "coefficient": {
+      "type": "number",
+      "title": "Coefficient"
+     },
+     "odds_ratio_per_sd": {
+      "type": "number",
+      "title": "Odds Ratio Per Sd"
+     }
+    },
+    "type": "object",
+    "required": [
+     "feature",
+     "label",
+     "coefficient",
+     "odds_ratio_per_sd"
+    ],
+    "title": "AttritionCoefficientOut"
+   },
+   "AttritionModelCardFeature": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label"
+    ],
+    "title": "AttritionModelCardFeature"
+   },
+   "AttritionModelCardOut": {
+    "properties": {
+     "purpose": {
+      "type": "string",
+      "title": "Purpose"
+     },
+     "features": {
+      "items": {
+       "$ref": "#/components/schemas/AttritionModelCardFeature"
+      },
+      "type": "array",
+      "title": "Features"
+     },
+     "excluded_data": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Excluded Data"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "limits": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Limits"
+     },
+     "data_label": {
+      "type": "string",
+      "title": "Data Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "purpose",
+     "features",
+     "excluded_data",
+     "label",
+     "limits",
+     "data_label"
+    ],
+    "title": "AttritionModelCardOut"
+   },
+   "AttritionModelRunOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "algorithm": {
+      "type": "string",
+      "title": "Algorithm"
+     },
+     "data_label": {
+      "type": "string",
+      "title": "Data Label"
+     },
+     "n_train": {
+      "type": "integer",
+      "title": "N Train"
+     },
+     "n_test": {
+      "type": "integer",
+      "title": "N Test"
+     },
+     "threshold": {
+      "type": "number",
+      "title": "Threshold"
+     },
+     "metrics": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Metrics"
+     },
+     "coefficients": {
+      "items": {
+       "$ref": "#/components/schemas/AttritionCoefficientOut"
+      },
+      "type": "array",
+      "title": "Coefficients"
+     },
+     "model_card": {
+      "$ref": "#/components/schemas/AttritionModelCardOut"
+     },
+     "trained_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Trained At"
+     },
+     "trained_by_user_id": {
+      "type": "integer",
+      "title": "Trained By User Id"
+     },
+     "activated_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Activated At"
+     },
+     "notice": {
+      "type": "string",
+      "title": "Notice"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "algorithm",
+     "data_label",
+     "n_train",
+     "n_test",
+     "threshold",
+     "metrics",
+     "coefficients",
+     "model_card",
+     "trained_at",
+     "trained_by_user_id",
+     "activated_at",
+     "notice"
+    ],
+    "title": "AttritionModelRunOut"
    },
    "AuditEventOut": {
     "properties": {
@@ -8246,6 +8853,401 @@
      "decision"
     ],
     "title": "ReviewIn"
+   },
+   "RiskFactorOut": {
+    "properties": {
+     "feature": {
+      "type": "string",
+      "title": "Feature"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "contribution": {
+      "type": "number",
+      "title": "Contribution"
+     },
+     "text": {
+      "type": "string",
+      "title": "Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "feature",
+     "label",
+     "contribution",
+     "text"
+    ],
+    "title": "RiskFactorOut"
+   },
+   "RiskReviewIn": {
+    "properties": {
+     "decision": {
+      "type": "string",
+      "enum": [
+       "agree",
+       "disagree",
+       "not_actionable"
+      ],
+      "title": "Decision"
+     },
+     "note": {
+      "type": "string",
+      "maxLength": 1000,
+      "minLength": 10,
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "decision",
+     "note"
+    ],
+    "title": "RiskReviewIn"
+   },
+   "RiskReviewOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "decision": {
+      "type": "string",
+      "title": "Decision"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     },
+     "reviewer_user_id": {
+      "type": "integer",
+      "title": "Reviewer User Id"
+     },
+     "model_run_id": {
+      "type": "integer",
+      "title": "Model Run Id"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "decision",
+     "note",
+     "reviewer_user_id",
+     "model_run_id",
+     "created_at"
+    ],
+    "title": "RiskReviewOut"
+   },
+   "RiskScoreDetailOut": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "probability": {
+      "type": "number",
+      "title": "Probability"
+     },
+     "band": {
+      "type": "string",
+      "title": "Band"
+     },
+     "factors": {
+      "items": {
+       "$ref": "#/components/schemas/RiskFactorOut"
+      },
+      "type": "array",
+      "title": "Factors"
+     },
+     "suggested_action": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Suggested Action"
+     },
+     "model_run_id": {
+      "type": "integer",
+      "title": "Model Run Id"
+     },
+     "model_auc": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Model Auc"
+     },
+     "reviews": {
+      "items": {
+       "$ref": "#/components/schemas/RiskReviewOut"
+      },
+      "type": "array",
+      "title": "Reviews"
+     },
+     "notice": {
+      "type": "string",
+      "title": "Notice"
+     },
+     "human_decision": {
+      "type": "string",
+      "title": "Human Decision"
+     },
+     "fairness_note": {
+      "type": "string",
+      "title": "Fairness Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "name",
+     "department_id",
+     "probability",
+     "band",
+     "factors",
+     "suggested_action",
+     "model_run_id",
+     "model_auc",
+     "reviews",
+     "notice",
+     "human_decision",
+     "fairness_note"
+    ],
+    "title": "RiskScoreDetailOut"
+   },
+   "RiskScorePageOut": {
+    "properties": {
+     "model_run_id": {
+      "type": "integer",
+      "title": "Model Run Id"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "limit": {
+      "type": "integer",
+      "title": "Limit"
+     },
+     "offset": {
+      "type": "integer",
+      "title": "Offset"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/RiskScoreRowOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "notice": {
+      "type": "string",
+      "title": "Notice"
+     },
+     "human_decision": {
+      "type": "string",
+      "title": "Human Decision"
+     }
+    },
+    "type": "object",
+    "required": [
+     "model_run_id",
+     "total",
+     "limit",
+     "offset",
+     "items",
+     "notice",
+     "human_decision"
+    ],
+    "title": "RiskScorePageOut"
+   },
+   "RiskScoreRowOut": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "probability": {
+      "type": "number",
+      "title": "Probability"
+     },
+     "band": {
+      "type": "string",
+      "title": "Band"
+     },
+     "top_factor": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/RiskFactorOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "name",
+     "department_id",
+     "probability",
+     "band",
+     "top_factor"
+    ],
+    "title": "RiskScoreRowOut"
+   },
+   "RiskSummaryCellOut": {
+    "properties": {
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "mean_risk": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mean Risk"
+     },
+     "high_risk_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "High Risk Share"
+     },
+     "suppressed": {
+      "type": "boolean",
+      "title": "Suppressed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "department_id",
+     "label",
+     "n",
+     "mean_risk",
+     "high_risk_share",
+     "suppressed"
+    ],
+    "title": "RiskSummaryCellOut"
+   },
+   "RiskSummaryOut": {
+    "properties": {
+     "by": {
+      "type": "string",
+      "title": "By"
+     },
+     "model_run_id": {
+      "type": "integer",
+      "title": "Model Run Id"
+     },
+     "min_group_size": {
+      "type": "integer",
+      "title": "Min Group Size"
+     },
+     "total": {
+      "$ref": "#/components/schemas/RiskSummaryCellOut"
+     },
+     "cells": {
+      "items": {
+       "$ref": "#/components/schemas/RiskSummaryCellOut"
+      },
+      "type": "array",
+      "title": "Cells"
+     },
+     "notice": {
+      "type": "string",
+      "title": "Notice"
+     }
+    },
+    "type": "object",
+    "required": [
+     "by",
+     "model_run_id",
+     "min_group_size",
+     "total",
+     "cells",
+     "notice"
+    ],
+    "title": "RiskSummaryOut"
    },
    "RoleIn": {
     "properties": {
