@@ -22,12 +22,14 @@ export function StatusPill({ tone, children, className }: { tone: Tone; children
 
 export const scopeTone = {
   implemented: "success",
+  partial: "warning",
   architecture_only: "neutral",
   synthetic_fixture: "info",
 } as const satisfies Record<string, Tone>;
 
 export const scopeLabel = {
   implemented: "Implemented",
+  partial: "Partly implemented",
   architecture_only: "Architecture only",
   synthetic_fixture: "Synthetic data",
 } as const;

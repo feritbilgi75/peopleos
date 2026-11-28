@@ -1,9 +1,11 @@
 """Static catalogue of the four HRM modules defined in the assignment (PDF pp.1–2).
 
-Status values are deliberately honest (FR-PLAT-005). All four modules are built and every
-listed feature has working, tested code in this repository, so every status is
-``implemented``. A feature that is cut later must be marked here again, for example
-``architecture_only`` (designed in docs/architecture, not built). Data is fictional.
+Status values are deliberately honest (FR-PLAT-005). All four modules are built. Every listed
+feature has working, tested code in this repository, so its status is ``implemented``, except
+where only part of what the PDF names is built: that is ``partial`` and carries a short
+``note`` saying what is missing (see docs/requirements/REQUIREMENTS.md). A feature that is cut
+later must be marked here again, for example ``architecture_only`` (designed in
+docs/architecture, not built). Data is fictional.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ class Feature:
     pdf_ref: str
     summary: str
     status: str
+    note: str = ""
 
 
 @dataclass(frozen=True)
@@ -31,6 +34,7 @@ class HrmModule:
 
 
 IMPLEMENTED = "implemented"
+PARTIAL = "partial"
 
 CATALOGUE: tuple[HrmModule, ...] = (
     HrmModule(
@@ -190,7 +194,10 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "§4.2.2",
                 "Leave, document and onboarding requests with multi-step approvals, history, "
                 "notifications and a request-type builder.",
-                IMPLEMENTED,
+                PARTIAL,
+                "Not built: document processing (FR-WORKFLOW-012, no upload or reading of "
+                "documents) and cross-departmental processes (FR-WORKFLOW-013, steps go only to "
+                "the line manager, People team or HR administrators).",
             ),
             Feature(
                 "decision-support",
@@ -198,7 +205,10 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "§4.2.3",
                 "Skill-gap analysis, training and role-match recommendations with a visible "
                 "score breakdown and human review.",
-                IMPLEMENTED,
+                PARTIAL,
+                "Not built: recruitment recommendations (FR-DECISION-007) and workforce "
+                "allocation recommendations (FR-DECISION-008). Recommendations cover role match "
+                "and development only.",
             ),
             Feature(
                 "engagement",
