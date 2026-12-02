@@ -94,9 +94,10 @@ describe("module page", () => {
     expect(screen.getAllByText(/Not built/)).toHaveLength(1);
   });
 
-  it("keeps the RC-001 explanation on Module 4", async () => {
+  it("keeps the RC-001 history on Module 4 and says the whole HRM is asked for", async () => {
     open("employee", "implemented", "experience");
-    expect(await screen.findByText(/RC-001, confirmed/)).toBeInTheDocument();
+    expect(await screen.findByText(/was read as this module \(RC-001, 24 November 2026\)/)).toBeInTheDocument();
+    expect(screen.getByText(/The updated handout asks for the whole HRM/)).toBeInTheDocument();
   });
 
   it("says when the module does not exist", async () => {

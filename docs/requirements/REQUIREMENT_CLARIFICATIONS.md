@@ -1,10 +1,21 @@
 # Requirement Clarifications
 
-Source of truth: [`CS411-Project#2-2026.pdf`](CS411-Project%232-2026.pdf) (4 pages, CS411 Fall 2026–2027, Project #2).
+Source of truth: [`CS411-Project#2-2026.pdf`](CS411-Project%232-2026.pdf) (4 pages, CS411 Fall 2026–2027, Project #2). This is the updated handout (PDF creation date 1 December 2026). The first handout (8 November 2026) is kept as [`CS411-Project#2-2026_v1-2026-11-08.pdf`](CS411-Project%232-2026_v1-2026-11-08.pdf). Statements A and B below quote that first handout.
 
 ## RC-001 — "Marketing Automation Module" does not exist in the system definition
 
-Status: **SUPERSEDED (2026-11-27).** The team's earlier decision (2026-11-24) was to implement Module 4 only. On 2026-11-27 the instructor wrote that all four modules should be implemented. The team built Modules 1–3 on 2026-11-28. All four modules are now implemented. See the update below.
+Status: **SUPERSEDED by the updated handout, 1 Dec 2026** (earlier by the instructor's message of 2026-11-27). The updated handout says "Implement the whole HRM." in the Implementation section, so it agrees with what the team built. The team's earlier decision (2026-11-24) was to implement Module 4 only. On 2026-11-27 the instructor wrote that all four modules should be implemented. The team built Modules 1–3 on 2026-11-28. All four modules are now implemented. See the update below.
+
+### Update 1 Dec 2026 — the handout itself now says "Implement the whole HRM."
+
+The updated handout (PDF creation date 1 December 2026) differs from the first handout in one line of the Implementation section (page 3).
+
+| Handout | Line |
+|---|---|
+| First (8 Nov 2026) | "Implement only Marketing Automation Module: No need to implement whole HRM." |
+| Updated (1 Dec 2026) | "Implement the whole HRM." |
+
+All other requirements are unchanged: report of at most 30 pages including the cover, PDF only, due 11 December 23:59; presentation of at most 15 minutes plus 5 minutes of Q&A with a demo, due 12 December 23:59. All four modules are implemented, so the code matches the updated handout. The decision log below keeps the history.
 
 ### Update 2026-11-27 — instructor message supersedes the 2026-11-24 decision
 
@@ -63,6 +74,7 @@ I-1 (Module 4) was the working hypothesis, because it is the only module with "A
 | 2026-11-24 | Module 4 confirmed as the module to implement; implementation started per MODULE4_IMPLEMENTATION_PLAN.md. **Superseded 2026-11-27.** | Project team (relaying instructor answer) |
 | 2026-11-27 | Instructor message received: all four HRM modules should be implemented. The 2026-11-24 decision no longer holds. | Instructor (received by the team) |
 | 2026-11-28 | Modules 1–3 built, one slice for each PDF item. All four modules are implemented. | The team |
+| 2026-12-01 | Updated handout (PDF creation date 1 Dec 2026) says "Implement the whole HRM." RC-001 is superseded by the handout itself. No code change needed. | Instructor (updated handout) |
 
 ## RC-002 — Backend language
 

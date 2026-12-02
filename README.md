@@ -4,7 +4,7 @@ An HR operating system for medium and large organisations. It is CS411 Software 
 
 PeopleOS is a modular monolith: one application split into separate modules. It has four HRM modules (Core HR, Talent, People Analytics, AI-Powered HR Experience & Automation) on a shared platform (identity, audit, events, notification, integration). This repository contains the full architecture, the shared platform and a working implementation of all four modules.
 
-> Scope notice. The assignment asks to "implement only Marketing Automation Module". None of its four modules has that name. On 24 November 2026 the team read this as Module 4 and built it (RC-001, [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md)). On 27 November 2026 the instructor wrote that all four modules should be implemented. On 28 November 2026 Modules 1, 2 and 3 were built, one slice for each PDF item. All data is fictional and comes from the seed. The attrition model learns from synthetic data.
+> Scope notice. The first handout said "Implement only Marketing Automation Module". None of its four modules has that name. On 24 November 2026 the team read this as Module 4 and built it (RC-001, [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md)). On 27 November 2026 the instructor wrote that all four modules should be implemented. The updated handout (PDF creation date 1 December 2026) now says "Implement the whole HRM." On 28 November 2026 Modules 1, 2 and 3 were built, one slice for each PDF item. All data is fictional and comes from the seed. The attrition model learns from synthetic data.
 
 ## What is implemented
 
