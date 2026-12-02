@@ -29,6 +29,10 @@ def test_catalogue_lists_four_modules_with_honest_status(ctx: Ctx) -> None:
     assert {f["status"] for f in body["platform"]} == {"implemented"}
     notice = body["scope_notice"].lower()
     assert "marketing automation" in notice and "rc-001" in notice
+    # The updated handout (1 Dec 2026) asks for the whole HRM; the notice must say so and must
+    # not claim that the old reading (Module 4 only) is still the scope.
+    assert "implement the whole hrm" in notice
+    assert "clarified to mean" not in notice and "confirmed" not in notice
     assert not {"awaiting", "architecture", "not built", "fixture"} & set(notice.split())
     assert "designed but not built" not in notice
 

@@ -1,6 +1,6 @@
 # PeopleOS — Software Architecture
 
-> Status: the architecture covers all four HRM modules, and the prototype implements all four on a shared platform. Module 4 (HR experience and automation) was built first. Modules 1, 2 and 3 were built on 2026-11-28, after the instructor asked for all four modules (RC-001, superseded on 2026-11-27, see the [clarifications](../requirements/REQUIREMENT_CLARIFICATIONS.md)). All data is fictional and comes from the seed. The attrition model learns from synthetic data.
+> Status: the architecture covers all four HRM modules, and the prototype implements all four on a shared platform. Module 4 (HR experience and automation) was built first. Modules 1, 2 and 3 were built on 2026-11-28, after the instructor asked for all four modules (RC-001, superseded on 2026-11-27; the updated handout of 2026-12-01 says "Implement the whole HRM."; see the [clarifications](../requirements/REQUIREMENT_CLARIFICATIONS.md)). All data is fictional and comes from the seed. The attrition model learns from synthetic data.
 
 ## 1. Product
 

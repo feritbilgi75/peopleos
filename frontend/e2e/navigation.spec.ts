@@ -72,7 +72,7 @@ test.describe("Role-aware access (FR-PLAT-003, QA-SEC-002)", () => {
     await expect(page.getByText(/not built in this prototype/)).toHaveCount(0);
     await page.getByRole("link", { name: /AI & automation/ }).click();
     await expect(page.getByText("Implemented").first()).toBeVisible();
-    await expect(page.getByText(/RC-001, confirmed/)).toBeVisible();
+    await expect(page.getByText(/was read as this module \(RC-001, 24 November 2026\)/)).toBeVisible();
     await shot(page, "10-module-4-implemented");
   });
 

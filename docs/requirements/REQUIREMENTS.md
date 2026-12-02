@@ -5,7 +5,7 @@
 **Status values.**
 - **Implemented** — code exists and the listed tests pass (evidence: [`../testing/TEST_REPORT.md`](../testing/TEST_REPORT.md)).
 - **Partial** — some acceptance criteria are met; the gap is stated.
-- *(Former status "On hold (RC-001)" is no longer used. The 2026-11-24 decision to implement Module 4 was superseded on 2026-11-27 — [`REQUIREMENT_CLARIFICATIONS.md`](REQUIREMENT_CLARIFICATIONS.md).)*
+- *(Former status "On hold (RC-001)" is no longer used. The 2026-11-24 decision to implement Module 4 was superseded on 2026-11-27, and the updated handout of 2026-12-01 says "Implement the whole HRM." — [`REQUIREMENT_CLARIFICATIONS.md`](REQUIREMENT_CLARIFICATIONS.md).)*
 - **Architecture only** — designed, not implemented in the prototype. No row uses this status since 28 Nov 2026, when Modules 1–3 were built.
 - **Not implemented — out of scope, explained** — the PDF names the feature inside Module 4, but the prototype does not build it. The row says why.
 
@@ -84,7 +84,7 @@ Known limits of the workflow rows. They are not fixed.
 
 ### 1.3 Modules 1–3 (implemented 28 Nov 2026, in 15 slices)
 
-**Scope note 2026-11-28.** The instructor asked on 27 Nov 2026 for all four modules. Modules 1, 2 and 3 were built on 28 Nov 2026. Each PDF item is one slice: 1.2.1–1.2.5, 2.2.1–2.2.5 and 3.2.1–3.2.5. Module 4 was built earlier. All four modules are now implemented, so the former "Architecture only" and "fixture" labels no longer apply. [`REQUIREMENT_CLARIFICATIONS.md`](REQUIREMENT_CLARIFICATIONS.md) explains the change (RC-001).
+**Scope note 2026-11-28.** The instructor asked on 27 Nov 2026 for all four modules. Modules 1, 2 and 3 were built on 28 Nov 2026. Each PDF item is one slice: 1.2.1–1.2.5, 2.2.1–2.2.5 and 3.2.1–3.2.5. Module 4 was built earlier. The updated handout (PDF creation date 1 Dec 2026) says "Implement the whole HRM." All four modules are now implemented, so the former "Architecture only" and "fixture" labels no longer apply. [`REQUIREMENT_CLARIFICATIONS.md`](REQUIREMENT_CLARIFICATIONS.md) explains the change (RC-001).
 
 What is not built is stated in the row that names it. The main gaps are:
 

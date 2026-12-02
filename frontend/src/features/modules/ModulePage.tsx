@@ -16,7 +16,7 @@ function explainer(m: HrmModule): string {
   const built = "This module is built in this prototype. Its screens, permissions and audit trail work end to end on fictional demo data; no page shows a real person's record.";
   const partial = m.features.some((f) => f.status === "partial") ? " Some features are built only in part; each one says what is missing." : "";
   return m.key === "experience"
-    ? `${built}${partial} The assignment's "Marketing Automation Module" was clarified to mean this module (RC-001, confirmed 24 November 2026). It reads employee and talent data from Modules 1 and 2 through defined interfaces.`
+    ? `${built}${partial} The first handout's "Marketing Automation Module" was read as this module (RC-001, 24 November 2026). The updated handout asks for the whole HRM, so this is one of four built modules. It reads employee and talent data from Modules 1 and 2 through defined interfaces.`
     : `${built}${partial}`;
 }
 

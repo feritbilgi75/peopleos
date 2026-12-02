@@ -1,6 +1,6 @@
 # Threat Model (STRIDE)
 
-Scope: the implemented prototype with all four modules. Module 4 was built first. Modules 1, 2 and 3 were added on 2026-11-28 after the instructor asked for all four (RC-001 superseded on 2026-11-27). Status column:
+Scope: the implemented prototype with all four modules. Module 4 was built first. Modules 1, 2 and 3 were added on 2026-11-28 after the instructor asked for all four (RC-001 superseded on 2026-11-27; the updated handout of 2026-12-01 says "Implement the whole HRM."). Status column:
 
 - **M**: mitigated and tested.
 - **P**: partly mitigated.

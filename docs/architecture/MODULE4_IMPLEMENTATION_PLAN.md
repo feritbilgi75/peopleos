@@ -1,6 +1,6 @@
 # Module 4 — Implementation Plan
 
-RC-001 was resolved on 2026-11-24: Module 4 is confirmed. On 2026-11-27 the instructor asked for all four modules, and Modules 1–3 were built on 2026-11-28. The Module 4 decision stands, and Module 4 is built. This plan describes the Module 4 build as it was on 2026-11-24 and 2026-11-27. The plans of the other modules are in `plans/`. REQUIREMENTS.md and PROJECT_STATUS.md track the status of each milestone.
+RC-001 was resolved on 2026-11-24: Module 4 is confirmed. On 2026-11-27 the instructor asked for all four modules, and Modules 1–3 were built on 2026-11-28. The updated handout (PDF creation date 2026-12-01) says "Implement the whole HRM.", so RC-001 is superseded. Module 4 is built. This plan describes the Module 4 build as it was on 2026-11-24 and 2026-11-27. The plans of the other modules are in `plans/`. REQUIREMENTS.md and PROJECT_STATUS.md track the status of each milestone.
 
 ## 0. Package layout
 

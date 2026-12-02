@@ -4,7 +4,7 @@ _Last updated: 2026-11-28. Deadlines (PDF p.4): report + code **11 Dec 23:59**, 
 
 ## Current phase
 
-All four HRM modules are implemented. Module 4 was built on 2026-11-24. On 2026-11-27 the instructor wrote that all four modules should be implemented (RC-001 superseded, see [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md)). On 2026-11-28 Modules 1, 2 and 3 were built in 15 slices, one for each PDF item (1.2.1–1.2.5, 2.2.1–2.2.5, 3.2.1–3.2.5). A security audit of the same day found problems in Modules 1 and 2. They are fixed, each with a test (T45–T50 in the threat model, and changes to T12, T32 and T35). The payroll screens for pay history, change pay, bonus, deduction and delete were added. The plans are in `docs/architecture/plans/`. File ownership of the work packages is in `plans/OWNERSHIP.md`. The design decision for Module 3 is [ADR-012](docs/adr/ADR-012-analytics-reads-through-ports.md).
+All four HRM modules are implemented. Module 4 was built on 2026-11-24. On 2026-11-27 the instructor wrote that all four modules should be implemented (RC-001 superseded, see [REQUIREMENT_CLARIFICATIONS.md](docs/requirements/REQUIREMENT_CLARIFICATIONS.md)). The updated handout (PDF creation date 2026-12-01) now says "Implement the whole HRM.", which matches this scope. On 2026-11-28 Modules 1, 2 and 3 were built in 15 slices, one for each PDF item (1.2.1–1.2.5, 2.2.1–2.2.5, 3.2.1–3.2.5). A security audit of the same day found problems in Modules 1 and 2. They are fixed, each with a test (T45–T50 in the threat model, and changes to T12, T32 and T35). The payroll screens for pay history, change pay, bonus, deduction and delete were added. The plans are in `docs/architecture/plans/`. File ownership of the work packages is in `plans/OWNERSHIP.md`. The design decision for Module 3 is [ADR-012](docs/adr/ADR-012-analytics-reads-through-ports.md).
 
 - Phase 9, report and presentation:
   - **Report: exists but is out of date.** `docs/report/PeopleOS_Report.pdf` (LaTeX, 30 pages) still says that Modules 1–3 are architecture only. It is rewritten for four modules in a separate task.
@@ -128,7 +128,7 @@ Details and commands are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPO
 ## Assumptions
 
 - A Python backend with a TypeScript browser client satisfies "Code should be Python or Go" (RC-002).
-- ~~"Marketing Automation Module" means Module 4 (RC-001, 2026-11-24).~~ **Superseded 2026-11-27:** the instructor asked for all four modules. We read this as: all four modules are implemented, each PDF item at the depth of one vertical slice.
+- ~~"Marketing Automation Module" means Module 4 (RC-001, 2026-11-24).~~ **Superseded 2026-11-27:** the instructor asked for all four modules. The updated handout (2026-12-01) says "Implement the whole HRM." We read this as: all four modules are implemented, each PDF item at the depth of one vertical slice.
 - Synthetic data is acceptable. All data is fictional (company "Corvane Industries") and comes from the seed.
 - Payroll uses fictional rates and fictional brackets. It is not a legal payroll engine.
 - The attrition model learns from synthetic data, so its numbers say nothing about real people.
