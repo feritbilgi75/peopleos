@@ -40,6 +40,40 @@ def test_paid_in_period_rules() -> None:
     assert domain.is_paid_in(hired, date(2026, 11, 2), "2026-11")
 
 
+def test_overtime_week_is_paid_in_the_month_of_its_thursday() -> None:
+    # 2026-W44 runs Mon 26 Oct to Sun 1 Nov; its Thursday is 29 Oct: October.
+    assert domain.week_period(2026, 44) == "2026-10"
+    assert domain.week_period(2026, 45) == "2026-11"  # Mon 2 Nov
+    # 2026-W49 runs Mon 30 Nov to Sun 6 Dec; its Thursday is 3 Dec: December.
+    assert domain.week_period(2026, 49) == "2026-12"
+    assert domain.weeks_of_period("2026-11") == [(2026, 45), (2026, 46), (2026, 47), (2026, 48)]
+    # 2026-W53 (Thu 31 Dec) is December; 2027-W01 (Thu 7 Jan) is January.
+    assert domain.weeks_of_period("2026-12")[-1] == (2026, 53)
+    assert domain.weeks_of_period("2027-01")[0] == (2027, 1)
+    # Every week of a year is paid in exactly one month.
+    weeks = [w for m in range(1, 13) for w in domain.weeks_of_period(f"2026-{m:02d}")]
+    assert weeks == [(2026, n) for n in range(1, 54)]
+
+
+def test_employed_span_in_a_period() -> None:
+    nov = "2026-11"
+    assert domain.employed_span(date(2020, 1, 1), None, nov) == (
+        date(2026, 11, 1),
+        date(2026, 11, 30),
+    )
+    # The termination day itself is not employed.
+    assert domain.employed_span(date(2020, 1, 1), date(2026, 11, 16), nov) == (
+        date(2026, 11, 1),
+        date(2026, 11, 15),
+    )
+    assert domain.employed_span(date(2026, 11, 21), None, nov) == (
+        date(2026, 11, 21),
+        date(2026, 11, 30),
+    )
+    assert domain.employed_span(date(2020, 1, 1), date(2026, 11, 1), nov) is None
+    assert domain.employed_span(date(2026, 12, 1), None, nov) is None
+
+
 def test_payslip_access() -> None:
     owner = who(Role.EMPLOYEE, employee_id=7)
     assert domain.payslip_access(owner, 7, "approved") == "allow"
