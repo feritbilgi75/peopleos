@@ -386,6 +386,84 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/workflows/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teams
+         * @description Department queues a builder step can be routed to (FR-WORKFLOW-013).
+         */
+        get: operations["teams_api_v1_workflows_teams_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/requests/{instance_id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Documents */
+        get: operations["list_documents_api_v1_workflows_requests__instance_id__documents_get"];
+        put?: never;
+        /**
+         * Add Document
+         * @description Attach a .txt or .csv file; PeopleOS suggests its kind and key values (FR-WORKFLOW-012).
+         */
+        post: operations["add_document_api_v1_workflows_requests__instance_id__documents_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/documents/{document_id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Document Content */
+        get: operations["document_content_api_v1_workflows_documents__document_id__content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workflows/documents/{document_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Document
+         * @description An approver confirms or corrects the suggested reading.
+         */
+        post: operations["review_document_api_v1_workflows_documents__document_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workflows/inbox": {
         parameters: {
             query?: never;
@@ -5542,29 +5620,31 @@ export interface components {
             /** Scenario End Cost */
             scenario_end_cost: number | null;
         };
-        /** DocumentOut */
-        DocumentOut: {
-            /** Id */
-            id: number;
-            /** Category */
-            category: string;
-            /** Title */
-            title: string;
-            /** Filename */
-            filename: string;
-            /** Content Type */
-            content_type: string;
-            /** Size Bytes */
-            size_bytes: number;
-            /** Sha256 */
-            sha256: string;
-            /** Visibility */
-            visibility: string;
+        /** DocumentFieldIn */
+        DocumentFieldIn: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: string;
+        };
+        /** DocumentFieldOut */
+        DocumentFieldOut: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** DocumentReviewIn */
+        DocumentReviewIn: {
             /**
-             * Uploaded At
-             * Format: date-time
+             * Kind
+             * @enum {string}
              */
-            uploaded_at: string;
+            kind: "medical_report" | "expense_receipt" | "contract" | "other";
+            /** Fields */
+            fields?: components["schemas"]["DocumentFieldIn"][];
         };
         /** EmployeeFileOut */
         EmployeeFileOut: {
@@ -6968,6 +7048,12 @@ export interface components {
             my_task_id: number | null;
             /** Can Cancel */
             can_cancel: boolean;
+            /** Can View Documents */
+            can_view_documents: boolean;
+            /** Can Add Documents */
+            can_add_documents: boolean;
+            /** Can Review Documents */
+            can_review_documents: boolean;
         };
         /** InstanceOut */
         InstanceOut: {
@@ -9324,9 +9410,9 @@ export interface components {
             name: string;
             /**
              * Assignee
-             * @enum {string}
+             * @description manager, hr, hr_admin, or dept:<department code> for a department's queue.
              */
-            assignee: "manager" | "hr" | "hr_admin";
+            assignee: string;
         };
         /** StepOut */
         StepOut: {
@@ -9336,6 +9422,8 @@ export interface components {
             name: string;
             /** Assignee */
             assignee: string;
+            /** Assignee Label */
+            assignee_label: string;
         };
         /** StepView */
         StepView: {
@@ -9573,6 +9661,15 @@ export interface components {
             /** Gap Skills */
             gap_skills: string[];
         };
+        /** TeamOut */
+        TeamOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Approvers */
+            approvers: number;
+        };
         /** TeamReviewRow */
         TeamReviewRow: {
             /** Employee Id */
@@ -9785,6 +9882,30 @@ export interface components {
             /** Note */
             note?: string | null;
         };
+        /** DocumentOut */
+        app__modules__core_hr__hris__api__DocumentOut: {
+            /** Id */
+            id: number;
+            /** Category */
+            category: string;
+            /** Title */
+            title: string;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Sha256 */
+            sha256: string;
+            /** Visibility */
+            visibility: string;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
         /** StatusIn */
         app__modules__experience__engagement__api__StatusIn: {
             /**
@@ -9802,6 +9923,45 @@ export interface components {
             action: "approve" | "reject" | "complete";
             /** Comment */
             comment?: string | null;
+        };
+        /** DocumentOut */
+        app__modules__experience__workflows__api__DocumentOut: {
+            /** Id */
+            id: number;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+            /** Uploaded By */
+            uploaded_by: string;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Suggested Kind */
+            suggested_kind: string;
+            /** Matched Keywords */
+            matched_keywords: string[];
+            /** Fields */
+            fields: components["schemas"]["DocumentFieldOut"][];
+            /** Suggested Fields */
+            suggested_fields: components["schemas"]["DocumentFieldOut"][];
+            /**
+             * Review Status
+             * @enum {string}
+             */
+            review_status: "suggested" | "confirmed" | "corrected";
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
         };
         /** DecisionIn */
         app__modules__talent__recruiting__api__DecisionIn: {
@@ -10476,6 +10636,161 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InstanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    teams_api_v1_workflows_teams_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamOut"][];
+                };
+            };
+        };
+    };
+    list_documents_api_v1_workflows_requests__instance_id__documents_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__experience__workflows__api__DocumentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_document_api_v1_workflows_requests__instance_id__documents_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                instance_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__experience__workflows__api__DocumentOut"];
+                };
+            };
+            /** @description File larger than 2 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    document_content_api_v1_workflows_documents__document_id__content_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_document_api_v1_workflows_documents__document_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["app__modules__experience__workflows__api__DocumentOut"];
                 };
             };
             /** @description Validation Error */
@@ -11666,7 +11981,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DocumentOut"][];
+                    "application/json": components["schemas"]["app__modules__core_hr__hris__api__DocumentOut"][];
                 };
             };
             /** @description Validation Error */
@@ -11697,7 +12012,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DocumentOut"];
+                    "application/json": components["schemas"]["app__modules__core_hr__hris__api__DocumentOut"];
                 };
             };
             /** @description Validation Error */

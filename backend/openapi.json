@@ -968,6 +968,219 @@
     }
    }
   },
+  "/api/v1/workflows/teams": {
+   "get": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Teams",
+    "description": "Department queues a builder step can be routed to (FR-WORKFLOW-013).",
+    "operationId": "teams_api_v1_workflows_teams_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/TeamOut"
+         },
+         "type": "array",
+         "title": "Response Teams Api V1 Workflows Teams Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workflows/requests/{instance_id}/documents": {
+   "post": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Add Document",
+    "description": "Attach a .txt or .csv file; PeopleOS suggests its kind and key values (FR-WORKFLOW-012).",
+    "operationId": "add_document_api_v1_workflows_requests__instance_id__documents_post",
+    "parameters": [
+     {
+      "name": "instance_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Instance Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__modules__experience__workflows__api__DocumentOut"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "File larger than 2 MB"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "List Documents",
+    "operationId": "list_documents_api_v1_workflows_requests__instance_id__documents_get",
+    "parameters": [
+     {
+      "name": "instance_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Instance Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/app__modules__experience__workflows__api__DocumentOut"
+         },
+         "title": "Response List Documents Api V1 Workflows Requests  Instance Id  Documents Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workflows/documents/{document_id}/content": {
+   "get": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Document Content",
+    "operationId": "document_content_api_v1_workflows_documents__document_id__content_get",
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Document Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/workflows/documents/{document_id}/review": {
+   "post": {
+    "tags": [
+     "workflows"
+    ],
+    "summary": "Review Document",
+    "description": "An approver confirms or corrects the suggested reading.",
+    "operationId": "review_document_api_v1_workflows_documents__document_id__review_post",
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Document Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DocumentReviewIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/app__modules__experience__workflows__api__DocumentOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/workflows/inbox": {
    "get": {
     "tags": [
@@ -2657,7 +2870,7 @@
         "schema": {
          "type": "array",
          "items": {
-          "$ref": "#/components/schemas/DocumentOut"
+          "$ref": "#/components/schemas/app__modules__core_hr__hris__api__DocumentOut"
          },
          "title": "Response List Documents Api V1 Hr Employees  Employee Id  Documents Get"
         }
@@ -2700,7 +2913,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/DocumentOut"
+         "$ref": "#/components/schemas/app__modules__core_hr__hris__api__DocumentOut"
         }
        }
       }
@@ -16870,59 +17083,77 @@
     ],
     "title": "DepartmentResultOut"
    },
-   "DocumentOut": {
+   "DocumentFieldIn": {
     "properties": {
-     "id": {
-      "type": "integer",
-      "title": "Id"
-     },
-     "category": {
+     "name": {
       "type": "string",
-      "title": "Category"
+      "maxLength": 40,
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Name"
      },
-     "title": {
+     "value": {
       "type": "string",
-      "title": "Title"
-     },
-     "filename": {
-      "type": "string",
-      "title": "Filename"
-     },
-     "content_type": {
-      "type": "string",
-      "title": "Content Type"
-     },
-     "size_bytes": {
-      "type": "integer",
-      "title": "Size Bytes"
-     },
-     "sha256": {
-      "type": "string",
-      "title": "Sha256"
-     },
-     "visibility": {
-      "type": "string",
-      "title": "Visibility"
-     },
-     "uploaded_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Uploaded At"
+      "maxLength": 80,
+      "title": "Value"
      }
     },
     "type": "object",
     "required": [
-     "id",
-     "category",
-     "title",
-     "filename",
-     "content_type",
-     "size_bytes",
-     "sha256",
-     "visibility",
-     "uploaded_at"
+     "name",
+     "value"
     ],
-    "title": "DocumentOut"
+    "title": "DocumentFieldIn"
+   },
+   "DocumentFieldOut": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "value": {
+      "type": "string",
+      "title": "Value"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "label",
+     "value"
+    ],
+    "title": "DocumentFieldOut"
+   },
+   "DocumentReviewIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "medical_report",
+       "expense_receipt",
+       "contract",
+       "other"
+      ],
+      "title": "Kind"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/DocumentFieldIn"
+      },
+      "type": "array",
+      "maxItems": 12,
+      "title": "Fields"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind"
+    ],
+    "title": "DocumentReviewIn"
    },
    "EmployeeFileOut": {
     "properties": {
@@ -21291,6 +21522,18 @@
      "can_cancel": {
       "type": "boolean",
       "title": "Can Cancel"
+     },
+     "can_view_documents": {
+      "type": "boolean",
+      "title": "Can View Documents"
+     },
+     "can_add_documents": {
+      "type": "boolean",
+      "title": "Can Add Documents"
+     },
+     "can_review_documents": {
+      "type": "boolean",
+      "title": "Can Review Documents"
      }
     },
     "type": "object",
@@ -21301,7 +21544,10 @@
      "tasks",
      "history",
      "my_task_id",
-     "can_cancel"
+     "can_cancel",
+     "can_view_documents",
+     "can_add_documents",
+     "can_review_documents"
     ],
     "title": "InstanceDetailOut"
    },
@@ -28112,12 +28358,9 @@
      },
      "assignee": {
       "type": "string",
-      "enum": [
-       "manager",
-       "hr",
-       "hr_admin"
-      ],
-      "title": "Assignee"
+      "pattern": "^(manager|hr|hr_admin|dept:[A-Z0-9]{2,16})$",
+      "title": "Assignee",
+      "description": "manager, hr, hr_admin, or dept:<department code> for a department's queue."
      }
     },
     "type": "object",
@@ -28140,13 +28383,18 @@
      "assignee": {
       "type": "string",
       "title": "Assignee"
+     },
+     "assignee_label": {
+      "type": "string",
+      "title": "Assignee Label"
      }
     },
     "type": "object",
     "required": [
      "position",
      "name",
-     "assignee"
+     "assignee",
+     "assignee_label"
     ],
     "title": "StepOut"
    },
@@ -28904,6 +29152,29 @@
     ],
     "title": "TeamMemberView"
    },
+   "TeamOut": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "approvers": {
+      "type": "integer",
+      "title": "Approvers"
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "name",
+     "approvers"
+    ],
+    "title": "TeamOut"
+   },
    "TeamReviewRow": {
     "properties": {
      "employee_id": {
@@ -29503,6 +29774,60 @@
     ],
     "title": "DecisionIn"
    },
+   "app__modules__core_hr__hris__api__DocumentOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "content_type": {
+      "type": "string",
+      "title": "Content Type"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "title": "Size Bytes"
+     },
+     "sha256": {
+      "type": "string",
+      "title": "Sha256"
+     },
+     "visibility": {
+      "type": "string",
+      "title": "Visibility"
+     },
+     "uploaded_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Uploaded At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "category",
+     "title",
+     "filename",
+     "content_type",
+     "size_bytes",
+     "sha256",
+     "visibility",
+     "uploaded_at"
+    ],
+    "title": "DocumentOut"
+   },
    "app__modules__experience__engagement__api__StatusIn": {
     "properties": {
      "status": {
@@ -29549,6 +29874,119 @@
      "action"
     ],
     "title": "DecisionIn"
+   },
+   "app__modules__experience__workflows__api__DocumentOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "content_type": {
+      "type": "string",
+      "title": "Content Type"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "title": "Size Bytes"
+     },
+     "uploaded_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Uploaded At"
+     },
+     "uploaded_by": {
+      "type": "string",
+      "title": "Uploaded By"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "kind_label": {
+      "type": "string",
+      "title": "Kind Label"
+     },
+     "suggested_kind": {
+      "type": "string",
+      "title": "Suggested Kind"
+     },
+     "matched_keywords": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Matched Keywords"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/DocumentFieldOut"
+      },
+      "type": "array",
+      "title": "Fields"
+     },
+     "suggested_fields": {
+      "items": {
+       "$ref": "#/components/schemas/DocumentFieldOut"
+      },
+      "type": "array",
+      "title": "Suggested Fields"
+     },
+     "review_status": {
+      "type": "string",
+      "enum": [
+       "suggested",
+       "confirmed",
+       "corrected"
+      ],
+      "title": "Review Status"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "filename",
+     "content_type",
+     "size_bytes",
+     "uploaded_at",
+     "uploaded_by",
+     "kind",
+     "kind_label",
+     "suggested_kind",
+     "matched_keywords",
+     "fields",
+     "suggested_fields",
+     "review_status",
+     "reviewed_by",
+     "reviewed_at"
+    ],
+    "title": "DocumentOut"
    },
    "app__modules__talent__recruiting__api__DecisionIn": {
     "properties": {
