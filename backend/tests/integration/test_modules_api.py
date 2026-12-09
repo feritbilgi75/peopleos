@@ -12,16 +12,17 @@ def test_catalogue_lists_four_modules_with_honest_status(ctx: Ctx) -> None:
     assert {m["status"] for m in modules.values()} == {"implemented"}
     feature_counts = {n: len(m["features"]) for n, m in modules.items()}
     assert feature_counts == {1: 5, 2: 5, 3: 5, 4: 4}
-    # Two Module 4 features are only partly built (FR-WORKFLOW-012/013, FR-DECISION-007/008):
-    # the catalogue says so and names what is missing. Every other feature is implemented.
-    partial = {
-        f["key"]: f for m in modules.values() for f in m["features"] if f["status"] == "partial"
-    }
-    assert sorted(partial) == ["decision-support", "workflows"]
-    assert "FR-WORKFLOW-012" in partial["workflows"]["note"]
-    assert "FR-WORKFLOW-013" in partial["workflows"]["note"]
-    assert "FR-DECISION-007" in partial["decision-support"]["note"]
-    assert "FR-DECISION-008" in partial["decision-support"]["note"]
+    # Every feature row is implemented (FR-WORKFLOW-012/013 and FR-DECISION-007/008 are built).
+    # A "partial" feature would have to carry a note naming what is missing; today there is none.
+    partial = [f["key"] for m in modules.values() for f in m["features"] if f["status"] == "partial"]
+    assert partial == []
+    workflows = next(f for f in modules[4]["features"] if f["key"] == "workflows")
+    decision = next(f for f in modules[4]["features"] if f["key"] == "decision-support")
+    assert workflows["status"] == "implemented" and decision["status"] == "implemented"
+    # The summaries say what is now built (document reading, department queues, the two
+    # recommendation kinds) and stay honest that the reading is only a suggestion.
+    assert "department" in workflows["summary"] and "not verified" in workflows["summary"]
+    assert "hiring shortlist" in decision["summary"] and "allocation" in decision["summary"]
     for m in modules.values():
         for f in m["features"]:
             assert f["status"] in {"implemented", "partial"}

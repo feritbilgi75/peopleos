@@ -3,7 +3,9 @@
 Status values are deliberately honest (FR-PLAT-005). All four modules are built. Every listed
 feature has working, tested code in this repository, so its status is ``implemented``, except
 where only part of what the PDF names is built: that is ``partial`` and carries a short
-``note`` saying what is missing (see docs/requirements/REQUIREMENTS.md). A feature that is cut
+``note`` saying what is missing (see docs/requirements/REQUIREMENTS.md). No feature is
+``partial`` today: the feature rows follow the parent rows of REQUIREMENTS.md, whose remaining
+limits (for example FR-TIME-009 and FR-ESS-008) are written there. A feature that is cut
 later must be marked here again, for example ``architecture_only`` (designed in
 docs/architecture, not built). Data is fictional.
 """
@@ -193,22 +195,20 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "Workflow automation",
                 "§4.2.2",
                 "Leave, document and onboarding requests with multi-step approvals, history, "
-                "notifications and a request-type builder.",
-                PARTIAL,
-                "Not built: document processing (FR-WORKFLOW-012, no upload or reading of "
-                "documents) and cross-departmental processes (FR-WORKFLOW-013, steps go only to "
-                "the line manager, People team or HR administrators).",
+                "notifications and a request-type builder. Steps can go to the line manager, the "
+                "People team, HR administrators or a department's queue. Requesters can attach "
+                ".txt or .csv documents; fixed rules suggest a kind and key values that an approver "
+                "confirms (suggested, not verified).",
+                IMPLEMENTED,
             ),
             Feature(
                 "decision-support",
                 "Decision support",
                 "§4.2.3",
-                "Skill-gap analysis, training and role-match recommendations with a visible "
-                "score breakdown and human review.",
-                PARTIAL,
-                "Not built: recruitment recommendations (FR-DECISION-007) and workforce "
-                "allocation recommendations (FR-DECISION-008). Recommendations cover role match "
-                "and development only.",
+                "Skill-gap analysis, training and role-match recommendations, a hiring shortlist "
+                "for an open requisition and team allocation suggestions, each with a visible "
+                "reason and human review.",
+                IMPLEMENTED,
             ),
             Feature(
                 "engagement",
