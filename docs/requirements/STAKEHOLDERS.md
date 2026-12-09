@@ -27,27 +27,46 @@ Roles marked **(R)** are application roles enforced by the RBAC model (`backend/
 
 Requirement IDs refer to [`REQUIREMENTS.md`](REQUIREMENTS.md).
 
-| Requirement | SH-01 | SH-02 | SH-03 | SH-04 | SH-05 | SH-06 | SH-07 | SH-08 | SH-09 | SH-10 | SH-11 | SH-13 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| FR-PLAT-001 Sign in | ● | ● | ● | ● | ● | ● |  | ● |  |  |  | ● |
-| FR-PLAT-002 Sign out / session expiry | ● | ● | ● | ● |  | ● | ● |  |  |  |  |  |
-| FR-PLAT-003 Role-aware navigation | ● | ● | ● | ● | ● | ● |  | ● |  |  |  |  |
-| FR-PLAT-004 Audit log query & verify |  |  |  |  |  |  | ● | ● |  |  |  | ● |
-| FR-PLAT-005 Module catalogue |  |  |  |  | ● |  |  |  | ● |  |  | ● |
-| FR-PLAT-006 Directory (synthetic) | ● | ● | ● |  |  |  |  |  |  |  |  |  |
-| FR-PLAT-007 Health/readiness |  |  |  |  |  | ● |  |  |  |  | ● |  |
-| FR-AI-001..006 HR Copilot | ● | ● | ● |  |  |  | ● |  |  |  |  | ● |
-| FR-WORKFLOW-001..009 Workflows | ● | ● | ● | ● |  |  |  | ● |  |  | ● | ● |
-| FR-DECISION-001..005 Decision support |  | ● | ● |  | ● |  |  |  |  |  |  | ● |
-| FR-ENGAGE-001..006 Engagement | ● | ● | ● |  | ● |  |  |  |  |  |  | ● |
-| QA-SEC-* | ● | ● | ● | ● |  | ● | ● | ● |  |  |  | ● |
-| QA-PRIV-* | ● |  | ● |  | ● |  | ● |  |  |  |  | ● |
-| QA-PERF-* | ● | ● |  |  |  | ● |  |  |  | ● | ● | ● |
-| QA-REL-* | ● | ● | ● |  |  | ● |  |  |  | ● | ● | ● |
-| QA-MOD-* |  |  |  | ● |  |  |  |  | ● | ● |  |  |
-| QA-TEST-* |  |  |  |  |  |  |  |  | ● | ● |  |  |
-| QA-OBS-* |  |  |  |  |  | ● | ● |  |  |  | ● |  |
+| Requirement | SH-01 | SH-02 | SH-03 | SH-04 | SH-05 | SH-06 | SH-07 | SH-08 | SH-09 | SH-10 | SH-11 | SH-12 | SH-13 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FR-PLAT-001 Sign in | ● | ● | ● | ● | ● | ● |  | ● |  |  |  |  | ● |
+| FR-PLAT-002 Sign out / session expiry | ● | ● | ● | ● |  | ● | ● |  |  |  |  |  |  |
+| FR-PLAT-003 Role-aware navigation | ● | ● | ● | ● | ● | ● |  | ● |  |  |  |  |  |
+| FR-PLAT-004 Audit log query & verify |  |  |  |  |  |  | ● | ● |  |  |  |  | ● |
+| FR-PLAT-005 Module catalogue |  |  |  |  | ● |  |  |  | ● |  |  |  | ● |
+| FR-PLAT-006 Directory (synthetic) | ● | ● | ● |  |  |  |  |  |  |  |  |  |  |
+| FR-PLAT-007 Health/readiness |  |  |  |  |  | ● |  |  |  |  | ● |  |  |
+| FR-AI-001..006 HR Copilot | ● | ● | ● |  |  |  | ● |  |  |  |  |  | ● |
+| FR-WORKFLOW-001..013 Workflows | ● | ● | ● | ● |  |  |  | ● |  |  | ● |  | ● |
+| FR-DECISION-001..008 Decision support |  | ● | ● |  | ● |  |  |  |  |  |  |  | ● |
+| FR-ENGAGE-001..007 Engagement | ● | ● | ● |  | ● |  |  |  |  |  |  |  | ● |
+| FR-HRIS-001..009 Employee records (Module 1) | ● | ● | ● | ● |   |   |   |   |   |   |   |   | ● |
+| FR-ORG-001..008 Organisation and positions (Module 1) |   | ● | ● | ● | ● |   |   |   |   |   |   |   | ● |
+| FR-TIME-001..009 Time, leave and flexible work (Module 1) | ● | ● | ● | ● |   |   |   |   |   |   |   |   | ● |
+| FR-PAY-001..009 Payroll and benefits (Module 1) | ● |   | ● | ● |   |   | ● |   |   |   |   |   | ● |
+| FR-ESS-001..009 Employee self-service (Module 1) | ● | ● | ● |   |   |   |   |   |   |   |   |   | ● |
+| FR-ATS-001..009 Recruiting (Module 2; FR-TALENT-201) |   | ● | ● | ● |   |   | ● |   |   |   |   | ● | ● |
+| FR-LIFE-001..009 Onboarding and offboarding (Module 2) | ● | ● | ● | ● |   | ● |   |   |   |   |   |   | ● |
+| FR-PERF-001..009 Performance, goals, 360 feedback (Module 2) | ● | ● | ● | ● |   |   |   |   |   |   |   |   | ● |
+| FR-LEARN-001..009 Learning and certifications (Module 2) | ● | ● | ● | ● |   |   |   |   |   |   |   |   | ● |
+| FR-CAREER-001..009 Careers and succession (Module 2) | ● | ● | ● | ● |   |   |   |   |   |   |   |   | ● |
+| FR-DASH-001..009 Workforce indicators (Module 3) |   | ● | ● |   | ● |   |   |   |   |   |   |   | ● |
+| FR-FORECAST-001..009 Forecasts and planning (Module 3) |   |   | ● | ● | ● |   |   |   |   |   |   |   | ● |
+| FR-ATTR-001..009 Attrition risk (Module 3) |   |   | ● | ● |   |   | ● |   |   |   |   |   | ● |
+| FR-SKILL-001..009 Skills intelligence (Module 3) |   | ● | ● | ● | ● |   |   |   |   |   |   |   | ● |
+| FR-SCEN-001..009 Scenarios (Module 3) |   |   | ● | ● | ● |   |   |   |   |   |   |   | ● |
+| QA-SEC-* | ● | ● | ● | ● |  | ● | ● | ● |  |  |  |  | ● |
+| QA-PRIV-* | ● |  | ● |  | ● |  | ● |  |  |  |  |  | ● |
+| QA-PERF-* | ● | ● |  |  |  | ● |  |  |  | ● | ● |  | ● |
+| QA-REL-* | ● | ● | ● |  |  | ● |  |  |  | ● | ● |  | ● |
+| QA-MOD-* |  |  |  | ● |  |  |  |  | ● | ● |  |  |  |
+| QA-TEST-* |  |  |  |  |  |  |  |  | ● | ● |  |  |  |
+| QA-OBS-* |  |  |  |  |  | ● | ● |  |  |  | ● |  |  |
+
+The parent rows (FR-HR-101 to FR-HR-105, FR-TALENT-201 to FR-TALENT-205, FR-ANALYTICS-301 to FR-ANALYTICS-305, FR-DECISION-007 and FR-DECISION-008 as part of the decision row) are covered by the family rows. SH-12 (candidates) has no login role, so the mark in the recruiting row means "affected by", not "uses". The marks for Modules 1 to 3 are the team's reading of who cares about a family. They were added on 10 Dec 2026 and are not the result of a stakeholder workshop.
 
 ## 3. Work assignment
 
-Real team members and their responsibilities are **not known to the development session** and are not invented. See the editable template in [`../architecture/ALLOCATION_VIEWS.md`](../architecture/ALLOCATION_VIEWS.md#3-work-assignment-style).
+The team members are named on the report cover (`docs/report/main.tex`): Mert Okhan İbrahimağaoğlu, Hüseyin Deniz Kurtulan, Burakhan Kaldırım and Ferit Bilgi. The team plays the roles of developers and QA engineers in the register (SH-09, SH-10). The cover also shows a student number for each member. This repository cannot prove those numbers, and it holds no e-mail address of any member: the team must confirm the numbers, and add the e-mail addresses, before submission (see `docs/submission/EMAIL_TEMPLATE.md`).
+
+Which member owns and reviews which of the 12 architectural units is in [`../architecture/ALLOCATION_VIEWS.md`](../architecture/ALLOCATION_VIEWS.md#3-work-assignment-style). That table is a plan drawn at random with `docs/report/assign_work.py`. It is not a record of who wrote what.
