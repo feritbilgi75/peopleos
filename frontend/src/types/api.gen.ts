@@ -661,6 +661,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/decision/requisitions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open Requisitions */
+        get: operations["open_requisitions_api_v1_decision_requisitions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/decision/requisitions/{requisition_id}/shortlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shortlist */
+        get: operations["shortlist_api_v1_decision_requisitions__requisition_id__shortlist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/decision/allocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Allocation */
+        get: operations["allocation_api_v1_decision_allocation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/decision/staffing-recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Staffing Recommendations */
+        get: operations["staffing_recommendations_api_v1_decision_staffing_recommendations_get"];
+        put?: never;
+        /** Propose Staffing */
+        post: operations["propose_staffing_api_v1_decision_staffing_recommendations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/decision/staffing-recommendations/{rec_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Staffing */
+        post: operations["review_staffing_api_v1_decision_staffing_recommendations__rec_id__review_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/engagement/surveys": {
         parameters: {
             query?: never;
@@ -3866,6 +3952,52 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** AllocationOut */
+        AllocationOut: {
+            /** Department Id */
+            department_id: number;
+            /** Department Name */
+            department_name: string;
+            /** Skill Key */
+            skill_key: string;
+            /** Skill Name */
+            skill_name: string;
+            /** Target Level */
+            target_level: number;
+            /** People Short */
+            people_short: number;
+            /** Gap Pp */
+            gap_pp: number;
+            /** Critical */
+            critical: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "temporary" | "permanent";
+            /** Donors */
+            donors: components["schemas"]["DonorOut"][];
+            /** Roles */
+            roles: components["schemas"]["RoleNeedOut"][];
+            /** Reasons */
+            reasons: string[];
+            /** Min Group Size */
+            min_group_size: number;
+            /** Hidden Departments */
+            hidden_departments: number;
+        };
+        /** AllocationProposeIn */
+        AllocationProposeIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "allocation";
+            /** Department Id */
+            department_id: number;
+            /** Skill Key */
+            skill_key: string;
+        };
         /** AnalysisOut */
         AnalysisOut: {
             /** Employee Id */
@@ -5582,6 +5714,17 @@ export interface components {
              * Format: date-time
              */
             uploaded_at: string;
+        };
+        /** DonorOut */
+        DonorOut: {
+            /** Department Id */
+            department_id: number;
+            /** Department Name */
+            department_name: string;
+            /** Holders */
+            holders: number;
+            /** Spare */
+            spare: number;
         };
         /** EmployeeFileOut */
         EmployeeFileOut: {
@@ -8405,6 +8548,29 @@ export interface components {
             /** Prompt */
             prompt: string;
         };
+        /** RankedApplicationOut */
+        RankedApplicationOut: {
+            /** Rank */
+            rank: number;
+            /** Application Id */
+            application_id: number;
+            /** Label */
+            label: string;
+            /** Stage */
+            stage: string;
+            /** Score */
+            score: number | null;
+            /** Rules Version */
+            rules_version: string | null;
+            /** Matched */
+            matched: string[];
+            /** Unmatched */
+            unmatched: string[];
+            /** Missing Required */
+            missing_required: string[];
+            /** Reasons */
+            reasons: string[];
+        };
         /** ReasonIn */
         ReasonIn: {
             /** Reason */
@@ -8475,6 +8641,16 @@ export interface components {
             /** Advice */
             advice: string;
         };
+        /** RecruitmentProposeIn */
+        RecruitmentProposeIn: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "recruitment";
+            /** Requisition Id */
+            requisition_id: number;
+        };
         /** ReportRowOut */
         ReportRowOut: {
             /** Department Id */
@@ -8524,6 +8700,19 @@ export interface components {
             skills: components["schemas"]["SkillIn"][];
             /** Keywords */
             keywords?: components["schemas"]["KeywordIn"][];
+        };
+        /** RequisitionOut */
+        RequisitionOut: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Department Name */
+            department_name: string;
+            /** Headcount */
+            headcount: number;
+            /** Skills */
+            skills: string[];
         };
         /** RequisitionSummaryView */
         RequisitionSummaryView: {
@@ -8871,6 +9060,17 @@ export interface components {
             /** Courses */
             courses: components["schemas"]["CourseHintOut"][];
         };
+        /** RoleNeedOut */
+        RoleNeedOut: {
+            /** Role Key */
+            role_key: string;
+            /** Role Title */
+            role_title: string;
+            /** Required Level */
+            required_level: number;
+            /** Ready In Donor Teams */
+            ready_in_donor_teams: number;
+        };
         /** RoleOut */
         RoleOut: {
             /** Key */
@@ -9192,6 +9392,21 @@ export interface components {
             /** One Off Cost */
             one_off_cost: number;
         };
+        /** ShortlistOut */
+        ShortlistOut: {
+            /** Requisition Id */
+            requisition_id: number;
+            /** Title */
+            title: string;
+            /** Department Name */
+            department_name: string;
+            /** Headcount */
+            headcount: number;
+            /** Ranked */
+            ranked: components["schemas"]["RankedApplicationOut"][];
+            /** Reasons */
+            reasons: string[];
+        };
         /** SimulateIn */
         SimulateIn: {
             levers: components["schemas"]["LeversIn"];
@@ -9296,6 +9511,39 @@ export interface components {
             rows: number;
             /** Created */
             created: boolean;
+        };
+        /** StaffingRecommendationOut */
+        StaffingRecommendationOut: {
+            /** Id */
+            id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "recruitment" | "allocation";
+            /** Status */
+            status: string;
+            /** Subject Ref */
+            subject_ref: string;
+            /** Subject Label */
+            subject_label: string;
+            /** Reasons */
+            reasons: string[];
+            recruitment: components["schemas"]["ShortlistOut"] | null;
+            allocation: components["schemas"]["AllocationOut"] | null;
+            /** Created By */
+            created_by: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Review Note */
+            review_note: string | null;
         };
         /** StageCountView */
         StageCountView: {
@@ -11041,6 +11289,179 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecommendationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_requisitions_api_v1_decision_requisitions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequisitionOut"][];
+                };
+            };
+        };
+    };
+    shortlist_api_v1_decision_requisitions__requisition_id__shortlist_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                requisition_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShortlistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    allocation_api_v1_decision_allocation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocationOut"][];
+                };
+            };
+        };
+    };
+    staffing_recommendations_api_v1_decision_staffing_recommendations_get: {
+        parameters: {
+            query?: {
+                kind?: ("recruitment" | "allocation") | null;
+                status?: ("proposed" | "accepted" | "dismissed") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffingRecommendationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_staffing_api_v1_decision_staffing_recommendations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecruitmentProposeIn"] | components["schemas"]["AllocationProposeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffingRecommendationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_staffing_api_v1_decision_staffing_recommendations__rec_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rec_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffingRecommendationOut"];
                 };
             };
             /** @description Validation Error */

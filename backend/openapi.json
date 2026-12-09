@@ -1765,6 +1765,296 @@
     }
    }
   },
+  "/api/v1/decision/requisitions": {
+   "get": {
+    "tags": [
+     "decision support"
+    ],
+    "summary": "Open Requisitions",
+    "operationId": "open_requisitions_api_v1_decision_requisitions_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/RequisitionOut"
+         },
+         "type": "array",
+         "title": "Response Open Requisitions Api V1 Decision Requisitions Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/decision/requisitions/{requisition_id}/shortlist": {
+   "get": {
+    "tags": [
+     "decision support"
+    ],
+    "summary": "Shortlist",
+    "operationId": "shortlist_api_v1_decision_requisitions__requisition_id__shortlist_get",
+    "parameters": [
+     {
+      "name": "requisition_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Requisition Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 50,
+       "minimum": 1,
+       "default": 20,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ShortlistOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/decision/allocation": {
+   "get": {
+    "tags": [
+     "decision support"
+    ],
+    "summary": "Allocation",
+    "operationId": "allocation_api_v1_decision_allocation_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/AllocationOut"
+         },
+         "type": "array",
+         "title": "Response Allocation Api V1 Decision Allocation Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/decision/staffing-recommendations": {
+   "get": {
+    "tags": [
+     "decision support"
+    ],
+    "summary": "Staffing Recommendations",
+    "operationId": "staffing_recommendations_api_v1_decision_staffing_recommendations_get",
+    "parameters": [
+     {
+      "name": "kind",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "recruitment",
+          "allocation"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Kind"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "proposed",
+          "accepted",
+          "dismissed"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/StaffingRecommendationOut"
+         },
+         "title": "Response Staffing Recommendations Api V1 Decision Staffing Recommendations Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "decision support"
+    ],
+    "summary": "Propose Staffing",
+    "operationId": "propose_staffing_api_v1_decision_staffing_recommendations_post",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "oneOf": [
+         {
+          "$ref": "#/components/schemas/RecruitmentProposeIn"
+         },
+         {
+          "$ref": "#/components/schemas/AllocationProposeIn"
+         }
+        ],
+        "discriminator": {
+         "propertyName": "kind",
+         "mapping": {
+          "recruitment": "#/components/schemas/RecruitmentProposeIn",
+          "allocation": "#/components/schemas/AllocationProposeIn"
+         }
+        },
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StaffingRecommendationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/decision/staffing-recommendations/{rec_id}/review": {
+   "post": {
+    "tags": [
+     "decision support"
+    ],
+    "summary": "Review Staffing",
+    "operationId": "review_staffing_api_v1_decision_staffing_recommendations__rec_id__review_post",
+    "parameters": [
+     {
+      "name": "rec_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Rec Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ReviewIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StaffingRecommendationOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/engagement/surveys": {
    "get": {
     "tags": [
@@ -11957,6 +12247,124 @@
     ],
     "title": "AdjustmentIn"
    },
+   "AllocationOut": {
+    "properties": {
+     "department_id": {
+      "type": "integer",
+      "title": "Department Id"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "skill_key": {
+      "type": "string",
+      "title": "Skill Key"
+     },
+     "skill_name": {
+      "type": "string",
+      "title": "Skill Name"
+     },
+     "target_level": {
+      "type": "integer",
+      "title": "Target Level"
+     },
+     "people_short": {
+      "type": "integer",
+      "title": "People Short"
+     },
+     "gap_pp": {
+      "type": "number",
+      "title": "Gap Pp"
+     },
+     "critical": {
+      "type": "boolean",
+      "title": "Critical"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "temporary",
+       "permanent"
+      ],
+      "title": "Mode"
+     },
+     "donors": {
+      "items": {
+       "$ref": "#/components/schemas/DonorOut"
+      },
+      "type": "array",
+      "title": "Donors"
+     },
+     "roles": {
+      "items": {
+       "$ref": "#/components/schemas/RoleNeedOut"
+      },
+      "type": "array",
+      "title": "Roles"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons"
+     },
+     "min_group_size": {
+      "type": "integer",
+      "title": "Min Group Size"
+     },
+     "hidden_departments": {
+      "type": "integer",
+      "title": "Hidden Departments"
+     }
+    },
+    "type": "object",
+    "required": [
+     "department_id",
+     "department_name",
+     "skill_key",
+     "skill_name",
+     "target_level",
+     "people_short",
+     "gap_pp",
+     "critical",
+     "mode",
+     "donors",
+     "roles",
+     "reasons",
+     "min_group_size",
+     "hidden_departments"
+    ],
+    "title": "AllocationOut"
+   },
+   "AllocationProposeIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "const": "allocation",
+      "title": "Kind"
+     },
+     "department_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Department Id"
+     },
+     "skill_key": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Skill Key"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "department_id",
+     "skill_key"
+    ],
+    "title": "AllocationProposeIn"
+   },
    "AnalysisOut": {
     "properties": {
      "employee_id": {
@@ -16966,6 +17374,34 @@
      "uploaded_at"
     ],
     "title": "DocumentOut"
+   },
+   "DonorOut": {
+    "properties": {
+     "department_id": {
+      "type": "integer",
+      "title": "Department Id"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "holders": {
+      "type": "integer",
+      "title": "Holders"
+     },
+     "spare": {
+      "type": "integer",
+      "title": "Spare"
+     }
+    },
+    "type": "object",
+    "required": [
+     "department_id",
+     "department_name",
+     "holders",
+     "spare"
+    ],
+    "title": "DonorOut"
    },
    "EmployeeFileOut": {
     "properties": {
@@ -25487,6 +25923,90 @@
     ],
     "title": "QuestionOut"
    },
+   "RankedApplicationOut": {
+    "properties": {
+     "rank": {
+      "type": "integer",
+      "title": "Rank"
+     },
+     "application_id": {
+      "type": "integer",
+      "title": "Application Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "stage": {
+      "type": "string",
+      "title": "Stage"
+     },
+     "score": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Score"
+     },
+     "rules_version": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rules Version"
+     },
+     "matched": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Matched"
+     },
+     "unmatched": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Unmatched"
+     },
+     "missing_required": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Missing Required"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rank",
+     "application_id",
+     "label",
+     "stage",
+     "score",
+     "rules_version",
+     "matched",
+     "unmatched",
+     "missing_required",
+     "reasons"
+    ],
+    "title": "RankedApplicationOut"
+   },
    "ReasonIn": {
     "properties": {
      "reason": {
@@ -25691,6 +26211,26 @@
     ],
     "title": "RecommendationsView"
    },
+   "RecruitmentProposeIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "const": "recruitment",
+      "title": "Kind"
+     },
+     "requisition_id": {
+      "type": "integer",
+      "minimum": 1.0,
+      "title": "Requisition Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "requisition_id"
+    ],
+    "title": "RecruitmentProposeIn"
+   },
    "ReportRowOut": {
     "properties": {
      "department_id": {
@@ -25839,6 +26379,42 @@
      "skills"
     ],
     "title": "RequisitionIn"
+   },
+   "RequisitionOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "headcount": {
+      "type": "integer",
+      "title": "Headcount"
+     },
+     "skills": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Skills"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "title",
+     "department_name",
+     "headcount",
+     "skills"
+    ],
+    "title": "RequisitionOut"
    },
    "RequisitionSummaryView": {
     "properties": {
@@ -26875,6 +27451,34 @@
     ],
     "title": "RoleMatchOut"
    },
+   "RoleNeedOut": {
+    "properties": {
+     "role_key": {
+      "type": "string",
+      "title": "Role Key"
+     },
+     "role_title": {
+      "type": "string",
+      "title": "Role Title"
+     },
+     "required_level": {
+      "type": "integer",
+      "title": "Required Level"
+     },
+     "ready_in_donor_teams": {
+      "type": "integer",
+      "title": "Ready In Donor Teams"
+     }
+    },
+    "type": "object",
+    "required": [
+     "role_key",
+     "role_title",
+     "required_level",
+     "ready_in_donor_teams"
+    ],
+    "title": "RoleNeedOut"
+   },
    "RoleOut": {
     "properties": {
      "key": {
@@ -27796,6 +28400,50 @@
     ],
     "title": "SeriesPointOut"
    },
+   "ShortlistOut": {
+    "properties": {
+     "requisition_id": {
+      "type": "integer",
+      "title": "Requisition Id"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "department_name": {
+      "type": "string",
+      "title": "Department Name"
+     },
+     "headcount": {
+      "type": "integer",
+      "title": "Headcount"
+     },
+     "ranked": {
+      "items": {
+       "$ref": "#/components/schemas/RankedApplicationOut"
+      },
+      "type": "array",
+      "title": "Ranked"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons"
+     }
+    },
+    "type": "object",
+    "required": [
+     "requisition_id",
+     "title",
+     "department_name",
+     "headcount",
+     "ranked",
+     "reasons"
+    ],
+    "title": "ShortlistOut"
+   },
    "SimulateIn": {
     "properties": {
      "levers": {
@@ -28043,6 +28691,121 @@
      "created"
     ],
     "title": "SnapshotOut"
+   },
+   "StaffingRecommendationOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "recruitment",
+       "allocation"
+      ],
+      "title": "Kind"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "subject_ref": {
+      "type": "string",
+      "title": "Subject Ref"
+     },
+     "subject_label": {
+      "type": "string",
+      "title": "Subject Label"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons"
+     },
+     "recruitment": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/ShortlistOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "allocation": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AllocationOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "created_by": {
+      "type": "string",
+      "title": "Created By"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     },
+     "review_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Review Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "status",
+     "subject_ref",
+     "subject_label",
+     "reasons",
+     "recruitment",
+     "allocation",
+     "created_by",
+     "created_at",
+     "reviewed_by",
+     "reviewed_at",
+     "review_note"
+    ],
+    "title": "StaffingRecommendationOut"
    },
    "StageCountView": {
     "properties": {

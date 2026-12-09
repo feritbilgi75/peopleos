@@ -17,6 +17,7 @@ from app.core.config import Settings
 from app.core.db import build_engine, build_session_factory
 from app.core.metrics import RequestMetrics
 from app.core.rate_limit import SlidingWindowLimiter
+from app.modules.analytics.skills.adapters import SqlStaffingSignals
 from app.modules.core_hr.adapters import SqlCoreHRDirectory, SqlLeaveLedger
 from app.modules.core_hr.attendance.adapters import SqlAbsenceRecords, SqlTimeFacts
 from app.modules.core_hr.hris.adapters import (
@@ -41,7 +42,7 @@ from app.modules.core_hr.ports import (
     WorkforceFacts,
 )
 from app.modules.experience.decision.adapters import SqlRoleMatcher
-from app.modules.experience.ports import LLMProvider, RoleMatcher
+from app.modules.experience.ports import LLMProvider, RoleMatcher, StaffingSignals
 from app.modules.experience.providers.factory import build_llm_provider
 from app.modules.talent.adapters import SqlSkillsDirectory
 from app.modules.talent.career.adapters import SqlCareerFacts
@@ -55,9 +56,11 @@ from app.modules.talent.ports import (
     PerformanceRecords,
     RecruitingFacts,
     RecruitingPipeline,
+    RecruitmentShortlist,
     SkillsDirectory,
 )
 from app.modules.talent.recruiting.adapters import SqlRecruitingFacts, SqlRecruitingPipeline
+from app.modules.talent.recruiting.decision_adapters import SqlRecruitmentShortlist
 from app.platform.identity.passwords import PasswordHasher
 
 
@@ -91,6 +94,11 @@ class Ports:
     hire_listener: Callable[[Session], HireListener] = LifecycleHireListener
     role_matcher: Callable[[Session], RoleMatcher] = lambda db: SqlRoleMatcher(
         db, SqlSkillsDirectory(db)
+    )
+    # Module 4 decision support: recruitment (Module 2) and allocation (Module 3) signals
+    recruitment_shortlist: Callable[[Session], RecruitmentShortlist] = SqlRecruitmentShortlist
+    staffing_signals: Callable[[Session], StaffingSignals] = lambda db: SqlStaffingSignals(
+        db, SqlCoreHRDirectory(db), SqlSkillsDirectory(db)
     )
 
 
