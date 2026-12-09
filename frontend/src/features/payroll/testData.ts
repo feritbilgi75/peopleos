@@ -21,7 +21,8 @@ export const payslip = (id: number, period = "2026-11", status = "approved") => 
   income_tax: "4200.00", stamp_tax: "432.65", other_deductions: "0.00", net: "44210.55",
   employer_ssi: "8835.00", employer_unemployment: "1140.00", employer_cost: "66975.00", bank_account: "**** 1234",
   lines: [
-    { code: "BASE", label: "Base salary", kind: "earning", amount: "57000.00" },
+    { code: "BASE", label: "Base salary", kind: "earning", amount: "56100.00" },
+    { code: "OVERTIME", label: "Overtime, 3:00 h at 1.5x", kind: "earning", amount: "900.00" },
     { code: "SSI", label: "Social insurance", kind: "deduction", amount: "7980.00" },
     { code: "ER_SSI", label: "Employer social insurance", kind: "employer", amount: "8835.00" },
   ],
