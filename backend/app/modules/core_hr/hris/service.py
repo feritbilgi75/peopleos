@@ -464,6 +464,45 @@ class HrisService:
         self._event(Actor.of(p), events.EMPLOYEE_UPDATED, f"employee:{emp.id}", {"fields": changed})
         return self.employee_file(p, employee_id)
 
+    def move_for(
+        self,
+        actor: Actor,
+        emp: HrEmployee,
+        fields: dict[str, Any],
+        *,
+        position_id: int | None,
+        promotion: bool,
+        effective: date,
+        note: str | None,
+    ) -> list[str]:
+        """An internal move from Module 2 (``JobMoves`` port). Same rules as ``update``.
+
+        ``fields`` holds job_title, department_id and manager_id. A new position is set when
+        one is given or the department changes. Returns the job-history types written.
+        """
+        rules.ensure_active(emp.status)
+        self._check_department(fields["department_id"])
+        self._check_manager(emp.id, fields["manager_id"])
+        rules.validate_effective_date(effective, emp.hire_date, self._today())
+        changed = rules.changed_fields({name: getattr(emp, name) for name in fields}, fields)
+        job_types = rules.job_change_types(changed, promotion=promotion)
+        for name in changed:
+            setattr(emp, name, fields[name])
+        if (position_id is not None or "department_id" in changed) and (
+            emp.position_id != position_id
+        ):
+            emp.position_id = position_id
+            changed.append("position_id")
+        if not changed:
+            return []
+        self._repo.flush()
+        for change_type in job_types:
+            self._history_row(
+                actor, emp, change_type, effective, manager_id=emp.manager_id, note=note
+            )
+        self._event(actor, events.EMPLOYEE_UPDATED, f"employee:{emp.id}", {"fields": changed})
+        return job_types
+
     # --- terminate --------------------------------------------------------------------
 
     def terminate(

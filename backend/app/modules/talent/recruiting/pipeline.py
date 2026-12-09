@@ -124,3 +124,19 @@ def requisition_move_allowed(src: str, dst: str) -> bool:
 def accepts_moves(requisition_status: str) -> bool:
     """A requisition takes applications and stage moves only while it is open."""
     return requisition_status == "open"
+
+
+# Candidate erasure (FR-ATS-009). A hired person's data now lives in the employee record,
+# and an application still in progress needs the person, so both block the erasure.
+ERASE_BLOCKED_HIRED = "candidate_hired"
+ERASE_BLOCKED_IN_PROGRESS = "candidate_in_progress"
+
+
+def erase_blocker(stages: Iterable[str], *, hire_decided: bool) -> str | None:
+    """None when the candidate's data may be erased, else a stable reason code."""
+    seen = set(stages)
+    if hire_decided or "hired" in seen:
+        return ERASE_BLOCKED_HIRED
+    if seen & set(OPEN_STAGES):
+        return ERASE_BLOCKED_IN_PROGRESS
+    return None

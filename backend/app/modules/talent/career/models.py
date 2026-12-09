@@ -6,13 +6,14 @@ both read them. WP-2e adds nomination and succession tables below this block.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     JSON,
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -168,6 +169,24 @@ class TaInternalApplication(Base):
     from_department_id: Mapped[int] = mapped_column(Integer)
     from_job_title: Mapped[str] = mapped_column(String(120))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TaInternalMove(Base):
+    """Ledger of internal hires HR applied to the Module 1 employee record.
+
+    The primary key makes each hire apply once: a second request finds the row and changes
+    nothing. ``change_types`` lists the job-history types Module 1 wrote (comma separated).
+    """
+
+    __tablename__ = "ta_internal_move"
+
+    application_id: Mapped[int] = mapped_column(ForeignKey("ta_application.id"), primary_key=True)
+    employee_id: Mapped[int] = mapped_column(Integer, index=True)
+    effective_date: Mapped[date] = mapped_column(Date)
+    kind: Mapped[str] = mapped_column(String(10))  # promotion | lateral
+    change_types: Mapped[str] = mapped_column(String(80), default="")
+    applied_by_user_id: Mapped[int] = mapped_column(Integer)
+    applied_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class TaInternalNotice(Base):

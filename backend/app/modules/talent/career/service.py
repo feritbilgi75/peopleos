@@ -17,7 +17,14 @@ from typing import Any
 
 from app.core.clock import Clock, as_utc
 from app.core.exceptions import AppError, Conflict, NotFound
-from app.modules.core_hr.ports import CoreHRDirectory, EmployeeFactDTO, OrgDirectory, WorkforceFacts
+from app.modules.core_hr.ports import (
+    CoreHRDirectory,
+    EmployeeFactDTO,
+    JobMoveCommand,
+    JobMoves,
+    OrgDirectory,
+    WorkforceFacts,
+)
 from app.modules.talent import support
 from app.modules.talent.career import policy
 from app.modules.talent.career import potential as rules
@@ -27,13 +34,19 @@ from app.modules.talent.career.models import (
     TaCareerStepSkill,
     TaCriticalPosition,
     TaInternalApplication,
+    TaInternalMove,
     TaPotentialNomination,
     TaSuccessionPlan,
     TaSuccessor,
 )
 from app.modules.talent.career.repository import CareerRepository
 from app.modules.talent.ports import LearningFacts, PerformanceFacts, RatingDTO, SkillsDirectory
-from app.modules.talent.recruiting.models import TaApplication, TaApplicationEvent, TaRequisition
+from app.modules.talent.recruiting.models import (
+    TaApplication,
+    TaApplicationEvent,
+    TaHireDecision,
+    TaRequisition,
+)
 from app.platform.audit.domain import AuditEventType
 from app.platform.audit.service import AuditService, RequestMeta
 from app.platform.identity.accounts import AccountDirectory
@@ -47,6 +60,7 @@ MIN_TEXT = 10
 SUGGESTION_LIMIT = 100
 NOMINATION_LIMIT = 200
 SCAN_LIMIT = 200
+MOVE_LIMIT = 200
 MAX_SUCCESSORS = 5
 STAGE_TEXT = {
     "applied": "applied",
@@ -187,6 +201,24 @@ class CareerSyncResult:
     applicant_notices: int
     manager_notices: int
     moves: int
+
+
+@dataclass(frozen=True)
+class CareerMoveView:
+    """An internal hire and whether HR has applied it to the employee record."""
+
+    application_id: int
+    employee_id: int
+    employee_name: str
+    from_job_title: str
+    to_job_title: str
+    to_department_name: str
+    effective_date: date
+    kind: str  # promotion | lateral
+    status: str  # waiting (start date ahead) | due | applied
+    applied_at: datetime | None
+    change_types: list[str]
+    can_apply: bool
 
 
 @dataclass(frozen=True)
@@ -884,6 +916,106 @@ class CareerService:
                 data=data,
             )
         self._record(None, "internal.moved", f"application:{app.id}", kind=kind)
+
+    # --- applying an internal hire to the employee record (Module 1) ---------------------------
+
+    def _move_view(
+        self,
+        p: Principal,
+        decision: TaHireDecision,
+        app: TaApplication,
+        req: TaRequisition,
+        info: TaInternalApplication | None,
+        done: TaInternalMove | None,
+        paths: list[rules.PathSteps],
+    ) -> CareerMoveView:
+        employee_id = app.employee_id
+        assert employee_id is not None and decision.start_date is not None
+        from_title = "" if info is None else info.from_job_title
+        if done is not None:
+            status = "applied"
+        elif decision.start_date > self._today():
+            status = "waiting"
+        else:
+            status = "due"
+        return CareerMoveView(
+            application_id=app.id,
+            employee_id=employee_id,
+            employee_name=self._name(employee_id),
+            from_job_title=from_title,
+            to_job_title=req.title,
+            to_department_name=self._department(req.department_id),
+            effective_date=decision.start_date,
+            kind=done.kind if done else rules.classify_move(from_title, req.title, paths),
+            status=status,
+            applied_at=as_utc(done.applied_at) if done else None,
+            change_types=[t for t in (done.change_types if done else "").split(",") if t],
+            can_apply=status == "due" and policy.move_denial(p, employee_id) is None,
+        )
+
+    def list_moves(self, p: Principal) -> list[CareerMoveView]:
+        """Internal hires, newest first, with their Module 1 status (HR)."""
+        hires = self._repo.recent_internal_hires(MOVE_LIMIT)
+        done = self._repo.internal_moves([a.id for _d, a, _r, _i in hires])
+        paths = self._paths_for_moves()
+        return [self._move_view(p, d, a, r, i, done.get(a.id), paths) for d, a, r, i in hires]
+
+    def apply_move(self, p: Principal, app_id: int, moves: JobMoves) -> tuple[CareerMoveView, bool]:
+        """Write an internal hire to the employee record through the Module 1 port, once.
+
+        HR applies it on or after the start date (Module 1 refuses a future effective date).
+        A second call finds the ledger row and returns it unchanged (``False``).
+        """
+        hit = self._repo.internal_hire(app_id)
+        if hit is None:
+            raise NotFound("Internal hire not found.", code="internal_hire_not_found")
+        decision, app, req, info = hit
+        employee_id = app.employee_id
+        assert employee_id is not None and decision.start_date is not None
+        reason = policy.move_denial(p, employee_id)
+        if reason is not None:
+            raise self._deny(p, f"application:{app_id}", reason)
+        paths = self._paths_for_moves()
+        existing = self._repo.internal_moves([app_id]).get(app_id)
+        if existing is not None:
+            return self._move_view(p, decision, app, req, info, existing, paths), False
+        if decision.start_date > self._today():
+            raise Conflict(
+                "The move starts on a later date. Apply it on or after the start date.",
+                code="move_not_due",
+            )
+        from_title = "" if info is None else info.from_job_title
+        kind = rules.classify_move(from_title, req.title, paths)
+        row = TaInternalMove(
+            application_id=app_id,
+            employee_id=employee_id,
+            effective_date=decision.start_date,
+            kind=kind,
+            change_types="",
+            applied_by_user_id=p.user_id,
+            applied_at=self._now(),
+        )
+        if not self._repo.claim_move(row):  # a parallel request applied it first
+            raise Conflict("This move was just applied by someone else.", code="move_applied")
+        types = moves.apply(
+            JobMoveCommand(
+                employee_id=employee_id,
+                effective_date=decision.start_date,
+                job_title=req.title,
+                department_id=req.department_id,
+                manager_id=req.hiring_manager_employee_id,
+                position_id=req.position_id,
+                promotion=kind == "promotion",
+                note=f"Internal move (application {app_id})",
+            ),
+            actor_user_id=p.user_id,
+        )
+        row.change_types = ",".join(types)
+        self._people.pop(employee_id, None)
+        self._record(
+            p, "internal.move_applied", f"application:{app_id}", kind=kind, change_types=types
+        )
+        return self._move_view(p, decision, app, req, info, row, paths), True
 
     # --- high potential -------------------------------------------------------------------------
 

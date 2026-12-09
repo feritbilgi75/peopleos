@@ -9,6 +9,7 @@ real ports wired in ``app/container.py``; nothing is replaced.
 3. Leave request approved (Module 4) -> ledger -> balance -> Module 3 absence.
 4. Payroll run calculated and approved -> payslips -> Module 3 labour cost.
 5. Performance cycle released -> Module 3 rating indicator.
+6. Internal hire decided -> HR applies it -> Module 1 job history, once.
 """
 
 from __future__ import annotations
@@ -23,13 +24,16 @@ from sqlalchemy import func, select
 from app.modules.core_hr.attendance.models import HrLeaveEntry
 from app.modules.core_hr.models import HrCompensation, HrDepartment, HrEmployee, HrLeaveBalance
 from app.modules.core_hr.payroll.models import HrPayslip
+from app.modules.talent.career.models import TaCareerPath, TaCareerStep
 from app.modules.talent.lifecycle.models import TaLifecycleCase
+from app.platform.audit.models import AuditEventRow
 from tests.conftest import Ctx
 from tests.talent.test_lifecycle_api import _active_case, _finish_all
 
 HR = "/api/v1/hr"
 REC = "/api/v1/talent/recruiting"
 LIFE = "/api/v1/talent/lifecycle"
+CAREER = "/api/v1/talent/career"
 ANALYTICS = "/api/v1/analytics"
 CV = "Senior engineer. Python and Postgres services, mentoring a team of four."
 
@@ -399,6 +403,110 @@ def test_released_review_cycle_reaches_the_module_3_rating_indicator(ctx: Ctx) -
     rating_after = indicator(admin, "average_rating", month)
     assert rating_after == 5.0, "Module 3 shows the newly released cycle"
     assert rating_before != rating_after
+
+
+# --- 6. internal promotion -------------------------------------------------------------------
+
+
+def test_internal_promotion_reaches_the_module_1_job_history_once(ctx: Ctx) -> None:
+    """Internal opening -> application -> hire decision -> HR applies it -> Module 1 record.
+
+    The move goes through the real ``JobMoves`` port into the HRIS rules. A second apply
+    returns the same result and writes nothing.
+    """
+    hr, admin = ctx.as_role("hr_specialist"), ctx.as_role("hr_admin")
+    ayla, mert = ctx.as_role("employee"), ctx.as_role("manager")
+    ayla_id, deniz_id = ctx.employee_id("employee"), ctx.employee_id("hr_admin")
+    with ctx.db() as db:
+        me = db.get(HrEmployee, ayla_id)
+        deniz = db.get(HrEmployee, deniz_id)
+        assert me is not None and deniz is not None
+        old_title, old_dept, new_dept = me.job_title, me.department_id, deniz.department_id
+    assert old_dept != new_dept, "the move crosses departments"
+    # A career path where the new title is a later step than Ayla's title: a promotion.
+    with ctx.db() as db, db.begin():
+        db.add(TaCareerPath(key="flow-path", name="Flow path", active=True))
+        db.add_all(
+            [
+                TaCareerStep(path_key="flow-path", position=1, title=old_title),
+                TaCareerStep(path_key="flow-path", position=2, title="Lead people engineer"),
+            ]
+        )
+    body = {
+        "title": "Lead people engineer",
+        "department_id": new_dept,
+        "hiring_manager_employee_id": deniz_id,
+        "headcount": 1,
+        "visibility": "internal",
+        "skills": [{"skill_key": "python", "min_level": 2, "weight": 3, "required": False}],
+        "keywords": [],
+    }
+    req = ctx.post(hr, f"{REC}/requisitions", body)
+    assert req.status_code == 201, req.text
+    req_id = req.json()["id"]
+    assert ctx.post(hr, f"{REC}/requisitions/{req_id}/submit").status_code == 200
+    assert ctx.post(admin, f"{REC}/requisitions/{req_id}/approve").status_code == 200
+    applied = ctx.post(ayla, f"{CAREER}/openings/{req_id}/apply", {"note": ""})
+    assert applied.status_code == 201, applied.text
+    app_id = applied.json()["id"]
+    for stage in ("screening", "interview", "offer"):
+        r = ctx.post(hr, f"{REC}/applications/{app_id}/stage", {"stage": stage, "reason": None})
+        assert r.status_code == 200, r.text
+    decision = ctx.post(
+        admin,
+        f"{REC}/applications/{app_id}/decision",
+        {
+            "outcome": "hire",
+            "reason": "Ready for the lead role.",
+            "start_date": today(ctx).isoformat(),
+        },
+    )
+    assert decision.status_code == 200, decision.text
+    history_before = admin.get(f"{HR}/employees/{ayla_id}/job-history").json()
+    assert admin.get(f"{HR}/employees/{ayla_id}").json()["job_title"] == old_title
+
+    (pending,) = [
+        m for m in hr.get(f"{CAREER}/internal/moves").json() if m["application_id"] == app_id
+    ]
+    assert (pending["status"], pending["kind"], pending["can_apply"]) == ("due", "promotion", True)
+    # Not HR: refused before anything changes, and the refusal is in the audit log.
+    denied = ctx.post(mert, f"{CAREER}/internal/moves/{app_id}/apply")
+    assert denied.status_code == 403
+
+    first = ctx.post(hr, f"{CAREER}/internal/moves/{app_id}/apply")
+    assert first.status_code == 201, first.text
+    assert first.json()["status"] == "applied"
+    assert set(first.json()["change_types"]) == {"promotion", "transfer", "manager_change"}
+    record = admin.get(f"{HR}/employees/{ayla_id}").json()
+    assert (record["job_title"], record["department_id"], record["manager_id"]) == (
+        "Lead people engineer",
+        new_dept,
+        deniz_id,
+    )
+    history = admin.get(f"{HR}/employees/{ayla_id}/job-history").json()
+    added = [h for h in history if h["id"] not in {x["id"] for x in history_before}]
+    assert sorted(h["change_type"] for h in added) == ["manager_change", "promotion", "transfer"]
+    assert all(h["effective_date"] == today(ctx).isoformat() for h in added)
+    assert all(h["note"] == f"Internal move (application {app_id})" for h in added)
+
+    again = ctx.post(hr, f"{CAREER}/internal/moves/{app_id}/apply")
+    assert again.status_code == 200 and again.json()["applied_at"] == first.json()["applied_at"]
+    assert len(admin.get(f"{HR}/employees/{ayla_id}/job-history").json()) == len(history)
+    with ctx.db() as db:
+        applied_events = db.execute(
+            select(func.count())
+            .select_from(AuditEventRow)
+            .where(AuditEventRow.event_type == "internal.move_applied")
+        ).scalar_one()
+        denials = db.execute(
+            select(func.count())
+            .select_from(AuditEventRow)
+            .where(
+                AuditEventRow.event_type == "access.denied",
+                AuditEventRow.target == "permission:career:manage",
+            )
+        ).scalar_one()
+    assert (applied_events, denials) == (1, 1)
 
 
 def _ordinary_employees(ctx: Ctx) -> list[HrEmployee]:

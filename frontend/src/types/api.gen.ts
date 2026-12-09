@@ -2185,6 +2185,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/talent/recruiting/candidates/{candidate_id}/erase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Erase Candidate
+         * @description Erase the candidate's personal data. Cannot be undone. Hired candidates get 409.
+         */
+        post: operations["erase_candidate_api_v1_talent_recruiting_candidates__candidate_id__erase_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/talent/recruiting/applications": {
         parameters: {
             query?: never;
@@ -3374,6 +3394,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/talent/career/internal/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Moves */
+        get: operations["list_moves_api_v1_talent_career_internal_moves_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/career/internal/moves/{app_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Move
+         * @description Apply an internal hire to the Module 1 employee record. A repeat returns 200.
+         */
+        post: operations["apply_move_api_v1_talent_career_internal_moves__app_id__apply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/talent/career/potential/suggestions": {
         parameters: {
             query?: never;
@@ -4542,6 +4599,10 @@ export interface components {
             candidate: components["schemas"]["CandidateView"];
             /** Applications */
             applications: components["schemas"]["CandidateApplicationView"][];
+            /** Can Erase */
+            can_erase: boolean;
+            /** Erase Blocked Reason */
+            erase_blocked_reason: string | null;
         };
         /** CandidateIn */
         CandidateIn: {
@@ -4587,6 +4648,10 @@ export interface components {
             created_at: string;
             /** Applications */
             applications: number;
+            /** Retain Until */
+            retain_until: string | null;
+            /** Erased */
+            erased: boolean;
         };
         /** CandidateView */
         CandidateView: {
@@ -4603,6 +4668,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Retain Until */
+            retain_until: string | null;
+            /** Erased */
+            erased: boolean;
         };
         /** CareerApplicationView */
         CareerApplicationView: {
@@ -4719,6 +4788,39 @@ export interface components {
             current: number;
             /** Weight */
             weight: number;
+        };
+        /**
+         * CareerMoveView
+         * @description An internal hire and whether HR has applied it to the employee record.
+         */
+        CareerMoveView: {
+            /** Application Id */
+            application_id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Name */
+            employee_name: string;
+            /** From Job Title */
+            from_job_title: string;
+            /** To Job Title */
+            to_job_title: string;
+            /** To Department Name */
+            to_department_name: string;
+            /**
+             * Effective Date
+             * Format: date
+             */
+            effective_date: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Applied At */
+            applied_at: string | null;
+            /** Change Types */
+            change_types: string[];
+            /** Can Apply */
+            can_apply: boolean;
         };
         /** CareerNominateIn */
         CareerNominateIn: {
@@ -14638,6 +14740,8 @@ export interface operations {
                 q?: string | null;
                 limit?: number;
                 offset?: number;
+                /** @description 'ended': only candidates past their retention date, not erased. */
+                retention?: "ended" | null;
             };
             header?: never;
             path?: never;
@@ -14699,6 +14803,37 @@ export interface operations {
         };
     };
     get_candidate_api_v1_talent_recruiting_candidates__candidate_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateDetailView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    erase_candidate_api_v1_talent_recruiting_candidates__candidate_id__erase_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -17302,6 +17437,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CareerSyncResult"];
+                };
+            };
+        };
+    };
+    list_moves_api_v1_talent_career_internal_moves_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerMoveView"][];
+                };
+            };
+        };
+    };
+    apply_move_api_v1_talent_career_internal_moves__app_id__apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerMoveView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

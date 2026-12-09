@@ -303,10 +303,13 @@ def list_candidates(
     q: str | None = Query(None, max_length=100),
     limit: int = Query(25, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    retention: Literal["ended"] | None = Query(
+        None, description="'ended': only candidates past their retention date, not erased."
+    ),
     p: Principal = Depends(require(Permission.RECRUIT_MANAGE)),
     svc: RecruitingService = Depends(get_recruiting),
 ) -> CandidatePage:
-    return svc.list_candidates(p, q, limit, offset)
+    return svc.list_candidates(p, q, limit, offset, retention_ended=retention == "ended")
 
 
 @router.post("/candidates", response_model=CandidateView, status_code=201, dependencies=CSRF)
@@ -326,6 +329,19 @@ def get_candidate(
     db: Session = DB,
 ) -> CandidateDetailView:
     return _committing(db, lambda: svc.get_candidate(p, candidate_id))
+
+
+@router.post(
+    "/candidates/{candidate_id}/erase", response_model=CandidateDetailView, dependencies=CSRF
+)
+def erase_candidate(
+    candidate_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.RECRUIT_MANAGE)),
+    svc: RecruitingService = Depends(get_recruiting),
+    db: Session = DB,
+) -> CandidateDetailView:
+    """Erase the candidate's personal data. Cannot be undone. Hired candidates get 409."""
+    return _committing(db, lambda: svc.erase_candidate(p, candidate_id))
 
 
 # --- Applications -----------------------------------------------------------------------

@@ -112,11 +112,11 @@ The 15 PDF items keep their earlier ids. Each one is split into rows below, with
 | FR-HR-103 | Time, Attendance & Leave | §1.2.3 | Implemented [leave requests stay in Module 4; FR-TIME-006 is partial: the proof ran once, in the full PostgreSQL run of 28 Nov 2026 on an embedded PostgreSQL 16.2; it is skipped on SQLite and has not run in CI] | FR-TIME-001 to FR-TIME-009 |
 | FR-HR-104 | Payroll & Benefits | §1.2.4 | Implemented [no pay for part of a month; fictional rates] | FR-PAY-001 to FR-PAY-009 |
 | FR-HR-105 | Employee Self-Service | §1.2.5 | Implemented [no name change flow; 390 px proof is partial] | FR-ESS-001 to FR-ESS-009 |
-| FR-TALENT-201 | Recruitment & ATS | p.1 §2.2.1 | Implemented [candidate data is not deleted yet] | FR-ATS-001 to FR-ATS-009 |
+| FR-TALENT-201 | Recruitment & ATS | p.1 §2.2.1 | Implemented [HR erases candidate data by hand from a list of candidates past their keep-until date; no job erases it on a schedule] | FR-ATS-001 to FR-ATS-009 |
 | FR-TALENT-202 | Onboarding & Offboarding | §2.2.2 | Implemented | FR-LIFE-001 to FR-LIFE-009 |
 | FR-TALENT-203 | Performance & Goals | p.2 §2.2.3 | Implemented | FR-PERF-001 to FR-PERF-009 |
 | FR-TALENT-204 | Learning & Development | §2.2.4 | Implemented | FR-LEARN-001 to FR-LEARN-009 |
-| FR-TALENT-205 | Career & Succession | §2.2.5 | Implemented [internal hire does not change the Module 1 record] | FR-CAREER-001 to FR-CAREER-009 |
+| FR-TALENT-205 | Career & Succession | §2.2.5 | Implemented [an internal hire reaches the Module 1 record when HR applies it, on or after the start date; the requisition's position is set without the position budget check] | FR-CAREER-001 to FR-CAREER-009 |
 | FR-ANALYTICS-301 | HR Analytics Dashboard | §3.2.1 | Implemented | FR-DASH-001 to FR-DASH-009 |
 | FR-ANALYTICS-302 | Workforce Planning & Forecasting | §3.2.2 | Implemented [no duplicate guard on save] | FR-FORECAST-001 to FR-FORECAST-009 |
 | FR-ANALYTICS-303 | Retention & Attrition Prediction | §3.2.3 | Implemented on synthetic data [no group fairness metric] | FR-ATTR-001 to FR-ATTR-009 |

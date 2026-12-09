@@ -106,8 +106,11 @@ class TaCandidate(Base):
     email: Mapped[str] = mapped_column(String(254), unique=True)
     source: Mapped[str] = mapped_column(String(12), default="other")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    # Stored for a future purge job (not built yet, see MODULE2_PLAN.md risk R7).
+    # HR lists candidates past this date and erases them (FR-ATS-009). Cleared on erasure.
     retain_until: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Set when HR erased the personal data. The row stays so pipeline counts and hire
+    # statistics keep their numbers; name and e-mail hold placeholders from then on.
+    erased_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class TaApplication(Base):

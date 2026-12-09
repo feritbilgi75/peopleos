@@ -243,6 +243,34 @@ class EmployeeLifecycle(Protocol):
     def terminate(self, employee_id: int, on: date, reason: str, *, actor_user_id: int) -> None: ...
 
 
+@dataclass(frozen=True)
+class JobMoveCommand:
+    """An internal move decided in Module 2 (promotion or lateral move)."""
+
+    employee_id: int
+    effective_date: date
+    job_title: str
+    department_id: int
+    manager_id: int | None
+    position_id: int | None
+    promotion: bool
+    note: str  # kept on the job-history rows, e.g. "Internal move (application 42)"
+
+
+class JobMoves(Protocol):
+    """Write port for Module 2: applies an approved internal move to the employee record.
+
+    Runs the HRIS job-change rules (active employee, known department, no reporting loop,
+    effective date not before the hire date and not in the future) and writes one
+    job-history row per changed job field plus the same audit event as an HR edit.
+    The caller makes the call once per move; this port does not deduplicate.
+    """
+
+    def apply(self, cmd: JobMoveCommand, *, actor_user_id: int) -> list[str]:
+        """The job-history change types written ([] when nothing changed)."""
+        ...
+
+
 class QualificationDirectory(Protocol):
     def qualifications(self, employee_id: int) -> list[QualificationDTO]: ...
 

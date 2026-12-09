@@ -26,6 +26,7 @@ from app.modules.core_hr.ports import (
     EmploymentSpellDTO,
     HireCommand,
     JobEventDTO,
+    JobMoveCommand,
     QualificationDTO,
 )
 from app.platform.audit.service import AuditService, RequestMeta
@@ -80,6 +81,32 @@ class SqlEmployeeLifecycle:
         if emp is None:
             raise NotFound("Employee not found.")
         self._service().terminate_for(self._actor(actor_user_id), emp, on, reason)
+
+
+class SqlJobMoves(SqlEmployeeLifecycle):
+    """``JobMoves`` port: an internal move from Module 2 through the HRIS service rules.
+
+    Shares the service and actor wiring of ``SqlEmployeeLifecycle``, so the move writes the
+    same job-history rows and audit event as an HR edit of the employee file.
+    """
+
+    def apply(self, cmd: JobMoveCommand, *, actor_user_id: int) -> list[str]:
+        emp = HrisRepository(self._db).employee(cmd.employee_id)
+        if emp is None:
+            raise NotFound("Employee not found.")
+        return self._service().move_for(
+            self._actor(actor_user_id),
+            emp,
+            {
+                "job_title": cmd.job_title,
+                "department_id": cmd.department_id,
+                "manager_id": cmd.manager_id,
+            },
+            position_id=cmd.position_id,
+            promotion=cmd.promotion,
+            effective=cmd.effective_date,
+            note=cmd.note,
+        )
 
 
 class SqlQualificationDirectory:

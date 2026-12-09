@@ -6442,6 +6442,25 @@
        "default": 0,
        "title": "Offset"
       }
+     },
+     {
+      "name": "retention",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "const": "ended",
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "description": "'ended': only candidates past their retention date, not erased.",
+       "title": "Retention"
+      },
+      "description": "'ended': only candidates past their retention date, not erased."
      }
     ],
     "responses": {
@@ -6514,6 +6533,50 @@
     ],
     "summary": "Get Candidate",
     "operationId": "get_candidate_api_v1_talent_recruiting_candidates__candidate_id__get",
+    "parameters": [
+     {
+      "name": "candidate_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Candidate Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CandidateDetailView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/candidates/{candidate_id}/erase": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Erase Candidate",
+    "description": "Erase the candidate's personal data. Cannot be undone. Hired candidates get 409.",
+    "operationId": "erase_candidate_api_v1_talent_recruiting_candidates__candidate_id__erase_post",
     "parameters": [
      {
       "name": "candidate_id",
@@ -10387,6 +10450,75 @@
     }
    }
   },
+  "/api/v1/talent/career/internal/moves": {
+   "get": {
+    "tags": [
+     "talent-career"
+    ],
+    "summary": "List Moves",
+    "operationId": "list_moves_api_v1_talent_career_internal_moves_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/CareerMoveView"
+         },
+         "type": "array",
+         "title": "Response List Moves Api V1 Talent Career Internal Moves Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/career/internal/moves/{app_id}/apply": {
+   "post": {
+    "tags": [
+     "talent-career"
+    ],
+    "summary": "Apply Move",
+    "description": "Apply an internal hire to the Module 1 employee record. A repeat returns 200.",
+    "operationId": "apply_move_api_v1_talent_career_internal_moves__app_id__apply_post",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CareerMoveView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/talent/career/potential/suggestions": {
    "get": {
     "tags": [
@@ -13947,12 +14079,29 @@
       },
       "type": "array",
       "title": "Applications"
+     },
+     "can_erase": {
+      "type": "boolean",
+      "title": "Can Erase"
+     },
+     "erase_blocked_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Erase Blocked Reason"
      }
     },
     "type": "object",
     "required": [
      "candidate",
-     "applications"
+     "applications",
+     "can_erase",
+     "erase_blocked_reason"
     ],
     "title": "CandidateDetailView"
    },
@@ -14046,6 +14195,22 @@
      "applications": {
       "type": "integer",
       "title": "Applications"
+     },
+     "retain_until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Retain Until"
+     },
+     "erased": {
+      "type": "boolean",
+      "title": "Erased"
      }
     },
     "type": "object",
@@ -14055,7 +14220,9 @@
      "email",
      "source",
      "created_at",
-     "applications"
+     "applications",
+     "retain_until",
+     "erased"
     ],
     "title": "CandidateRow"
    },
@@ -14088,6 +14255,22 @@
       "type": "string",
       "format": "date-time",
       "title": "Created At"
+     },
+     "retain_until": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Retain Until"
+     },
+     "erased": {
+      "type": "boolean",
+      "title": "Erased"
      }
     },
     "type": "object",
@@ -14096,7 +14279,9 @@
      "display_name",
      "email",
      "source",
-     "created_at"
+     "created_at",
+     "retain_until",
+     "erased"
     ],
     "title": "CandidateView"
    },
@@ -14394,6 +14579,87 @@
      "weight"
     ],
     "title": "CareerGapView"
+   },
+   "CareerMoveView": {
+    "properties": {
+     "application_id": {
+      "type": "integer",
+      "title": "Application Id"
+     },
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "from_job_title": {
+      "type": "string",
+      "title": "From Job Title"
+     },
+     "to_job_title": {
+      "type": "string",
+      "title": "To Job Title"
+     },
+     "to_department_name": {
+      "type": "string",
+      "title": "To Department Name"
+     },
+     "effective_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Effective Date"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "applied_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Applied At"
+     },
+     "change_types": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Change Types"
+     },
+     "can_apply": {
+      "type": "boolean",
+      "title": "Can Apply"
+     }
+    },
+    "type": "object",
+    "required": [
+     "application_id",
+     "employee_id",
+     "employee_name",
+     "from_job_title",
+     "to_job_title",
+     "to_department_name",
+     "effective_date",
+     "kind",
+     "status",
+     "applied_at",
+     "change_types",
+     "can_apply"
+    ],
+    "title": "CareerMoveView",
+    "description": "An internal hire and whether HR has applied it to the employee record."
    },
    "CareerNominateIn": {
     "properties": {
