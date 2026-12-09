@@ -4,6 +4,7 @@ from app.core.db import Base
 from app.modules.analytics import models as _analytics  # noqa: F401
 from app.modules.core_hr import models as _core_hr  # noqa: F401
 from app.modules.core_hr.attendance import models as _hr_attendance  # noqa: F401
+from app.modules.core_hr.ess import models as _hr_ess  # noqa: F401
 from app.modules.core_hr.hris import models as _hr_hris  # noqa: F401
 from app.modules.core_hr.org import models as _hr_org  # noqa: F401
 from app.modules.core_hr.payroll import models as _hr_payroll  # noqa: F401

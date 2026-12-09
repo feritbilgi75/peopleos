@@ -15,6 +15,37 @@ PERSONAL_FIELDS = ("phone", "home_city", "emergency_contact_name", "emergency_co
 # Personal fields that may be cleared with ``null``. Phone and home city must always have a value.
 CLEARABLE_FIELDS = frozenset({"emergency_contact_name", "emergency_contact_phone"})
 
+# Fields that need HR's approval (FR-ESS-009). They never change through ``PERSONAL_FIELDS``.
+PROFILE_CHANGE_FIELDS = ("first_name", "last_name", "work_email")
+NAME_MAX = 80
+EMAIL_MAX = 254
+
+
+def clean_name(value: str) -> str | None:
+    """Trim and collapse spaces. ``None`` when nothing usable is left or it is too long."""
+    text = " ".join(value.split())
+    if not text or len(text) > NAME_MAX or any(not (ch.isalpha() or ch in " '.-") for ch in text):
+        return None
+    return text
+
+
+def clean_email(value: str) -> str | None:
+    """Lower-cased address, or ``None`` when it does not look like one."""
+    text = value.strip().lower()
+    local, _, domain = text.partition("@")
+    if (
+        not local
+        or "." not in domain
+        or domain.startswith(".")
+        or domain.endswith(".")
+        or "@" in domain
+        or len(text) > EMAIL_MAX
+        or any(ch.isspace() for ch in text)
+    ):
+        return None
+    return text
+
+
 # An employee may add certificates and other files. Contracts, ID copies and payslips are HR's.
 UPLOAD_CATEGORIES = ("certificate", "other")
 

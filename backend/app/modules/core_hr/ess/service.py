@@ -18,11 +18,12 @@ from decimal import Decimal
 from typing import Any
 
 from app.core.clock import Clock, as_utc
-from app.core.exceptions import NotFound
+from app.core.exceptions import Conflict, NotFound
 from app.modules.core_hr import events
 from app.modules.core_hr.attendance import domain as time_rules
 from app.modules.core_hr.attendance.service import TimeService
 from app.modules.core_hr.ess import domain as rules
+from app.modules.core_hr.ess.models import HrProfileChange
 from app.modules.core_hr.ess.repository import EssRepository
 from app.modules.core_hr.hris import domain as hris_rules
 from app.modules.core_hr.hris.repository import HrisRepository
@@ -173,6 +174,36 @@ class EssBankAccountView:
 
 
 @dataclass(frozen=True)
+class EssProfileChangeView:
+    id: int
+    first_name: str | None  # proposed value; None when the field is not part of the request
+    last_name: str | None
+    work_email: str | None
+    status: str
+    requested_at: datetime
+    decided_at: datetime | None
+    note: str | None
+
+
+@dataclass(frozen=True)
+class EssProfileChangesView:
+    pending_change: EssProfileChangeView | None
+    changes: list[EssProfileChangeView]
+
+
+@dataclass(frozen=True)
+class EssProfileChangeQueueView:
+    """HR's queue row: the proposal next to the current values."""
+
+    change: EssProfileChangeView
+    employee_id: int
+    employee_number: str
+    current_first_name: str
+    current_last_name: str
+    current_work_email: str
+
+
+@dataclass(frozen=True)
 class EssDocumentView:
     id: int
     category: str
@@ -268,6 +299,19 @@ def _bank_change_view(c: HrBankChange) -> EssBankChangeView:
         id=c.id,
         iban_masked=payroll_rules.mask_iban(c.iban),
         holder_name=c.holder_name,
+        status=c.status,
+        requested_at=as_utc(c.requested_at),
+        decided_at=as_utc(c.decided_at) if c.decided_at else None,
+        note=c.note,
+    )
+
+
+def _profile_change_view(c: HrProfileChange) -> EssProfileChangeView:
+    return EssProfileChangeView(
+        id=c.id,
+        first_name=c.first_name,
+        last_name=c.last_name,
+        work_email=c.work_email,
         status=c.status,
         requested_at=as_utc(c.requested_at),
         decided_at=as_utc(c.decided_at) if c.decided_at else None,
@@ -501,6 +545,127 @@ class EssService:
             # Field names only: the new phone number or city never enters the audit trail.
             self._event(p, events.PERSONAL_UPDATED, f"employee:{emp.id}", {"fields": changed})
         return self._profile(emp)
+
+    # --- name / work e-mail change (FR-ESS-009) ---------------------------------------
+    #
+    # Only the HRIS record changes on approval. The sign-in account (``identity_user``) is
+    # owned by the identity package and has no write port, so the login e-mail and display
+    # name stay as they were: an existing sign-in keeps working.
+
+    def profile_changes(self, p: Principal) -> EssProfileChangesView:
+        emp = self._own(p)
+        changes = [_profile_change_view(c) for c in self._repo.my_profile_changes(emp.id)]
+        return EssProfileChangesView(
+            pending_change=next((c for c in changes if c.status == "pending"), None),
+            changes=changes,
+        )
+
+    def request_profile_change(
+        self,
+        p: Principal,
+        *,
+        first_name: str | None,
+        last_name: str | None,
+        work_email: str | None,
+    ) -> EssProfileChangeView:
+        emp = self._own(p)
+        hris_rules.ensure_active(emp.status)
+        asked = {"first_name": first_name, "last_name": last_name, "work_email": work_email}
+        if all(v is None for v in asked.values()):
+            raise hris_rules.InvalidInput(
+                "Send a new name or work e-mail.", code="empty_request", field="first_name"
+            )
+        proposed: dict[str, str | None] = {name: None for name in rules.PROFILE_CHANGE_FIELDS}
+        for name, raw in asked.items():
+            if raw is None:
+                continue
+            value = rules.clean_email(raw) if name == "work_email" else rules.clean_name(raw)
+            if value is None:
+                raise hris_rules.InvalidInput("This value is not valid.", field=name)
+            if value != getattr(emp, name):  # a value equal to today's is not a change
+                proposed[name] = value
+        if all(v is None for v in proposed.values()):
+            raise hris_rules.InvalidInput(
+                "Nothing would change.", code="no_change", field="first_name"
+            )
+        if proposed["work_email"] is not None:
+            other = self._hris_repo.employee_by_email(proposed["work_email"])
+            if other is not None and other.id != emp.id:
+                raise Conflict("That work e-mail is already in use.", code="email_taken")
+        if self._repo.pending_profile_change(emp.id) is not None:
+            raise Conflict("A name or e-mail change is already pending.", code="change_pending")
+        row = self._repo.add_profile_change(
+            HrProfileChange(
+                employee_id=emp.id,
+                first_name=proposed["first_name"],
+                last_name=proposed["last_name"],
+                work_email=proposed["work_email"],
+                status="pending",
+                requested_by_user_id=p.user_id,
+                requested_at=self._clock.now(),
+            )
+        )
+        # Field names only: neither the new name nor the new address enters the audit trail.
+        self._event(
+            p,
+            events.PROFILE_CHANGE_REQUESTED,
+            f"employee:{emp.id}:profile",
+            {"change_id": row.id, "fields": sorted(k for k, v in proposed.items() if v)},
+        )
+        return _profile_change_view(row)
+
+    def profile_change_queue(self, status: str | None) -> list[EssProfileChangeQueueView]:
+        return [
+            EssProfileChangeQueueView(
+                change=_profile_change_view(c),
+                employee_id=e.id,
+                employee_number=e.employee_number,
+                current_first_name=e.first_name,
+                current_last_name=e.last_name,
+                current_work_email=e.work_email,
+            )
+            for c, e in self._repo.profile_changes(status)
+        ]
+
+    def decide_profile_change(
+        self, p: Principal, change_id: int, *, approve: bool, note: str | None
+    ) -> EssProfileChangeQueueView:
+        change = self._repo.profile_change(change_id, lock=True)
+        if change is None:
+            raise NotFound("Change request not found.")
+        if change.employee_id == p.employee_id or change.requested_by_user_id == p.user_id:
+            raise self._deny(p, f"profile_change:{change.id}", "self_decision")
+        if change.status != "pending":
+            raise Conflict("This change is already decided.", code="already_decided")
+        emp = self._hris_repo.employee(change.employee_id)
+        if emp is None:
+            raise NotFound("Employee not found.")
+        if approve and change.work_email is not None:
+            # The address may have been taken since the request was made.
+            other = self._hris_repo.employee_by_email(change.work_email)
+            if other is not None and other.id != emp.id:
+                raise Conflict("That work e-mail is already in use.", code="email_taken")
+        change.status = "approved" if approve else "rejected"
+        change.decided_by_user_id = p.user_id
+        change.decided_at = self._clock.now()
+        change.note = (note or "").strip() or None
+        fields = [n for n in rules.PROFILE_CHANGE_FIELDS if getattr(change, n) is not None]
+        if approve:
+            for name in fields:
+                setattr(emp, name, getattr(change, name))
+        self._hris_repo.flush()
+        event = events.PROFILE_CHANGE_APPROVED if approve else events.PROFILE_CHANGE_REJECTED
+        self._event(
+            p, event, f"employee:{emp.id}:profile", {"change_id": change.id, "fields": fields}
+        )
+        return EssProfileChangeQueueView(
+            change=_profile_change_view(change),
+            employee_id=emp.id,
+            employee_number=emp.employee_number,
+            current_first_name=emp.first_name,
+            current_last_name=emp.last_name,
+            current_work_email=emp.work_email,
+        )
 
     # --- bank account -----------------------------------------------------------------
 

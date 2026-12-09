@@ -11,8 +11,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Path, Response
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi import APIRouter, Depends, Path, Query, Response
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy.orm import Session
 
 from app.container import Container
@@ -49,6 +49,7 @@ router = APIRouter(prefix="/hr", tags=["hr-ess"])
 
 CSRF = [Depends(csrf_protect)]
 _PHONE = r"^\+?[0-9][0-9 ()-]{4,30}$"
+_EMAIL = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 
 def get_ess(
@@ -272,6 +273,110 @@ def request_bank_change(
         p, iban=body.iban, holder_name=body.holder_name
     )
     return EssBankChangeOut.model_validate(view)
+
+
+# --- Schemas: name / work e-mail change (FR-ESS-009) -----------------------------------
+
+
+class EssProfileChangeIn(BaseModel):
+    """Any of the three. A name or an address the person already has is not a change."""
+
+    model_config = ConfigDict(extra="forbid")
+    first_name: str | None = Field(None, min_length=1, max_length=80)
+    last_name: str | None = Field(None, min_length=1, max_length=80)
+    work_email: str | None = Field(None, max_length=254, pattern=_EMAIL)
+
+    @model_validator(mode="after")
+    def _no_nulls(self) -> EssProfileChangeIn:
+        if any(getattr(self, name) is None for name in self.model_fields_set):
+            raise ValueError("A field that is sent cannot be null.")
+        return self
+
+
+class EssProfileChangeOut(_Out):
+    id: int
+    first_name: str | None
+    last_name: str | None
+    work_email: str | None
+    status: Literal["pending", "approved", "rejected"]
+    requested_at: datetime
+    decided_at: datetime | None
+    note: str | None
+
+
+class EssProfileChangesOut(_Out):
+    pending_change: EssProfileChangeOut | None
+    changes: list[EssProfileChangeOut]
+
+
+class EssProfileChangeQueueOut(_Out):
+    change: EssProfileChangeOut
+    employee_id: int
+    employee_number: str
+    current_first_name: str
+    current_last_name: str
+    current_work_email: str
+
+
+class EssProfileDecisionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: Literal["approve", "reject"]
+    note: str | None = Field(default=None, max_length=200)
+
+
+@router.get("/me/profile-changes", response_model=EssProfileChangesOut)
+def my_profile_changes(
+    p: Principal = Depends(require(Permission.ESS_USE)),
+    svc: EssService = Depends(get_ess),
+) -> EssProfileChangesOut:
+    return EssProfileChangesOut.model_validate(svc.profile_changes(p))
+
+
+@router.post(
+    "/me/profile-changes",
+    response_model=EssProfileChangeOut,
+    status_code=201,
+    dependencies=CSRF,
+)
+def request_profile_change(
+    body: EssProfileChangeIn,
+    p: Principal = Depends(require(Permission.ESS_USE)),
+    svc: EssService = Depends(get_ess),
+) -> EssProfileChangeOut:
+    view = svc.request_profile_change(
+        p, first_name=body.first_name, last_name=body.last_name, work_email=body.work_email
+    )
+    return EssProfileChangeOut.model_validate(view)
+
+
+@router.get("/profile-changes", response_model=list[EssProfileChangeQueueOut])
+def list_profile_changes(
+    status: Literal["pending", "approved", "rejected"] | None = Query("pending"),
+    _: Principal = Depends(require(Permission.EMPLOYEE_WRITE)),
+    svc: EssService = Depends(get_ess),
+) -> list[EssProfileChangeQueueOut]:
+    return [EssProfileChangeQueueOut.model_validate(r) for r in svc.profile_change_queue(status)]
+
+
+@router.post(
+    "/profile-changes/{change_id}/decide",
+    response_model=EssProfileChangeQueueOut,
+    dependencies=CSRF,
+)
+def decide_profile_change(
+    body: EssProfileDecisionIn,
+    change_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.EMPLOYEE_WRITE)),
+    svc: EssService = Depends(get_ess),
+    db: Session = DB,
+) -> EssProfileChangeQueueOut:
+    row = _committing_denials(
+        db,
+        lambda: svc.decide_profile_change(
+            p, change_id, approve=body.decision == "approve", note=body.note
+        ),
+    )
+    return EssProfileChangeQueueOut.model_validate(row)
 
 
 # --- Schemas: documents ----------------------------------------------------------------

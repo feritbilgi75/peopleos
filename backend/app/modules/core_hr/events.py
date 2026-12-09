@@ -54,6 +54,10 @@ PERSONAL_UPDATED = "hr.personal.updated"  # field names only
 BANK_CHANGE_REQUESTED = "hr.bank_change.requested"
 BANK_CHANGE_APPROVED = "hr.bank_change.approved"
 BANK_CHANGE_REJECTED = "hr.bank_change.rejected"
+# FR-ESS-009: name / work e-mail change. Details hold field names and the change id only.
+PROFILE_CHANGE_REQUESTED = "hr.profile_change.requested"
+PROFILE_CHANGE_APPROVED = "hr.profile_change.approved"
+PROFILE_CHANGE_REJECTED = "hr.profile_change.rejected"
 
 ALL_EVENTS: frozenset[str] = frozenset(
     value for name, value in globals().items() if name.isupper() and isinstance(value, str)
