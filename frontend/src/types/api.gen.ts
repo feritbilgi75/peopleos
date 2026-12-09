@@ -4056,6 +4056,26 @@ export interface components {
             /** Odds Ratio Per Sd */
             odds_ratio_per_sd: number;
         };
+        /**
+         * AttritionFairnessOut
+         * @description Selection rate and recall per non-protected group, on the model's test split.
+         */
+        AttritionFairnessOut: {
+            /** Rows */
+            rows: number;
+            /** Threshold */
+            threshold: number;
+            /** Min Group Size */
+            min_group_size: number;
+            /** Max Gap */
+            max_gap: number;
+            /** Dimensions */
+            dimensions: components["schemas"]["FairnessDimensionOut"][];
+            /** Review Needed */
+            review_needed: boolean;
+            /** Notice */
+            notice: string;
+        };
         /** AttritionModelCardFeature */
         AttritionModelCardFeature: {
             /** Key */
@@ -4077,6 +4097,42 @@ export interface components {
             limits: string[];
             /** Data Label */
             data_label: string;
+        };
+        /** AttritionModelDetailOut */
+        AttritionModelDetailOut: {
+            /** Id */
+            id: number;
+            /** Status */
+            status: string;
+            /** Algorithm */
+            algorithm: string;
+            /** Data Label */
+            data_label: string;
+            /** N Train */
+            n_train: number;
+            /** N Test */
+            n_test: number;
+            /** Threshold */
+            threshold: number;
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            };
+            /** Coefficients */
+            coefficients: components["schemas"]["AttritionCoefficientOut"][];
+            model_card: components["schemas"]["AttritionModelCardOut"];
+            /**
+             * Trained At
+             * Format: date-time
+             */
+            trained_at: string;
+            /** Trained By User Id */
+            trained_by_user_id: number;
+            /** Activated At */
+            activated_at: string | null;
+            /** Notice */
+            notice: string;
+            fairness: components["schemas"]["AttritionFairnessOut"] | null;
         };
         /** AttritionModelRunOut */
         AttritionModelRunOut: {
@@ -6281,6 +6337,38 @@ export interface components {
             awaiting_my_decision: number;
             /** Surveys To Answer */
             surveys_to_answer: number;
+        };
+        /** FairnessDimensionOut */
+        FairnessDimensionOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Groups */
+            groups: components["schemas"]["FairnessGroupOut"][];
+            /** Selection Gap */
+            selection_gap: number | null;
+            /** Recall Gap */
+            recall_gap: number | null;
+            /** Review Needed */
+            review_needed: boolean;
+        };
+        /** FairnessGroupOut */
+        FairnessGroupOut: {
+            /** Label */
+            label: string;
+            /** N */
+            n: number | null;
+            /** Rows */
+            rows: number | null;
+            /** Leavers */
+            leavers: number | null;
+            /** Selection Rate */
+            selection_rate: number | null;
+            /** Recall */
+            recall: number | null;
+            /** Suppressed */
+            suppressed: boolean;
         };
         /** FeedbackIn */
         FeedbackIn: {
@@ -17450,7 +17538,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AttritionModelRunOut"];
+                    "application/json": components["schemas"]["AttritionModelDetailOut"];
                 };
             };
             /** @description Validation Error */
