@@ -194,6 +194,7 @@ class FlexArrangementView:
     decided_at: datetime | None
     decision_note: str | None
     can_decide: bool
+    can_end: bool
 
 
 def _name(e: HrEmployee) -> str:
@@ -805,6 +806,7 @@ class TimeService:
             decision_note=f.decision_note,
             can_decide=f.status == "requested"
             and rules.decision_denial(p, f.employee_id, team) is None,
+            can_end=status == "approved" and rules.end_flex_denial(p, f.employee_id, team) is None,
         )
 
     def request_flex(
@@ -857,6 +859,30 @@ class TimeService:
         flex.decision_note = (note or "").strip() or None
         self._record(
             p, events.FLEX_DECIDED, f"flex:{flex_id}", {"decision": decision, "kind": flex.kind}
+        )
+        return self._flex_view(flex, self._employee(flex.employee_id), p, team)
+
+    def end_flex(self, p: Principal, flex_id: int) -> FlexArrangementView:
+        """Stop an approved arrangement today. Nothing is changed for past days."""
+        flex = self._repo.flex(flex_id, for_update=True)
+        if flex is None:
+            raise NotFound("Arrangement not found.")
+        team = self._team(p)
+        denial = rules.end_flex_denial(p, flex.employee_id, team)
+        if denial is not None:
+            raise self._deny(p, f"flex:{flex_id}", denial)
+        today = self._today()
+        if flex.status == "ended" or (
+            flex.status == "approved" and flex.end_date is not None and flex.end_date < today
+        ):
+            raise Conflict("This arrangement has already ended.", code="already_ended")
+        if flex.status != "approved":
+            raise Conflict("Only an approved arrangement can be ended.", code="not_approved")
+        # The last day is today, or the start day when it has not begun yet. Never an earlier day.
+        flex.end_date = max(today, flex.start_date)
+        flex.status = "ended"
+        self._record(
+            p, events.FLEX_DECIDED, f"flex:{flex_id}", {"decision": "end", "kind": flex.kind}
         )
         return self._flex_view(flex, self._employee(flex.employee_id), p, team)
 

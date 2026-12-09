@@ -675,6 +675,115 @@ def test_approved_arrangement_past_its_end_date_shows_as_ended(ctx: Ctx) -> None
     assert items[0]["status"] == "ended"
 
 
+def approved_flex(ctx: Ctx, role: str = "employee", **overrides) -> int:  # type: ignore[no-untyped-def]
+    """Request an arrangement as ``role`` and have HR approve it. Returns its id."""
+    wipe_time(ctx, role)
+    flex_id = flex(ctx, ctx.as_role(role), **overrides).json()["id"]
+    decided = ctx.post(
+        ctx.as_role("hr_admin"), f"{API}/flex/{flex_id}/decide", {"decision": "approve"}
+    )
+    assert decided.status_code == 200, decided.text
+    return flex_id
+
+
+def test_employee_ends_own_approved_arrangement_today(ctx: Ctx) -> None:
+    set_clock(ctx, 2026, 12, 10)
+    flex_id = approved_flex(ctx, start_date="2026-12-10", end_date="2027-03-31")
+    ayla = ctx.as_role("employee")
+    assert ayla.get(f"{API}/flex").json()[0]["can_end"] is True
+    ended = ctx.post(ayla, f"{API}/flex/{flex_id}/end")
+    assert ended.status_code == 200, ended.text
+    assert ended.json()["status"] == "ended"
+    assert ended.json()["end_date"] == "2026-12-10"  # today, never an earlier day
+    assert ended.json()["can_end"] is False
+    assert events(ctx, "hr.flex.decided")[-1].details["decision"] == "end"
+
+
+def test_line_manager_and_hr_may_end_a_reports_arrangement(ctx: Ctx) -> None:
+    set_clock(ctx, 2026, 12, 10)
+    first = approved_flex(ctx, start_date="2026-12-10")
+    by_manager = ctx.post(ctx.as_role("manager"), f"{API}/flex/{first}/end")
+    assert by_manager.status_code == 200
+    assert by_manager.json()["status"] == "ended"
+    second = approved_flex(ctx, start_date="2026-12-10")
+    by_hr = ctx.post(ctx.as_role("hr_admin"), f"{API}/flex/{second}/end")
+    assert by_hr.status_code == 200
+    assert by_hr.json()["status"] == "ended"
+
+
+def test_others_cannot_end_an_arrangement_and_the_denial_is_audited(ctx: Ctx) -> None:
+    set_clock(ctx, 2026, 12, 10)
+    selin_flex = approved_flex(ctx, "hr_specialist", start_date="2026-12-10")
+    before = len(denials(ctx))
+    # Mert manages Ayla, not Selin.
+    not_the_line = ctx.post(ctx.as_role("manager"), f"{API}/flex/{selin_flex}/end")
+    assert not_the_line.status_code == 403
+    assert denials(ctx)[-1].details["reason"] == "not_in_scope"
+    # A colleague with no reports and no HR rights is refused too.
+    mert_flex = approved_flex(ctx, "manager", start_date="2026-12-10")
+    colleague = ctx.post(ctx.as_role("employee"), f"{API}/flex/{mert_flex}/end")
+    assert colleague.status_code == 403
+    assert len(denials(ctx)) == before + 2
+    with ctx.db() as db:
+        assert db.get(HrFlexArrangement, selin_flex).status == "approved"  # type: ignore[union-attr]
+        assert db.get(HrFlexArrangement, mert_flex).status == "approved"  # type: ignore[union-attr]
+
+
+def test_ending_twice_returns_409(ctx: Ctx) -> None:
+    set_clock(ctx, 2026, 12, 10)
+    flex_id = approved_flex(ctx, start_date="2026-12-10")
+    ayla = ctx.as_role("employee")
+    assert ctx.post(ayla, f"{API}/flex/{flex_id}/end").status_code == 200
+    again = ctx.post(ayla, f"{API}/flex/{flex_id}/end")
+    assert again.status_code == 409
+    assert code(again) == "already_ended"
+
+
+def test_arrangement_that_ended_in_the_past_cannot_be_ended_again(ctx: Ctx) -> None:
+    """Ending is never back-dated: a passed end date stays and the call is a 409."""
+    wipe_time(ctx, "employee")
+    ayla_id = ctx.employee_id("employee")
+    with ctx.db() as db, db.begin():
+        row = HrFlexArrangement(
+            employee_id=ayla_id,
+            kind="remote_days",
+            weekdays="MON",
+            start_date=date(2026, 1, 5),
+            end_date=date(2026, 6, 30),
+            status="approved",
+            requested_at=datetime(2026, 1, 1, tzinfo=UTC),
+        )
+        db.add(row)
+        db.flush()
+        flex_id = row.id
+    r = ctx.post(ctx.as_role("employee"), f"{API}/flex/{flex_id}/end")
+    assert r.status_code == 409
+    assert code(r) == "already_ended"
+    with ctx.db() as db:
+        assert db.get(HrFlexArrangement, flex_id).end_date == date(2026, 6, 30)  # type: ignore[union-attr]
+
+
+def test_only_an_approved_arrangement_can_be_ended(ctx: Ctx) -> None:
+    set_clock(ctx, 2026, 12, 10)
+    wipe_time(ctx, "employee")
+    ayla = ctx.as_role("employee")
+    flex_id = flex(ctx, ayla, start_date="2026-12-10").json()["id"]
+    r = ctx.post(ayla, f"{API}/flex/{flex_id}/end")
+    assert r.status_code == 409
+    assert code(r) == "not_approved"
+    assert ctx.post(ayla, f"{API}/flex/999999/end").status_code == 404
+
+
+def test_ending_an_arrangement_that_has_not_started_keeps_its_start_day(ctx: Ctx) -> None:
+    set_clock(ctx, 2026, 12, 10)
+    flex_id = approved_flex(ctx, start_date="2026-12-21")
+    ended = ctx.post(ctx.as_role("employee"), f"{API}/flex/{flex_id}/end")
+    assert ended.status_code == 200
+    assert ended.json()["end_date"] == "2026-12-21"  # not before it starts
+    # After ending, the same dates can be requested again.
+    assert flex(ctx, ctx.as_role("employee"), start_date="2026-12-21").status_code == 201
+
+
 def test_clock_entry_keeps_its_work_date_across_midnight(ctx: Ctx) -> None:
     """A clock entry keeps the work date of its clock-in, even when the week ends before out."""
     wipe_time(ctx, "employee")
