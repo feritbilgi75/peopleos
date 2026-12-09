@@ -1,6 +1,7 @@
 """ESS persistence: read-only queries that no other slice offers.
 
-ESS owns no tables. Writes go through the HRIS, time and payroll services.
+ESS owns one table, ``hr_profile_change`` (name / work e-mail requests). Other writes go
+through the HRIS, time and payroll services.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.modules.core_hr.attendance.models import HrAbsence, HrFlexArrangement, HrTimesheet
+from app.modules.core_hr.ess.models import HrProfileChange
 from app.modules.core_hr.models import HrEmployee, HrLeaveBalance
 from app.modules.core_hr.payroll.models import HrBankChange
 
@@ -31,6 +33,46 @@ class EssRepository:
             .scalars()
             .all()
         )
+
+    # --- name / work e-mail change requests (FR-ESS-009) ---
+
+    def add_profile_change(self, row: HrProfileChange) -> HrProfileChange:
+        self._db.add(row)
+        self._db.flush()
+        return row
+
+    def my_profile_changes(self, employee_id: int, limit: int = 5) -> Sequence[HrProfileChange]:
+        return (
+            self._db.execute(
+                select(HrProfileChange)
+                .where(HrProfileChange.employee_id == employee_id)
+                .order_by(HrProfileChange.requested_at.desc(), HrProfileChange.id.desc())
+                .limit(limit)
+            )
+            .scalars()
+            .all()
+        )
+
+    def pending_profile_change(self, employee_id: int) -> HrProfileChange | None:
+        return self._db.execute(
+            select(HrProfileChange).where(
+                HrProfileChange.employee_id == employee_id, HrProfileChange.status == "pending"
+            )
+        ).scalar_one_or_none()
+
+    def profile_change(self, change_id: int, *, lock: bool = False) -> HrProfileChange | None:
+        q = select(HrProfileChange).where(HrProfileChange.id == change_id)
+        if lock:
+            q = q.with_for_update()
+        return self._db.execute(q).scalar_one_or_none()
+
+    def profile_changes(self, status: str | None) -> Sequence[tuple[HrProfileChange, HrEmployee]]:
+        q = select(HrProfileChange, HrEmployee).join(
+            HrEmployee, HrEmployee.id == HrProfileChange.employee_id
+        )
+        if status:
+            q = q.where(HrProfileChange.status == status)
+        return self._db.execute(q.order_by(HrProfileChange.requested_at, HrProfileChange.id)).all()
 
     def latest_rejected_timesheet(self, employee_id: int) -> HrTimesheet | None:
         return self._db.execute(

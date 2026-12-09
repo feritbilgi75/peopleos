@@ -5734,6 +5734,178 @@
     }
    }
   },
+  "/api/v1/hr/me/profile-changes": {
+   "get": {
+    "tags": [
+     "hr-ess"
+    ],
+    "summary": "My Profile Changes",
+    "operationId": "my_profile_changes_api_v1_hr_me_profile_changes_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EssProfileChangesOut"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "hr-ess"
+    ],
+    "summary": "Request Profile Change",
+    "operationId": "request_profile_change_api_v1_hr_me_profile_changes_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EssProfileChangeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EssProfileChangeOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/profile-changes": {
+   "get": {
+    "tags": [
+     "hr-ess"
+    ],
+    "summary": "List Profile Changes",
+    "operationId": "list_profile_changes_api_v1_hr_profile_changes_get",
+    "parameters": [
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "enum": [
+          "pending",
+          "approved",
+          "rejected"
+         ],
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "default": "pending",
+       "title": "Status"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/EssProfileChangeQueueOut"
+         },
+         "title": "Response List Profile Changes Api V1 Hr Profile Changes Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/profile-changes/{change_id}/decide": {
+   "post": {
+    "tags": [
+     "hr-ess"
+    ],
+    "summary": "Decide Profile Change",
+    "operationId": "decide_profile_change_api_v1_hr_profile_changes__change_id__decide_post",
+    "parameters": [
+     {
+      "name": "change_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Change Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EssProfileDecisionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EssProfileChangeQueueOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/hr/me/documents": {
    "get": {
     "tags": [
@@ -19777,6 +19949,237 @@
     "type": "object",
     "title": "EssPersonalPatch",
     "description": "Only these four fields. Any other field (name, job title, pay) is a 422."
+   },
+   "EssProfileChangeIn": {
+    "properties": {
+     "first_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Name"
+     },
+     "last_name": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 80,
+        "minLength": 1
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Name"
+     },
+     "work_email": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 254,
+        "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Work Email"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "title": "EssProfileChangeIn",
+    "description": "Any of the three. A name or an address the person already has is not a change."
+   },
+   "EssProfileChangeOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "first_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Name"
+     },
+     "last_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Name"
+     },
+     "work_email": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Work Email"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "pending",
+       "approved",
+       "rejected"
+      ],
+      "title": "Status"
+     },
+     "requested_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Requested At"
+     },
+     "decided_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decided At"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "first_name",
+     "last_name",
+     "work_email",
+     "status",
+     "requested_at",
+     "decided_at",
+     "note"
+    ],
+    "title": "EssProfileChangeOut"
+   },
+   "EssProfileChangeQueueOut": {
+    "properties": {
+     "change": {
+      "$ref": "#/components/schemas/EssProfileChangeOut"
+     },
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_number": {
+      "type": "string",
+      "title": "Employee Number"
+     },
+     "current_first_name": {
+      "type": "string",
+      "title": "Current First Name"
+     },
+     "current_last_name": {
+      "type": "string",
+      "title": "Current Last Name"
+     },
+     "current_work_email": {
+      "type": "string",
+      "title": "Current Work Email"
+     }
+    },
+    "type": "object",
+    "required": [
+     "change",
+     "employee_id",
+     "employee_number",
+     "current_first_name",
+     "current_last_name",
+     "current_work_email"
+    ],
+    "title": "EssProfileChangeQueueOut"
+   },
+   "EssProfileChangesOut": {
+    "properties": {
+     "pending_change": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/EssProfileChangeOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "changes": {
+      "items": {
+       "$ref": "#/components/schemas/EssProfileChangeOut"
+      },
+      "type": "array",
+      "title": "Changes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "pending_change",
+     "changes"
+    ],
+    "title": "EssProfileChangesOut"
+   },
+   "EssProfileDecisionIn": {
+    "properties": {
+     "decision": {
+      "type": "string",
+      "enum": [
+       "approve",
+       "reject"
+      ],
+      "title": "Decision"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 200
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "decision"
+    ],
+    "title": "EssProfileDecisionIn"
    },
    "EssProfileOut": {
     "properties": {

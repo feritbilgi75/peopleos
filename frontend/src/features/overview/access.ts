@@ -31,6 +31,7 @@ export const ACCESS: AccessArea[] = [
       { permission: "time:approve", text: "Decide timesheets and flexible work requests for your team", to: "/time/team" },
       { permission: "time:manage", text: "Record absences and adjust leave entitlements", to: "/hr/absences" },
       { permission: "employee:write", text: "Hire people and edit employee files, contracts and qualifications", to: "/people/new" },
+      { permission: "employee:write", text: "Decide name and work email changes that employees ask for", to: "/hr/profile-changes" },
       { permission: "employee:terminate", text: "Record that an employee has left the company" },
       { permission: "document:manage", text: "Manage the documents in any employee file" },
       { permission: "org:read", text: "Open the list of positions", to: "/org/positions" },

@@ -1942,6 +1942,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hr/me/profile-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Profile Changes */
+        get: operations["my_profile_changes_api_v1_hr_me_profile_changes_get"];
+        put?: never;
+        /** Request Profile Change */
+        post: operations["request_profile_change_api_v1_hr_me_profile_changes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/profile-changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Profile Changes */
+        get: operations["list_profile_changes_api_v1_hr_profile_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/profile-changes/{change_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Profile Change */
+        post: operations["decide_profile_change_api_v1_hr_profile_changes__change_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hr/me/documents": {
         parameters: {
             query?: never;
@@ -6479,6 +6531,73 @@ export interface components {
             emergency_contact_name?: string | null;
             /** Emergency Contact Phone */
             emergency_contact_phone?: string | null;
+        };
+        /**
+         * EssProfileChangeIn
+         * @description Any of the three. A name or an address the person already has is not a change.
+         */
+        EssProfileChangeIn: {
+            /** First Name */
+            first_name?: string | null;
+            /** Last Name */
+            last_name?: string | null;
+            /** Work Email */
+            work_email?: string | null;
+        };
+        /** EssProfileChangeOut */
+        EssProfileChangeOut: {
+            /** Id */
+            id: number;
+            /** First Name */
+            first_name: string | null;
+            /** Last Name */
+            last_name: string | null;
+            /** Work Email */
+            work_email: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "approved" | "rejected";
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Note */
+            note: string | null;
+        };
+        /** EssProfileChangeQueueOut */
+        EssProfileChangeQueueOut: {
+            change: components["schemas"]["EssProfileChangeOut"];
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Number */
+            employee_number: string;
+            /** Current First Name */
+            current_first_name: string;
+            /** Current Last Name */
+            current_last_name: string;
+            /** Current Work Email */
+            current_work_email: string;
+        };
+        /** EssProfileChangesOut */
+        EssProfileChangesOut: {
+            pending_change: components["schemas"]["EssProfileChangeOut"] | null;
+            /** Changes */
+            changes: components["schemas"]["EssProfileChangeOut"][];
+        };
+        /** EssProfileDecisionIn */
+        EssProfileDecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /** Note */
+            note?: string | null;
         };
         /** EssProfileOut */
         EssProfileOut: {
@@ -14343,6 +14462,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EssBankChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_profile_changes_api_v1_hr_me_profile_changes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EssProfileChangesOut"];
+                };
+            };
+        };
+    };
+    request_profile_change_api_v1_hr_me_profile_changes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EssProfileChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EssProfileChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_profile_changes_api_v1_hr_profile_changes_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "approved" | "rejected") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EssProfileChangeQueueOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_profile_change_api_v1_hr_profile_changes__change_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                change_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EssProfileDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EssProfileChangeQueueOut"];
                 };
             };
             /** @description Validation Error */

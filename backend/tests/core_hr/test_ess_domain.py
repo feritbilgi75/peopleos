@@ -148,3 +148,43 @@ def test_calendar_window_and_overlap() -> None:
     assert d.overlaps(end, None, start, end)  # an open end stays inside
     assert not d.overlaps(end + timedelta(days=1), None, start, end)
     assert d.overlaps(start - timedelta(days=100), None, start, end)
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [
+        ("  Ayla  ", "Ayla"),
+        ("Ayse   Nur", "Ayse Nur"),
+        ("O'Neil-Sen", "O'Neil-Sen"),
+        ("Çağla", "Çağla"),
+        ("", None),
+        ("   ", None),
+        ("A1ice", None),
+        ("<b>x</b>", None),
+        ("x" * (d.NAME_MAX + 1), None),
+    ],
+)
+def test_clean_name(raw: str, clean: str | None) -> None:
+    assert d.clean_name(raw) == clean
+
+
+@pytest.mark.parametrize(
+    ("raw", "clean"),
+    [
+        (" Ayla.Yilmaz@PeopleOS.example ", "ayla.yilmaz@peopleos.example"),
+        ("a@b.co", "a@b.co"),
+        ("no-at-sign", None),
+        ("a@b", None),
+        ("a@@b.co", None),
+        ("a b@c.co", None),
+        ("@b.co", None),
+        ("a@.co", None),
+    ],
+)
+def test_clean_email(raw: str, clean: str | None) -> None:
+    assert d.clean_email(raw) == clean
+
+
+def test_profile_change_fields_stay_out_of_the_self_service_fields() -> None:
+    assert set(d.PROFILE_CHANGE_FIELDS) == {"first_name", "last_name", "work_email"}
+    assert not set(d.PROFILE_CHANGE_FIELDS) & set(d.PERSONAL_FIELDS)

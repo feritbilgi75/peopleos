@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/ui/Page";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 import { BankAccount } from "./BankAccount";
 import { PersonalForm } from "./PersonalForm";
+import { ProfileChange } from "./ProfileChange";
 import { Facts, LinkButton, Section, TOUCH, day } from "./shared";
 
 export function MyProfilePage() {
@@ -11,7 +12,7 @@ export function MyProfilePage() {
   const p = q.data?.profile;
   return (
     <div className={`flex flex-col gap-6 ${TOUCH}`}>
-      <PageHeader title="My profile" description="Update your contact details and emergency contact. Your name, job and pay change only through HR." />
+      <PageHeader title="My profile" description="Update your contact details and emergency contact. A new name or work email needs HR approval; job and pay change only through HR." />
       {q.isPending && (
         <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading your profile">
           <Skeleton className="h-10 w-full max-w-xl" />
@@ -31,7 +32,7 @@ export function MyProfilePage() {
           <Section
             id="profile-hr"
             title="Managed by HR"
-            description="Your name, job title and work email are part of your record. Ask HR if something is wrong."
+            description="A new name or work email goes to HR for approval. Job title and the rest of your record change only through HR."
             index={2}
             actions={<LinkButton to="/requests/new/general_request">Ask HR for a change</LinkButton>}
           >
@@ -45,6 +46,7 @@ export function MyProfilePage() {
                 { label: "Started", value: day(p.hire_date) },
               ]}
             />
+            <ProfileChange current={{ first_name: p.first_name, last_name: p.last_name, work_email: p.work_email }} />
           </Section>
         </>
       )}
