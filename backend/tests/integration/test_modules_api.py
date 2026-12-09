@@ -14,7 +14,9 @@ def test_catalogue_lists_four_modules_with_honest_status(ctx: Ctx) -> None:
     assert feature_counts == {1: 5, 2: 5, 3: 5, 4: 4}
     # Every feature row is implemented (FR-WORKFLOW-012/013 and FR-DECISION-007/008 are built).
     # A "partial" feature would have to carry a note naming what is missing; today there is none.
-    partial = [f["key"] for m in modules.values() for f in m["features"] if f["status"] == "partial"]
+    partial = [
+        f["key"] for m in modules.values() for f in m["features"] if f["status"] == "partial"
+    ]
     assert partial == []
     workflows = next(f for f in modules[4]["features"] if f["key"] == "workflows")
     decision = next(f for f in modules[4]["features"] if f["key"] == "decision-support")

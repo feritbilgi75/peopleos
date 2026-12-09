@@ -197,8 +197,8 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "Leave, document and onboarding requests with multi-step approvals, history, "
                 "notifications and a request-type builder. Steps can go to the line manager, the "
                 "People team, HR administrators or a department's queue. Requesters can attach "
-                ".txt or .csv documents; fixed rules suggest a kind and key values that an approver "
-                "confirms (suggested, not verified).",
+                ".txt or .csv documents; fixed rules suggest a kind and key values that an "
+                "approver confirms (suggested, not verified).",
                 IMPLEMENTED,
             ),
             Feature(
