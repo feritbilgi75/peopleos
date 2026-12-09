@@ -4,8 +4,8 @@ All rates and thresholds are FICTIONAL and simplified. This is not a legal payro
 Money is ``Decimal``. Each step rounds half up to one cent (MODULE1_PLAN.md section 3.4).
 
 Ten steps:
- 1. base pay = annual base / 12
- 2. gross = base pay + bonuses + taxable benefit values
+ 1. base pay = annual base / 12, cut to the days employed and less unpaid absence days
+ 2. gross = base pay + overtime pay + bonuses + taxable benefit values
  3. social security base = gross, capped at a ceiling
  4. employee social security and unemployment on that base
  5. income tax base = gross - employee contributions
@@ -14,6 +14,10 @@ Ten steps:
  8. other deductions
  9. net = gross - contributions - income tax - stamp tax - deductions (never negative)
 10. employer cost = gross + employer contributions + benefit employer cost
+
+Time inputs (FR-PAY-009) change steps 1 and 2 only. A part month pays the employed share of
+the calendar days. Each unpaid absence day removes one working day's share. Overtime pays the
+monthly base / MONTHLY_HOURS per hour, times OVERTIME_MULTIPLIER. All values are fictional.
 """
 
 from __future__ import annotations
@@ -32,6 +36,11 @@ EMPLOYEE_UNEMPLOYMENT_RATE = Decimal("0.01")
 EMPLOYER_SSI_RATE = Decimal("0.155")
 EMPLOYER_UNEMPLOYMENT_RATE = Decimal("0.02")
 STAMP_TAX_RATE = Decimal("0.00759")
+
+# Overtime (fictional). Hourly rate = monthly base / MONTHLY_HOURS; overtime pays
+# OVERTIME_MULTIPLIER times that rate for each hour.
+OVERTIME_MULTIPLIER = Decimal("1.5")
+MONTHLY_HOURS = Decimal("225")
 
 # Cumulative yearly income tax brackets: (upper bound or None, rate).
 BRACKET_1_LIMIT = Decimal("158000")
@@ -77,6 +86,17 @@ class DeductionItem:
 
 
 @dataclass(frozen=True)
+class WorkedTime:
+    """Time facts of one period. Days are whole days; overtime is in minutes."""
+
+    calendar_days: int  # days in the period
+    employed_days: int  # calendar days the person was employed in the period
+    working_days: int  # Monday to Friday days in the period
+    unpaid_days: int = 0  # Monday to Friday unpaid absence days while employed
+    overtime_minutes: int = 0  # approved weekly overtime that belongs to the period
+
+
+@dataclass(frozen=True)
 class PayInput:
     annual_base: Decimal
     bonuses: tuple[Decimal, ...] = ()
@@ -84,6 +104,8 @@ class PayInput:
     deductions: tuple[DeductionItem, ...] = ()
     # Income tax base of earlier approved months in the same year.
     cumulative_tax_base: Decimal = ZERO
+    # None: a whole month with no overtime and no unpaid days.
+    time: WorkedTime | None = None
 
 
 @dataclass(frozen=True)
@@ -96,7 +118,8 @@ class Line:
 
 @dataclass(frozen=True)
 class PayslipResult:
-    base_pay: Decimal
+    base_pay: Decimal  # paid base, after the part-month and unpaid-day cuts
+    overtime_pay: Decimal
     gross: Decimal
     ssi_base: Decimal
     employee_ssi: Decimal
@@ -120,12 +143,41 @@ def base_pay(annual_base: Decimal) -> Decimal:  # step 1
     return money(annual_base / 12)
 
 
+def _check_time(t: WorkedTime) -> None:
+    ok = (
+        t.calendar_days > 0
+        and t.working_days > 0
+        and 0 <= t.employed_days <= t.calendar_days
+        and 0 <= t.unpaid_days <= t.working_days
+        and t.overtime_minutes >= 0
+    )
+    if not ok:
+        raise ValueError("invalid_time")
+
+
+def earned_base(monthly: Decimal, t: WorkedTime | None) -> Decimal:
+    """Step 1 cuts: the employed share of the month, less one working day per unpaid day."""
+    if t is None:
+        return monthly
+    part = monthly * t.employed_days / t.calendar_days
+    cut = monthly * t.unpaid_days / t.working_days
+    return money(max(part - cut, ZERO))
+
+
+def overtime_pay(monthly: Decimal, minutes: int) -> Decimal:
+    """Hours x (monthly base / MONTHLY_HOURS) x OVERTIME_MULTIPLIER, rounded once."""
+    return money(monthly * OVERTIME_MULTIPLIER * minutes / (MONTHLY_HOURS * 60))
+
+
 def gross_pay(
-    base: Decimal, bonuses: Iterable[Decimal], benefits: Iterable[BenefitItem]
+    base: Decimal,
+    bonuses: Iterable[Decimal],
+    benefits: Iterable[BenefitItem],
+    overtime: Decimal = ZERO,
 ) -> Decimal:
     """Step 2. Non-taxable benefits are not part of gross."""
     taxable = sum((b.monthly_value for b in benefits if b.taxable), ZERO)
-    return money(base + sum(bonuses, ZERO) + taxable)
+    return money(base + overtime + sum(bonuses, ZERO) + taxable)
 
 
 def ssi_base(gross: Decimal) -> Decimal:  # step 3
@@ -190,6 +242,19 @@ def employer_cost(
     return er_ssi, er_unemp, benefit_cost, gross + er_ssi + er_unemp + benefit_cost
 
 
+def _base_label(t: WorkedTime | None) -> str:
+    parts = ["Base pay"]
+    if t is not None and t.employed_days < t.calendar_days:
+        parts.append(f"{t.employed_days} of {t.calendar_days} days")
+    if t is not None and t.unpaid_days:
+        parts.append(f"less {t.unpaid_days} unpaid day{'s' if t.unpaid_days > 1 else ''}")
+    return ", ".join(parts)
+
+
+def _overtime_label(minutes: int) -> str:
+    return f"Overtime, {minutes // 60}:{minutes % 60:02d} h at {OVERTIME_MULTIPLIER}x"
+
+
 def calculate(inp: PayInput) -> PayslipResult:
     _non_negative(
         [inp.annual_base, inp.cumulative_tax_base, *inp.bonuses]
@@ -197,8 +262,13 @@ def calculate(inp: PayInput) -> PayslipResult:
         + [b.employer_cost for b in inp.benefits]
         + [d.amount for d in inp.deductions]
     )
-    base = base_pay(inp.annual_base)
-    gross = gross_pay(base, inp.bonuses, inp.benefits)
+    if inp.time is not None:
+        _check_time(inp.time)
+    monthly = base_pay(inp.annual_base)
+    base = earned_base(monthly, inp.time)
+    minutes = inp.time.overtime_minutes if inp.time is not None else 0
+    overtime = overtime_pay(monthly, minutes)
+    gross = gross_pay(base, inp.bonuses, inp.benefits, overtime)
     capped = ssi_base(gross)
     ee_ssi, ee_unemp = employee_contributions(capped)
     taxable = income_tax_base(gross, ee_ssi, ee_unemp)
@@ -208,7 +278,9 @@ def calculate(inp: PayInput) -> PayslipResult:
     net = net_pay(gross, ee_ssi, ee_unemp, tax, stamp, deductions)
     er_ssi, er_unemp, benefit_cost, total_cost = employer_cost(gross, capped, inp.benefits)
 
-    lines: list[Line] = [Line("BASE", "Base pay", "earning", base)]
+    lines: list[Line] = [Line("BASE", _base_label(inp.time), "earning", base)]
+    if minutes:
+        lines.append(Line("OVERTIME", _overtime_label(minutes), "earning", overtime))
     lines += [Line("BONUS", "Bonus", "earning", money(b)) for b in inp.bonuses]
     for b in inp.benefits:
         # Non-taxable benefits are listed but are not paid in cash.
@@ -231,6 +303,7 @@ def calculate(inp: PayInput) -> PayslipResult:
         lines.append(Line("ER_BENEFITS", "Benefit employer cost", "employer", benefit_cost))
     return PayslipResult(
         base_pay=base,
+        overtime_pay=overtime,
         gross=gross,
         ssi_base=capped,
         employee_ssi=ee_ssi,

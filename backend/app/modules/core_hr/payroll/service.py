@@ -19,6 +19,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.clock import Clock
 from app.core.exceptions import AppError, Conflict, NotFound
 from app.modules.core_hr import events
+from app.modules.core_hr.attendance import domain as time_rules
 from app.modules.core_hr.models import HrCompensation, HrEmployee
 from app.modules.core_hr.payroll import calc, domain
 from app.modules.core_hr.payroll.models import (
@@ -671,14 +672,33 @@ def compute_run(
             )
         )
 
+    # Time facts (FR-PAY-009): approved overtime of the weeks whose Thursday is in the period,
+    # and unpaid absence days. Attendance owns these tables; payroll only reads them.
+    last_day = domain.period_end(period)
+    overtime = repo.approved_overtime(domain.weeks_of_period(period))
+    unpaid = repo.unpaid_absences(first_day, last_day)
+    calendar_days = last_day.day
+    working_days = time_rules.working_days_between(first_day, last_day)
+
     slips: list[dict[str, Any]] = []
     lines: list[list[dict[str, Any]]] = []
     for emp in repo.all_employees():
         if not domain.is_paid_in(emp.hire_date, emp.termination_date, period):
             continue
+        span = domain.employed_span(emp.hire_date, emp.termination_date, period)
         annual = _annual_base(pay_rows.get(emp.id, []), comps.get(emp.id), first_day, period)
-        if annual is None:
+        if annual is None or span is None:
             continue
+        worked = calc.WorkedTime(
+            calendar_days=calendar_days,
+            employed_days=(span[1] - span[0]).days + 1,
+            working_days=working_days,
+            unpaid_days=sum(
+                time_rules.working_days_between(max(a, span[0]), min(b, span[1]))
+                for a, b in unpaid.get(emp.id, [])
+            ),
+            overtime_minutes=overtime.get(emp.id, 0),
+        )
         try:
             r = calc.calculate(
                 calc.PayInput(
@@ -687,6 +707,7 @@ def compute_run(
                     benefits=tuple(benefits[emp.id]),
                     deductions=tuple(deductions[emp.id]),
                     cumulative_tax_base=cumulative.get(emp.id, Decimal(0)),
+                    time=worked,
                 )
             )
         except calc.NegativeNet:

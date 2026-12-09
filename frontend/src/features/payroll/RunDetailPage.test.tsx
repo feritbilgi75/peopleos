@@ -95,6 +95,16 @@ describe("payroll run: calculate and read", () => {
     expect(within(dialog).getByText("**** 1234")).toBeInTheDocument();
   });
 
+  it("shows overtime pay as its own earnings line (FR-PAY-009)", async () => {
+    open(detail("approved"), ["payroll:read"], (url) => (url.pathname === "/api/v1/hr/payroll/payslips/1" ? payslip(1) : null));
+    await userEvent.click(await screen.findByRole("button", { name: "Ayla Demir" }));
+    const dialog = await screen.findByRole("dialog", { name: /Payslip, November 2026/ });
+    const earnings = await within(dialog).findByRole("region", { name: "Earnings" });
+    const overtime = within(earnings).getByText("Overtime, 3:00 h at 1.5x");
+    expect(overtime.nextElementSibling?.textContent).toMatch(/900\.00/);
+    expect(within(earnings).getByText("Base salary")).toBeInTheDocument();
+  });
+
   it("links an approved run to its statutory report only with payroll:report", async () => {
     open(detail("approved"), ["payroll:read", "payroll:report"]);
     expect(await screen.findByRole("link", { name: /Statutory report/ })).toHaveAttribute("href", "/payroll/runs/7/report");
