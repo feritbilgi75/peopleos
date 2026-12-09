@@ -54,6 +54,7 @@ export const timeApi = {
   flex: (query: { employee_id?: number; scope?: "mine" | "team"; status?: "requested" | "approved" | "rejected" }) =>
     request<FlexArrangement[]>("GET", `${TIME_BASE}/flex`, { query }),
   requestFlex: (body: FlexInput) => request<FlexArrangement>("POST", `${TIME_BASE}/flex`, { body }),
+  endFlex: (id: number) => request<FlexArrangement>("POST", `${TIME_BASE}/flex/${id}/end`),
   decideFlex: (id: number, decision: Decision, note?: string) =>
     request<FlexArrangement>("POST", `${TIME_BASE}/flex/${id}/decide`, { body: { decision, note: note || null } }),
 };

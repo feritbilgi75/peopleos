@@ -4115,6 +4115,49 @@
     }
    }
   },
+  "/api/v1/hr/flex/{flex_id}/end": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "End Flex",
+    "operationId": "end_flex_api_v1_hr_flex__flex_id__end_post",
+    "parameters": [
+     {
+      "name": "flex_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Flex Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FlexArrangementView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/hr/payroll/employees/{employee_id}/pay-history": {
    "get": {
     "tags": [
@@ -19606,6 +19649,10 @@
      "can_decide": {
       "type": "boolean",
       "title": "Can Decide"
+     },
+     "can_end": {
+      "type": "boolean",
+      "title": "Can End"
      }
     },
     "type": "object",
@@ -19622,7 +19669,8 @@
      "requested_at",
      "decided_at",
      "decision_note",
-     "can_decide"
+     "can_decide",
+     "can_end"
     ],
     "title": "FlexArrangementView"
    },

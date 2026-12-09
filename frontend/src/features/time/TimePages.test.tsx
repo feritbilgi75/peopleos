@@ -169,13 +169,14 @@ describe("Leave", () => {
     expect(within(lines).getByText("Approved leave request")).toBeInTheDocument();
     expect(within(lines).getByText("−2 days")).toBeInTheDocument();
     expect(within(lines).getByText("HR adjustment: opening balance")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Request leave/ })).toHaveAttribute("href", "/requests/new");
+    // The request form lives on this screen now; it is covered in LeaveRequestSection.test.tsx.
+    expect(screen.queryByRole("link", { name: /Request leave/ })).toBeNull();
   });
 
   it("shows an empty state when the year has no balances", async () => {
     renderApp(<Route path="/" element={<MyLeavePage />} />, {
       permissions: ["directory:read"],
-      handler: () => ({ ...ledger, balances: [], entries: [] }),
+      handler: (url) => (url.pathname === "/api/v1/hr/leave/5/ledger" ? { ...ledger, balances: [], entries: [] } : []),
     });
     expect(await screen.findByText("No balances for this year")).toBeInTheDocument();
     expect(screen.getByText("No changes yet")).toBeInTheDocument();
