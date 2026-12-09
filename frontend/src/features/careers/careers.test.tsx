@@ -257,6 +257,48 @@ describe("Internal openings", () => {
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Send application" }));
     expect(await within(screen.getByRole("dialog")).findByText("You already applied for this opening.")).toBeInTheDocument();
   });
+
+  it("lets HR apply a due internal hire to the employee record after a confirmation", async () => {
+    const move = (over: Record<string, unknown> = {}) => ({
+      application_id: 12,
+      employee_id: 5,
+      employee_name: "Ayla Demir",
+      from_job_title: "Engineer",
+      to_job_title: "Senior Engineer",
+      to_department_name: "Engineering",
+      effective_date: "2026-11-24",
+      kind: "promotion",
+      status: "due",
+      applied_at: null,
+      change_types: [],
+      can_apply: true,
+      ...over,
+    });
+    const { requested } = renderApp(<Route path="/" element={withToasts(<OpeningsPage />)} />, {
+      permissions: ["career:use", "career:manage"],
+      handler: (url) => {
+        if (url.pathname === `${BASE}/internal/moves`) return [move(), move({ application_id: 13, employee_name: "Can Ersoy", status: "waiting", can_apply: false })];
+        if (url.pathname === `${BASE}/internal/moves/12/apply`) return move({ status: "applied", can_apply: false, change_types: ["promotion", "transfer"] });
+        return [];
+      },
+    });
+    await userEvent.click(await screen.findByRole("tab", { name: "Internal hires" }));
+    expect(await screen.findByText("Ready to apply")).toBeInTheDocument();
+    expect(screen.getByText("Starts later")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Apply the move of Can Ersoy" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Apply the move of Ayla Demir" }));
+    const confirm = await screen.findByRole("dialog", { name: "Apply this move to the employee record?" });
+    expect(within(confirm).getByText(/cannot be applied a second time/)).toBeInTheDocument();
+    await userEvent.click(within(confirm).getByRole("button", { name: "Apply to record" }));
+    expect(await screen.findByText("Employee record updated")).toBeInTheDocument();
+    expect(requested.filter((u) => u.pathname === `${BASE}/internal/moves/12/apply`)).toHaveLength(1);
+  });
+
+  it("does not show internal hires without career:manage", async () => {
+    renderApp(<Route path="/" element={withToasts(<OpeningsPage />)} />, { permissions: ["career:use"], handler: () => [] });
+    await screen.findByRole("tab", { name: /My applications/ });
+    expect(screen.queryByRole("tab", { name: "Internal hires" })).toBeNull();
+  });
 });
 
 const suggestion = (over: Partial<CareerSuggestion> = {}): CareerSuggestion => ({

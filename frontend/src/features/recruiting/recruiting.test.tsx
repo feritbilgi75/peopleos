@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Route } from "react-router";
+import { ToastProvider } from "@/components/ui/Toast";
 import { ApplicationPage } from "@/features/recruiting/ApplicationPage";
+import { CandidatesPage } from "@/features/recruiting/CandidatesPage";
 import { InterviewsPage } from "@/features/recruiting/InterviewsPage";
 import { NewRequisitionPage } from "@/features/recruiting/NewRequisitionPage";
 import { RecruitingPage } from "@/features/recruiting/RecruitingPage";
@@ -77,7 +79,7 @@ const application = (over: Partial<Application> = {}): Application => ({
   requisition_status: "open",
   applicant_name: "Nora Brandt",
   applicant_kind: "candidate",
-  candidate: { id: 3, display_name: "Nora Brandt", email: "nora@mail.example", source: "referral", created_at: "2026-11-01T09:00:00Z" },
+  candidate: { id: 3, display_name: "Nora Brandt", email: "nora@mail.example", source: "referral", created_at: "2026-11-01T09:00:00Z", retain_until: null, erased: false },
   stage: "offer",
   cv_text: "Backend engineer with FastAPI and SQL.",
   applied_at: "2026-11-02T09:00:00Z",
@@ -467,5 +469,54 @@ describe("New requisition", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save draft" }));
     expect(await screen.findByText("Choose a department.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add a skill" })).toBeInTheDocument();
+  });
+});
+
+describe("Candidate erasure", () => {
+  const row = { id: 3, display_name: "Nora Brandt", email: "nora@mail.example", source: "referral", created_at: "2026-11-01T09:00:00Z", applications: 1, retain_until: "2026-10-01", erased: false };
+  const detail = (over: Record<string, unknown> = {}) => ({
+    candidate: { id: 3, display_name: "Nora Brandt", email: "nora@mail.example", source: "referral", created_at: "2026-11-01T09:00:00Z", retain_until: "2026-10-01", erased: false },
+    applications: [{ application_id: 9, requisition_id: 1, requisition_title: "Senior backend engineer", stage: "rejected", applied_at: "2026-11-02T09:00:00Z" }],
+    can_erase: true,
+    erase_blocked_reason: null,
+    ...over,
+  });
+  const page = (el: React.ReactNode) => <Route path="/" element={<ToastProvider>{el}</ToastProvider>} />;
+
+  it("lists candidates past the keep-until date and erases one only after a confirmation that says it cannot be undone", async () => {
+    const { requested } = renderApp(page(<CandidatesPage />), {
+      permissions: ["recruit:manage"],
+      handler: (url) => {
+        if (url.pathname === `${BASE}/candidates`) return { items: [row], total: 1, limit: 25, offset: 0 };
+        if (url.pathname === `${BASE}/candidates/3/erase`) return detail({ can_erase: false, erase_blocked_reason: "already_erased" });
+        if (url.pathname === `${BASE}/candidates/3`) return detail();
+        return null;
+      },
+    });
+    await userEvent.click(await screen.findByRole("tab", { name: "Keep-until date passed" }));
+    await screen.findByText("1 Oct 2026");
+    expect(requested.some((u) => u.pathname === `${BASE}/candidates` && u.searchParams.get("retention") === "ended")).toBe(true);
+    await userEvent.click(screen.getByRole("button", { name: "Nora Brandt" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Erase personal data" }));
+    const confirm = await screen.findByRole("dialog", { name: "Erase this candidate's personal data?" });
+    expect(within(confirm).getByText("This cannot be undone.")).toBeInTheDocument();
+    expect(requested.some((u) => u.pathname.endsWith("/erase"))).toBe(false);
+    await userEvent.click(within(confirm).getByRole("button", { name: "Erase for good" }));
+    expect(await screen.findByText("Candidate data erased")).toBeInTheDocument();
+    expect(requested.filter((u) => u.pathname === `${BASE}/candidates/3/erase`)).toHaveLength(1);
+  });
+
+  it("says why a hired candidate cannot be erased and offers no button", async () => {
+    renderApp(page(<CandidatesPage />), {
+      permissions: ["recruit:manage"],
+      handler: (url) => {
+        if (url.pathname === `${BASE}/candidates`) return { items: [row], total: 1, limit: 25, offset: 0 };
+        if (url.pathname === `${BASE}/candidates/3`) return detail({ can_erase: false, erase_blocked_reason: "candidate_hired" });
+        return null;
+      },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Nora Brandt" }));
+    expect(await screen.findByText(/This person was hired/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Erase personal data" })).toBeNull();
   });
 });
