@@ -1,6 +1,6 @@
 # Behaviour Views (sequence diagrams)
 
-Mermaid sources render on GitHub. All eight sequences describe implemented behaviour. §3–§8 (Module 4) were redrawn after implementation; where the code differs from the earlier design, the difference is stated under the diagram.
+Mermaid sources render on GitHub. All eight sequences describe implemented behaviour. §3–§8 (Module 4) were redrawn after implementation; where the code differs from the earlier design, the difference is stated under the diagram. The eight sequences cover the platform and Module 4. There is no sequence diagram for Modules 1 to 3 or for the flows added on 2026-12-10 (document reading, shortlist and allocation, internal move, candidate erasure). Their behaviour is covered by executable flows: `backend/tests/integration/test_cross_module_flows.py` (hire, offboarding, approved leave, payroll run, released review, internal promotion).
 
 ## 1. User authentication — implemented
 

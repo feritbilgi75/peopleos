@@ -17,12 +17,12 @@ PeopleOS is a modular monolith: one application split into separate modules. It 
 | Module catalogue, health/readiness, request metrics, structured logging | Implemented |
 | Web client: design system, app shell, login, overview, directory, audit, system, module pages | Implemented |
 | **4.2.1 HR Copilot ("Ask HR")**: answers about leave, pay, benefits and policies from the asker's own record and a versioned policy handbook, with cited sources; refuses questions about other people; deterministic by default, optional OpenAI-compatible adapter | Implemented |
-| **4.2.2 Workflow automation**: leave, document, onboarding and general requests; multi-step approvals with a state machine, history, approval inbox, idempotent submission, outbox-delivered notifications, request-type builder for HR administrators | Partial (FR-WORKFLOW-012/013 not built: document processing and cross-department processes) |
-| **4.2.3 Decision support**: skill-gap analysis, training suggestions and role matching with a visible score breakdown; every recommendation needs a human review | Partial (FR-DECISION-007/008 not built: recruitment recommendations and workforce allocation; skills come from Module 2) |
+| **4.2.2 Workflow automation**: leave, document, onboarding and general requests; multi-step approvals with a state machine, history, approval inbox, idempotent submission, outbox-delivered notifications, request-type builder for HR administrators; attached .txt and .csv files get a rule-based reading marked "suggested, not verified" until an approver confirms it (FR-WORKFLOW-012); steps can go to a department queue such as IT & Security or Finance (FR-WORKFLOW-013) | Implemented (document reading is rule-based, not AI, and does not read PDF) |
+| **4.2.3 Decision support**: skill-gap analysis, training suggestions and role matching with a visible score breakdown; every recommendation needs a human review; a hiring shortlist for an open requisition and team allocation proposals, both rule-based and reviewed by a second person (FR-DECISION-007/008) | Implemented (skills come from Module 2) |
 | **4.2.4 Engagement**: anonymous surveys with a minimum group size of 5, feedback inbox, recognition, lexicon-based sentiment estimates | Implemented |
-| **Module 1, Core HR**: employee file, organisation and positions, time and leave, payroll and benefits (pay history, change pay, bonuses, deductions), self-service | Implemented (payroll rates are fictional; no pay for part of a month) |
-| **Module 2, Talent**: recruiting, onboarding and offboarding, performance and goals, learning, career and succession | Implemented (candidate data is not deleted yet; internal hires do not change the Module 1 record) |
-| **Module 3, People analytics**: dashboard, forecasts, attrition model, skills, scenarios | Implemented (the attrition model learns from synthetic data and claims no real accuracy) |
+| **Module 1, Core HR**: employee file, organisation and positions, time and leave, payroll and benefits (pay history, change pay, bonuses, deductions; overtime, part-month and unpaid-day pay), self-service (own file, payslips, bank change, name or work e-mail change approved by HR, an installable web app, a leave request started from the Leave screen) | Implemented (payroll rates are fictional; an approved name or e-mail change updates the HR record only, not the sign-in e-mail; the web app has no service worker; the leave request is created and approved in Module 4, so FR-TIME-009 is Partial) |
+| **Module 2, Talent**: recruiting, onboarding and offboarding, performance and goals, learning, career and succession; HR erases candidate data by hand after the retention date, and applies an internal hire to the Module 1 employee record | Implemented (no scheduled job erases candidate data; CVs are plain text, no PDF is read) |
+| **Module 3, People analytics**: dashboard, forecasts, attrition model with a group check by department and tenure band, skills, scenarios | Implemented (the attrition model learns from synthetic data and claims no real accuracy) |
 
 ## Repository map
 
@@ -52,7 +52,7 @@ PeopleOS is a modular monolith: one application split into separate modules. It 
 docker compose up --build
 ```
 
-Open http://localhost:8080. Migrations, the fictional seed data and the worker start automatically. The seed job runs `python -m app.seed --employees 240 --history`. The history adds 24 months of leavers, which Module 3 needs for the attrition model and the forecasts. The Docker smoke test of our GitHub CI passed on 27 November 2026 (before Modules 1–3 were added). We have not run this path on our own machines; see PROJECT_STATUS.
+Open http://localhost:8080. Migrations, the fictional seed data and the worker start automatically. The seed job runs `python -m app.seed --employees 240 --history`. The history adds 24 months of leavers, which Module 3 needs for the attrition model and the forecasts. The Compose files and a CI job "Docker compose smoke test" exist. This development machine has no Docker, so we never ran this path locally. An earlier project note records one passing CI run of that job on 27 November 2026, before Modules 1–3 were added; we could not re-check it on 10 December 2026, and no CI run covers Modules 1–3 yet. See PROJECT_STATUS.
 
 ### Option B — local development
 
@@ -98,7 +98,7 @@ Open http://localhost:5173. API docs: http://localhost:8000/api/docs.
 
 ### Demo accounts (fictional)
 
-All accounts use the password `PeopleOS-demo-2026`. To change it, set `PEOPLEOS_DEMO_PASSWORD` before seeding.
+There are 6 base accounts, and 8 when the demo activity is on (the default; `--no-demo-activity` turns it off), because two department approver accounts are added. All accounts use the password `PeopleOS-demo-2026`. To change it, set `PEOPLEOS_DEMO_PASSWORD` before seeding.
 
 | E-mail | Role | Try |
 |---|---|---|
@@ -108,6 +108,8 @@ All accounts use the password `PeopleOS-demo-2026`. To change it, set `PEOPLEOS_
 | deniz.arslan@corvane.example | HR administrator | As HR specialist, plus the request-type builder and role profiles |
 | ops.admin@corvane.example | System administrator | System health; no HR data |
 | audit@corvane.example | Auditor | Audit log, integrity verification; no HR data |
+| it.approvals@corvane.example | Manager (head of IT & Security; only with demo activity) | Decide the IT step of the "Equipment purchase" request in Approvals |
+| finance.approvals@corvane.example | Manager (head of Finance; only with demo activity) | Decide the Finance step of the "Equipment purchase" request in Approvals |
 
 Five wrong passwords lock an account for 15 minutes. This is by design.
 
@@ -135,7 +137,7 @@ For end-to-end tests, the backend, worker and frontend must be running. For repe
 cd frontend && npx playwright install chromium && npx playwright test
 ```
 
-On 28 November 2026 the lead's run on SQLite collected 2,032 backend tests: 2,023 passed, 9 skipped and none failed. 649 Vitest tests passed in the frontend. The full backend package also ran on PostgreSQL 16.2: 2,032 collected, 2,030 passed, 2 skipped and none failed. pytest printed no summary line, so the test report explains how we counted. The 78 end-to-end tests passed twice on SQLite and twice on PostgreSQL 16.2. Latest results and traceability: [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md).
+Test counts, dates, the commands behind them and the traceability are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md). This README gives no counts, so that it cannot drift from the report.
 
 ## Benchmark
 

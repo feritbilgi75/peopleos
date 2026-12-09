@@ -64,7 +64,7 @@ I-1 (Module 4) was the working hypothesis, because it is the only module with "A
 |---|---|---|
 | Architecture scope | All four HRM modules + shared platform (identity, audit, notification, integration). | Documented for all four modules. |
 | Implemented scope | Product name and logo; login page (adapted from Project #1); shared platform (authentication, RBAC, audit, health, application shell); tests of the above; **Module 4 features 4.2.1–4.2.4** (the 2026-11-24 decision, with the gaps listed in REQUIREMENTS.md: 4.2.2 and 4.2.3 are partial); **Modules 1–3** (the 2026-11-27 message, built on 2026-11-28). | Implemented in this repository (see REQUIREMENTS.md for per-requirement status). |
-| Required by the 2026-11-27 message, not built | Nothing in the PDF's feature lists is left out on purpose except the items named as not built in REQUIREMENTS.md (for example FR-PAY-009, FR-ESS-009, FR-WORKFLOW-012/013, FR-DECISION-007/008). | See REQUIREMENTS.md. |
+| Required by the 2026-11-27 message, not built | Nothing in the PDF's feature lists is left out on purpose. On 2026-12-10 the former gaps FR-PAY-009, FR-ESS-009, FR-WORKFLOW-012/013 and FR-DECISION-007/008 were built. Rows that are still Partial keep their limits in REQUIREMENTS.md (for example FR-TIME-009, FR-ESS-008, FR-ATTR-009). | See REQUIREMENTS.md. |
 
 ### Decision log
 
