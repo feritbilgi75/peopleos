@@ -125,12 +125,14 @@ Each rule lives in the owning slice. A denial writes an `access.denied` audit ev
 | Positions | managers and HR only. Employees get 403. | `core_hr/org/api.py` | FR-ORG-004 |
 | Headcount | HR sees all. A manager sees departments they head, else 403 with reason `not_department_head`. | `org/domain.py: headcount_scope` | FR-ORG-008 |
 | Timesheet and flex decision | the line manager or HR. Nobody decides their own: reason `self_decision`. | `attendance/domain.py: decision_denial` | FR-TIME-003, FR-TIME-008 |
+| Ending a flex arrangement | no new permission (`time:record`). The employee, the line manager (needs `time:approve`) or HR may end it; others get `not_in_scope`. Unlike a decision, the employee may end their own. | `attendance/domain.py: end_flex_denial` | FR-TIME-008 |
 | Absence kind | shown to HR. Managers see only "absent". | `attendance/domain.py: absence_kind_shown` | FR-TIME-004 |
 | Payslip | the owner after approval, or HR (audited as `data.sensitive_read`). A manager never sees pay. | `payroll/domain.py: payslip_access` | FR-PAY-006 |
 | Pay history, benefits | self or HR | `payroll/domain.py: can_read_pay_record` | FR-PAY-001, FR-PAY-002 |
 | Payroll run approval | the person who last calculated the run cannot approve it: reason `self_approval` | `payroll/domain.py: approval_block` | FR-PAY-005 |
 | Bank account change | the employee asks. HR decides, never on their own change: reason `self_decision`. The full IBAN is never returned. | `payroll/domain.py: mask_iban`, `ess/api.py` | FR-ESS-004, FR-ESS-005 |
 | Self-service routes under `/hr/me` | work on the signed-in person only. No employee id in the path. | `core_hr/ess/api.py` | FR-ESS-001 |
+| Name or work e-mail change | the employee asks (`/hr/me/profile-changes`). HR (`employee:write`) decides, never their own request: reason `self_decision`. | `core_hr/ess/service.py` (decide) | FR-ESS-009 |
 
 ### Module 2: Talent
 
@@ -150,6 +152,7 @@ Each rule lives in the owning slice. A denial writes an `access.denied` audit ev
 | Potential nomination | a manager nominates reports. HR decides. The nominator and the nominee cannot decide. | `talent/career/policy.py: nominate_denial, decide_denial` | FR-CAREER-007 |
 | Potential and succession data | HR only. Employees get 403 on every route. | `talent/career/policy.py`, `career/api.py` | FR-CAREER-008, FR-CAREER-009 |
 | Internal applications | an employee applies once. The hiring manager cannot apply to their own requisition. | `career/policy.py: apply_denial` | FR-CAREER-003 |
+| Candidate erasure | `recruit:manage` (HR). A candidate with a decided hire gets 409. Cannot be undone. | `recruiting/pipeline.py: erase_blocker`, `recruiting/api.py` | FR-ATS-009 |
 
 ### Module 3: People analytics
 
@@ -161,3 +164,11 @@ Each rule lives in the owning slice. A denial writes an `access.denied` audit ev
 | Forecasts and scenarios | need `analytics:read:all`. Saving needs `analytics:plan`. Only the owner or an HR admin changes a scenario. | `analytics/planning/policy.py` | FR-FORECAST-007, FR-SCEN-007, FR-SCEN-009 |
 | Individual attrition scores | `attrition:read`, HR admin only. Each view is audited without values. | `analytics/attrition/api.py` | FR-ATTR-007 |
 | Employee skill matches | `talent:recommend`. A manager sees own reports only. | `analytics/skills/api.py` | FR-SKILL-007 |
+
+### Module 4: Experience (added with the 2026-12-10 work)
+
+| Resource | Rule | Code | Requirement rows |
+|---|---|---|---|
+| Request documents | the requester, people who hold a step on the request and HR (`workflow:read:all`) see the files. Only the requester adds, and only to an open request. An approver of the request (or HR) confirms the suggested reading, never the requester. | `workflows/policy.py: can_view_documents, can_add_document, can_review_documents` | FR-WORKFLOW-012 |
+| Department queue step | only active approvers (`workflow:approve`) of that department decide it: reason `not_assignee`. | `workflows/policy.py: is_assignee` | FR-WORKFLOW-013 |
+| Staffing recommendations | recruitment needs a requisition in scope (HR all, hiring manager own). Allocation needs `employee:read:all`. The proposer cannot review: reason `self_review`. | `decision/service.py`, `decision/api.py` | FR-DECISION-007, FR-DECISION-008 |
