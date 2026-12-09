@@ -1,8 +1,9 @@
-// Module view — Data model style: Module 2 (Talent) overview, 45 tables with prefix ta_, names only.
+// Module view — Data model style: Module 2 (Talent) overview, 46 tables with prefix ta_, names only.
 // Generated from the SQLAlchemy models (backend/app/modules/*) on 28 Nov 2026; the generator is not kept in the repo; edit this file by hand and re-run render.mjs. Check names against docs/architecture/DATA_DICTIONARY.md.
+// Updated by hand on 10 Dec 2026: ta_internal_move (migration m2_erasure_moves).
 digraph erd_module2 {
   graph [rankdir=LR, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.18, ranksep=0.45, compound=true, newrank=true,
-         label=<<B>PeopleOS — Module 2 (Talent) data model overview: 45 tables, prefix ta_</B><BR ALIGN="LEFT"/>Purpose: which tables exist in each sub-module and how they are linked. Only names and foreign keys are shown here; the five sheets erd-module2-recruiting, -lifecycle, -performance, -learning and -career show the columns.<BR ALIGN="LEFT"/>Solid edge = foreign key (crow's foot = many). Dashed edge = id stored by value in another module, no FK (ADR-004); one edge per sub-module to the Module 1 box; the columns ("~ hr_employee" rows) are on the sheets.<BR ALIGN="LEFT"/>>];
+         label=<<B>PeopleOS — Module 2 (Talent) data model overview: 46 tables, prefix ta_</B><BR ALIGN="LEFT"/>Purpose: which tables exist in each sub-module and how they are linked. Only names and foreign keys are shown here; the five sheets erd-module2-recruiting, -lifecycle, -performance, -learning and -career show the columns.<BR ALIGN="LEFT"/>Solid edge = foreign key (crow's foot = many). Dashed edge = id stored by value in another module, no FK (ADR-004); one edge per sub-module to the Module 1 box; the columns ("~ hr_employee" rows) are on the sheets.<BR ALIGN="LEFT"/>Bold border and bold edge = added on 10 Dec 2026 (migration m2_erasure_moves).<BR ALIGN="LEFT"/>>];
   node [shape=plain, fontname="Helvetica", fontsize=9];
   edge [fontname="Helvetica", fontsize=8, color="#4D5869", arrowhead=crow, arrowtail=tee, dir=both];
   subgraph cluster_0 { label="Recruitment and ATS"; style="rounded"; color="#C4CAD1"; fontname="Helvetica"; fontsize=10; labeljust=l;
@@ -59,6 +60,7 @@ digraph erd_module2 {
   ta_potential_nomination [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_potential_nomination</B></TD></TR></TABLE>>];
   ta_internal_application [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_internal_application</B></TD></TR></TABLE>>];
   ta_internal_notice [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_internal_notice</B></TD></TR></TABLE>>];
+  ta_internal_move [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_internal_move</B></TD></TR></TABLE>>];
   }
   m1stub [label=<<TABLE BORDER="1" STYLE="DASHED" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF"><TR><TD><B>Module 1 tables</B></TD></TR><TR><TD><FONT COLOR="#6B7686">hr_employee, hr_department, hr_position (ids by value)</FONT></TD></TR></TABLE>>];
   ta_requisition -> ta_requisition_skill [];
@@ -105,6 +107,7 @@ digraph erd_module2 {
   ta_review_cycle -> ta_potential_nomination [];
   ta_application -> ta_internal_application [arrowhead=teeodot];
   ta_application_event -> ta_internal_notice [arrowhead=teeodot];
+  ta_application -> ta_internal_move [arrowhead=teeodot, penwidth=2];
   m1stub -> ta_candidate [lhead=cluster_0, style=dashed, arrowhead=none, arrowtail=none, label="id by value"];
   m1stub -> ta_checklist_template [lhead=cluster_1, style=dashed, arrowhead=none, arrowtail=none, label="id by value"];
   m1stub -> ta_review_cycle [lhead=cluster_2, style=dashed, arrowhead=none, arrowtail=none, label="id by value"];
