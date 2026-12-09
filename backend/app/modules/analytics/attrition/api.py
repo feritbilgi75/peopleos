@@ -14,7 +14,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.container import Container
+from app.modules.analytics.attrition.fairness import FairnessReport
 from app.modules.analytics.attrition.service import (
+    FAIRNESS_CHECK_NOTICE,
     FAIRNESS_NOTE,
     HUMAN_DECISION_NOTICE,
     NOTE_MAX,
@@ -97,6 +99,41 @@ class AttritionModelRunOut(BaseModel):
     trained_by_user_id: int
     activated_at: datetime | None
     notice: str
+
+
+class FairnessGroupOut(BaseModel):
+    label: str
+    n: int | None
+    rows: int | None
+    leavers: int | None
+    selection_rate: float | None
+    recall: float | None
+    suppressed: bool
+
+
+class FairnessDimensionOut(BaseModel):
+    key: str
+    label: str
+    groups: list[FairnessGroupOut]
+    selection_gap: float | None
+    recall_gap: float | None
+    review_needed: bool
+
+
+class AttritionFairnessOut(BaseModel):
+    """Selection rate and recall per non-protected group, on the model's test split."""
+
+    rows: int
+    threshold: float
+    min_group_size: int
+    max_gap: float
+    dimensions: list[FairnessDimensionOut]
+    review_needed: bool
+    notice: str
+
+
+class AttritionModelDetailOut(AttritionModelRunOut):
+    fairness: AttritionFairnessOut | None
 
 
 class AttritionActivationOut(BaseModel):
@@ -197,6 +234,30 @@ def _run(r: PaModelRun) -> AttritionModelRunOut:
     )
 
 
+def _fairness(f: FairnessReport | None) -> AttritionFairnessOut | None:
+    if f is None:
+        return None
+    return AttritionFairnessOut(
+        rows=f.rows,
+        threshold=round(f.threshold, 4),
+        min_group_size=f.min_group_size,
+        max_gap=f.max_gap,
+        dimensions=[
+            FairnessDimensionOut(
+                key=d.key,
+                label=d.label,
+                groups=[FairnessGroupOut(**g.__dict__) for g in d.groups],
+                selection_gap=d.selection_gap,
+                recall_gap=d.recall_gap,
+                review_needed=d.review_needed,
+            )
+            for d in f.dimensions
+        ],
+        review_needed=f.review_needed,
+        notice=FAIRNESS_CHECK_NOTICE.format(k=f.min_group_size),
+    )
+
+
 def _factor(f: Factor) -> RiskFactorOut:
     return RiskFactorOut(feature=f.feature, label=f.label, contribution=f.contribution, text=f.text)
 
@@ -239,14 +300,19 @@ def list_models(
     return [_run(r) for r in committing_denials(db, lambda: svc.list_models(p))]
 
 
-@router.get("/models/{run_id}", response_model=AttritionModelRunOut)
+@router.get("/models/{run_id}", response_model=AttritionModelDetailOut)
 def get_model(
     run_id: int = Path(ge=1),
     p: Principal = Depends(_manage),
     svc: AttritionService = Depends(get_attrition),
     db: Session = DB,
-) -> AttritionModelRunOut:
-    return _run(committing_denials(db, lambda: svc.get_model(p, run_id)))
+) -> AttritionModelDetailOut:
+    def read() -> tuple[PaModelRun, FairnessReport | None]:
+        run = svc.get_model(p, run_id)
+        return run, svc.fairness(p, run)
+
+    run, fairness = committing_denials(db, read)
+    return AttritionModelDetailOut(**_run(run).model_dump(), fairness=_fairness(fairness))
 
 
 @router.post(
