@@ -25,6 +25,7 @@ from app.modules.talent.career.models import (
     TaCareerTarget,
     TaCriticalPosition,
     TaInternalApplication,
+    TaInternalMove,
     TaInternalNotice,
     TaPotentialNomination,
     TaSuccessionPlan,
@@ -319,6 +320,53 @@ class CareerRepository:
             .order_by(TaHireDecision.decided_at, TaHireDecision.id)
         ).all()
         return [(d, a, r, i) for d, a, r, i in rows]
+
+    def internal_hire(
+        self, app_id: int
+    ) -> tuple[TaHireDecision, TaApplication, TaRequisition, TaInternalApplication | None] | None:
+        """The hire decision of one internal application, or None (no hire, or external)."""
+        row = self.db.execute(
+            select(TaHireDecision, TaApplication, TaRequisition, TaInternalApplication)
+            .join(TaApplication, TaApplication.id == TaHireDecision.application_id)
+            .join(TaRequisition, TaRequisition.id == TaApplication.requisition_id)
+            .outerjoin(
+                TaInternalApplication, TaInternalApplication.application_id == TaApplication.id
+            )
+            .where(
+                TaHireDecision.application_id == app_id,
+                TaHireDecision.outcome == "hire",
+                TaApplication.employee_id.is_not(None),
+            )
+        ).first()
+        return None if row is None else (row[0], row[1], row[2], row[3])
+
+    def recent_internal_hires(
+        self, limit: int
+    ) -> list[tuple[TaHireDecision, TaApplication, TaRequisition, TaInternalApplication | None]]:
+        rows = self.db.execute(
+            select(TaHireDecision, TaApplication, TaRequisition, TaInternalApplication)
+            .join(TaApplication, TaApplication.id == TaHireDecision.application_id)
+            .join(TaRequisition, TaRequisition.id == TaApplication.requisition_id)
+            .outerjoin(
+                TaInternalApplication, TaInternalApplication.application_id == TaApplication.id
+            )
+            .where(TaHireDecision.outcome == "hire", TaApplication.employee_id.is_not(None))
+            .order_by(TaHireDecision.decided_at.desc(), TaHireDecision.id.desc())
+            .limit(limit)
+        ).all()
+        return [(d, a, r, i) for d, a, r, i in rows]
+
+    def internal_moves(self, app_ids: Collection[int]) -> dict[int, TaInternalMove]:
+        if not app_ids:
+            return {}
+        rows = self.db.execute(
+            select(TaInternalMove).where(TaInternalMove.application_id.in_(list(app_ids)))
+        ).scalars()
+        return {m.application_id: m for m in rows}
+
+    def claim_move(self, row: TaInternalMove) -> bool:
+        """Insert the ledger row. False when this hire was already applied."""
+        return self._insert(row)
 
     # --- potential nominations -------------------------------------------------------------
 

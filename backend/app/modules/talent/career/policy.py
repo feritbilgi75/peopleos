@@ -7,7 +7,8 @@ Who may do what:
 - A person: career paths, their own target, internal openings and their own applications.
   Never potential flags or succession plans, not even their own.
 - A manager (``career:team``): potential suggestions and nominations for the reporting line.
-- HR (``career:manage``): paths, decisions on nominations, critical positions and succession.
+- HR (``career:manage``): paths, decisions on nominations, critical positions and succession,
+  and applying an internal hire to the employee record (never their own).
 """
 
 from __future__ import annotations
@@ -22,6 +23,8 @@ HIRING_MANAGER = "hiring_manager"
 SELF_SUCCESSOR = "self_successor"
 NO_EMPLOYEE_RECORD = "no_employee_record"
 NOT_NOMINATOR = "not_nominator"
+NOT_HR = "not_hr"
+SELF_MOVE = "self_move"  # HR tries to apply their own internal move
 
 
 def is_self(p: Principal, employee_id: int) -> bool:
@@ -77,3 +80,12 @@ def apply_denial(p: Principal, hiring_manager_employee_id: int) -> str | None:
 def successor_denial(p: Principal, employee_id: int) -> str | None:
     """HR does not put themselves on a succession list."""
     return SELF_SUCCESSOR if is_self(p, employee_id) else None
+
+
+def move_denial(p: Principal, employee_id: int) -> str | None:
+    """Apply an internal hire to the employee record: HR only, never your own move."""
+    if not is_hr(p):
+        return NOT_HR
+    if is_self(p, employee_id):
+        return SELF_MOVE
+    return None

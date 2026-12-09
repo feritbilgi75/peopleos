@@ -22,6 +22,7 @@ from app.modules.core_hr.attendance.adapters import SqlAbsenceRecords, SqlTimeFa
 from app.modules.core_hr.hris.adapters import (
     SqlEmployeeLifecycle,
     SqlEmploymentHistory,
+    SqlJobMoves,
     SqlQualificationDirectory,
     SqlWorkforceFacts,
 )
@@ -32,6 +33,7 @@ from app.modules.core_hr.ports import (
     CoreHRDirectory,
     EmployeeLifecycle,
     EmploymentHistory,
+    JobMoves,
     LeaveLedger,
     OrgDirectory,
     PayrollAggregates,
@@ -72,6 +74,8 @@ class Ports:
     # Module 1 ports (SQL adapters in core_hr)
     org: Callable[[Session], OrgDirectory] = SqlOrgDirectory
     employee_lifecycle: Callable[[Session], EmployeeLifecycle] = SqlEmployeeLifecycle
+    # Module 2 career applies an approved internal move to the employee record.
+    job_moves: Callable[[Session], JobMoves] = SqlJobMoves
     qualifications: Callable[[Session], QualificationDirectory] = SqlQualificationDirectory
     workforce_facts: Callable[[Session], WorkforceFacts] = SqlWorkforceFacts
     employment_history: Callable[[Session], EmploymentHistory] = SqlEmploymentHistory

@@ -23,6 +23,7 @@ from app.modules.talent.career.service import (
     CareerApplicationView,
     CareerCriticalOverview,
     CareerCriticalView,
+    CareerMoveView,
     CareerNominationView,
     CareerOpeningView,
     CareerPathView,
@@ -300,6 +301,35 @@ def sync_internal(
     svc: CareerService = Depends(get_career),
 ) -> CareerSyncResult:
     return svc.scan()
+
+
+@router.get("/internal/moves", response_model=list[CareerMoveView])
+def list_moves(
+    p: Principal = Depends(require(Permission.CAREER_MANAGE)),
+    svc: CareerService = Depends(get_career),
+) -> list[CareerMoveView]:
+    return svc.list_moves(p)
+
+
+@router.post(
+    "/internal/moves/{app_id}/apply",
+    response_model=CareerMoveView,
+    status_code=201,
+    dependencies=CSRF,
+)
+def apply_move(
+    response: Response,
+    app_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.CAREER_MANAGE)),
+    svc: CareerService = Depends(get_career),
+    c: Container = Depends(get_container),
+    db: Session = DB,
+) -> CareerMoveView:
+    """Apply an internal hire to the Module 1 employee record. A repeat returns 200."""
+    view, created = _committing(db, lambda: svc.apply_move(p, app_id, c.ports.job_moves(db)))
+    if not created:
+        response.status_code = 200
+    return view
 
 
 # --- High potential --------------------------------------------------------------------------

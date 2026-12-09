@@ -8,10 +8,10 @@ return ``None`` when the database rejects a duplicate, so the service can answer
 from __future__ import annotations
 
 from collections.abc import Collection, Iterable
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import ColumnElement, and_, delete, func, or_, select
+from sqlalchemy import ColumnElement, and_, delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -151,8 +151,65 @@ class RecruitingRepository:
         )
 
     # Candidates -----------------------------------------------------------------------
-    def candidate(self, candidate_id: int) -> TaCandidate | None:
-        return self.db.get(TaCandidate, candidate_id)
+    def candidate(self, candidate_id: int, *, for_update: bool = False) -> TaCandidate | None:
+        if not for_update:
+            return self.db.get(TaCandidate, candidate_id)
+        q = (
+            select(TaCandidate)
+            .where(TaCandidate.id == candidate_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return self.db.execute(q).scalar_one_or_none()
+
+    def any_hire_decision(self, app_ids: Collection[int]) -> bool:
+        if not app_ids:
+            return False
+        return (
+            self.db.execute(
+                select(TaHireDecision.id).where(
+                    TaHireDecision.application_id.in_(list(app_ids)),
+                    TaHireDecision.outcome == "hire",
+                )
+            ).first()
+            is not None
+        )
+
+    def erase_application_texts(self, app_ids: Collection[int], placeholder: str) -> None:
+        """Empty the free text written about these applications (FR-ATS-009).
+
+        CV text, stage reasons, decision reasons and interview notes are cleared. Screening
+        keeps score and matched terms but loses the CV snippets. Stages, dates, ratings and
+        counts stay, so pipeline and hire statistics do not change.
+        """
+        ids = list(app_ids)
+        if not ids:
+            return
+        self.db.execute(update(TaApplication).where(TaApplication.id.in_(ids)).values(cv_text=""))
+        self.db.execute(
+            update(TaApplicationEvent)
+            .where(TaApplicationEvent.application_id.in_(ids))
+            .values(reason=None)
+        )
+        self.db.execute(
+            update(TaHireDecision)
+            .where(TaHireDecision.application_id.in_(ids))
+            .values(reason=placeholder)
+        )
+        interviews = select(TaInterview.id).where(TaInterview.application_id.in_(ids))
+        self.db.execute(
+            update(TaInterviewFeedback)
+            .where(TaInterviewFeedback.interview_id.in_(interviews))
+            .values(notes="")
+        )
+        shots = self.db.execute(
+            select(TaScreeningResult).where(TaScreeningResult.application_id.in_(ids))
+        ).scalars()
+        for shot in shots:
+            x = dict(shot.explanation)
+            x["terms"] = [{**t, "snippets": []} for t in x.get("terms", [])]
+            shot.explanation = x
+        self.db.flush()
 
     def candidates(self, ids: Collection[int]) -> dict[int, TaCandidate]:
         if not ids:
@@ -169,9 +226,15 @@ class RecruitingRepository:
         return self._insert(row)
 
     def search_candidates(
-        self, *, query: str | None, limit: int, offset: int
+        self, *, query: str | None, limit: int, offset: int, retention_before: date | None = None
     ) -> tuple[list[tuple[TaCandidate, int]], int]:
+        """``retention_before`` keeps only candidates not yet erased whose retention date
+        is earlier than that day (HR's "retention ended" list)."""
         base = select(TaCandidate)
+        if retention_before is not None:
+            base = base.where(
+                TaCandidate.erased_at.is_(None), TaCandidate.retain_until < retention_before
+            )
         if query:
             like = f"%{_escape_like(query.strip().lower())}%"
             base = base.where(

@@ -49,6 +49,10 @@ MAX_KEYWORDS = 20
 MAX_PANEL = 5
 MIN_REASON = 3
 EVENT_HIRED = "candidate.hired"
+# Placeholders written over a candidate's personal data on erasure (FR-ATS-009).
+ERASED_NAME = "Erased candidate"
+ERASED_DOMAIN = "erased.invalid"  # reserved top-level domain: never a real mailbox
+ERASED_TEXT = "[erased]"
 
 
 # --- Errors -------------------------------------------------------------------------------
@@ -173,6 +177,8 @@ class CandidateView:
     email: str | None  # hidden from a hiring manager
     source: str
     created_at: datetime
+    retain_until: date | None
+    erased: bool
 
 
 @dataclass(frozen=True)
@@ -183,6 +189,8 @@ class CandidateRow:
     source: str
     created_at: datetime
     applications: int
+    retain_until: date | None
+    erased: bool
 
 
 @dataclass(frozen=True)
@@ -206,6 +214,8 @@ class CandidateApplicationView:
 class CandidateDetailView:
     candidate: CandidateView
     applications: list[CandidateApplicationView]
+    can_erase: bool
+    erase_blocked_reason: str | None  # candidate_hired | candidate_in_progress | already_erased
 
 
 @dataclass(frozen=True)
@@ -793,8 +803,59 @@ class RecruitingService:
 
     def _candidate_view(self, p: Principal, c: TaCandidate) -> CandidateView:
         return CandidateView(
-            c.id, c.display_name, c.email if policy.is_hr(p) else None, c.source, _utc(c.created_at)
+            c.id,
+            c.display_name,
+            c.email if policy.is_hr(p) and c.erased_at is None else None,
+            c.source,
+            _utc(c.created_at),
+            c.retain_until,
+            c.erased_at is not None,
         )
+
+    def _erase_blocker(self, c: TaCandidate, apps: list[TaApplication]) -> str | None:
+        if c.erased_at is not None:
+            return "already_erased"
+        ids = [a.id for a in apps]
+        return pl.erase_blocker(
+            [a.stage for a in apps], hire_decided=self._repo.any_hire_decision(ids)
+        )
+
+    def erase_candidate(self, p: Principal, candidate_id: int) -> CandidateDetailView:
+        """Erase a candidate's personal data for good (FR-ATS-009). HR only.
+
+        Name and e-mail become placeholders. CV text, stage and decision reasons, interview
+        notes and screening snippets are emptied. Stages, dates, sources, scores and ratings
+        stay, so pipeline counts and time-to-hire do not change. A hired candidate (now an
+        employee in Module 1) and one with an application in progress cannot be erased (409).
+        The audit event holds the id and a count only.
+        """
+        if not policy.is_hr(p):
+            raise self._deny(p, f"candidate:{candidate_id}", "not_hr")
+        cand = self._repo.candidate(candidate_id, for_update=True)
+        if cand is None:
+            raise NotFound("Candidate not found.")
+        apps = self._repo.applications_of_candidate(candidate_id)
+        blocker = self._erase_blocker(cand, apps)
+        if blocker == "already_erased":
+            raise Conflict("This candidate's data was already erased.", code=blocker)
+        if blocker == pl.ERASE_BLOCKED_HIRED:
+            raise Conflict(
+                "This candidate was hired. The data now belongs to the employee record.",
+                code=blocker,
+            )
+        if blocker is not None:
+            raise Conflict(
+                "An application is still in progress. Reject it or mark it withdrawn first.",
+                code=blocker,
+            )
+        now = self._now()
+        cand.display_name = ERASED_NAME
+        cand.email = f"erased-{cand.id}@{ERASED_DOMAIN}"
+        cand.retain_until = None
+        cand.erased_at = now
+        self._repo.erase_application_texts([a.id for a in apps], ERASED_TEXT)
+        self._record(p, "candidate.erased", f"candidate:{cand.id}", applications=len(apps))
+        return self.get_candidate(p, candidate_id)
 
     def create_candidate(
         self, p: Principal, display_name: str, email: str, source: str
@@ -814,12 +875,34 @@ class RecruitingService:
         return self._candidate_view(p, row)
 
     def list_candidates(
-        self, p: Principal, query: str | None, limit: int, offset: int
+        self,
+        p: Principal,
+        query: str | None,
+        limit: int,
+        offset: int,
+        *,
+        retention_ended: bool = False,
     ) -> CandidatePage:
-        rows, total = self._repo.search_candidates(query=query, limit=limit, offset=offset)
+        """``retention_ended`` lists only candidates whose retention date has passed and who
+        are not erased yet, so HR can review and erase them."""
+        rows, total = self._repo.search_candidates(
+            query=query,
+            limit=limit,
+            offset=offset,
+            retention_before=self._now().date() if retention_ended else None,
+        )
         return CandidatePage(
             [
-                CandidateRow(c.id, c.display_name, c.email, c.source, _utc(c.created_at), n)
+                CandidateRow(
+                    c.id,
+                    c.display_name,
+                    "" if c.erased_at is not None else c.email,
+                    c.source,
+                    _utc(c.created_at),
+                    n,
+                    c.retain_until,
+                    c.erased_at is not None,
+                )
                 for c, n in rows
             ],
             total,
@@ -840,6 +923,7 @@ class RecruitingService:
         if not apps and not policy.is_hr(p):
             raise self._miss(p, f"candidate:{candidate_id}", "out_of_scope")
         reqs = self._repo.requisitions_by_ids({a.requisition_id for a in apps})
+        blocker = self._erase_blocker(cand, apps) if policy.is_hr(p) else "not_hr"
         return CandidateDetailView(
             self._candidate_view(p, cand),
             [
@@ -852,6 +936,8 @@ class RecruitingService:
                 )
                 for a in apps
             ],
+            blocker is None,
+            blocker,
         )
 
     # Applications -------------------------------------------------------------------------
@@ -872,8 +958,11 @@ class RecruitingService:
             existing = self._repo.application_by_key(p.user_id, idempotency_key)
             if existing is not None:
                 return self._replay_application(p, existing, candidate_id, requisition_id), False
-        if self._repo.candidate(candidate_id) is None:
+        cand = self._repo.candidate(candidate_id)
+        if cand is None:
             raise InvalidInput("Unknown candidate.", field="candidate_id")
+        if cand.erased_at is not None:
+            raise Conflict("This candidate's data was erased.", code="candidate_erased")
         req = self._repo.requisition(requisition_id, for_update=True)
         if req is None:
             raise InvalidInput("Unknown requisition.", field="requisition_id")
