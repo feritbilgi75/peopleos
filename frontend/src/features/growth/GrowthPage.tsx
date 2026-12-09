@@ -1,19 +1,48 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/app/auth";
 import { api } from "@/services/api";
-import { SelectField } from "@/components/ui/Fields";
+import { SelectField, Segmented } from "@/components/ui/Fields";
 import { PageHeader, Panel } from "@/components/ui/Page";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
 import { ScoreBreakdown } from "./ScoreBreakdown";
+import { HiringShortlist, TeamAllocation } from "./Staffing";
+
+type View = "mine" | "hiring" | "allocation";
+
+const HEADERS: Record<View, { title: string; description: string }> = {
+  mine: { title: "My skills", description: "Your assessed skill levels, and how they compare with a role you might grow into. Only you see this comparison; nothing is saved." },
+  hiring: { title: "Hiring shortlist", description: "Open applications ranked by the CV screening score from Recruiting, with the reasons. It is a suggestion; people decide who moves on." },
+  allocation: { title: "Team allocation", description: "Teams short of a skill, and teams with spare people at that level. Counts only, no names and no pay. People decide." },
+};
 
 export function GrowthPage() {
+  const { can } = useAuth();
+  const [view, setView] = useState<View>("mine");
+  const options: { value: View; label: string }[] = [
+    { value: "mine", label: "My skills" },
+    ...(can("talent:recommend") ? [{ value: "hiring" as const, label: "Hiring shortlist" }] : []),
+    ...(can("talent:recommend") && can("employee:read:all") ? [{ value: "allocation" as const, label: "Team allocation" }] : []),
+  ];
+  const header = HEADERS[view];
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title={header.title} description={header.description}
+        actions={options.length > 1 ? <Segmented label="Growth view" value={view} onChange={setView} options={options} /> : undefined} />
+      {view === "mine" && <MySkills />}
+      {view === "hiring" && <div className="enter"><HiringShortlist /></div>}
+      {view === "allocation" && <div className="enter"><TeamAllocation /></div>}
+    </div>
+  );
+}
+
+function MySkills() {
   const skills = useQuery({ queryKey: ["my-skills"], queryFn: api.mySkills });
   const roles = useQuery({ queryKey: ["role-profiles"], queryFn: api.roleProfiles });
   const [role, setRole] = useState("");
   const analysis = useQuery({ queryKey: ["my-analysis", role], queryFn: () => api.myAnalysis(role), enabled: !!role });
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="My skills" description="Your assessed skill levels, and how they compare with a role you might grow into. Only you see this comparison; nothing is saved." />
+    <>
       <div className="grid gap-8 lg:grid-cols-[320px_minmax(0,1fr)]">
         <Panel title="Assessed skills" description="Synthetic assessment data for the demo.">
           {skills.isPending && <Skeleton className="h-32 w-full" />}
@@ -41,6 +70,6 @@ export function GrowthPage() {
           </div>
         </Panel>
       </div>
-    </div>
+    </>
   );
 }
