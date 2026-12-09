@@ -248,6 +248,19 @@ def decision_denial(p: Principal, target_id: int, team_ids: frozenset[int]) -> s
     return "not_in_scope"
 
 
+def end_flex_denial(p: Principal, target_id: int, team_ids: frozenset[int]) -> str | None:
+    """Reason ending an approved arrangement is refused, or ``None`` when allowed.
+
+    The employee may stop their own arrangement. The line manager who decides it and HR may
+    stop it too, so unlike a decision, ending one's own request is allowed.
+    """
+    if is_self(p, target_id) or is_hr(p):
+        return None
+    if target_id in team_ids and p.has(Permission.TIME_APPROVE):
+        return None
+    return "not_in_scope"
+
+
 def absence_kind_shown(p: Principal, target_id: int, kind: str) -> str:
     """Managers see a sick, unpaid or unexcused day only as ``absent``."""
     if is_self(p, target_id) or is_hr(p) or kind == LEAVE_ABSENCE_KIND:

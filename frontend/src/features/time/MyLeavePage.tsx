@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
-import { ArrowRight } from "lucide-react";
 import { useAuth } from "@/app/auth";
 import { SelectField } from "@/components/ui/Fields";
 import { PageHeader } from "@/components/ui/Page";
 import { ErrorState, Skeleton } from "@/components/ui/States";
 import { timeApi } from "@/services/hr/time";
 import { BalanceList, LedgerList } from "./LeaveViews";
+import { LeaveRequestSection } from "./LeaveRequestSection";
 
 export function MyLeavePage() {
   const { user } = useAuth();
@@ -24,13 +23,8 @@ export function MyLeavePage() {
       <PageHeader
         title="Leave"
         description="Your leave balances and every change behind them."
-        actions={
-          <Link to="/requests/new" className="inline-flex h-9 items-center gap-2 rounded-md border border-line-strong bg-surface px-4 t-body font-[550] hover:bg-sunken">
-            Request leave
-            <ArrowRight aria-hidden className="size-4" />
-          </Link>
-        }
       />
+      <div className="enter"><LeaveRequestSection /></div>
       <SelectField
         label="Year"
         className="max-w-40"

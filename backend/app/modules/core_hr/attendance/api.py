@@ -293,6 +293,16 @@ def decide_flex(
     return _committing_denials(db, lambda: svc.decide_flex(p, flex_id, body.decision, body.note))
 
 
+@router.post("/flex/{flex_id}/end", response_model=FlexArrangementView, dependencies=CSRF)
+def end_flex(
+    flex_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.TIME_RECORD)),
+    svc: TimeService = Depends(get_time),
+    db: Session = DB,
+) -> FlexArrangementView:
+    return _committing_denials(db, lambda: svc.end_flex(p, flex_id))
+
+
 @router.get("/flex", response_model=list[FlexArrangementView])
 def list_flex(
     employee_id: int | None = Query(None, ge=1),

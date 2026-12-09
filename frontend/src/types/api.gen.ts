@@ -1351,6 +1351,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hr/flex/{flex_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Flex */
+        post: operations["end_flex_api_v1_hr_flex__flex_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hr/payroll/employees/{employee_id}/pay-history": {
         parameters: {
             query?: never;
@@ -6432,6 +6449,8 @@ export interface components {
             decision_note: string | null;
             /** Can Decide */
             can_decide: boolean;
+            /** Can End */
+            can_end: boolean;
         };
         /** FlexIn */
         FlexIn: {
@@ -12575,6 +12594,37 @@ export interface operations {
                 "application/json": components["schemas"]["app__modules__core_hr__attendance__api__DecisionIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlexArrangementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_flex_api_v1_hr_flex__flex_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flex_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

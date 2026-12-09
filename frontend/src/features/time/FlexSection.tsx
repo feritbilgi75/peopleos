@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarPlus } from "lucide-react";
+import { CalendarPlus, CalendarX } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { SelectField } from "@/components/ui/Fields";
@@ -100,6 +100,37 @@ function RequestDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
   );
 }
 
+/** Ends an approved arrangement today. Past days stay as they were. */
+function EndButton({ flex }: { flex: FlexArrangement }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [confirm, setConfirm] = useState(false);
+  const end = useMutation({
+    mutationFn: () => timeApi.endFlex(flex.id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["time", "flex"] });
+      toast({ tone: "success", title: "Arrangement ended", body: "It stops today. Earlier days are unchanged." });
+      setConfirm(false);
+    },
+  });
+  return (
+    <div className="flex flex-col items-end gap-1.5">
+      {confirm ? (
+        <div className="enter flex items-center gap-2" role="group" aria-label={`End ${FLEX_KIND[flex.kind] ?? flex.kind}`}>
+          <Button variant="secondary" size="sm" onClick={() => setConfirm(false)}>Keep it</Button>
+          <Button variant="danger" size="sm" loading={end.isPending} onClick={() => end.mutate()}>End today</Button>
+        </div>
+      ) : (
+        <Button variant="ghost" size="sm" onClick={() => setConfirm(true)} aria-label={`End ${FLEX_KIND[flex.kind] ?? flex.kind}`}>
+          <CalendarX aria-hidden className="size-4" />
+          End
+        </Button>
+      )}
+      {end.isError && <FormMessage>{errorText(end.error)}</FormMessage>}
+    </div>
+  );
+}
+
 /** My flexible arrangements, with a button to ask for a new one. */
 export function MyFlexPanel() {
   const [open, setOpen] = useState(false);
@@ -129,7 +160,10 @@ export function MyFlexPanel() {
                 <p className="t-small text-muted">{describeFlex(f)}</p>
                 {f.decision_note && <p className="t-small text-muted">Manager note: {f.decision_note}</p>}
               </div>
-              <Status map={FLEX_STATUS} value={f.status} />
+              <div className="flex items-start gap-3">
+                <Status map={FLEX_STATUS} value={f.status} />
+                {f.can_end && <EndButton flex={f} />}
+              </div>
             </li>
           ))}
         </ul>
