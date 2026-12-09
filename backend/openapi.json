@@ -1020,7 +1020,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__modules__experience__workflows__api__DocumentOut"
+         "$ref": "#/components/schemas/RequestDocumentOut"
         }
        }
       }
@@ -1066,7 +1066,7 @@
         "schema": {
          "type": "array",
          "items": {
-          "$ref": "#/components/schemas/app__modules__experience__workflows__api__DocumentOut"
+          "$ref": "#/components/schemas/RequestDocumentOut"
          },
          "title": "Response List Documents Api V1 Workflows Requests  Instance Id  Documents Get"
         }
@@ -1152,7 +1152,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/DocumentReviewIn"
+        "$ref": "#/components/schemas/RequestDocumentReviewIn"
        }
       }
      }
@@ -1163,7 +1163,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__modules__experience__workflows__api__DocumentOut"
+         "$ref": "#/components/schemas/RequestDocumentOut"
         }
        }
       }
@@ -2870,7 +2870,7 @@
         "schema": {
          "type": "array",
          "items": {
-          "$ref": "#/components/schemas/app__modules__core_hr__hris__api__DocumentOut"
+          "$ref": "#/components/schemas/DocumentOut"
          },
          "title": "Response List Documents Api V1 Hr Employees  Employee Id  Documents Get"
         }
@@ -2913,7 +2913,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/app__modules__core_hr__hris__api__DocumentOut"
+         "$ref": "#/components/schemas/DocumentOut"
         }
        }
       }
@@ -17083,77 +17083,59 @@
     ],
     "title": "DepartmentResultOut"
    },
-   "DocumentFieldIn": {
+   "DocumentOut": {
     "properties": {
-     "name": {
-      "type": "string",
-      "maxLength": 40,
-      "minLength": 1,
-      "pattern": "^[a-z][a-z0-9_]*$",
-      "title": "Name"
+     "id": {
+      "type": "integer",
+      "title": "Id"
      },
-     "value": {
+     "category": {
       "type": "string",
-      "maxLength": 80,
-      "title": "Value"
+      "title": "Category"
+     },
+     "title": {
+      "type": "string",
+      "title": "Title"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "content_type": {
+      "type": "string",
+      "title": "Content Type"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "title": "Size Bytes"
+     },
+     "sha256": {
+      "type": "string",
+      "title": "Sha256"
+     },
+     "visibility": {
+      "type": "string",
+      "title": "Visibility"
+     },
+     "uploaded_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Uploaded At"
      }
     },
     "type": "object",
     "required": [
-     "name",
-     "value"
+     "id",
+     "category",
+     "title",
+     "filename",
+     "content_type",
+     "size_bytes",
+     "sha256",
+     "visibility",
+     "uploaded_at"
     ],
-    "title": "DocumentFieldIn"
-   },
-   "DocumentFieldOut": {
-    "properties": {
-     "name": {
-      "type": "string",
-      "title": "Name"
-     },
-     "label": {
-      "type": "string",
-      "title": "Label"
-     },
-     "value": {
-      "type": "string",
-      "title": "Value"
-     }
-    },
-    "type": "object",
-    "required": [
-     "name",
-     "label",
-     "value"
-    ],
-    "title": "DocumentFieldOut"
-   },
-   "DocumentReviewIn": {
-    "properties": {
-     "kind": {
-      "type": "string",
-      "enum": [
-       "medical_report",
-       "expense_receipt",
-       "contract",
-       "other"
-      ],
-      "title": "Kind"
-     },
-     "fields": {
-      "items": {
-       "$ref": "#/components/schemas/DocumentFieldIn"
-      },
-      "type": "array",
-      "maxItems": 12,
-      "title": "Fields"
-     }
-    },
-    "type": "object",
-    "required": [
-     "kind"
-    ],
-    "title": "DocumentReviewIn"
+    "title": "DocumentOut"
    },
    "EmployeeFileOut": {
     "properties": {
@@ -25964,6 +25946,191 @@
     ],
     "title": "ReportRowOut"
    },
+   "RequestDocumentFieldIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Name"
+     },
+     "value": {
+      "type": "string",
+      "maxLength": 80,
+      "title": "Value"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "value"
+    ],
+    "title": "RequestDocumentFieldIn"
+   },
+   "RequestDocumentFieldOut": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "value": {
+      "type": "string",
+      "title": "Value"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "label",
+     "value"
+    ],
+    "title": "RequestDocumentFieldOut"
+   },
+   "RequestDocumentOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "content_type": {
+      "type": "string",
+      "title": "Content Type"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "title": "Size Bytes"
+     },
+     "uploaded_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Uploaded At"
+     },
+     "uploaded_by": {
+      "type": "string",
+      "title": "Uploaded By"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "kind_label": {
+      "type": "string",
+      "title": "Kind Label"
+     },
+     "suggested_kind": {
+      "type": "string",
+      "title": "Suggested Kind"
+     },
+     "matched_keywords": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Matched Keywords"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/RequestDocumentFieldOut"
+      },
+      "type": "array",
+      "title": "Fields"
+     },
+     "suggested_fields": {
+      "items": {
+       "$ref": "#/components/schemas/RequestDocumentFieldOut"
+      },
+      "type": "array",
+      "title": "Suggested Fields"
+     },
+     "review_status": {
+      "type": "string",
+      "enum": [
+       "suggested",
+       "confirmed",
+       "corrected"
+      ],
+      "title": "Review Status"
+     },
+     "reviewed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed By"
+     },
+     "reviewed_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reviewed At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "filename",
+     "content_type",
+     "size_bytes",
+     "uploaded_at",
+     "uploaded_by",
+     "kind",
+     "kind_label",
+     "suggested_kind",
+     "matched_keywords",
+     "fields",
+     "suggested_fields",
+     "review_status",
+     "reviewed_by",
+     "reviewed_at"
+    ],
+    "title": "RequestDocumentOut"
+   },
+   "RequestDocumentReviewIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "medical_report",
+       "expense_receipt",
+       "contract",
+       "other"
+      ],
+      "title": "Kind"
+     },
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/RequestDocumentFieldIn"
+      },
+      "type": "array",
+      "maxItems": 12,
+      "title": "Fields"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind"
+    ],
+    "title": "RequestDocumentReviewIn"
+   },
    "RequisitionIn": {
     "properties": {
      "title": {
@@ -29774,60 +29941,6 @@
     ],
     "title": "DecisionIn"
    },
-   "app__modules__core_hr__hris__api__DocumentOut": {
-    "properties": {
-     "id": {
-      "type": "integer",
-      "title": "Id"
-     },
-     "category": {
-      "type": "string",
-      "title": "Category"
-     },
-     "title": {
-      "type": "string",
-      "title": "Title"
-     },
-     "filename": {
-      "type": "string",
-      "title": "Filename"
-     },
-     "content_type": {
-      "type": "string",
-      "title": "Content Type"
-     },
-     "size_bytes": {
-      "type": "integer",
-      "title": "Size Bytes"
-     },
-     "sha256": {
-      "type": "string",
-      "title": "Sha256"
-     },
-     "visibility": {
-      "type": "string",
-      "title": "Visibility"
-     },
-     "uploaded_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Uploaded At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "id",
-     "category",
-     "title",
-     "filename",
-     "content_type",
-     "size_bytes",
-     "sha256",
-     "visibility",
-     "uploaded_at"
-    ],
-    "title": "DocumentOut"
-   },
    "app__modules__experience__engagement__api__StatusIn": {
     "properties": {
      "status": {
@@ -29874,119 +29987,6 @@
      "action"
     ],
     "title": "DecisionIn"
-   },
-   "app__modules__experience__workflows__api__DocumentOut": {
-    "properties": {
-     "id": {
-      "type": "integer",
-      "title": "Id"
-     },
-     "filename": {
-      "type": "string",
-      "title": "Filename"
-     },
-     "content_type": {
-      "type": "string",
-      "title": "Content Type"
-     },
-     "size_bytes": {
-      "type": "integer",
-      "title": "Size Bytes"
-     },
-     "uploaded_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Uploaded At"
-     },
-     "uploaded_by": {
-      "type": "string",
-      "title": "Uploaded By"
-     },
-     "kind": {
-      "type": "string",
-      "title": "Kind"
-     },
-     "kind_label": {
-      "type": "string",
-      "title": "Kind Label"
-     },
-     "suggested_kind": {
-      "type": "string",
-      "title": "Suggested Kind"
-     },
-     "matched_keywords": {
-      "items": {
-       "type": "string"
-      },
-      "type": "array",
-      "title": "Matched Keywords"
-     },
-     "fields": {
-      "items": {
-       "$ref": "#/components/schemas/DocumentFieldOut"
-      },
-      "type": "array",
-      "title": "Fields"
-     },
-     "suggested_fields": {
-      "items": {
-       "$ref": "#/components/schemas/DocumentFieldOut"
-      },
-      "type": "array",
-      "title": "Suggested Fields"
-     },
-     "review_status": {
-      "type": "string",
-      "enum": [
-       "suggested",
-       "confirmed",
-       "corrected"
-      ],
-      "title": "Review Status"
-     },
-     "reviewed_by": {
-      "anyOf": [
-       {
-        "type": "string"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Reviewed By"
-     },
-     "reviewed_at": {
-      "anyOf": [
-       {
-        "type": "string",
-        "format": "date-time"
-       },
-       {
-        "type": "null"
-       }
-      ],
-      "title": "Reviewed At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "id",
-     "filename",
-     "content_type",
-     "size_bytes",
-     "uploaded_at",
-     "uploaded_by",
-     "kind",
-     "kind_label",
-     "suggested_kind",
-     "matched_keywords",
-     "fields",
-     "suggested_fields",
-     "review_status",
-     "reviewed_by",
-     "reviewed_at"
-    ],
-    "title": "DocumentOut"
    },
    "app__modules__talent__recruiting__api__DecisionIn": {
     "properties": {

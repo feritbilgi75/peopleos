@@ -51,13 +51,13 @@ class TeamOut(BaseModel):
     approvers: int
 
 
-class DocumentFieldOut(BaseModel):
+class RequestDocumentFieldOut(BaseModel):
     name: str
     label: str
     value: str
 
 
-class DocumentOut(BaseModel):
+class RequestDocumentOut(BaseModel):
     id: int
     filename: str
     content_type: str
@@ -68,21 +68,21 @@ class DocumentOut(BaseModel):
     kind_label: str
     suggested_kind: str
     matched_keywords: list[str]
-    fields: list[DocumentFieldOut]
-    suggested_fields: list[DocumentFieldOut]
+    fields: list[RequestDocumentFieldOut]
+    suggested_fields: list[RequestDocumentFieldOut]
     review_status: Literal["suggested", "confirmed", "corrected"]
     reviewed_by: str | None
     reviewed_at: datetime | None
 
 
-class DocumentFieldIn(BaseModel):
+class RequestDocumentFieldIn(BaseModel):
     name: str = Field(min_length=1, max_length=40, pattern=r"^[a-z][a-z0-9_]*$")
     value: str = Field(max_length=80)
 
 
-class DocumentReviewIn(BaseModel):
+class RequestDocumentReviewIn(BaseModel):
     kind: Literal["medical_report", "expense_receipt", "contract", "other"]
-    fields: list[DocumentFieldIn] = Field(default_factory=list, max_length=12)
+    fields: list[RequestDocumentFieldIn] = Field(default_factory=list, max_length=12)
 
 
 class DefinitionOut(BaseModel):
@@ -235,12 +235,12 @@ def _detail(d: InstanceDetail) -> InstanceDetailOut:
     )
 
 
-def _document(d: DocumentView) -> DocumentOut:
-    return DocumentOut(
+def _document(d: DocumentView) -> RequestDocumentOut:
+    return RequestDocumentOut(
         **{
             **d.__dict__,
-            "fields": [DocumentFieldOut(**f.__dict__) for f in d.fields],
-            "suggested_fields": [DocumentFieldOut(**f.__dict__) for f in d.suggested_fields],
+            "fields": [RequestDocumentFieldOut(**f.__dict__) for f in d.fields],
+            "suggested_fields": [RequestDocumentFieldOut(**f.__dict__) for f in d.suggested_fields],
         }
     )
 
@@ -386,7 +386,7 @@ def teams(
 
 @router.post(
     "/requests/{instance_id}/documents",
-    response_model=DocumentOut,
+    response_model=RequestDocumentOut,
     status_code=201,
     dependencies=[Depends(csrf_protect)],
     responses={413: {"description": "File larger than 2 MB"}},
@@ -397,7 +397,7 @@ async def add_document(
     svc: WorkflowService = Depends(get_workflows),
     db: Session = DB,
     upload: ParsedFile = Depends(read_file),
-) -> DocumentOut:
+) -> RequestDocumentOut:
     """Attach a .txt or .csv file; PeopleOS suggests its kind and key values (FR-WORKFLOW-012)."""
     return _document(
         _committing_rejections(
@@ -406,13 +406,13 @@ async def add_document(
     )
 
 
-@router.get("/requests/{instance_id}/documents", response_model=list[DocumentOut])
+@router.get("/requests/{instance_id}/documents", response_model=list[RequestDocumentOut])
 def list_documents(
     instance_id: int = Path(ge=1),
     p: Principal = Depends(require(Permission.EXPERIENCE_USE)),
     svc: WorkflowService = Depends(get_workflows),
     db: Session = DB,
-) -> list[DocumentOut]:
+) -> list[RequestDocumentOut]:
     return [_document(d) for d in committing_denials(db, lambda: svc.documents(p, instance_id))]
 
 
@@ -436,16 +436,16 @@ def document_content(
 
 @router.post(
     "/documents/{document_id}/review",
-    response_model=DocumentOut,
+    response_model=RequestDocumentOut,
     dependencies=[Depends(csrf_protect)],
 )
 def review_document(
-    body: DocumentReviewIn,
+    body: RequestDocumentReviewIn,
     document_id: int = Path(ge=1),
     p: Principal = Depends(require(Permission.WORKFLOW_APPROVE)),
     svc: WorkflowService = Depends(get_workflows),
     db: Session = DB,
-) -> DocumentOut:
+) -> RequestDocumentOut:
     """An approver confirms or corrects the suggested reading."""
     fields = [f.model_dump() for f in body.fields]
     return _document(

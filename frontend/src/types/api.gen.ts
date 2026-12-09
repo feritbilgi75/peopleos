@@ -5620,31 +5620,29 @@ export interface components {
             /** Scenario End Cost */
             scenario_end_cost: number | null;
         };
-        /** DocumentFieldIn */
-        DocumentFieldIn: {
-            /** Name */
-            name: string;
-            /** Value */
-            value: string;
-        };
-        /** DocumentFieldOut */
-        DocumentFieldOut: {
-            /** Name */
-            name: string;
-            /** Label */
-            label: string;
-            /** Value */
-            value: string;
-        };
-        /** DocumentReviewIn */
-        DocumentReviewIn: {
+        /** DocumentOut */
+        DocumentOut: {
+            /** Id */
+            id: number;
+            /** Category */
+            category: string;
+            /** Title */
+            title: string;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Sha256 */
+            sha256: string;
+            /** Visibility */
+            visibility: string;
             /**
-             * Kind
-             * @enum {string}
+             * Uploaded At
+             * Format: date-time
              */
-            kind: "medical_report" | "expense_receipt" | "contract" | "other";
-            /** Fields */
-            fields?: components["schemas"]["DocumentFieldIn"][];
+            uploaded_at: string;
         };
         /** EmployeeFileOut */
         EmployeeFileOut: {
@@ -8569,6 +8567,71 @@ export interface components {
             /** Net */
             net: string;
         };
+        /** RequestDocumentFieldIn */
+        RequestDocumentFieldIn: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: string;
+        };
+        /** RequestDocumentFieldOut */
+        RequestDocumentFieldOut: {
+            /** Name */
+            name: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value: string;
+        };
+        /** RequestDocumentOut */
+        RequestDocumentOut: {
+            /** Id */
+            id: number;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+            /** Uploaded By */
+            uploaded_by: string;
+            /** Kind */
+            kind: string;
+            /** Kind Label */
+            kind_label: string;
+            /** Suggested Kind */
+            suggested_kind: string;
+            /** Matched Keywords */
+            matched_keywords: string[];
+            /** Fields */
+            fields: components["schemas"]["RequestDocumentFieldOut"][];
+            /** Suggested Fields */
+            suggested_fields: components["schemas"]["RequestDocumentFieldOut"][];
+            /**
+             * Review Status
+             * @enum {string}
+             */
+            review_status: "suggested" | "confirmed" | "corrected";
+            /** Reviewed By */
+            reviewed_by: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+        };
+        /** RequestDocumentReviewIn */
+        RequestDocumentReviewIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "medical_report" | "expense_receipt" | "contract" | "other";
+            /** Fields */
+            fields?: components["schemas"]["RequestDocumentFieldIn"][];
+        };
         /** RequisitionIn */
         RequisitionIn: {
             /** Title */
@@ -9882,30 +9945,6 @@ export interface components {
             /** Note */
             note?: string | null;
         };
-        /** DocumentOut */
-        app__modules__core_hr__hris__api__DocumentOut: {
-            /** Id */
-            id: number;
-            /** Category */
-            category: string;
-            /** Title */
-            title: string;
-            /** Filename */
-            filename: string;
-            /** Content Type */
-            content_type: string;
-            /** Size Bytes */
-            size_bytes: number;
-            /** Sha256 */
-            sha256: string;
-            /** Visibility */
-            visibility: string;
-            /**
-             * Uploaded At
-             * Format: date-time
-             */
-            uploaded_at: string;
-        };
         /** StatusIn */
         app__modules__experience__engagement__api__StatusIn: {
             /**
@@ -9923,45 +9962,6 @@ export interface components {
             action: "approve" | "reject" | "complete";
             /** Comment */
             comment?: string | null;
-        };
-        /** DocumentOut */
-        app__modules__experience__workflows__api__DocumentOut: {
-            /** Id */
-            id: number;
-            /** Filename */
-            filename: string;
-            /** Content Type */
-            content_type: string;
-            /** Size Bytes */
-            size_bytes: number;
-            /**
-             * Uploaded At
-             * Format: date-time
-             */
-            uploaded_at: string;
-            /** Uploaded By */
-            uploaded_by: string;
-            /** Kind */
-            kind: string;
-            /** Kind Label */
-            kind_label: string;
-            /** Suggested Kind */
-            suggested_kind: string;
-            /** Matched Keywords */
-            matched_keywords: string[];
-            /** Fields */
-            fields: components["schemas"]["DocumentFieldOut"][];
-            /** Suggested Fields */
-            suggested_fields: components["schemas"]["DocumentFieldOut"][];
-            /**
-             * Review Status
-             * @enum {string}
-             */
-            review_status: "suggested" | "confirmed" | "corrected";
-            /** Reviewed By */
-            reviewed_by: string | null;
-            /** Reviewed At */
-            reviewed_at: string | null;
         };
         /** DecisionIn */
         app__modules__talent__recruiting__api__DecisionIn: {
@@ -10686,7 +10686,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__experience__workflows__api__DocumentOut"][];
+                    "application/json": components["schemas"]["RequestDocumentOut"][];
                 };
             };
             /** @description Validation Error */
@@ -10717,7 +10717,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__experience__workflows__api__DocumentOut"];
+                    "application/json": components["schemas"]["RequestDocumentOut"];
                 };
             };
             /** @description File larger than 2 MB */
@@ -10780,7 +10780,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DocumentReviewIn"];
+                "application/json": components["schemas"]["RequestDocumentReviewIn"];
             };
         };
         responses: {
@@ -10790,7 +10790,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__experience__workflows__api__DocumentOut"];
+                    "application/json": components["schemas"]["RequestDocumentOut"];
                 };
             };
             /** @description Validation Error */
@@ -11981,7 +11981,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__core_hr__hris__api__DocumentOut"][];
+                    "application/json": components["schemas"]["DocumentOut"][];
                 };
             };
             /** @description Validation Error */
@@ -12012,7 +12012,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["app__modules__core_hr__hris__api__DocumentOut"];
+                    "application/json": components["schemas"]["DocumentOut"];
                 };
             };
             /** @description Validation Error */
