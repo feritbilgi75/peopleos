@@ -1,9 +1,11 @@
 // Module view — Uses style. Edge A -> B means "A uses B" (A requires a correct B to work).
 // Business-module edges come from MODULE_DEPENDENCIES in backend/tests/architecture/test_module_boundaries.py
 // and from the `ports` imports in backend/app/modules (state on 28 Nov 2026). Platform edges come from the same import search.
+// Updated by hand on 10 Dec 2026: ports JobMoves (core_hr/ports.py, read by talent/career), RecruitmentShortlist
+// (talent/ports.py, read by experience/decision) and StaffingSignals (experience/ports.py, implemented in analytics/skills/adapters.py).
 digraph uses {
   graph [rankdir=TB, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.5, ranksep=0.8, newrank=true, compound=true,
-         label=<<B>PeopleOS — Uses view (Module style)</B><BR ALIGN="LEFT"/>Purpose: which modules require which others, through which interface. Used for incremental build order and change-impact analysis.<BR ALIGN="LEFT"/>Edge A → B: A uses B's named interface. No edge = no import. Every edge exists in code and is checked by backend/tests/architecture.<BR ALIGN="LEFT"/>Between business modules only ports.py may be imported. Ports declared but not yet read by another module are not drawn.<BR ALIGN="LEFT"/>>];
+         label=<<B>PeopleOS — Uses view (Module style)</B><BR ALIGN="LEFT"/>Purpose: which modules require which others, through which interface. Used for incremental build order and change-impact analysis.<BR ALIGN="LEFT"/>Edge A → B: A uses B's named interface. No edge = no import. Every edge exists in code and is checked by backend/tests/architecture.<BR ALIGN="LEFT"/>Between business modules only ports.py may be imported. Ports declared but not yet read by another module are not drawn. Bold edge = port added on 10 Dec 2026.<BR ALIGN="LEFT"/>StaffingSignals is owned by experience and implemented by analytics (dependency inversion): analytics imports it, so the edge runs from analytics to experience.<BR ALIGN="LEFT"/>>];
   node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, fillcolor="#E5F3EC", color="#1F7A4D"];
   edge [fontname="Helvetica", fontsize=9, color="#1F7A4D", arrowhead=vee];
 
@@ -23,6 +25,11 @@ digraph uses {
   m3 -> m2 [label="SkillsDirectory, PerformanceFacts,\nPerformanceRecords, RecruitingPipeline", constraint=false];
   m3 -> m1 [label="CoreHRDirectory, EmploymentHistory,\nAbsenceRecords, PayrollAggregates", constraint=false];
 
+  // ports added on 10 Dec 2026
+  m2 -> m1 [label="JobMoves (write)", penwidth=2.2];
+  m4 -> m2 [label="RecruitmentShortlist", penwidth=2.2, constraint=false];
+  m3 -> m4 [label="StaffingSignals\n(analytics implements)", penwidth=2.2, constraint=false];
+
   // every module uses identity and audit; only talent and experience also use notifications
   m1 -> plat [ltail=cluster_business, label="all four modules: identity, audit\ntalent and experience also: notifications", color="#8A93A1", arrowsize=0.7];
   plat -> k [color="#8A93A1", arrowsize=0.7];
@@ -32,5 +39,7 @@ digraph uses {
     lc [label="A", shape=plaintext, style=""]; ld [label="B", shape=plaintext, style=""];
     la -> lb [label="uses B's ports (import-checked)"];
     lc -> ld [label="uses a platform interface or the kernel", color="#8A93A1", arrowsize=0.7];
+    le [label="A", shape=plaintext, style=""]; lf [label="B", shape=plaintext, style=""];
+    le -> lf [label="port added on 10 Dec 2026", penwidth=2.2];
   }
 }
