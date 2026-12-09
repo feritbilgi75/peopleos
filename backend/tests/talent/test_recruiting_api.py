@@ -938,6 +938,7 @@ ROUTES_BY_PERMISSION: list[tuple[str, str, str, tuple[str, ...]]] = [
     ("get", "/skills", "", ("employee", "system_admin", "auditor")),
     ("get", "/candidates", "", ("employee", "manager", "system_admin", "auditor")),
     ("post", "/candidates", "cand", ("employee", "manager", "system_admin", "auditor")),
+    ("post", "/candidates/1/erase", "", ("employee", "manager", "system_admin", "auditor")),
     ("post", "/applications", "app", ("employee", "manager", "system_admin", "auditor")),
     ("post", "/requisitions/1/approve", "", ("employee", "manager", "system_admin", "auditor")),
     (

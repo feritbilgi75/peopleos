@@ -948,7 +948,7 @@ class CareerService:
             effective_date=decision.start_date,
             kind=done.kind if done else rules.classify_move(from_title, req.title, paths),
             status=status,
-            applied_at=done.applied_at if done else None,
+            applied_at=as_utc(done.applied_at) if done else None,
             change_types=[t for t in (done.change_types if done else "").split(",") if t],
             can_apply=status == "due" and policy.move_denial(p, employee_id) is None,
         )
@@ -996,8 +996,7 @@ class CareerService:
             applied_at=self._now(),
         )
         if not self._repo.claim_move(row):  # a parallel request applied it first
-            again = self._repo.internal_moves([app_id]).get(app_id)
-            return self._move_view(p, decision, app, req, info, again, paths), False
+            raise Conflict("This move was just applied by someone else.", code="move_applied")
         types = moves.apply(
             JobMoveCommand(
                 employee_id=employee_id,

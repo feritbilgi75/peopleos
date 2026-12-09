@@ -365,8 +365,19 @@ class CareerRepository:
         return {m.application_id: m for m in rows}
 
     def claim_move(self, row: TaInternalMove) -> bool:
-        """Insert the ledger row. False when this hire was already applied."""
-        return self._insert(row)
+        """Insert the ledger row in the request's own transaction. False on a duplicate.
+
+        No savepoint here: the Module 1 change that follows must roll back together with this
+        row. (With pysqlite a savepoint opened before any other write becomes the outer
+        transaction, and its release would commit the row on its own.) After ``False`` the
+        session must be rolled back, so the caller raises.
+        """
+        try:
+            self.db.add(row)
+            self.db.flush()
+            return True
+        except IntegrityError:
+            return False
 
     # --- potential nominations -------------------------------------------------------------
 
