@@ -188,6 +188,59 @@ describe("attrition models", () => {
     await vi.waitFor(() => expect(writes().some((w) => w.path === "/api/v1/analytics/attrition/models/3/deactivate")).toBe(true));
   });
 
+  const group = (label: string, n: number | null, rate: number | null, recall: number | null) =>
+    ({ label, n, rows: n === null ? null : n * 3, leavers: n === null ? null : 7, selection_rate: rate, recall, suppressed: n === null });
+  const fairness = (review: boolean) => ({
+    rows: 300, threshold: 0.31, min_group_size: 5, max_gap: 0.2, review_needed: review,
+    notice: "Groups use the department and time in the company only. Groups with fewer than 5 people are hidden.",
+    dimensions: [
+      { key: "department", label: "Department", selection_gap: review ? 0.34 : 0.05, recall_gap: null, review_needed: review,
+        groups: [group("Engineering", 60, 0.42, 0.7), group("Sales", 40, review ? 0.08 : 0.37, null), group("Legal", null, null, null)] },
+      { key: "tenure_band", label: "Time in the company", selection_gap: null, recall_gap: null, review_needed: false, groups: [group("Under 1 year", 20, 0.3, 0.5)] },
+    ],
+  });
+  const openFairness = (body: unknown) =>
+    renderApp(<Route path="/analytics/attrition/models" element={<AttritionModelsPage />} />, {
+      at: "/analytics/attrition/models", permissions: ADMIN,
+      handler: (u) => (u.pathname === "/api/v1/analytics/attrition/models" ? [candidate, active] : u.pathname === "/api/v1/analytics/attrition/models/3" ? body : null),
+    });
+
+  it("shows a plain group check for the active model, with small groups hidden", async () => {
+    openFairness({ ...active, fairness: fairness(false) });
+    expect(await screen.findByRole("heading", { name: "Group check for model 3" })).toBeInTheDocument();
+    const table = await screen.findByRole("table", { name: "Share flagged and leavers flagged, by department" });
+    expect(within(table).getByText("Engineering").closest("tr")).toHaveTextContent("60");
+    expect(within(table).getByText("Engineering").closest("tr")).toHaveTextContent("42.0%");
+    expect(within(table).getByText("Engineering").closest("tr")).toHaveTextContent("70.0%");
+    expect(within(table).getByText("Sales").closest("tr")).toHaveTextContent("Too few leavers");
+    expect(within(table).getByText("Legal").closest("tr")).toHaveTextContent("Hidden: fewer than 5 people");
+    expect(screen.getByText(/Highest minus lowest share flagged: 5.0 points/)).toBeInTheDocument();
+    expect(screen.getByText("Within 20.0 points")).toBeInTheDocument();
+    expect(screen.queryByText("Review needed")).not.toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Share flagged and leavers flagged, by time in the company" })).toBeInTheDocument();
+  });
+
+  it("warns, in text, when a gap is over the limit, and says it decides nothing", async () => {
+    openFairness({ ...active, fairness: fairness(true) });
+    expect(await screen.findByText("Review needed")).toBeInTheDocument();
+    expect(screen.getByText(/it changes nothing by itself/)).toBeInTheDocument();
+    expect(screen.getByText("Review needed: gap over 20.0 points")).toBeInTheDocument();
+    expect(writes()).toHaveLength(0); // the check is read-only
+  });
+
+  it("says so when the model has no test rows to compare", async () => {
+    openFairness({ ...active, fairness: null });
+    expect(await screen.findByText("There are no test rows to compare yet.")).toBeInTheDocument();
+  });
+
+  it("shows an error with a retry when the group check cannot load", async () => {
+    renderApp(<Route path="/analytics/attrition/models" element={<AttritionModelsPage />} />, {
+      at: "/analytics/attrition/models", permissions: ADMIN,
+      handler: (u) => (u.pathname === "/api/v1/analytics/attrition/models" ? [active] : failure(500, "Group check is down.")),
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Group check is down.");
+  });
+
   it("shows the label even with no models, and an empty state", async () => {
     open(ADMIN, []);
     expect(await screen.findByText("No models yet")).toBeInTheDocument();
