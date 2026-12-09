@@ -11854,7 +11854,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/AttritionModelRunOut"
+         "$ref": "#/components/schemas/AttritionModelDetailOut"
         }
        }
       }
@@ -13302,6 +13302,53 @@
     ],
     "title": "AttritionCoefficientOut"
    },
+   "AttritionFairnessOut": {
+    "properties": {
+     "rows": {
+      "type": "integer",
+      "title": "Rows"
+     },
+     "threshold": {
+      "type": "number",
+      "title": "Threshold"
+     },
+     "min_group_size": {
+      "type": "integer",
+      "title": "Min Group Size"
+     },
+     "max_gap": {
+      "type": "number",
+      "title": "Max Gap"
+     },
+     "dimensions": {
+      "items": {
+       "$ref": "#/components/schemas/FairnessDimensionOut"
+      },
+      "type": "array",
+      "title": "Dimensions"
+     },
+     "review_needed": {
+      "type": "boolean",
+      "title": "Review Needed"
+     },
+     "notice": {
+      "type": "string",
+      "title": "Notice"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rows",
+     "threshold",
+     "min_group_size",
+     "max_gap",
+     "dimensions",
+     "review_needed",
+     "notice"
+    ],
+    "title": "AttritionFairnessOut",
+    "description": "Selection rate and recall per non-protected group, on the model's test split."
+   },
    "AttritionModelCardFeature": {
     "properties": {
      "key": {
@@ -13366,6 +13413,107 @@
      "data_label"
     ],
     "title": "AttritionModelCardOut"
+   },
+   "AttritionModelDetailOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "algorithm": {
+      "type": "string",
+      "title": "Algorithm"
+     },
+     "data_label": {
+      "type": "string",
+      "title": "Data Label"
+     },
+     "n_train": {
+      "type": "integer",
+      "title": "N Train"
+     },
+     "n_test": {
+      "type": "integer",
+      "title": "N Test"
+     },
+     "threshold": {
+      "type": "number",
+      "title": "Threshold"
+     },
+     "metrics": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Metrics"
+     },
+     "coefficients": {
+      "items": {
+       "$ref": "#/components/schemas/AttritionCoefficientOut"
+      },
+      "type": "array",
+      "title": "Coefficients"
+     },
+     "model_card": {
+      "$ref": "#/components/schemas/AttritionModelCardOut"
+     },
+     "trained_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Trained At"
+     },
+     "trained_by_user_id": {
+      "type": "integer",
+      "title": "Trained By User Id"
+     },
+     "activated_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Activated At"
+     },
+     "notice": {
+      "type": "string",
+      "title": "Notice"
+     },
+     "fairness": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/AttritionFairnessOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "algorithm",
+     "data_label",
+     "n_train",
+     "n_test",
+     "threshold",
+     "metrics",
+     "coefficients",
+     "model_card",
+     "trained_at",
+     "trained_by_user_id",
+     "activated_at",
+     "notice",
+     "fairness"
+    ],
+    "title": "AttritionModelDetailOut"
    },
    "AttritionModelRunOut": {
     "properties": {
@@ -20165,6 +20313,139 @@
      "surveys_to_answer"
     ],
     "title": "ExperienceSummary"
+   },
+   "FairnessDimensionOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "groups": {
+      "items": {
+       "$ref": "#/components/schemas/FairnessGroupOut"
+      },
+      "type": "array",
+      "title": "Groups"
+     },
+     "selection_gap": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Selection Gap"
+     },
+     "recall_gap": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recall Gap"
+     },
+     "review_needed": {
+      "type": "boolean",
+      "title": "Review Needed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "groups",
+     "selection_gap",
+     "recall_gap",
+     "review_needed"
+    ],
+    "title": "FairnessDimensionOut"
+   },
+   "FairnessGroupOut": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "rows": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rows"
+     },
+     "leavers": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Leavers"
+     },
+     "selection_rate": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Selection Rate"
+     },
+     "recall": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Recall"
+     },
+     "suppressed": {
+      "type": "boolean",
+      "title": "Suppressed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "label",
+     "n",
+     "rows",
+     "leavers",
+     "selection_rate",
+     "recall",
+     "suppressed"
+    ],
+    "title": "FairnessGroupOut"
    },
    "FeedbackIn": {
     "properties": {

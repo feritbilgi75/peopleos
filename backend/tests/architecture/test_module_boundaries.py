@@ -82,6 +82,7 @@ DOMAIN_FILES = {
     "app.modules.analytics.planning.policy",
     "app.modules.analytics.attrition.ml",
     "app.modules.analytics.attrition.features",
+    "app.modules.analytics.attrition.fairness",
     "app.modules.analytics.skills.gaps",
     "app.modules.analytics.skills.supply",
     "app.modules.analytics.skills.matching",

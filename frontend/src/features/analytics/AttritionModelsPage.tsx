@@ -2,14 +2,14 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import { analyticsApi, type ModelRun } from "@/services/analytics/analytics";
+import { analyticsApi, type FairnessDimension, type ModelRun } from "@/services/analytics/analytics";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
-import { PageHeader } from "@/components/ui/Page";
+import { PageHeader, Panel } from "@/components/ui/Page";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
 import { StatusPill, type Tone } from "@/components/ui/StatusPill";
 import { useToast } from "@/components/ui/Toast";
-import { fmtOne } from "./format";
+import { fmtOne, HIDDEN_TEXT } from "./format";
 import { Guard, message, stagger, SyntheticNotice } from "./shared";
 
 /** Mirrors the server's activation rule so the button says why it is off. The server still decides. */
@@ -25,11 +25,89 @@ const auc = (r: ModelRun) => (typeof r.metrics.auc === "number" ? r.metrics.auc 
 const rate = (r: ModelRun, k: string) => (typeof r.metrics[k] === "number" ? `${fmtOne((r.metrics[k] as number) * 100)}%` : "");
 const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 
+const points = (n: number) => `${fmtOne(n * 100)} points`;
+
+function FairnessTable({ d, maxGap }: { d: FairnessDimension; maxGap: number }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="overflow-x-auto rounded-md border border-line">
+        <table className="w-full border-collapse text-left">
+          <caption className="sr-only">Share flagged and leavers flagged, by {d.label.toLowerCase()}</caption>
+          <thead>
+            <tr className="border-b border-line bg-sunken/60">
+              {[d.label, "People", "Share flagged", "Leavers flagged"].map((h, i) => (
+                <th key={h} scope="col" className={`h-10 px-4 t-small font-[560] text-muted ${i > 0 ? "text-right" : ""}`}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {d.groups.map((g, i) => (
+              <tr key={g.label} className="enter enter-stagger border-b border-line last:border-0" style={stagger(i)}>
+                <th scope="row" className="h-10 px-4 t-body font-normal">{g.label}</th>
+                {g.suppressed || g.n === null || g.selection_rate === null ? (
+                  <td colSpan={3} className="px-4 t-small text-muted">{HIDDEN_TEXT}</td>
+                ) : (
+                  <>
+                    <td className="px-4 text-right t-body tabular">{g.n}</td>
+                    <td className="px-4 text-right t-body tabular">{fmtOne(g.selection_rate * 100)}%</td>
+                    <td className="px-4 text-right t-body tabular">{g.recall === null ? <span className="t-small text-muted">Too few leavers</span> : `${fmtOne(g.recall * 100)}%`}</td>
+                  </>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="flex flex-wrap items-center gap-2 t-small text-muted">
+        {d.selection_gap === null ? "Fewer than two groups are shown, so there is no gap to compare." : (
+          <>
+            Highest minus lowest share flagged: {points(d.selection_gap)}.
+            {d.recall_gap !== null && <> Highest minus lowest leavers flagged: {points(d.recall_gap)}.</>}
+          </>
+        )}
+        {d.review_needed
+          ? <StatusPill tone="warning">Review needed: gap over {points(maxGap)}</StatusPill>
+          : d.selection_gap !== null && <StatusPill tone="neutral">Within {points(maxGap)}</StatusPill>}
+      </p>
+    </div>
+  );
+}
+
+/** Read-only group check of one model (FR-ANALYTICS-303). It warns a human. It never acts. */
+function FairnessBlock({ run }: { run: ModelRun }) {
+  const q = useQuery({ queryKey: ["analytics", "attrition", "models", run.id, "fairness"], queryFn: () => analyticsApi.modelDetail(run.id) });
+  const f = q.data?.fairness;
+  return (
+    <Panel className="enter" title={`Group check for model ${run.id}`}
+      description="How the model's flags fall across departments and time in the company, on rows it had not seen.">
+      <div className="flex flex-col gap-4">
+        {q.isPending && <Skeleton className="h-32 w-full" />}
+        {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
+        {q.data && !f && <p className="t-body text-muted">There are no test rows to compare yet.</p>}
+        {f && (
+          <>
+            <p className="t-small text-muted measure">{f.notice}</p>
+            {f.review_needed && (
+              <p role="status" className="t-body measure">
+                <StatusPill tone="warning" className="mr-2">Review needed</StatusPill>
+                At least one gap is larger than {points(f.max_gap)}. Look at the groups below with care. This is a prompt for a person to review, and it changes nothing by itself.
+              </p>
+            )}
+            {f.dimensions.map((d) => <FairnessTable key={d.key} d={d} maxGap={f.max_gap} />)}
+          </>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
 function Models() {
   const qc = useQueryClient();
   const toast = useToast();
   const [activating, setActivating] = useState<ModelRun | null>(null);
   const q = useQuery({ queryKey: ["analytics", "attrition", "models"], queryFn: analyticsApi.models });
+  // The group check is for the active model, or else the newest one.
+  const checked = q.data?.find((r) => r.status === "active") ?? q.data?.[0];
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["analytics", "attrition"] });
   };
@@ -105,6 +183,7 @@ function Models() {
           </table>
         </div>
       )}
+      {checked && <FairnessBlock key={checked.id} run={checked} />}
       <ConfirmDialog open={!!activating} onOpenChange={(o) => !o && setActivating(null)} title={`Activate model ${activating?.id ?? ""}?`} confirmLabel="Activate" busy={activate.isPending}
         body="Every current employee is scored with this model and the active one is retired. Scores are decision support only; an HR admin reviews each one and records a note."
         onConfirm={() => activating && activate.mutate(activating.id)} />

@@ -31,6 +31,13 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
 from app.core.exceptions import AppError, Conflict, NotFound
+from app.modules.analytics.attrition.fairness import (
+    TENURE_BANDS,
+    Case,
+    FairnessReport,
+    fairness_report,
+    tenure_band,
+)
 from app.modules.analytics.attrition.features import (
     FEATURES,
     LABELS,
@@ -49,6 +56,7 @@ from app.modules.analytics.attrition.ml import (
     contributions,
     fit_model,
     odds_ratios,
+    split_groups,
     top_factors,
 )
 from app.modules.analytics.attrition.repository import (
@@ -95,6 +103,12 @@ FAIRNESS_NOTE = (
     "The model never uses age, gender, nationality, health, family or other protected data. "
     "Tenure can still relate to age, and absence to health or caring duties. "
     "Do not treat anyone differently because of a score."
+)
+FAIRNESS_CHECK_NOTICE = (
+    "Groups use the department and time in the company only. The model does not use age, gender "
+    "or other protected data, and this check does not read them. Groups with fewer than {k} "
+    "people are hidden. A large gap is a reason to look closer, not a verdict, and nothing "
+    "acts on it automatically."
 )
 EXCLUDED_DATA = (
     "age and birth date",
@@ -411,6 +425,54 @@ class AttritionService:
         if run is None:
             raise NotFound("Model run not found.")
         return run
+
+    def fairness(self, p: Principal, run: PaModelRun) -> FairnessReport | None:
+        """Read-only group check of ``run`` on its held-out test split.
+
+        Rows are rebuilt from today's data with the run's own seed, so the split matches
+        training as long as the workforce data has not changed since. Groups are the
+        department and a tenure band. Protected data is not read. ``None`` when there are
+        no test rows.
+        """
+        self._need(p, Permission.ATTRITION_MODEL_MANAGE, f"attrition:model:{run.id}")
+        model = self._model(run)
+        today = self._today()
+        snaps = snapshot_dates(today)
+        rows = collect_rows(self._src, snaps, today, labelled=True)
+        test = split_groups([r.employee_id for r in rows], seed=run.seed)
+        rows = [r for r in rows if r.employee_id in test]
+        if not rows:
+            return None
+        spells = self._src.history.spells(start=add_months(min(snaps), -12), end=today)
+        dept_at = {
+            (s.employee_id, snap): s.department_id
+            for snap in snaps
+            for s in spells
+            if _active_on(s, snap)
+        }
+        names = {d.id: d.name for d in self._src.directory.departments()}
+        tenure_at = FEATURES.index("tenure_months")
+        by_dept: list[Case] = []
+        by_tenure: list[Case] = []
+        for r in rows:
+            score = model.probability(r.values)
+            label = r.label or 0
+            dept = dept_at.get((r.employee_id, r.snapshot))
+            if dept is not None:
+                by_dept.append(
+                    Case(names.get(dept, f"Department {dept}"), score, label, r.employee_id)
+                )
+            band = tenure_band(r.values[tenure_at])
+            if band is not None:
+                by_tenure.append(Case(band, score, label, r.employee_id))
+        return fairness_report(
+            [
+                ("department", "Department", by_dept, ()),
+                ("tenure_band", "Time in the company", by_tenure, [b for b, _ in TENURE_BANDS]),
+            ],
+            run.threshold,
+            min_group_size=self._k,
+        )
 
     def activate(self, p: Principal, run_id: int) -> tuple[PaModelRun, int]:
         """Make ``run_id`` the one active model and score everyone employed today."""

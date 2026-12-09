@@ -32,6 +32,9 @@ export type ScenarioListItem = Schemas["ScenarioListItemOut"];
 export type Comparison = Schemas["ComparisonOut"];
 // Attrition (3.3)
 export type ModelRun = Schemas["AttritionModelRunOut"];
+export type ModelDetail = Schemas["AttritionModelDetailOut"];
+export type Fairness = Schemas["AttritionFairnessOut"];
+export type FairnessDimension = Schemas["FairnessDimensionOut"];
 export type Activation = Schemas["AttritionActivationOut"];
 export type RiskSummary = Schemas["RiskSummaryOut"];
 export type RiskSummaryCell = Schemas["RiskSummaryCellOut"];
@@ -79,6 +82,7 @@ export const analyticsApi = {
 
   // Attrition
   models: () => request<ModelRun[]>("GET", `${A}/attrition/models`),
+  modelDetail: (id: number) => request<ModelDetail>("GET", `${A}/attrition/models/${id}`),
   trainModel: () => request<ModelRun>("POST", `${A}/attrition/models`),
   activateModel: (id: number) => request<Activation>("POST", `${A}/attrition/models/${id}/activate`),
   deactivateModel: (id: number) => request<ModelRun>("POST", `${A}/attrition/models/${id}/deactivate`),
