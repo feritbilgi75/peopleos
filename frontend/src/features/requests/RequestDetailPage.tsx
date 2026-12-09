@@ -11,6 +11,7 @@ import { ErrorState, Skeleton } from "@/components/ui/States";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { useToast } from "@/components/ui/Toast";
 import { InstanceState } from "./RequestsPage";
+import { RequestDocuments } from "./RequestDocuments";
 import { ACTION_LABEL, DETAIL_ORIGIN, STATE_LABEL, type DetailOrigin, TASK_STATUS, formatDateTime, formatFieldValue } from "./labels";
 
 function DecisionPanel({ d }: { d: InstanceDetail }) {
@@ -130,6 +131,7 @@ export function RequestDetailPage() {
               )}
             </dl>
           </Panel>
+          <RequestDocuments d={d} />
           <Panel title="History" description="Every change, who made it and when. Kept for audit.">
             <ol className="relative flex flex-col gap-5 border-l border-line pl-5">
               {d.history.map((h, n) => (

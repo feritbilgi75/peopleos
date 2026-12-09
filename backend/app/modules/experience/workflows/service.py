@@ -16,8 +16,9 @@ from typing import Any
 
 from app.core.clock import Clock
 from app.core.exceptions import AppError, Conflict, NotFound
-from app.modules.core_hr.ports import CoreHRDirectory, InsufficientLeave, LeaveLedger
+from app.modules.core_hr.ports import CoreHRDirectory, DepartmentDTO, InsufficientLeave, LeaveLedger
 from app.modules.experience.support import deny, record
+from app.modules.experience.workflows import documents as docs
 from app.modules.experience.workflows import policy
 from app.modules.experience.workflows.forms import (
     FieldSpec,
@@ -28,6 +29,7 @@ from app.modules.experience.workflows.forms import (
 )
 from app.modules.experience.workflows.models import (
     XpWorkflowDefinition,
+    XpWorkflowDocument,
     XpWorkflowHistory,
     XpWorkflowInstance,
     XpWorkflowStep,
@@ -42,7 +44,7 @@ from app.modules.experience.workflows.state_machine import (
 )
 from app.platform.audit.service import AuditService, RequestMeta
 from app.platform.identity.accounts import AccountDirectory
-from app.platform.identity.permissions import Permission, Principal, permissions_for
+from app.platform.identity.permissions import Permission, Principal, Role, permissions_for
 from app.platform.notifications.service import EventPublisher
 
 CATEGORIES = frozenset({"leave", "document", "onboarding", "general"})
@@ -71,6 +73,47 @@ class StepView:
     position: int
     name: str
     assignee: str
+    assignee_label: str
+
+
+@dataclass(frozen=True)
+class TeamView:
+    code: str
+    name: str
+    approvers: int  # accounts in the department that hold workflow:approve
+
+
+@dataclass(frozen=True)
+class DocumentFieldView:
+    name: str
+    label: str
+    value: str
+
+
+@dataclass(frozen=True)
+class DocumentView:
+    id: int
+    filename: str
+    content_type: str
+    size_bytes: int
+    uploaded_at: datetime
+    uploaded_by: str
+    kind: str
+    kind_label: str
+    suggested_kind: str
+    matched_keywords: list[str]
+    fields: list[DocumentFieldView]
+    suggested_fields: list[DocumentFieldView]
+    review_status: str  # suggested | confirmed | corrected
+    reviewed_by: str | None
+    reviewed_at: datetime | None
+
+
+@dataclass(frozen=True)
+class DocumentContent:
+    filename: str
+    content_type: str
+    content: bytes
 
 
 @dataclass(frozen=True)
@@ -134,6 +177,9 @@ class InstanceDetail:
     history: list[HistoryView]
     my_task_id: int | None
     can_cancel: bool
+    can_view_documents: bool = False
+    can_add_documents: bool = False
+    can_review_documents: bool = False
 
 
 @dataclass(frozen=True)
@@ -158,12 +204,25 @@ class DefinitionInput:
     extra: dict[str, Any] = field(default_factory=dict)
 
 
-def _assignee_label(t: XpWorkflowTask, names: dict[int, str]) -> str:
+def _group_label(group: str | None, teams: dict[str, DepartmentDTO]) -> str:
+    code = policy.team_code(group)
+    if code is not None:
+        return f"{teams[code].name} team" if code in teams else "Department team"
+    return {"hr": "People team", "hr_admin": "HR administrators", "manager": "Line manager"}.get(
+        group or "", "Unassigned"
+    )
+
+
+def _assignee_label(
+    t: XpWorkflowTask, names: dict[int, str], teams: dict[str, DepartmentDTO]
+) -> str:
     if t.assignee_employee_id is not None:
         return names.get(t.assignee_employee_id, "Line manager")
-    return {"hr": "People team", "hr_admin": "HR administrators"}.get(
-        t.assignee_group or "", "Unassigned"
-    )
+    return _group_label(t.assignee_group, teams)
+
+
+def _doc_fields(rows: list[dict[str, str]] | None) -> list[DocumentFieldView]:
+    return [DocumentFieldView(r["name"], r["label"], r["value"]) for r in rows or []]
 
 
 class WorkflowService:
@@ -186,12 +245,53 @@ class WorkflowService:
         self._audit = audit
         self._clock = clock
         self._meta = meta
+        self._teams_cache: dict[str, DepartmentDTO] | None = None
+
+    # --- Department teams (FR-WORKFLOW-013) -------------------------------------------
+
+    def _teams(self) -> dict[str, DepartmentDTO]:
+        """Departments by code, read from Module 1 through the port."""
+        if self._teams_cache is None:
+            self._teams_cache = {d.code: d for d in self._dir.departments()}
+        return self._teams_cache
+
+    def _team_of(self, p: Principal) -> str | None:
+        """The caller's department code, used only to match ``dept:<code>`` steps."""
+        if p.employee_id is None or not p.has(Permission.WORKFLOW_APPROVE):
+            return None
+        emp = self._dir.get(p.employee_id)
+        if emp is None:
+            return None
+        return next((c for c, d in self._teams().items() if d.id == emp.department_id), None)
+
+    def _team_approvers(self, code: str) -> list[int]:
+        """User ids of active accounts in the department that hold workflow:approve."""
+        dept = self._teams().get(code)
+        if dept is None:
+            return []
+        roles = [r for r in Role if Permission.WORKFLOW_APPROVE in permissions_for(r)]
+        out = []
+        for acc in self._accounts.with_roles(roles):
+            if acc.employee_id is None:
+                continue
+            emp = self._dir.get(acc.employee_id)
+            if emp is not None and emp.department_id == dept.id:
+                out.append(acc.user_id)
+        return out
+
+    def teams(self) -> list[TeamView]:
+        """Departments a builder step can be routed to, with how many approvers each has."""
+        return [
+            TeamView(code, d.name, len(self._team_approvers(code)))
+            for code, d in sorted(self._teams().items(), key=lambda kv: kv[1].name)
+        ]
 
     # --- Definitions --------------------------------------------------------------
 
     def _definition_view(
         self, d: XpWorkflowDefinition, steps: list[XpWorkflowStep]
     ) -> DefinitionView:
+        teams = self._teams()
         return DefinitionView(
             id=d.id,
             key=d.key,
@@ -200,7 +300,10 @@ class WorkflowService:
             description=d.description,
             category=d.category,
             fields=list(d.fields),
-            steps=[StepView(s.position, s.name, s.assignee) for s in steps],
+            steps=[
+                StepView(s.position, s.name, s.assignee, _group_label(s.assignee, teams))
+                for s in steps
+            ],
             fulfilment_group=d.fulfilment_group,
             fulfilment_name=d.fulfilment_name,
             is_active=d.is_active,
@@ -232,8 +335,12 @@ class WorkflowService:
             raise InvalidRequest(
                 f"A request needs between 1 and {MAX_STEPS} approval steps.", field="steps"
             )
+        team_codes = frozenset(self._teams())
         for s in data.steps:
-            if s.get("assignee") not in policy.STEP_ASSIGNEES or not str(s.get("name", "")).strip():
+            if (
+                not policy.is_valid_step_assignee(str(s.get("assignee", "")), team_codes)
+                or not str(s.get("name", "")).strip()
+            ):
                 raise InvalidRequest("Each step needs a name and a valid approver.", field="steps")
         if data.fulfilment_group is not None and (
             data.fulfilment_group not in policy.ASSIGNEE_GROUPS
@@ -323,8 +430,12 @@ class WorkflowService:
             raise InvalidRequest(exc.message, field=exc.field) from exc
         if d.category == "leave":
             cleaned = self._check_leave(p, cleaned)
-        # Fail before writing anything if the first step has nobody to act on it.
+        # Fail before writing anything if the first step has nobody to act on it, or a later
+        # department step has no approver other than the requester (FR-WORKFLOW-013).
         self._assign(p.user_id, p.employee_id, steps[0])
+        for later in steps[1:]:
+            if policy.team_code(later.assignee) is not None:
+                self._assign(p.user_id, p.employee_id, later)
 
         now = self._clock.now()
         inst = XpWorkflowInstance(
@@ -420,6 +531,9 @@ class WorkflowService:
         if not p.has(Permission.WORKFLOW_APPROVE):
             return []
         groups = [g for g, roles in policy.ASSIGNEE_GROUPS.items() if p.role in roles]
+        team = self._team_of(p)
+        if team is not None:
+            groups.append(policy.team_assignee(team))
         rows = self._repo.open_tasks_for(p.employee_id, groups, exclude_user_id=p.user_id)
         views = {v.id: v for v in self._views([i for _, i in rows])}
         return [
@@ -446,23 +560,27 @@ class WorkflowService:
             if p.employee_id is not None and p.has(Permission.EMPLOYEE_READ_TEAM)
             else frozenset()
         )
+        my_team = self._team_of(p)
         if not policy.can_view(
             p,
             requester_user_id=inst.requester_user_id,
             requester_employee_id=inst.requester_employee_id,
             tasks=refs,
             team_ids=team,
+            team=my_team,
         ):
             raise deny(self._audit, self._meta, p, f"workflow:{inst.id}", "not_participant")
         d = self._repo.definition(inst.definition_id)
         assert d is not None
         names = self._employee_names(t.assignee_employee_id for t in tasks)
         users = self._accounts.by_ids([t.decided_by_user_id for t in tasks if t.decided_by_user_id])
+        teams = self._teams()
         my_task = next(
             (
                 t.id
                 for t, r in zip(tasks, refs, strict=True)
-                if t.status == "pending" and policy.can_act(p, r, inst.requester_user_id)[0]
+                if t.status == "pending"
+                and policy.can_act(p, r, inst.requester_user_id, my_team)[0]
             ),
             None,
         )
@@ -477,7 +595,7 @@ class WorkflowService:
                     t.kind,
                     t.position,
                     t.name,
-                    _assignee_label(t, names),
+                    _assignee_label(t, names, teams),
                     t.status,
                     users[t.decided_by_user_id].display_name
                     if t.decided_by_user_id in users
@@ -493,6 +611,15 @@ class WorkflowService:
             ],
             my_task_id=my_task,
             can_cancel=open_state and policy.can_cancel(p, inst.requester_user_id),
+            can_view_documents=policy.can_view_documents(
+                p, requester_user_id=inst.requester_user_id, tasks=refs, team=my_team
+            ),
+            can_add_documents=policy.can_add_document(
+                p, requester_user_id=inst.requester_user_id, state=inst.state
+            )[0],
+            can_review_documents=policy.can_review_documents(
+                p, requester_user_id=inst.requester_user_id, tasks=refs, team=my_team
+            ),
         )
 
     # --- Deciding -----------------------------------------------------------------------
@@ -515,7 +642,7 @@ class WorkflowService:
         self._repo.db.refresh(task)
 
         ref = policy.TaskRef(task.status, task.assignee_employee_id, task.assignee_group)
-        allowed, reason = policy.can_act(p, ref, inst.requester_user_id)
+        allowed, reason = policy.can_act(p, ref, inst.requester_user_id, self._team_of(p))
         if not allowed:
             raise deny(self._audit, self._meta, p, f"workflow_task:{task.id}", reason)
         if task.status != "pending":
@@ -661,6 +788,204 @@ class WorkflowService:
         record(self._audit, self._meta, p, "workflow.cancel", f"workflow:{inst.id}")
         return self._instance_view(inst)
 
+    # --- Documents (FR-WORKFLOW-012) ------------------------------------------------------
+    # Audit details carry the kind, size and result only: never the content, the file name
+    # or the extracted values (T51).
+
+    def _refs(self, inst: XpWorkflowInstance) -> list[policy.TaskRef]:
+        return [
+            policy.TaskRef(t.status, t.assignee_employee_id, t.assignee_group)
+            for t in self._repo.tasks(inst.id)
+        ]
+
+    def _document_views(self, rows: list[XpWorkflowDocument]) -> list[DocumentView]:
+        users = self._accounts.by_ids(
+            {r.uploaded_by_user_id for r in rows}
+            | {r.reviewed_by_user_id for r in rows if r.reviewed_by_user_id}
+        )
+
+        def name(uid: int | None) -> str | None:
+            return users[uid].display_name if uid in users else None
+
+        out = []
+        for r in rows:
+            kind = r.confirmed_kind or r.suggested_kind
+            out.append(
+                DocumentView(
+                    id=r.id,
+                    filename=r.filename,
+                    content_type=r.content_type,
+                    size_bytes=r.size_bytes,
+                    uploaded_at=r.uploaded_at,
+                    uploaded_by=name(r.uploaded_by_user_id) or "Former user",
+                    kind=kind,
+                    kind_label=docs.KINDS.get(kind, kind),
+                    suggested_kind=r.suggested_kind,
+                    matched_keywords=list(r.matched_keywords),
+                    fields=_doc_fields(
+                        r.confirmed_fields if r.confirmed_fields is not None else r.suggested_fields
+                    ),
+                    suggested_fields=_doc_fields(r.suggested_fields),
+                    review_status=r.review_status,
+                    reviewed_by=name(r.reviewed_by_user_id),
+                    reviewed_at=r.reviewed_at,
+                )
+            )
+        return out
+
+    def _reject_document(
+        self, p: Principal, inst: XpWorkflowInstance, result: str, size: int
+    ) -> None:
+        record(
+            self._audit,
+            self._meta,
+            p,
+            "workflow.document_rejected",
+            f"workflow:{inst.id}",
+            {"result": result, "size_bytes": size},
+        )
+
+    def add_document(
+        self, p: Principal, instance_id: int, filename: str | None, data: bytes
+    ) -> DocumentView:
+        inst = self._repo.instance(instance_id, for_update=True)
+        if inst is None:
+            raise NotFound("Request not found.")
+        allowed, reason = policy.can_add_document(
+            p, requester_user_id=inst.requester_user_id, state=inst.state
+        )
+        if reason == "not_requester":
+            raise deny(self._audit, self._meta, p, f"workflow:{inst.id}:documents", reason)
+        if not allowed:
+            raise Conflict(
+                "Documents can be added only while the request is open.", code="request_closed"
+            )
+        try:
+            checked = docs.check_upload(filename, data)
+        except (docs.DocumentRejected, docs.DocumentTooLarge) as exc:
+            self._reject_document(p, inst, exc.code, len(data))
+            raise
+        files, used = self._repo.document_usage(p.user_id)
+        if (
+            len(self._repo.documents(inst.id)) >= docs.MAX_DOCUMENTS_PER_REQUEST
+            or files >= docs.MAX_DOCUMENTS_PER_USER
+            or used + len(data) > docs.MAX_DOCUMENT_BYTES_PER_USER
+        ):
+            self._reject_document(p, inst, "quota_exceeded", len(data))
+            raise docs.DocumentRejected(
+                f"You can attach up to {docs.MAX_DOCUMENTS_PER_REQUEST} files to a request and "
+                f"{docs.MAX_DOCUMENTS_PER_USER} files (10 MB) in total.",
+                code="quota_exceeded",
+            )
+        analysis = docs.analyse(checked.text)
+        suggested = [f.__dict__.copy() for f in analysis.fields]
+        doc = XpWorkflowDocument(
+            instance_id=inst.id,
+            uploaded_by_user_id=p.user_id,
+            filename=checked.filename,
+            content_type=checked.content_type,
+            size_bytes=len(data),
+            sha256=hashlib.sha256(data).hexdigest(),
+            content=data,
+            suggested_kind=analysis.kind,
+            matched_keywords=list(analysis.matched),
+            suggested_fields=suggested,
+            review_status="suggested",
+            uploaded_at=self._clock.now(),
+        )
+        self._repo.add(doc)
+        record(
+            self._audit,
+            self._meta,
+            p,
+            "workflow.document_added",
+            f"workflow:{inst.id}:document:{doc.id}",
+            {"kind": analysis.kind, "size_bytes": len(data), "result": "accepted"},
+        )
+        return self._document_views([doc])[0]
+
+    def documents(self, p: Principal, instance_id: int) -> list[DocumentView]:
+        inst = self._repo.instance(instance_id)
+        if inst is None:
+            raise NotFound("Request not found.")
+        if not policy.can_view_documents(
+            p,
+            requester_user_id=inst.requester_user_id,
+            tasks=self._refs(inst),
+            team=self._team_of(p),
+        ):
+            raise deny(
+                self._audit, self._meta, p, f"workflow:{inst.id}:documents", "not_participant"
+            )
+        return self._document_views(self._repo.documents(inst.id))
+
+    def document_content(self, p: Principal, document_id: int) -> DocumentContent:
+        doc = self._repo.document(document_id)
+        inst = self._repo.instance(doc.instance_id) if doc is not None else None
+        if doc is None or inst is None:
+            raise NotFound("Document not found.")
+        if not policy.can_view_documents(
+            p,
+            requester_user_id=inst.requester_user_id,
+            tasks=self._refs(inst),
+            team=self._team_of(p),
+        ):
+            raise deny(self._audit, self._meta, p, f"workflow_document:{doc.id}", "not_participant")
+        if p.user_id != inst.requester_user_id:
+            record(
+                self._audit,
+                self._meta,
+                p,
+                "workflow.document_downloaded",
+                f"workflow:{inst.id}:document:{doc.id}",
+                {"size_bytes": doc.size_bytes},
+            )
+        return DocumentContent(doc.filename, doc.content_type, doc.content)
+
+    def review_document(
+        self, p: Principal, document_id: int, kind: str, fields: list[dict[str, str]]
+    ) -> DocumentView:
+        """An approver confirms or corrects the suggested reading (human in the loop)."""
+        doc = self._repo.document(document_id)
+        inst = self._repo.instance(doc.instance_id, for_update=True) if doc is not None else None
+        if doc is None or inst is None:
+            raise NotFound("Document not found.")
+        if not policy.can_review_documents(
+            p,
+            requester_user_id=inst.requester_user_id,
+            tasks=self._refs(inst),
+            team=self._team_of(p),
+        ):
+            raise deny(self._audit, self._meta, p, f"workflow_document:{doc.id}", "not_approver")
+        if kind not in docs.KINDS:
+            raise InvalidRequest("Unknown document kind.", field="kind")
+        labels = {f["name"]: f["label"] for f in doc.suggested_fields}
+        cleaned: list[dict[str, str]] = []
+        for f in fields:
+            name, value = f["name"].strip(), f["value"].strip()
+            if not name or len(value) > docs.MAX_FIELD_VALUE:
+                raise InvalidRequest("Each field needs a name and a short value.", field="fields")
+            if value:
+                label = labels.get(name) or name.replace("_", " ").capitalize()
+                cleaned.append({"name": name, "label": label, "value": value})
+        same = kind == doc.suggested_kind and {f["name"]: f["value"] for f in cleaned} == {
+            f["name"]: f["value"] for f in doc.suggested_fields
+        }
+        doc.confirmed_kind = kind
+        doc.confirmed_fields = cleaned
+        doc.review_status = "confirmed" if same else "corrected"
+        doc.reviewed_by_user_id = p.user_id
+        doc.reviewed_at = self._clock.now()
+        record(
+            self._audit,
+            self._meta,
+            p,
+            "workflow.document_reviewed",
+            f"workflow:{inst.id}:document:{doc.id}",
+            {"kind": kind, "result": doc.review_status},
+        )
+        return self._document_views([doc])[0]
+
     # --- Internals ------------------------------------------------------------------------
 
     def _move(
@@ -767,6 +1092,8 @@ class WorkflowService:
         if employee_id is not None:
             acc = self._accounts.for_employees([employee_id])
             ids = [a.user_id for a in acc.values()]
+        elif (code := policy.team_code(group)) is not None:
+            ids = self._team_approvers(code)
         else:
             roles = policy.ASSIGNEE_GROUPS.get(group or "", frozenset())
             ids = [a.user_id for a in self._accounts.with_roles(roles)]

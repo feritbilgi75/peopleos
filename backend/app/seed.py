@@ -19,6 +19,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import MetaData, delete, func, select, update
 from sqlalchemy import text as sql_text
@@ -183,6 +184,34 @@ DEMO_ACCOUNTS = [
     DemoAccount(
         f"audit@{DEMO_DOMAIN}", Role.AUDITOR, "Ingrid", "Lindqvist", "Internal Auditor", "FIN"
     ),
+]
+
+
+# Example cross-department request type (FR-WORKFLOW-013): line manager, then the
+# IT & Security queue, then the Finance queue. Each queue is the department's people who
+# hold workflow:approve.
+EQUIPMENT_REQUEST: dict[str, Any] = {
+    "key": "equipment_purchase",
+    "name": "Equipment purchase",
+    "description": "Ask for a laptop, monitor or other work equipment. IT and Finance approve it.",
+    "category": "general",
+    "fields": [
+        {"name": "item", "label": "What do you need", "type": "text"},
+        {"name": "estimated_cost", "label": "Estimated cost (TRY)", "type": "number"},
+        {"name": "reason", "label": "Why you need it", "type": "textarea"},
+    ],
+    "steps": [
+        {"name": "Line manager approval", "assignee": "manager"},
+        {"name": "IT review", "assignee": "dept:ITS"},
+        {"name": "Finance approval", "assignee": "dept:FIN"},
+    ],
+}
+# With demo activity, the heads of these departments get a fictional manager account, so the
+# IT and Finance queues of the example have someone who can act. Without demo activity
+# nobody holds those queues and the example is refused with 409 ``no_approver``.
+TEAM_APPROVER_ACCOUNTS = [
+    ("ITS", f"it.approvals@{DEMO_DOMAIN}"),
+    ("FIN", f"finance.approvals@{DEMO_DOMAIN}"),
 ]
 
 
@@ -450,7 +479,7 @@ def seed_experience(
     depts: dict[str, HrDepartment],
 ) -> None:
     """Module 4 reference data: request types, policy handbook, skills and role profiles."""
-    for d in ref.WORKFLOW_DEFINITIONS:
+    for d in [*ref.WORKFLOW_DEFINITIONS, EQUIPMENT_REQUEST]:
         wd = XpWorkflowDefinition(
             key=d["key"],
             version=1,
@@ -535,6 +564,36 @@ def _principal(db: Session, email: str) -> Principal:
     return Principal(u.id, u.email, u.display_name, Role(u.role), u.employee_id, 0)
 
 
+def _seed_team_approvers(db: Session, clock: Clock) -> None:
+    """Fictional manager accounts for the department heads of TEAM_APPROVER_ACCOUNTS.
+
+    They share the demo password (copied hash of the first demo account)."""
+    password_hash = db.execute(
+        select(UserAccount.password_hash).where(UserAccount.email == DEMO_ACCOUNTS[0].email)
+    ).scalar_one()
+    for code, email in TEAM_APPROVER_ACCOUNTS:
+        head = db.execute(
+            select(HrEmployee)
+            .join(HrDepartment, HrDepartment.head_employee_id == HrEmployee.id)
+            .where(HrDepartment.code == code)
+        ).scalar_one_or_none()
+        if head is None:
+            continue
+        db.add(
+            UserAccount(
+                email=email,
+                display_name=f"{head.first_name} {head.last_name}",
+                password_hash=password_hash,
+                role=Role.MANAGER.value,
+                employee_id=head.id,
+                is_active=True,
+                failed_attempts=0,
+                created_at=clock.now(),
+            )
+        )
+    db.flush()
+
+
 def seed_demo_activity(
     db: Session, rng: random.Random, clock: Clock, demo: dict[str, HrEmployee]
 ) -> None:
@@ -554,6 +613,7 @@ def seed_demo_activity(
         clock,
         meta,
     )
+    _seed_team_approvers(db, clock)
     ayla = _principal(db, DEMO_ACCOUNTS[0].email)
     mert = _principal(db, DEMO_ACCOUNTS[1].email)
     today = clock.now().date()

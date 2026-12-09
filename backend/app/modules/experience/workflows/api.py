@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any, Literal
 
@@ -10,16 +11,19 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.modules.experience.deps import get_workflows
-from app.modules.experience.support import committing_denials
+from app.modules.experience.support import AuditedDenial, committing_denials
+from app.modules.experience.workflows.documents import DocumentRejected, DocumentTooLarge
 from app.modules.experience.workflows.service import (
     DefinitionInput,
     DefinitionView,
+    DocumentView,
     InboxItem,
     InstanceDetail,
     InstanceView,
     WorkflowService,
 )
 from app.modules.experience.workflows.state_machine import Action
+from app.modules.experience.workflows.upload import ParsedFile, read_file
 from app.platform.identity.deps import DB, csrf_protect, require
 from app.platform.identity.permissions import Permission, Principal
 
@@ -38,6 +42,47 @@ class StepOut(BaseModel):
     position: int
     name: str
     assignee: str
+    assignee_label: str
+
+
+class TeamOut(BaseModel):
+    code: str
+    name: str
+    approvers: int
+
+
+class RequestDocumentFieldOut(BaseModel):
+    name: str
+    label: str
+    value: str
+
+
+class RequestDocumentOut(BaseModel):
+    id: int
+    filename: str
+    content_type: str
+    size_bytes: int
+    uploaded_at: datetime
+    uploaded_by: str
+    kind: str
+    kind_label: str
+    suggested_kind: str
+    matched_keywords: list[str]
+    fields: list[RequestDocumentFieldOut]
+    suggested_fields: list[RequestDocumentFieldOut]
+    review_status: Literal["suggested", "confirmed", "corrected"]
+    reviewed_by: str | None
+    reviewed_at: datetime | None
+
+
+class RequestDocumentFieldIn(BaseModel):
+    name: str = Field(min_length=1, max_length=40, pattern=r"^[a-z][a-z0-9_]*$")
+    value: str = Field(max_length=80)
+
+
+class RequestDocumentReviewIn(BaseModel):
+    kind: Literal["medical_report", "expense_receipt", "contract", "other"]
+    fields: list[RequestDocumentFieldIn] = Field(default_factory=list, max_length=12)
 
 
 class DefinitionOut(BaseModel):
@@ -63,7 +108,10 @@ class FieldIn(BaseModel):
 
 class StepIn(BaseModel):
     name: str = Field(min_length=1, max_length=80)
-    assignee: Literal["manager", "hr", "hr_admin"]
+    assignee: str = Field(
+        pattern=r"^(manager|hr|hr_admin|dept:[A-Z0-9]{2,16})$",
+        description="manager, hr, hr_admin, or dept:<department code> for a department's queue.",
+    )
 
 
 class DefinitionIn(BaseModel):
@@ -119,6 +167,9 @@ class InstanceDetailOut(BaseModel):
     history: list[HistoryOut]
     my_task_id: int | None
     can_cancel: bool
+    can_view_documents: bool
+    can_add_documents: bool
+    can_review_documents: bool
 
 
 class InboxItemOut(BaseModel):
@@ -178,7 +229,30 @@ def _detail(d: InstanceDetail) -> InstanceDetailOut:
         history=[HistoryOut(**h.__dict__) for h in d.history],
         my_task_id=d.my_task_id,
         can_cancel=d.can_cancel,
+        can_view_documents=d.can_view_documents,
+        can_add_documents=d.can_add_documents,
+        can_review_documents=d.can_review_documents,
     )
+
+
+def _document(d: DocumentView) -> RequestDocumentOut:
+    return RequestDocumentOut(
+        **{
+            **d.__dict__,
+            "fields": [RequestDocumentFieldOut(**f.__dict__) for f in d.fields],
+            "suggested_fields": [RequestDocumentFieldOut(**f.__dict__) for f in d.suggested_fields],
+        }
+    )
+
+
+def _committing_rejections[T](db: Session, fn: Callable[[], T]) -> T:
+    """Keep the ``access.denied`` or ``workflow.document_rejected`` audit row of a refused
+    upload: commit it before the error response (the request would otherwise roll back)."""
+    try:
+        return fn()
+    except (AuditedDenial, DocumentRejected, DocumentTooLarge):
+        db.commit()
+        raise
 
 
 def _inbox(i: InboxItem) -> InboxItemOut:
@@ -299,6 +373,84 @@ def cancel_request(
     db: Session = DB,
 ) -> InstanceOut:
     return _instance(committing_denials(db, lambda: svc.cancel(p, instance_id, body.reason)))
+
+
+@router.get("/teams", response_model=list[TeamOut])
+def teams(
+    _: Principal = Depends(require(Permission.WORKFLOW_ADMIN)),
+    svc: WorkflowService = Depends(get_workflows),
+) -> list[TeamOut]:
+    """Department queues a builder step can be routed to (FR-WORKFLOW-013)."""
+    return [TeamOut(**t.__dict__) for t in svc.teams()]
+
+
+@router.post(
+    "/requests/{instance_id}/documents",
+    response_model=RequestDocumentOut,
+    status_code=201,
+    dependencies=[Depends(csrf_protect)],
+    responses={413: {"description": "File larger than 2 MB"}},
+)
+async def add_document(
+    instance_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.EXPERIENCE_USE)),
+    svc: WorkflowService = Depends(get_workflows),
+    db: Session = DB,
+    upload: ParsedFile = Depends(read_file),
+) -> RequestDocumentOut:
+    """Attach a .txt or .csv file; PeopleOS suggests its kind and key values (FR-WORKFLOW-012)."""
+    return _document(
+        _committing_rejections(
+            db, lambda: svc.add_document(p, instance_id, upload.filename, upload.data)
+        )
+    )
+
+
+@router.get("/requests/{instance_id}/documents", response_model=list[RequestDocumentOut])
+def list_documents(
+    instance_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.EXPERIENCE_USE)),
+    svc: WorkflowService = Depends(get_workflows),
+    db: Session = DB,
+) -> list[RequestDocumentOut]:
+    return [_document(d) for d in committing_denials(db, lambda: svc.documents(p, instance_id))]
+
+
+@router.get("/documents/{document_id}/content")
+def document_content(
+    document_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.EXPERIENCE_USE)),
+    svc: WorkflowService = Depends(get_workflows),
+    db: Session = DB,
+) -> Response:
+    doc = committing_denials(db, lambda: svc.document_content(p, document_id))
+    return Response(
+        content=doc.content,
+        media_type=f"{doc.content_type}; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{doc.filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.post(
+    "/documents/{document_id}/review",
+    response_model=RequestDocumentOut,
+    dependencies=[Depends(csrf_protect)],
+)
+def review_document(
+    body: RequestDocumentReviewIn,
+    document_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.WORKFLOW_APPROVE)),
+    svc: WorkflowService = Depends(get_workflows),
+    db: Session = DB,
+) -> RequestDocumentOut:
+    """An approver confirms or corrects the suggested reading."""
+    fields = [f.model_dump() for f in body.fields]
+    return _document(
+        committing_denials(db, lambda: svc.review_document(p, document_id, body.kind, fields))
+    )
 
 
 @router.get("/inbox", response_model=list[InboxItemOut])

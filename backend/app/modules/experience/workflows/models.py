@@ -10,6 +10,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -103,3 +104,31 @@ class XpWorkflowHistory(Base):
     actor_label: Mapped[str] = mapped_column(String(120))
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class XpWorkflowDocument(Base):
+    """A file attached to a request, with the rule-based reading of it (FR-WORKFLOW-012).
+
+    ``suggested_*`` is what the rules read; ``confirmed_*`` is what an approver accepted or
+    corrected. Until then the reading is shown as "suggested, not verified".
+    """
+
+    __tablename__ = "xp_workflow_document"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    instance_id: Mapped[int] = mapped_column(ForeignKey("xp_workflow_instance.id"), index=True)
+    uploaded_by_user_id: Mapped[int] = mapped_column(Integer, index=True)
+    filename: Mapped[str] = mapped_column(String(120))
+    content_type: Mapped[str] = mapped_column(String(40))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    content: Mapped[bytes] = mapped_column(LargeBinary)
+    suggested_kind: Mapped[str] = mapped_column(String(24))
+    matched_keywords: Mapped[list] = mapped_column(JSON)
+    suggested_fields: Mapped[list] = mapped_column(JSON)
+    review_status: Mapped[str] = mapped_column(String(16))  # suggested | confirmed | corrected
+    confirmed_kind: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    confirmed_fields: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    reviewed_by_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
