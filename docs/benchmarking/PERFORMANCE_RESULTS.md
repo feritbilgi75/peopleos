@@ -1,6 +1,6 @@
 # Performance Results
 
-Generated summary: [`benchmarks/results/SUMMARY.md`](../../benchmarks/results/SUMMARY.md) (run 4, 2026-11-24, with Module 4). The earlier run without Module 4 is kept as `SUMMARY-run3-platform-only.md`. To reproduce, run `benchmarks/run_benchmarks.sh 60`. Modules 1–3 were measured separately, on SQLite with one worker (section "Results — Modules 1–3" below; run with `benchmarks/run_benchmarks_m123.sh 60`).
+Generated summary: [`benchmarks/results/SUMMARY.md`](../../benchmarks/results/SUMMARY.md) (run 4, 2026-11-24, with Module 4). The earlier run without Module 4 is kept as `SUMMARY-run3-platform-only.md`. To reproduce, run `benchmarks/run_benchmarks.sh 60`. Modules 1–3 were measured separately: on PostgreSQL with four workers (run 6, the target deployment) and on SQLite with one worker (run 5, the worst case). See the two sections "Results — Modules 1–3" below. Both run with `benchmarks/run_benchmarks_m123.sh 60` (`BENCH_BACKEND=postgres` for run 6).
 
 ## Setup
 
@@ -63,9 +63,9 @@ The first run (kept as `SUMMARY-run1-before-commit-fix.md`) had one failure. A `
 
 Run 3 also includes the fixes from the independent audit: a row lock on sign-in and handling of 500 errors in the middleware. Its sign-in p95 (71 ms) is higher than in run 2 (47 ms). The row lock and noise on a shared laptop are plausible causes. This was not investigated further.
 
-## Results — Modules 1–3 (run 5, 2026-12-10, SQLite, one worker)
+## Results — Modules 1–3, SQLite and one worker (run 5, 2026-12-10, worst case)
 
-Run 4 above covers sign-in and Module 4 on PostgreSQL with four workers. It did not cover Modules 1–3 (`core_hr`, `talent`, `analytics`). Run 5 measures their typical, read-heavy endpoints with the same method: Locust headless, 60 s per scenario, think time 0.5–1.5 s, 10, 50 and 100 users. It adds a one-user run as an unloaded baseline. **It is not comparable with run 4**, because the database and the worker count are different.
+Run 4 above covers sign-in and Module 4 on PostgreSQL with four workers. It did not cover Modules 1–3 (`core_hr`, `talent`, `analytics`). Run 5 measures their typical, read-heavy endpoints with the same method: Locust headless, 60 s per scenario, think time 0.5–1.5 s, 10, 50 and 100 users. It adds a one-user run as an unloaded baseline. **It is not comparable with run 4**, because the database and the worker count are different. It is the worst case, not the target deployment: SQLite, one worker and SQLAlchemy's default pool of 5 plus 10 connections. The fair comparison with run 4 is run 6 (PostgreSQL, four workers), which follows this section.
 
 ### Setup of run 5
 
@@ -204,7 +204,7 @@ Scenario names: `m1`, `m2`, `m3` are Modules 1, 2 and 3. The number is the user 
 
 **Why it is slow.** The single worker runs all requests in one Python process. The one-user numbers show that some endpoints cost a lot of CPU time on their own (indicators 1,600 ms, simulation 520 ms, payroll run detail 98 ms, attrition summary 94 ms). When many users ask for them, requests queue behind each other. The users do not slow down, so the queue only grows. This explanation follows from the one-user latencies. It was not confirmed with a profiler. No per-process CPU numbers were recorded.
 
-### Against the targets (run 5)
+### Against the targets (run 5, SQLite, worst case)
 
 | Target | Result | Verdict |
 |---|---|---|
@@ -224,6 +224,218 @@ Nothing was fixed. The slow paths, in order of cost, are the dashboard (`/analyt
 - The one-user rows have 2–18 requests each, and the user has one random role per scenario. Treat them as an indication.
 - Module 3 results of 10 and 50 users have few requests per endpoint (1–17), because the server was overloaded. The percentiles of those rows rest on very few samples.
 - The Copilot (Module 4) and the outbox worker were not part of this run. The worker was not running.
+
+## Results — Modules 1–3, PostgreSQL and four workers (run 6, 2026-12-10)
+
+Run 6 repeats run 5 with the deployment of run 4: PostgreSQL 16 and four uvicorn workers. Same scenarios, same accounts, same seed, same Locust settings, same 60 s. Only the database and the worker count changed. It is the fair comparison with run 4 and with the target deployment (ADR-004, ADR-009).
+
+### Setup of run 6
+
+| Item | Value |
+|---|---|
+| Hardware, OS, runtime | As in run 5: Intel Core Ultra 9 185H, 31 GiB RAM, Windows 11, Python 3.12.10, FastAPI 0.165.0, SQLAlchemy 2.1.9 |
+| Database | **PostgreSQL 16.2**, the embedded `pgserver` build (PyPI package `pgserver` 0.1.4), default configuration (so `max_connections` is 100), local, on its own port (54330) with a temporary data directory that the script deletes. It is not the development database. Run 4 used PostgreSQL 16.16 on macOS, also with the default configuration |
+| Server | uvicorn with **4 worker processes**, access log off, as in run 4. Each worker uses the application's own pool (20 connections plus 20 overflow, `PEOPLEOS_DB_POOL_SIZE` and `PEOPLEOS_DB_MAX_OVERFLOW` defaults) |
+| Dataset | The same as run 5: 1,218 fictional employees (`--employees 1000` plus 24 months of history). **Run 4 used 5,000 employees.** A 5,000-employee run was not made |
+| Load generator | Locust 2.47, headless, **same machine** as server and database, same user mix and think time as run 5 |
+| Not part of run 6 | The Copilot and the outbox worker (not running) |
+
+### Table, as in `benchmarks/results/SUMMARY.md`
+
+Scenario names have the prefix `pg_`. Otherwise they are read as in run 5. Rows are the same as in SUMMARY.md, number for number.
+
+| Scenario | Endpoint | Requests | Failures | RPS | p50 ms | p95 ms | p99 ms | max ms |
+|---|---|---|---|---|---|---|---|---|
+| pg_m1_1 | GET /directory/employees?q | 11 | 0 | 0.2 | 17 | 36 | 36 | 36 |
+| pg_m1_1 | GET /hr/me | 20 | 0 | 0.3 | 35 | 80 | 80 | 80 |
+| pg_m1_1 | GET /hr/payroll/payslips/me | 4 | 0 | 0.1 | 18 | 20 | 20 | 20 |
+| pg_m1_1 | GET /hr/time/timesheets/{id} (week) | 15 | 0 | 0.3 | 16 | 30 | 30 | 30 |
+| pg_m1_1 | PATCH /hr/me/personal (write) | 6 | 0 | 0.1 | 22 | 41 | 41 | 41 |
+| pg_m1_1 | All requests (incl. setup) | 59 | 0 | 1.0 | 21 | 80 | 750 | 753 |
+| pg_m1_10 | GET /directory/employees?q | 131 | 0 | 2.3 | 19 | 27 | 38 | 39 |
+| pg_m1_10 | GET /hr/employees/{id} | 24 | 0 | 0.4 | 15 | 21 | 23 | 23 |
+| pg_m1_10 | GET /hr/me | 130 | 0 | 2.2 | 29 | 75 | 97 | 317 |
+| pg_m1_10 | GET /hr/org/tree | 6 | 0 | 0.1 | 18 | 20 | 20 | 20 |
+| pg_m1_10 | GET /hr/payroll/payslips/me | 49 | 0 | 0.8 | 15 | 44 | 260 | 261 |
+| pg_m1_10 | GET /hr/payroll/runs | 11 | 0 | 0.2 | 14 | 22 | 22 | 22 |
+| pg_m1_10 | GET /hr/payroll/runs/{id} | 35 | 0 | 0.6 | 72 | 320 | 320 | 321 |
+| pg_m1_10 | GET /hr/team | 14 | 0 | 0.2 | 34 | 53 | 53 | 53 |
+| pg_m1_10 | GET /hr/time/team | 17 | 0 | 0.3 | 21 | 25 | 25 | 25 |
+| pg_m1_10 | GET /hr/time/timesheets/{id} (week) | 119 | 0 | 2.1 | 17 | 23 | 36 | 61 |
+| pg_m1_10 | PATCH /hr/me/personal (write) | 29 | 0 | 0.5 | 17 | 24 | 28 | 28 |
+| pg_m1_10 | All requests (incl. setup) | 597 | 0 | 10.3 | 19 | 82 | 450 | 1035 |
+| pg_m1_50 | GET /directory/employees?q | 674 | 0 | 11.6 | 21 | 66 | 300 | 395 |
+| pg_m1_50 | GET /hr/employees/{id} | 113 | 0 | 1.9 | 16 | 55 | 79 | 272 |
+| pg_m1_50 | GET /hr/me | 556 | 0 | 9.6 | 35 | 110 | 310 | 428 |
+| pg_m1_50 | GET /hr/org/tree | 62 | 0 | 1.1 | 19 | 44 | 93 | 93 |
+| pg_m1_50 | GET /hr/payroll/payslips/me | 150 | 0 | 2.6 | 17 | 62 | 250 | 373 |
+| pg_m1_50 | GET /hr/payroll/runs | 60 | 0 | 1.0 | 17 | 75 | 160 | 160 |
+| pg_m1_50 | GET /hr/payroll/runs/{id} | 180 | 0 | 3.1 | 92 | 370 | 420 | 447 |
+| pg_m1_50 | GET /hr/team | 169 | 0 | 2.9 | 42 | 100 | 140 | 353 |
+| pg_m1_50 | GET /hr/time/team | 107 | 0 | 1.8 | 26 | 72 | 100 | 153 |
+| pg_m1_50 | GET /hr/time/timesheets/{id} (week) | 491 | 0 | 8.5 | 20 | 69 | 230 | 312 |
+| pg_m1_50 | PATCH /hr/me/personal (write) | 156 | 0 | 2.7 | 19 | 66 | 180 | 258 |
+| pg_m1_50 | All requests (incl. setup) | 2880 | 0 | 49.6 | 27 | 140 | 670 | 2547 |
+| pg_m1_100 | GET /directory/employees?q | 1035 | 0 | 18.0 | 33 | 200 | 360 | 490 |
+| pg_m1_100 | GET /hr/employees/{id} | 116 | 0 | 2.0 | 29 | 160 | 420 | 588 |
+| pg_m1_100 | GET /hr/me | 1024 | 0 | 17.9 | 54 | 280 | 520 | 758 |
+| pg_m1_100 | GET /hr/org/tree | 66 | 0 | 1.2 | 33 | 210 | 580 | 581 |
+| pg_m1_100 | GET /hr/payroll/payslips/me | 262 | 0 | 4.6 | 27 | 200 | 450 | 532 |
+| pg_m1_100 | GET /hr/payroll/runs | 59 | 0 | 1.0 | 22 | 130 | 480 | 481 |
+| pg_m1_100 | GET /hr/payroll/runs/{id} | 179 | 1 | 3.1 | 120 | 500 | 630 | 723 |
+| pg_m1_100 | GET /hr/team | 309 | 0 | 5.4 | 61 | 310 | 540 | 649 |
+| pg_m1_100 | GET /hr/time/team | 204 | 0 | 3.6 | 36 | 170 | 350 | 509 |
+| pg_m1_100 | GET /hr/time/timesheets/{id} (week) | 935 | 0 | 16.3 | 31 | 200 | 400 | 619 |
+| pg_m1_100 | PATCH /hr/me/personal (write) | 262 | 0 | 4.6 | 32 | 290 | 470 | 591 |
+| pg_m1_100 | All requests (incl. setup) | 4743 | 13 | 82.7 | 43 | 330 | 2100 | 6985 |
+| pg_m1_100slow | GET /directory/employees?q | 1020 | 0 | 17.8 | 27 | 180 | 490 | 1278 |
+| pg_m1_100slow | GET /hr/employees/{id} | 113 | 0 | 2.0 | 21 | 100 | 310 | 354 |
+| pg_m1_100slow | GET /hr/me | 1036 | 0 | 18.1 | 42 | 170 | 450 | 1558 |
+| pg_m1_100slow | GET /hr/org/tree | 54 | 0 | 0.9 | 26 | 350 | 360 | 361 |
+| pg_m1_100slow | GET /hr/payroll/payslips/me | 278 | 0 | 4.8 | 23 | 160 | 400 | 802 |
+| pg_m1_100slow | GET /hr/payroll/runs | 61 | 0 | 1.1 | 23 | 110 | 220 | 221 |
+| pg_m1_100slow | GET /hr/payroll/runs/{id} | 207 | 0 | 3.6 | 110 | 460 | 990 | 1580 |
+| pg_m1_100slow | GET /hr/team | 251 | 0 | 4.4 | 46 | 160 | 450 | 1103 |
+| pg_m1_100slow | GET /hr/time/team | 173 | 0 | 3.0 | 32 | 170 | 1300 | 1517 |
+| pg_m1_100slow | GET /hr/time/timesheets/{id} (week) | 944 | 0 | 16.5 | 27 | 300 | 490 | 1349 |
+| pg_m1_100slow | PATCH /hr/me/personal (write) | 305 | 0 | 5.3 | 28 | 350 | 900 | 1559 |
+| pg_m1_100slow | All requests (incl. setup) | 4759 | 0 | 83.0 | 35 | 300 | 800 | 3715 |
+| pg_m2_1 | GET /talent/learning/courses | 8 | 0 | 0.1 | 27 | 310 | 310 | 311 |
+| pg_m2_1 | GET /talent/learning/team | 13 | 0 | 0.2 | 92 | 120 | 120 | 116 |
+| pg_m2_1 | GET /talent/performance/goals/tree | 11 | 0 | 0.2 | 83 | 250 | 250 | 255 |
+| pg_m2_1 | GET /talent/recruiting/requisitions | 17 | 0 | 0.3 | 29 | 34 | 34 | 34 |
+| pg_m2_1 | POST /talent/performance/feedback/notes (write) | 1 | 0 | 0.0 | 43 | 43 | 43 | 43 |
+| pg_m2_1 | All requests (incl. setup) | 56 | 0 | 1.0 | 57 | 510 | 1000 | 998 |
+| pg_m2_10 | GET /talent/career/openings | 34 | 0 | 0.6 | 28 | 170 | 220 | 220 |
+| pg_m2_10 | GET /talent/learning/courses | 134 | 0 | 2.3 | 20 | 71 | 320 | 442 |
+| pg_m2_10 | GET /talent/learning/employees/{id}/gaps | 14 | 0 | 0.2 | 17 | 190 | 190 | 185 |
+| pg_m2_10 | GET /talent/learning/team | 18 | 0 | 0.3 | 79 | 110 | 110 | 115 |
+| pg_m2_10 | GET /talent/performance/goals/tree | 126 | 0 | 2.2 | 71 | 370 | 450 | 473 |
+| pg_m2_10 | GET /talent/recruiting/candidates | 65 | 0 | 1.1 | 19 | 39 | 210 | 206 |
+| pg_m2_10 | GET /talent/recruiting/requisitions | 89 | 0 | 1.5 | 36 | 65 | 400 | 397 |
+| pg_m2_10 | GET /talent/recruiting/requisitions/{id}/pipeline | 47 | 0 | 0.8 | 38 | 100 | 450 | 451 |
+| pg_m2_10 | POST /talent/performance/feedback/notes (write) | 9 | 0 | 0.2 | 32 | 40 | 40 | 40 |
+| pg_m2_10 | All requests (incl. setup) | 585 | 0 | 10.1 | 35 | 210 | 510 | 816 |
+| pg_m2_50 | GET /talent/career/openings | 253 | 0 | 4.3 | 42 | 620 | 780 | 1210 |
+| pg_m2_50 | GET /talent/learning/courses | 735 | 0 | 12.5 | 30 | 410 | 630 | 748 |
+| pg_m2_50 | GET /talent/learning/employees/{id}/gaps | 134 | 0 | 2.3 | 28 | 390 | 550 | 589 |
+| pg_m2_50 | GET /talent/learning/team | 151 | 0 | 2.6 | 130 | 710 | 870 | 912 |
+| pg_m2_50 | GET /talent/performance/goals/tree | 668 | 0 | 11.4 | 97 | 610 | 770 | 1289 |
+| pg_m2_50 | GET /talent/recruiting/candidates | 130 | 0 | 2.2 | 29 | 390 | 610 | 1013 |
+| pg_m2_50 | GET /talent/recruiting/requisitions | 316 | 0 | 5.4 | 42 | 460 | 600 | 728 |
+| pg_m2_50 | GET /talent/recruiting/requisitions/{id}/pipeline | 58 | 0 | 1.0 | 74 | 480 | 700 | 696 |
+| pg_m2_50 | POST /talent/performance/feedback/notes (write) | 60 | 0 | 1.0 | 47 | 610 | 770 | 769 |
+| pg_m2_50 | All requests (incl. setup) | 2745 | 0 | 46.8 | 73 | 580 | 990 | 2561 |
+| pg_m2_100 | GET /talent/career/openings | 416 | 0 | 7.1 | 300 | 1100 | 1300 | 1630 |
+| pg_m2_100 | GET /talent/learning/courses | 1137 | 0 | 19.4 | 210 | 910 | 1100 | 1564 |
+| pg_m2_100 | GET /talent/learning/employees/{id}/gaps | 218 | 0 | 3.7 | 190 | 850 | 1100 | 1264 |
+| pg_m2_100 | GET /talent/learning/team | 158 | 0 | 2.7 | 440 | 1400 | 1600 | 1746 |
+| pg_m2_100 | GET /talent/performance/goals/tree | 1057 | 0 | 18.1 | 420 | 1100 | 1400 | 1800 |
+| pg_m2_100 | GET /talent/recruiting/candidates | 229 | 0 | 3.9 | 180 | 760 | 980 | 1230 |
+| pg_m2_100 | GET /talent/recruiting/requisitions | 464 | 0 | 7.9 | 240 | 940 | 1200 | 1264 |
+| pg_m2_100 | GET /talent/recruiting/requisitions/{id}/pipeline | 151 | 0 | 2.6 | 340 | 1200 | 1300 | 1801 |
+| pg_m2_100 | POST /talent/performance/feedback/notes (write) | 97 | 0 | 1.7 | 370 | 1100 | 1200 | 1202 |
+| pg_m2_100 | All requests (incl. setup) | 4395 | 0 | 75.1 | 260 | 1100 | 2600 | 10180 |
+| pg_m2_100slow | GET /talent/career/openings | 410 | 0 | 7.0 | 190 | 980 | 1300 | 1411 |
+| pg_m2_100slow | GET /talent/learning/courses | 1086 | 0 | 18.5 | 140 | 840 | 1100 | 1269 |
+| pg_m2_100slow | GET /talent/learning/employees/{id}/gaps | 201 | 0 | 3.4 | 110 | 720 | 890 | 1137 |
+| pg_m2_100slow | GET /talent/learning/team | 117 | 0 | 2.0 | 400 | 1300 | 1400 | 1440 |
+| pg_m2_100slow | GET /talent/performance/goals/tree | 914 | 0 | 15.6 | 330 | 1000 | 1300 | 1449 |
+| pg_m2_100slow | GET /talent/recruiting/candidates | 234 | 0 | 4.0 | 130 | 880 | 1000 | 1306 |
+| pg_m2_100slow | GET /talent/recruiting/requisitions | 423 | 0 | 7.2 | 230 | 980 | 1200 | 1308 |
+| pg_m2_100slow | GET /talent/recruiting/requisitions/{id}/pipeline | 171 | 0 | 2.9 | 190 | 1000 | 1200 | 1215 |
+| pg_m2_100slow | POST /talent/performance/feedback/notes (write) | 50 | 0 | 0.9 | 140 | 920 | 1100 | 1053 |
+| pg_m2_100slow | All requests (incl. setup) | 4067 | 0 | 69.2 | 170 | 960 | 1200 | 1449 |
+| pg_m3_1 | GET /analytics/indicators | 18 | 0 | 0.3 | 790 | 1700 | 1700 | 1655 |
+| pg_m3_1 | GET /analytics/skills/gaps | 6 | 0 | 0.1 | 56 | 180 | 180 | 181 |
+| pg_m3_1 | GET /analytics/skills/supply | 17 | 0 | 0.3 | 51 | 300 | 300 | 303 |
+| pg_m3_1 | All requests (incl. setup) | 45 | 0 | 0.8 | 180 | 850 | 1700 | 1655 |
+| pg_m3_10 | GET /analytics/attrition/scores | 6 | 0 | 0.1 | 870 | 2000 | 2000 | 2001 |
+| pg_m3_10 | GET /analytics/attrition/summary | 30 | 0 | 0.5 | 470 | 1200 | 1200 | 1218 |
+| pg_m3_10 | GET /analytics/forecasts | 38 | 0 | 0.6 | 140 | 920 | 960 | 963 |
+| pg_m3_10 | GET /analytics/forecasts/{id} | 22 | 0 | 0.4 | 190 | 790 | 880 | 882 |
+| pg_m3_10 | GET /analytics/indicators | 94 | 0 | 1.6 | 2200 | 4600 | 5100 | 5139 |
+| pg_m3_10 | GET /analytics/scenarios | 25 | 0 | 0.4 | 170 | 670 | 830 | 832 |
+| pg_m3_10 | GET /analytics/skills/gaps | 37 | 0 | 0.6 | 280 | 1300 | 1800 | 1795 |
+| pg_m3_10 | GET /analytics/skills/supply | 17 | 0 | 0.3 | 74 | 990 | 990 | 988 |
+| pg_m3_10 | POST /analytics/scenarios/simulate (compute, no write) | 15 | 0 | 0.3 | 940 | 1600 | 1600 | 1562 |
+| pg_m3_10 | All requests (incl. setup) | 332 | 0 | 5.7 | 460 | 3200 | 4800 | 5139 |
+| pg_m3_50 | GET /analytics/attrition/scores | 12 | 0 | 0.2 | 4300 | 22000 | 22000 | 22496 |
+| pg_m3_50 | GET /analytics/attrition/summary | 31 | 0 | 0.5 | 3200 | 11000 | 13000 | 12901 |
+| pg_m3_50 | GET /analytics/forecasts | 30 | 0 | 0.5 | 410 | 6600 | 7000 | 7045 |
+| pg_m3_50 | GET /analytics/forecasts/{id} | 29 | 0 | 0.5 | 690 | 4400 | 9100 | 9060 |
+| pg_m3_50 | GET /analytics/indicators | 130 | 0 | 2.2 | 6900 | 28000 | 34000 | 36605 |
+| pg_m3_50 | GET /analytics/scenarios | 36 | 0 | 0.6 | 1000 | 5400 | 5500 | 5510 |
+| pg_m3_50 | GET /analytics/skills/gaps | 75 | 0 | 1.3 | 1300 | 7000 | 12000 | 11521 |
+| pg_m3_50 | GET /analytics/skills/supply | 47 | 0 | 0.8 | 1800 | 6900 | 9900 | 9866 |
+| pg_m3_50 | POST /analytics/scenarios/simulate (compute, no write) | 14 | 0 | 0.2 | 1900 | 4300 | 4300 | 4280 |
+| pg_m3_50 | All requests (incl. setup) | 636 | 0 | 10.8 | 1600 | 11000 | 28000 | 36605 |
+| pg_m3_100 | GET /analytics/attrition/scores | 13 | 0 | 0.2 | 8200 | 24000 | 24000 | 24110 |
+| pg_m3_100 | GET /analytics/attrition/summary | 36 | 1 | 0.6 | 4600 | 16000 | 16000 | 16107 |
+| pg_m3_100 | GET /analytics/forecasts | 50 | 0 | 0.9 | 1600 | 3400 | 4200 | 4206 |
+| pg_m3_100 | GET /analytics/forecasts/{id} | 40 | 1 | 0.7 | 1200 | 3200 | 3500 | 3483 |
+| pg_m3_100 | GET /analytics/indicators | 122 | 1 | 2.1 | 9900 | 24000 | 27000 | 27622 |
+| pg_m3_100 | GET /analytics/scenarios | 45 | 1 | 0.8 | 1800 | 4000 | 4300 | 4297 |
+| pg_m3_100 | GET /analytics/skills/gaps | 90 | 1 | 1.6 | 2700 | 4400 | 5500 | 5474 |
+| pg_m3_100 | GET /analytics/skills/supply | 30 | 1 | 0.5 | 2700 | 4200 | 4900 | 4921 |
+| pg_m3_100 | POST /analytics/scenarios/simulate (compute, no write) | 12 | 1 | 0.2 | 5000 | 6800 | 6800 | 6823 |
+| pg_m3_100 | All requests (incl. setup) | 785 | 11 | 13.7 | 1900 | 17000 | 28000 | 53219 |
+| pg_m3_100slow | GET /analytics/attrition/scores | 11 | 0 | 0.2 | 11000 | 21000 | 21000 | 20746 |
+| pg_m3_100slow | GET /analytics/attrition/summary | 31 | 0 | 0.5 | 7500 | 15000 | 15000 | 15124 |
+| pg_m3_100slow | GET /analytics/forecasts | 41 | 1 | 0.7 | 1300 | 2900 | 3000 | 3036 |
+| pg_m3_100slow | GET /analytics/forecasts/{id} | 42 | 1 | 0.7 | 1200 | 2300 | 3400 | 3398 |
+| pg_m3_100slow | GET /analytics/indicators | 130 | 3 | 2.2 | 8300 | 24000 | 26000 | 27651 |
+| pg_m3_100slow | GET /analytics/scenarios | 30 | 0 | 0.5 | 1400 | 3200 | 5200 | 5192 |
+| pg_m3_100slow | GET /analytics/skills/gaps | 78 | 0 | 1.3 | 2200 | 4900 | 6400 | 6399 |
+| pg_m3_100slow | GET /analytics/skills/supply | 54 | 2 | 0.9 | 1900 | 5300 | 5500 | 5479 |
+| pg_m3_100slow | POST /analytics/scenarios/simulate (compute, no write) | 16 | 1 | 0.3 | 3100 | 7500 | 7500 | 7508 |
+| pg_m3_100slow | All requests (incl. setup) | 759 | 10 | 12.9 | 1600 | 15000 | 26000 | 45803 |
+
+### Reading the table (run 6)
+
+- **One user (unloaded).** Module 1 and Module 2: p95 20–310 ms (2–20 requests per row; one random role per scenario). Module 3: dashboard p50 790 ms, p95 1,700 ms (18 requests); skill gaps p95 180 ms and skill supply p95 300 ms.
+- **10 users.** 0 failures in all three modules. Module 1: p95 20–320 ms, only the payroll run detail is at or above 300 ms. Module 2: p95 39–370 ms, only the goal tree is at or above 300 ms. Module 3: p95 670–4,600 ms for all nine rows; dashboard p50 2,200 ms.
+- **50 users.** 0 failures in all three modules. Module 1: p95 44–370 ms, 49.6 requests/s. Module 2: p95 390–710 ms (p50 28–130 ms), 46.8 requests/s. Module 3: p95 4,300–28,000 ms (p50 410–6,900 ms), 10.8 requests/s.
+- **100 users.** Module 1: 13 failures in 4,743 requests (0.27 %), p95 130–500 ms, 82.7 requests/s; two of 11 rows are at or above 300 ms (team 310 ms, payroll run detail 500 ms). The slow-ramp repeat had 0 failures, 83.0 requests/s, and four of 11 rows at or above 300 ms (org tree 350, payroll run detail 460, timesheet 300, personal-data write 350). Module 2: 0 failures, p95 760–1,400 ms, 75.1 requests/s (slow ramp: 0 failures, p95 720–1,300 ms, 69.2 requests/s). Module 3: 11 failures in 785 requests (1.4 %), p95 3,200–24,000 ms, 13.7 requests/s (slow ramp: 10 in 759, 1.3 %, p95 2,300–24,000 ms).
+- **Throughput of the dashboard is flat.** `GET /analytics/indicators` was served 2.2 times per second at 50 users and 2.1 at 100 users (2.2 with the slow ramp), while its p50 rose from 6,900 ms to 9,900 ms. The four workers are saturated by this one endpoint. With about 1.4 to 1.5 s of CPU per call (see the profile below), four workers can serve at most about 2.7 calls per second, which matches.
+- **Compared with run 5 (SQLite, one worker):** Module 1 and Module 2 now carry 100 users (run 5 did not get past sign-in). Module 3 is faster at 10 users (dashboard p50 2,200 ms against 23,000 ms) but still overloaded at 50 and 100 users.
+
+**Why the failures happen.** All 34 failures of run 6 are HTTP 503 (database unavailable). The PostgreSQL log of the run holds 34 `too many clients already` errors, and the server log holds 34 `database_unavailable` events. PostgreSQL's default `max_connections` is 100, and four workers with a pool of 20 plus 20 can ask for up to 160. When many requests are in flight at once (the sign-in burst and the slow Module 3 requests that hold a connection), the limit is reached and PostgreSQL refuses new connections. The count match is verified. That the pool size is the reason is an inference from the numbers (160 against 100); it was not tested with a different `max_connections` or pool size.
+
+### Where the dashboard time goes (profile, not a benchmark)
+
+`GET /analytics/indicators` took p95 1,700 ms with one user on PostgreSQL (and 1,900 ms on SQLite). To see why, the request was run once in-process on the same PostgreSQL seed (1,218 employees), as the HR admin (company-wide scope, 12 months of trend, the default). Nothing in the code was changed. The service method was wrapped at run time to add `cProfile` and a statement counter. The script is not part of the repository. cProfile makes the code about 1.7 times slower, so the shares below are the useful numbers.
+
+- **Time per request without the profiler:** 1.43–1.54 s (5 requests, after one warm-up). The service method took about 1.5 s of that; the rest (sign-in check, JSON of 11.8 KB) is small. One call costs this much CPU even when nobody else uses the server.
+- **Database share is small.** 22 SQL statements per request, 0.088 s in total (about 6 %). The statements are bulk loads (a few per data source: spells, absence, pay, requisitions, goals, ratings). The repeated shapes are three goal queries, two employee queries and two review queries, which are one per cycle or per data source, not one per row. **There is no N+1 problem.**
+- **The time is Python, not SQL.** Without the profiler `load_facts` takes 1.30 s of the 1.52 s (85 %). In the profiled request (2.7 s) it takes 80 % and the metric evaluation 19 %:
+  - `SqlPayrollAggregates.monthly_cost` (`core_hr/payroll/adapters.py`), 0.85 s, 31 %. It loops over every employee for each of 25 months in Python (30,450 iterations, each calling `is_paid_in`, `period_end`, `parse_period` and `calendar.monthrange`, plus 24,721 `latest_effective` lookups). The sum is computed from loaded ORM objects, not by a `GROUP BY`.
+  - `SqlPerformanceFacts.ratings` (`talent/performance/adapters.py`), 0.68 s, 25 %. It is called for two released cycles and rebuilds the goal tree and the roll-up of every goal in Python (`person_progress_map` 0.21 s, `node_of` 8,256 calls).
+  - `SqlPerformanceRecords.goal_outcomes`, 0.30 s, 11 %, with the same goal roll-up per goal.
+  - `SqlAbsenceRecords.monthly_absence` (`core_hr/attendance/adapters.py`), 0.25 s, 9 %.
+  - Metric evaluation, 0.51 s, 19 %: `evaluate` is called 156 times (12 metrics, 13 months), and `headcount` runs 507 times, each time scanning all employment spells (0.31 s).
+  - SQLAlchemy hydrates 16,085 ORM objects (about 0.23 s) and reads ORM attributes 395,437 times (0.2 s). This is spread over the adapters above.
+- **Likely scaling:** the cost grows with the number of employees times the number of months. At 5,000 employees it would be several times higher. This was **not measured**.
+- **Not changed, not fixed.** Possible directions, for the lead to decide: compute cost and absence cells in SQL with `GROUP BY`, cache the result per month (the `pa_metric_snapshot` table already stores month-end values), or compute the trend lazily. These are ideas, not tested.
+
+### Against the targets (run 6, PostgreSQL, four workers)
+
+| Target | Result | Verdict |
+|---|---|---|
+| QA-PERF-001: p95 < 300 ms for ordinary non-LLM reads at 100 concurrent users | Module 1: 9 of 11 rows below 300 ms (team 310 ms and payroll run detail 500 ms are not); with the slow ramp 7 of 11. Module 2: 0 of 9 rows (p95 760–1,400 ms). Module 3: 0 of 9 rows (p95 3,200–24,000 ms) | **Partly met for Module 1, not met for Modules 2 and 3** under this setup |
+| QA-PERF-001 at 50 users (as in run 4 for Module 4) | Module 1: 10 of 11 rows below 300 ms (payroll run detail 370 ms is not). Module 2: 0 of 9 (p95 390–710 ms). Module 3: 0 of 9 | Partly met for Module 1, not met for Modules 2 and 3 |
+| QA-PERF-008: `/indicators` p95 < 500 ms at 5,000 employees | Measured at **1,218** employees, not 5,000: p95 1,700 ms with one user (18 requests); the in-process profile shows 1.4 to 1.5 s per call | **Not met**, already at about a quarter of the target size. Not measured at 5,000; it would be slower |
+| Error rate < 1 % | 0 failures at 1, 10 and 50 users in all modules. At 100 users: Module 1 0.27 % (13 of 4,743; 0 with the slow ramp), Module 2 0 %, Module 3 1.4 % (11 of 785) and 1.3 % with the slow ramp | **Met** except Module 3 at 100 users (**not met**) |
+
+Nothing was fixed. The slowest paths, in order, are the dashboard (`/analytics/indicators`), the attrition scores and summary, the scenario simulation, the skill gaps and supply views and the payroll run detail.
+
+### Limits of run 6
+
+- Not real data size: 1,218 fictional employees, not 5,000 as in run 4.
+- One laptop. Locust, four workers and PostgreSQL share the CPU. Each scenario was run once, so single numbers can move from run to run (run 5 showed this).
+- The PostgreSQL build is the embedded `pgserver` 16.2 on Windows with default settings, not the PostgreSQL 16.16 of run 4 on macOS and not a tuned production server.
+- The one-user rows have 1–20 requests each and one random role per scenario. Treat them as an indication.
+- The profile is a single in-process run for one role (HR admin, company scope). A manager's dashboard covers a smaller scope and is cheaper. No per-process CPU numbers were recorded during the load runs.
 
 ## Limitations
 
