@@ -1,6 +1,6 @@
 # Quality Attribute Scenarios and Lightweight Trade-off Analysis
 
-Each scenario has six parts: source, stimulus, environment, artifact, response and response measure. Targets are **proposed**. Measured values appear only in the benchmark and test reports. RC-001 was resolved on 24 Nov 2026 and superseded on 27 Nov 2026. The updated handout (1 Dec 2026) says "Implement the whole HRM." All four modules are implemented. Module 4 scenarios are marked *(implemented)*. Their tests are in `backend/tests/module4` and `backend/tests/reliability`.
+Each scenario has six parts: source, stimulus, environment, artifact, response and response measure. Targets are **proposed**. Measured values appear only in the benchmark and test reports. RC-001 was resolved on 24 Nov 2026 and superseded on 27 Nov 2026. The updated handout (1 Dec 2026) says "Implement the whole HRM." All four modules are implemented. Module 4 scenarios are marked *(implemented)*. Their tests are in `backend/tests/module4` and `backend/tests/reliability`. The file holds 14 scenarios: 4 for security, 4 for privacy, 2 for performance and 4 for reliability. QAS-SEC-4 and QAS-PRIV-4 came with Modules 1 and 3. Table 4 of the report lists the same 14.
 
 ## 1. Primary drivers (PDF p.3: security, data privacy, high performance, reliability)
 
@@ -37,6 +37,18 @@ Each scenario has six parts: source, stimulus, environment, artifact, response a
 | Response | `GET /api/v1/audit/verify` reports `valid=false` and the first broken event id |
 | Measure | Detection of any single-row modification in tests |
 
+### QAS-SEC-4 — Payroll four-eyes approval *(implemented, Module 1)*
+| Part | Value |
+|---|---|
+| Source | A payroll user (HR) who calculated a pay run |
+| Stimulus | The same user approves that run (`POST /api/v1/hr/payroll/runs/{id}/approve`) |
+| Environment | Normal operation, run in status `calculated` |
+| Artifact | Payroll service → payroll domain (`approval_block`) |
+| Response | The request is rejected with 403. An `access.denied` audit event with the reason `self_approval` records the actor and the run. The run stays unapproved. A second person, who did not calculate it, can approve it. |
+| Measure | 100 % of self-approvals denied; exactly 1 audit event per attempt |
+| Tactics | Authorize actors, separation of duties, audit |
+| Evidence | `backend/tests/core_hr/test_payroll_api.py::test_calculator_cannot_approve_own_run`, `::test_specialist_has_no_approve_permission` |
+
 ### QAS-PRIV-1 — Field-level minimisation
 | Part | Value |
 |---|---|
@@ -61,6 +73,18 @@ Each scenario has six parts: source, stimulus, environment, artifact, response a
 - Response: the adapter sends only the question, the asker's own leave facts and the retrieved policy excerpt. It sends no data about other employees, and no address or birth date.
 - Measure: the recording fake transport in `tests/unit/test_copilot_domain.py` sees only those parts.
 - No real provider was called.
+
+### QAS-PRIV-4 — Small groups in workforce indicators *(implemented, Module 3)*
+| Part | Value |
+|---|---|
+| Source | A manager or HR user |
+| Stimulus | Opens the workforce indicators or a breakdown by department, and compares the visible cells with the total |
+| Environment | Normal operation; the group limit is `survey_min_group_size` (5) |
+| Artifact | People Analytics dashboard → `suppress_cells` |
+| Response | A value built from fewer than 5 people is hidden. When one small cell is hidden, the next smallest cell is hidden too, so total minus the visible cells is 0 or at least 5 people. When no partner cell is left, the total is hidden. |
+| Measure | In 2,000 random breakdowns, no total minus the visible cells shows 1 to 4 people |
+| Tactics | Limit exposure, small-group suppression (the same k as QAS-PRIV-2) |
+| Evidence | `backend/tests/analytics/test_dashboard_privacy.py::test_total_is_hidden_when_no_partner_cell_is_left`, `::test_subtraction_never_reveals_fewer_than_k_people`, `::test_cells_below_five_people_are_suppressed` |
 
 ### QAS-PERF-1 — Ordinary API latency under load
 | Part | Value |
@@ -122,7 +146,7 @@ Each scenario has six parts: source, stimulus, environment, artifact, response a
 
 ## 3. Lightweight ATAM-inspired evaluation
 
-This is **not** a formal ATAM. We held no stakeholder workshop and no utility-tree vote. We use the ATAM vocabulary to review our own decisions.
+This is **not** a formal ATAM. We held no stakeholder workshop and no utility-tree vote. We use the ATAM vocabulary to review our own decisions. The utility tree shows an excerpt of the 14 scenarios; the (Importance, Difficulty) ratings are the team's own judgement, not a vote.
 
 ### Utility tree (excerpt; each item shows (Importance, Difficulty) as H/M/L)
 
@@ -130,9 +154,11 @@ This is **not** a formal ATAM. We held no stakeholder workshop and no utility-tr
   - (H,M) QAS-SEC-1 cross-employee payroll denial
   - (H,L) QAS-SEC-2 password guessing
   - (M,M) QAS-SEC-3 audit tampering
+  - (H,L) QAS-SEC-4 payroll four-eyes approval
 - Privacy
   - (H,M) QAS-PRIV-1 minimisation
   - (H,H) QAS-PRIV-3 LLM data egress
+  - (H,M) QAS-PRIV-4 small groups in workforce indicators
 - Performance
   - (H,M) QAS-PERF-1 p95 < 300 ms
 - Reliability
