@@ -63,11 +63,17 @@ run() { # name users spawn_rate class tag
     -u "$2" -r "$3" -t "${DUR}s" --tags "$5" --csv "$RAW/$1" --only-summary "$4" \
     >"$RAW/$1.txt" 2>&1 || true
 }
-for n in 10 50 100; do
+# 1 user = unloaded baseline (not in the Module 4 run); 10/50/100 = the standard levels.
+for n in 1 10 50 100; do
   rate=$n; [ "$n" -gt 10 ] && rate=$((n / 2))
   run "m1_$n" "$n" "$rate" Module1User m1
   run "m2_$n" "$n" "$rate" Module2User m2
   run "m3_$n" "$n" "$rate" Module3User m3
 done
+# 100 users again, but signing in at 5 users/s instead of 50/s (a 20 s ramp instead of a 2 s burst),
+# because the burst can overload a single SQLite worker before any endpoint is measured.
+run "m1_100slow" 100 5 Module1User m1
+run "m2_100slow" 100 5 Module2User m2
+run "m3_100slow" 100 5 Module3User m3
 
 "$PY" "$ROOT/benchmarks/summarize_m123.py" "$RAW" "$EMPLOYEES" "$DUR" "$OUT/SUMMARY.md"

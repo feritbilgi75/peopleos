@@ -72,15 +72,16 @@ lines = [
     "- Server: uvicorn, 1 worker process, access log off, same machine as load generator, "
     "login rate limit raised",
     f"- Duration per scenario: {duration} s; Locust wait time 0.5–1.5 s; spawn rate = users "
-    "(10 users), users/2 (50 and 100 users)\n",
+    "(1 and 10 users), users/2 (50 and 100 users); `_100slow` = 100 users at 5 users/s; "
+    "`_1` = one user, the unloaded baseline\n",
     "| Scenario | Endpoint | Requests | Failures | RPS | p50 ms | p95 ms | p99 ms | max ms |",
     "|---|---|---|---|---|---|---|---|---|",
 ]
 
 
-def order(p: Path) -> tuple[str, int]:
-    mod, n = p.name.removesuffix("_stats.csv").split("_")
-    return mod, int(n)
+def order(p: Path) -> tuple[str, int, str]:
+    mod, n, slow = re.fullmatch(r"(m\d)_(\d+)(slow)?_stats\.csv", p.name).groups()  # type: ignore[union-attr]
+    return mod, int(n), slow or ""
 
 
 for f in sorted(raw.glob("m[123]_*_stats.csv"), key=order):
