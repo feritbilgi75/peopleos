@@ -12,9 +12,10 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import delete, insert, select, update
+from sqlalchemy import and_, delete, insert, or_, select, update
 from sqlalchemy.orm import Session
 
+from app.modules.core_hr.attendance.models import HrAbsence, HrTimesheet
 from app.modules.core_hr.models import HrCompensation, HrDepartment, HrEmployee
 from app.modules.core_hr.payroll.models import (
     HrBankAccount,
@@ -187,6 +188,41 @@ class PayrollRepository:
             .scalars()
             .all()
         )
+
+    # --- time facts (read-only; attendance owns the tables) ----------------
+
+    def approved_overtime(self, weeks: Iterable[tuple[int, int]]) -> dict[int, int]:
+        """Overtime minutes per employee from approved timesheets of the given ISO weeks."""
+        keys = list(weeks)
+        if not keys:
+            return {}
+        rows = self.db.execute(
+            select(HrTimesheet.employee_id, HrTimesheet.overtime_minutes).where(
+                HrTimesheet.status == "approved",
+                HrTimesheet.overtime_minutes > 0,
+                or_(*(and_(HrTimesheet.iso_year == y, HrTimesheet.iso_week == w) for y, w in keys)),
+            )
+        ).all()
+        totals: dict[int, int] = defaultdict(int)
+        for employee_id, minutes in rows:
+            totals[employee_id] += minutes
+        return dict(totals)
+
+    def unpaid_absences(self, start: date, end: date) -> dict[int, list[tuple[date, date]]]:
+        """``unpaid`` absence spans per employee that overlap ``[start, end]``."""
+        rows = self.db.execute(
+            select(HrAbsence.employee_id, HrAbsence.start_date, HrAbsence.end_date)
+            .where(
+                HrAbsence.kind == "unpaid",
+                HrAbsence.start_date <= end,
+                HrAbsence.end_date >= start,
+            )
+            .order_by(HrAbsence.employee_id, HrAbsence.start_date)
+        ).all()
+        spans: dict[int, list[tuple[date, date]]] = defaultdict(list)
+        for employee_id, a_start, a_end in rows:
+            spans[employee_id].append((a_start, a_end))
+        return dict(spans)
 
     # --- benefits ----------------------------------------------------------
 

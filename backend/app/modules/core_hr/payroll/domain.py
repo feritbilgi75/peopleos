@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from calendar import monthrange
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from app.platform.identity.permissions import Permission, Principal
@@ -55,6 +55,34 @@ def is_paid_in(hire_date: date, termination_date: date | None, period: str) -> b
     if hire_date > period_end(period):
         return False
     return termination_date is None or termination_date > period_start(period)
+
+
+def employed_span(
+    hire_date: date, termination_date: date | None, period: str
+) -> tuple[date, date] | None:
+    """First and last employed day inside the period. The termination day is not employed."""
+    first = max(hire_date, period_start(period))
+    last = period_end(period)
+    if termination_date is not None:
+        last = min(last, termination_date - timedelta(days=1))
+    return (first, last) if first <= last else None
+
+
+def week_period(iso_year: int, iso_week: int) -> str:
+    """A timesheet week is paid in the month of its Thursday (ISO rule), so exactly once."""
+    return period_of(date.fromisocalendar(iso_year, iso_week, 4))
+
+
+def weeks_of_period(period: str) -> list[tuple[int, int]]:
+    """ISO weeks whose Thursday lies in the period."""
+    day = period_start(period)
+    day += timedelta(days=(3 - day.weekday()) % 7)  # first Thursday
+    weeks: list[tuple[int, int]] = []
+    while day <= period_end(period):
+        iso = day.isocalendar()
+        weeks.append((iso.year, iso.week))
+        day += timedelta(days=7)
+    return weeks
 
 
 def active_in(start_period: str, end_period: str | None, period: str) -> bool:
