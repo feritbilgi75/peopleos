@@ -1,0 +1,593 @@
+% PeopleOS, CS411 Project #2 presentation.
+% Build (from docs/presentation): xelatex -interaction=nonstopmode -halt-on-error slides.tex   (run twice)
+% Slides are in English. Speaker notes (\note) are in Turkish and are not printed by default.
+% Timing table and the proposed speaker split: DEMO_SCRIPT.md. Answers for Q&A: QA_CHEATSHEET.md.
+% Colors: frontend/src/styles/tokens.css (same values as docs/report/main.tex).
+% Font: Libertinus Sans, the sans of the report. Instrument Sans exists in the repo only as a web font.
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage{fontspec}
+\setsansfont{LibertinusSans}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic]
+\setmainfont{LibertinusSans}[Extension=.otf,UprightFont=*-Regular,BoldFont=*-Bold,ItalicFont=*-Italic]
+\setmonofont{lmmono10-regular}[Extension=.otf,Scale=0.92]
+\usepackage{booktabs,array,tikz,colortbl}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+
+% ---------------------------------------------------------------- tokens
+\definecolor{paper}{HTML}{F5F6F3}
+\definecolor{surface}{HTML}{FFFFFF}
+\definecolor{sunken}{HTML}{EEF0EC}
+\definecolor{inkc}{HTML}{172033}
+\definecolor{inkmuted}{HTML}{4D5869}
+\definecolor{inksubtle}{HTML}{6B7584}
+\definecolor{linec}{HTML}{DCE0E4}
+\definecolor{linestrong}{HTML}{C4CAD1}
+\definecolor{rail}{HTML}{111A2B}
+\definecolor{railink}{HTML}{C9D1DE}
+\definecolor{accentc}{HTML}{2F5BEA}
+\definecolor{accentsoft}{HTML}{E8EEFD}
+\definecolor{accentonrail}{HTML}{5B80F5}
+\definecolor{successc}{HTML}{1F7A4D}
+\definecolor{successsoft}{HTML}{E5F3EC}
+\definecolor{warningc}{HTML}{9A5A06}
+\definecolor{warningsoft}{HTML}{FBF0DF}
+\definecolor{dangerc}{HTML}{B42318}
+\definecolor{dangersoft}{HTML}{FDECEA}
+\definecolor{neutralc}{HTML}{5A6576}
+\definecolor{neutralsoft}{HTML}{EDEFF2}
+
+% ---------------------------------------------------------------- quiet look, no ornaments
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{background canvas}{bg=paper}
+\setbeamercolor{normal text}{fg=inkc}
+\setbeamercolor{frametitle}{fg=inkc,bg=}
+\setbeamercolor{structure}{fg=inkc}
+\setbeamertemplate{frametitle}{\vspace*{4.5mm}{\fontsize{17}{20}\selectfont\bfseries\insertframetitle\par}%
+  \ifx\insertframesubtitle\empty\else\vspace{1.2mm}{\mdseries\color{inkmuted}\fontsize{10}{12.5}\selectfont\insertframesubtitle\par}\fi}
+\setbeamersize{text margin left=10mm,text margin right=10mm}
+\setbeamertemplate{itemize items}{\raisebox{0.3ex}{\color{inksubtle}\rule{1.1mm}{1.1mm}}}
+\setlength{\leftmargini}{4mm}
+\setbeamertemplate{footline}{%
+  \hbox to \paperwidth{\hspace{10mm}{\color{inksubtle}\fontsize{7}{8}\selectfont PeopleOS \textperiodcentered\ CS411 Project \#2}\hfill
+  {\color{inksubtle}\fontsize{7}{8}\selectfont\insertframenumber}\hspace{10mm}}\vspace{3mm}}
+
+% ---------------------------------------------------------------- helpers
+\renewcommand{\small}{\fontsize{9.5}{12}\selectfont}
+\renewcommand{\footnotesize}{\fontsize{8.5}{10.6}\selectfont}
+\renewcommand{\scriptsize}{\fontsize{7.8}{9.6}\selectfont}
+\newcommand{\muted}[1]{\leavevmode{\color{inkmuted}#1}}
+\newcommand{\head}[1]{{\small\bfseries #1\par}\vspace{0.8mm}}
+\newcommand{\pill}[3]{{\setlength{\fboxsep}{1.3pt}\colorbox{#1}{\color{#2}\fontsize{7.2}{8}\selectfont\bfseries\,#3\,}}}
+\newcommand{\pwarn}[1]{\pill{warningsoft}{warningc}{#1}}
+\newcommand{\shot}[1]{{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}\fcolorbox{linestrong}{white}{#1}}}
+\newcommand{\src}[1]{{\color{inksubtle}\fontsize{6.8}{8.4}\selectfont #1\par}}
+\newcommand{\rl}{\arrayrulecolor{linec}\hline}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.22}
+\setlength{\tabcolsep}{4pt}
+
+% The PeopleOS mark: three people on a ring (frontend/public/brand/peopleos-mark.svg, as in the report)
+\newcommand{\pmark}[5]{%
+  \begin{tikzpicture}[x=#1 cm,y=-#1 cm,baseline=(ring.center)]
+    \draw[#2,line width={2.4*#1 cm}] (16,16) circle (10) coordinate (ring);
+    \draw[#5,fill=#4,line width={2*#1 cm}] (16,6) circle (4.2);
+    \draw[#5,fill=#3,line width={2*#1 cm}] (24.66,21) circle (4.2);
+    \draw[#5,fill=#3,line width={2*#1 cm}] (7.34,21) circle (4.2);
+  \end{tikzpicture}}
+
+\tikzset{
+  box/.style={draw=linestrong,fill=surface,rounded corners=2pt,align=center,font=\fontsize{8}{9.6}\selectfont,inner sep=3pt,minimum height=7mm},
+  mod/.style={box,fill=successsoft,draw=successc!55},
+  ext/.style={box,dashed,fill=paper,text=inkmuted},
+  db/.style={box,fill=sunken},
+  arr/.style={-{Stealth[length=1.8mm]},draw=inkmuted,line width=0.55pt},
+  marr/.style={arr,draw=successc},
+  lbl/.style={font=\fontsize{6.8}{8}\selectfont,text=inkmuted,align=center,inner sep=1.5pt},
+  zone/.style={draw=linestrong,dashed,rounded corners=3pt,inner sep=2.5mm},
+}
+
+\begin{document}
+
+% ================================================================ 1 Title  (Mert, 0:15)
+{\setbeamercolor{background canvas}{bg=rail}\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\vspace*{9mm}
+\hspace*{2mm}\pmark{0.07}{railink}{railink}{accentonrail}{rail}\hspace{3mm}{\color{white}\fontsize{30}{34}\selectfont\bfseries PeopleOS}\par
+\vspace{8mm}
+\hspace*{2mm}\begin{minipage}{0.92\linewidth}
+{\color{white}\fontsize{16}{21}\selectfont One HR system for the whole employee life cycle,\\where access follows the reporting line.}\par
+\vspace{4mm}
+{\color{railink}\fontsize{10}{13}\selectfont Four HRM modules on one modular monolith: Core HR, Talent, People analytics,\\and AI-powered HR experience and automation.}
+\end{minipage}
+\vfill
+\hspace*{2mm}\begin{minipage}{0.92\linewidth}\color{railink}\fontsize{8.5}{11}\selectfont
+Mert Okhan İbrahimağaoğlu \quad Hüseyin Deniz Kurtulan \quad Burakhan Kaldırım \quad Ferit Bilgi\\[0.8mm]
+CS411 Software Architecture Design \textperiodcentered\ Project \#2 \textperiodcentered\ Bilkent University, Fall 2026--2027
+\end{minipage}
+\vspace*{7mm}
+\note{Mert (0:15). Adı ve logoyu tanıt: halka üstünde üç kişi, OS'in O harfi; mavi olan çalışan. Tek cümle amaç: çalışan verisini tek yerde tutan ve erişimi raporlama hattına bağlayan İK sistemi. Ekibi ve konuşma sırasını söyle.}
+\end{frame}}
+
+% ================================================================ 2 Stakeholders and quality  (Mert, 0:40)
+\begin{frame}{Who it serves, and what they need from it}
+\framesubtitle{14 stakeholders, six of them sign in. Four quality attributes drive the design.}
+\vspace{3mm}
+\begin{columns}[T]
+\begin{column}{0.30\linewidth}
+\head{Roles that sign in}
+\footnotesize\muted{Employee, manager, HR specialist, HR administrator, system administrator, auditor}\par
+\vspace{4mm}
+\head{One conflict, one rule}
+\footnotesize\muted{Employees want fast answers from the HR assistant. The security officer wants no leak of other people's data.}\par\vspace{1.5mm}
+Plain code, not a language model, decides whose data may be read.
+\end{column}
+\begin{column}{0.66\linewidth}
+\footnotesize
+\begin{tabular}{@{}>{\bfseries}P{0.19\linewidth}P{0.45\linewidth}P{0.30\linewidth}@{}}
+\mdseries\muted{Attribute} & \muted{Scenario} & \muted{Measure}\\ \rl
+Security & An employee asks for a colleague's pay. & 403, no pay field, one audit event\\ \rl
+Privacy & HR opens survey results for a small team. & Nothing shown under 5 answers\\ \rl
+Performance & 100 users read the API at once. & p95 under 300 ms\\ \rl
+Reliability & Four approvers decide one step at once. & One 200, three 409; leave booked once\\ \rl
+\end{tabular}\par
+\vspace{2mm}
+\src{QAS-SEC-1, QAS-PRIV-2, QAS-PERF-1 and QAS-REL-3, four of 14 scenarios (report, Table 4). We added modifiability and testability for a small team.}
+\end{column}
+\end{columns}
+\note{Mert (0:40). Paydaşlar: 14, altısı sisteme giriş yapan rol. Ödevin istediği dört kalite niteliğini birer ölçülebilir senaryoyla göster. Çelişki: çalışan hızlı cevap ister, güvenlik sorumlusu sızıntı istemez; kararı model değil düz kod verir. Bu cümle Copilot slaytına köprüdür.}
+\end{frame}
+
+% ================================================================ 3 Scope and requirements  (Mert, 0:35)
+\begin{frame}{Scope: the whole HRM, four modules}
+\framesubtitle{The handout changed during the term. We followed it and recorded each step.}
+\vspace{4mm}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \draw[linestrong,line width=0.8pt] (0,0) -- (13.9,0);
+  \foreach \x/\d/\t in {0/8 Nov/{First handout: ``Implement only Marketing Automation Module''},
+                        2.85/24 Nov/{No module has that name. We read it as Module 4 (RC-001)},
+                        5.7/27 Nov/{The instructor writes: all four HRM modules should be built},
+                        8.55/28 Nov/{Modules 1--3 built, one slice for each PDF item}}{
+    \fill[inkmuted] (\x,0) circle (1.4pt);
+    \node[anchor=south west,font=\fontsize{8.5}{10}\selectfont\bfseries,inner sep=0pt] at (\x,0.18) {\d};
+    \node[anchor=north west,font=\fontsize{7.8}{9.4}\selectfont,text=inkmuted,align=left,text width=2.55cm,inner sep=0pt] at (\x,-0.2) {\t};
+  }
+  \fill[accentc] (11.4,0) circle (1.8pt);
+  \node[anchor=south west,font=\fontsize{8.5}{10}\selectfont\bfseries,text=accentc,inner sep=0pt] at (11.4,0.18) {1 Dec};
+  \node[anchor=north west,font=\fontsize{7.8}{9.4}\selectfont,align=left,text width=2.5cm,inner sep=0pt] at (11.4,-0.2) {Updated handout: ``Implement the whole HRM.''};
+\end{tikzpicture}
+
+\vspace{6mm}
+\begin{columns}[T]
+\begin{column}{0.46\linewidth}
+\head{Requirement catalogue}
+\footnotesize
+\begin{tabular}{@{}P{0.70\linewidth}r@{}}
+Leaf functional requirements & 175\\ \rl
+\quad implemented / partial / not built & 162 / 5 / 8\\ \rl
+Quality requirements & 43\\ \rl
+\end{tabular}\par
+\vspace{1mm}\src{Status in the report of 28 Nov 2026. Every row has a priority, acceptance criteria and test IDs.}
+\end{column}
+\begin{column}{0.46\linewidth}
+\head{Size of the system}
+\footnotesize
+\begin{tabular}{@{}P{0.70\linewidth}r@{}}
+Database tables \textperiodcentered\ REST operations & 99 \textperiodcentered\ 265\\ \rl
+Permissions in the role matrix & 52\\ \rl
+Decision records \textperiodcentered\ migrations & 12 \textperiodcentered\ 15\\ \rl
+\end{tabular}\par
+\vspace{1mm}\src{Counted in the repository on 9 Dec 2026.}
+\end{column}
+\end{columns}
+\note{Mert (0:35). Kapsamı kronolojiyle anlat: ilk metin "Marketing Automation" dedi, böyle bir modül yok; Modül 4 diye okuduk ve kayda geçirdik (RC-001). 27 Kasım: hoca dördünü de istedi. 1 Aralık tarihli güncel metin: "Implement the whole HRM." Kısmi ve yapılmamış satırları saklamıyoruz; rakamların tarihini söyle (28 Kasım raporu, 9 Aralık sayımı).}
+\end{frame}
+
+% ================================================================ 4 Architectural style  (Mert, 0:35)
+\begin{frame}{Why a modular monolith}
+\framesubtitle{One deployable unit with hard module boundaries, ports at the edges and a worker process.}
+\vspace{2mm}
+\footnotesize\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}>{\bfseries}P{0.15\linewidth}P{0.18\linewidth}>{\columncolor{accentsoft}}P{0.24\linewidth}P{0.18\linewidth}P{0.16\linewidth}@{}}
+ & \muted{Layered monolith} & \textbf{Modular monolith (chosen)} & \muted{Microservices} & \muted{SOA with a bus}\\ \rl
+Team of 4, one term & Good & Good & Poor: a service per person & Poor\\ \rl
+Deployment & Low effort & One image, two process types & Many pipelines & High\\ \rl
+Security & Rules leak across layers & One place to enforce; each module owns its policy & Auth in every service & The bus is a central risk\\ \rl
+Reliability & Long jobs block requests & In-process calls; outbox for background work & Network failures, sagas & Single point of failure\\ \rl
+Modifiability & Weak & Strong; tests enforce the boundaries & Strong, but costly contracts & Medium\\ \rl
+\end{tabular}
+
+\vspace{3mm}
+\begin{minipage}{0.95\linewidth}\footnotesize
+\textbf{Why not microservices?} Their gain is scaling per team. We are one small team with low HR traffic, and approvals would need distributed transactions. A module can still move out later.
+\end{minipage}\par
+\vspace{1.5mm}\src{Report Table 6. ADR-001 modular monolith with a worker; ADR-002 Python, FastAPI, PostgreSQL; ADR-003 boundaries enforced by tests.}
+\note{Mert (0:35). Dört stili sürücülere göre karşılaştırdık; seçilen sütun vurgulu. Mikroservisi neden reddettik: kazanç küçük, maliyet (ağ hatası, dağıtık işlem) sürücülerimize ters. Bir modül gerekirse sonra ayrılabilir. Sözü Ferit'e ver: "Bu kararın üç görünümünü Ferit gösterecek."}
+\end{frame}
+
+% ================================================================ 5 Module view  (Ferit, 0:45)
+\begin{frame}{Module view: who may use whom}
+\framesubtitle{Business modules meet only through ports. A forbidden import fails the build.}
+\vspace{2mm}
+\begin{columns}[T]
+\begin{column}{0.55\linewidth}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[mod,minimum width=27mm] (m3) at (3.1,0) {3 People analytics\\\muted{analytics \textperiodcentered\ pa\_}};
+  \node[mod,minimum width=27mm] (m4) at (0.9,-1.6) {4 HR experience\\\muted{experience \textperiodcentered\ xp\_}};
+  \node[mod,minimum width=27mm] (m1) at (5.3,-1.6) {1 Core HR\\\muted{core\_hr \textperiodcentered\ hr\_}};
+  \node[mod,minimum width=27mm] (m2) at (3.1,-3.2) {2 Talent\\\muted{talent \textperiodcentered\ ta\_}};
+  \draw[marr] (m3) -- node[lbl,above left]{RoleMatcher} (m4);
+  \draw[marr] (m3) -- node[lbl,above right]{Absence, payroll} (m1);
+  \draw[marr] (m3) -- node[lbl,right,pos=0.22]{skills, reviews} (m2);
+  \draw[marr] (m4) -- node[lbl,below,pos=0.22]{LeaveLedger} (m1);
+  \draw[marr] (m4) -- node[lbl,below left]{SkillsDirectory} (m2);
+  \draw[marr] (m2) -- node[lbl,below right]{CoreHRDirectory} (m1);
+  \node[box,fill=sunken,minimum width=72mm] (pf) at (3.1,-4.4) {Shared platform (identity, audit, notifications) and kernel};
+  \draw[arr,draw=linestrong] (m2) -- (pf);
+\end{tikzpicture}
+\end{column}
+\begin{column}{0.41\linewidth}
+\head{Five rules, each checked by a test}
+\footnotesize
+1.\ Modules use each other only through \texttt{ports.py}.\\
+2.\ The platform never uses a business module.\\
+3.\ The kernel uses nothing above it.\\
+4.\ Packages have no cycles.\\
+5.\ ORM models stay inside their own package.\par
+\vspace{3mm}
+\head{The same layers in every module}
+\footnotesize\texttt{api.py} $\rightarrow$ \texttt{service.py} $\rightarrow$ domain rules $\leftarrow$ repositories, adapters.
+Domain files import no FastAPI, SQLAlchemy or Pydantic.\par
+\vspace{2.5mm}
+\src{19 ports, 126 architecture tests. The cycle test found a real identity--audit cycle; we removed it.}
+\end{column}
+\end{columns}
+\note{Ferit (0:45). Uses görünümü: ok A'dan B'ye, A'nın B'nin portunu kullandığı anlamına gelir. Modül 1 kimseye bağlı değil; Modül 3 hepsini okur. Beş kural, her birinin testi var; yasak bir import derlemeyi düşürür. Katmanlar: domain dosyaları çerçeve içermez, kurallar veritabanı olmadan test edilir. Döngü testi gerçek bir kimlik-denetim döngüsü buldu.}
+\end{frame}
+
+% ================================================================ 6 C&C view  (Ferit, 0:40)
+\begin{frame}{Component and connector view}
+\framesubtitle{What runs today: two processes of one image share one database; the outbox table is the only queue.}
+\vspace{5mm}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[box,fill=accentsoft,draw=accentc!50,text width=14mm] (br) at (0,0) {Browser\\React SPA};
+  \node[box,text width=20mm] (px) at (3.4,0) {Proxy, nginx or Vite: SPA and /api};
+  \node[mod,text width=36mm,align=left] (api) at (7.9,0) {\textbf{API process}, FastAPI\\Modules 1--4 and platform; ports called in-process};
+  \node[ext,text width=19mm] (llm) at (12.6,0) {Language model, optional, off by default};
+  \node[db,text width=36mm] (pg) at (7.9,-2.6) {PostgreSQL 16 \textperiodcentered\ 99 tables, one prefix per module};
+  \node[mod,text width=28mm,align=left] (wk) at (2.2,-2.6) {\textbf{Worker process}\\outbox relay, 3 jobs};
+  \draw[arr] (br) -- node[lbl,above]{HTTP, JSON} node[lbl,below]{cookie, CSRF} (px);
+  \draw[arr] (px) -- node[lbl,above]{HTTP} (api);
+  \draw[arr] (api) -- node[lbl,right,align=left]{one transaction per request;\\state and outbox row together} (pg);
+  \draw[arr] (wk) -- node[lbl,above]{poll 1 s} node[lbl,below]{SKIP LOCKED} (pg);
+  \draw[arr,dashed] (api) -- node[lbl,above]{8 s} node[lbl,below]{fallback} (llm);
+\end{tikzpicture}
+
+\vspace{5mm}
+\raggedright\footnotesize
+\begin{tabular}{@{}>{\bfseries}P{0.22\linewidth}P{0.74\linewidth}@{}}
+Styles & Client--Server, Shared Data, Communicating Processes\\ \rl
+Designed, not built & Event bus (Publish--Subscribe), Redis, object storage, integration gateway\\ \rl
+\end{tabular}\par
+\vspace{1mm}\src{Full diagrams: docs/diagrams/rendered/cc-full.png and cc-prototype.png (backup slide).}
+\note{Ferit (0:40). Çalışan prototip: tarayıcı, proxy, API süreci, PostgreSQL ve ayrı işçi süreci. API ile işçi yalnızca veritabanını paylaşır. Durum değişikliği ve outbox satırı aynı işlemde yazılır; işçi sonra iletir. Dil modeli bağlantısı kesik çizgi: varsayılan kapalı, 8 sn zaman aşımı, şablon cevaba düşer. Tam tasarımdaki olay yolu ve Redis inşa edilmedi; bunu açıkça söyle.}
+\end{frame}
+
+% ================================================================ 7 Allocation view  (Ferit, 0:40)
+\begin{frame}{Allocation view: where it runs, who owns what}
+\framesubtitle{Deployment on one host, and a work assignment that follows the architectural units.}
+\vspace{2mm}
+\begin{columns}[T]
+\begin{column}{0.53\linewidth}
+\centering
+\begin{tikzpicture}[x=1cm,y=0.85cm]
+  \node[box,minimum width=14mm] (b) at (0,0) {Browser};
+  \node[box,minimum width=19mm] (web) at (2.4,0) {web\\nginx, :8080};
+  \node[mod,minimum width=19mm] (api) at (5.1,0) {backend\\Uvicorn ×2};
+  \node[mod,minimum width=19mm] (wk) at (2.4,-1.9) {worker\\relay, jobs};
+  \node[box,minimum width=19mm] (mig) at (5.1,-1.9) {migrate, seed\\one-shot};
+  \node[db,minimum width=19mm] (db) at (3.75,-3.4) {db\\postgres:16};
+  \draw[arr] (b) -- node[lbl,above]{:8080} (web);
+  \draw[arr] (web) -- (api);
+  \draw[arr] (api.east) to[out=-60,in=0] (db.east);
+  \draw[arr] (wk) -- (db); \draw[arr] (mig) -- (db);
+  \begin{scope}[on background layer]
+    \node[zone,fit=(web)(api),label={[lbl]above:network edge}] {};
+    \node[zone,draw=dangerc!60,fit=(wk)(mig)(db),label={[lbl]below:network data, internal}] {};
+  \end{scope}
+\end{tikzpicture}\par
+\vspace{1mm}
+\raggedright\pwarn{Written, not run}\ \scriptsize\muted{We never ran the Compose file on our machines. The demo uses the local path.}
+\end{column}
+\begin{column}{0.43\linewidth}
+\head{Work assignment}
+\scriptsize\muted{12 units, drawn at random with a fixed seed. Each member owns three and reviews three. A plan of ownership, not a record of who wrote what.}\par\vspace{1.5mm}
+\begin{tabular}{@{}>{\bfseries}P{0.20\linewidth}P{0.74\linewidth}@{}}
+Ferit & Kernel, deployment, CI; M1 records and org; M3 dashboard, forecasts\\ \rl
+Deniz & Identity, audit, security tests; M1 time, payroll, self-service; M3 attrition, skills\\ \rl
+Burakhan & Web client, design system; M2 recruiting, on- and offboarding; M4 Copilot, decision support\\ \rl
+Mert & Architecture documents, report, benchmark; M2 performance, learning, careers; M4 workflows, engagement\\ \rl
+\end{tabular}\par
+\vspace{1mm}\src{Report Table 9, docs/report/assign\_work.py. Deployment and install views: docs/diagrams/rendered.}
+\end{column}
+\end{columns}
+\note{Ferit (0:40). Allocation iki parça: dağıtım (tek host, Compose, veri ağı dışarı kapalı, yalnız web konteyneri port açar) ve iş ataması (Tablo 9). Dürüst ol: Compose dosyası var ama kendi makinelerimizde hiç çalıştırmadık; CI'daki Docker testi 27 Kasım'da geçti, Modül 1-3 eklenmeden önceydi. İş ataması sabit tohumlu rastgele çekilişle yapılmış bir sahiplik planıdır, kimin neyi yazdığının kaydı değildir. Sözü Burakhan'a ver.}
+\end{frame}
+
+% ================================================================ 8 Patterns  (Burakhan, 0:35)
+\begin{frame}{Patterns that keep HR data correct}
+\framesubtitle{Each pattern answers a failure we expected, and a test shows that it holds.}
+\vspace{3mm}
+\footnotesize
+\begin{tabular}{@{}>{\bfseries}P{0.19\linewidth}P{0.40\linewidth}P{0.36\linewidth}@{}}
+\muted{Pattern} & \muted{Failure it prevents} & \muted{Evidence}\\ \rl
+Transactional outbox & A crash loses a notification, or sends one for a rolled-back change & Event row commits with the change; unique (event, recipient)\\ \rl
+State machine as data & A request jumps to an illegal state & All 112 state, action and guard combinations tested\\ \rl
+Pessimistic row lock & Two approvers book the same leave twice & 4 parallel approvers: one 200, three 409 (PostgreSQL)\\ \rl
+Idempotency key & A retried submission creates a duplicate & Same key returns the first request; another body gets 422\\ \rl
+Four eyes & Whoever prepares a pay run also approves it & The calculator of a run cannot approve it\\ \rl
+Ports and adapters & A module reads another module's tables & 19 ports, wired in one place, app/container.py\\ \rl
+\end{tabular}\par
+\vspace{2.5mm}\src{Report Table 7. Hash chain and small-group suppression are on the security slide.}
+\note{Burakhan (0:35). Her desen beklediğimiz bir hatayı önler. En önemli ikisi: outbox (olay ile durum aynı işlemde) ve satır kilidi (dört paralel onaycı: bir 200, üç 409; PostgreSQL'de test). Durum makinesi bir tablodur; 112 kombinasyonun hepsi testte.}
+\end{frame}
+
+% ================================================================ 9 Four modules  (Burakhan, 0:55)
+\begin{frame}{Four modules, and what each one really does}
+\framesubtitle{One vertical slice for each PDF item: screens, API routes, tables and tests.}
+\vspace{2mm}
+\footnotesize\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}>{\bfseries}P{0.15\linewidth}P{0.47\linewidth}P{0.15\linewidth}P{0.17\linewidth}@{}}
+\muted{Module} & \muted{What it does} & \muted{Size} & \muted{Honest note}\\ \rl
+1 Core HR & Employee file and contracts, org and positions, time and an append-only leave ledger, payroll with four eyes, self-service & 24 tables\newline 71 operations & Pay rates are fictional\\ \rl
+2 Talent & Hiring pipeline with an explained CV score, on- and offboarding, reviews and anonymous 360, learning, careers & 45 tables\newline 113 operations & CV is plain text\\ \rl
+3 Analytics & 12 indicators, forecasts with stated error, attrition model with human review, skills, scenarios & 7 tables\newline 28 operations & Trained on synthetic data\\ \rl
+4 Experience & Copilot with cited sources, approval workflows, skill-gap and role matching, anonymous surveys & 17 tables\newline 37 operations & Copilot is rule-based\\ \rl
+\end{tabular}\par
+\vspace{2.5mm}
+\begin{minipage}{0.95\linewidth}\footnotesize
+\textbf{They meet only at ports.} A sick leave approved in Module 4 books the Module 1 ledger and moves the absence indicator of Module 3. Five cross-module tests follow such events through the real adapters.
+\end{minipage}
+\note{Burakhan (0:55). Her modülü bir cümleyle anlat: ne yapıyor, ne kadar büyük, sınırı ne. Abartma: bordro oranları kurgusal, CV düz metin, model sentetik veriyle eğitiliyor, Copilot kural tabanlı. Modüllerin birlikte çalıştığı tek örnek: Modül 4'te onaylanan hastalık izni Modül 1 defterine yazılır ve Modül 3 göstergesini değiştirir; bunu beş çapraz modül testi doğruluyor.}
+\end{frame}
+
+% ================================================================ 10 Copilot  (Burakhan, 0:35)
+\begin{frame}{HR Copilot: authorization before retrieval}
+\framesubtitle{Answers come from the asker's record and the policy handbook; by default no language model.}
+\vspace{2mm}
+\begin{columns}[T]
+\begin{column}{0.56\linewidth}
+\shot{\includegraphics[trim=520bp 160bp 30bp 178bp,clip,width=\linewidth]{../screenshots/13-ask-hr.png}}\par
+\vspace{1mm}\src{13-ask-hr.png: a cited answer, then a refused question about a colleague.}
+\end{column}
+\begin{column}{0.40\linewidth}
+\centering
+\begin{tikzpicture}[node distance=2mm,every node/.style={box,text width=44mm,font=\fontsize{7.8}{9.2}\selectfont,minimum height=6mm}]
+  \node (a) {Rules classify the question};
+  \node[below=of a,fill=dangersoft,draw=dangerc!45] (b) {Scope check refuses another person's pay or leave};
+  \node[below=of b] (c) {Reads facts of the signed-in person; the id comes from the session};
+  \node[below=of c] (d) {BM25 policy search, filtered by role};
+  \node[below=of d] (e) {Citation guard keeps only retrieved sources};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
+\end{tikzpicture}\par
+\vspace{2mm}\raggedright
+\src{An optional OpenAI-compatible adapter exists. It was tested only with a fake transport; no real model was called.}
+\end{column}
+\end{columns}
+\note{Burakhan (0:35). Copilot varsayılan olarak bir LLM değil: kural tabanlı niyet, kapsam kontrolü, BM25 arama ve şablon. Yetki kontrolü veri okumadan önce gelir; çalışan kimliği sorudan değil oturumdan alınır. İsteğe bağlı OpenAI uyumlu adaptör var, yalnız sahte taşıyıcıyla test edildi. Sözü Deniz'e ver.}
+\end{frame}
+
+% ================================================================ 11 Security and privacy  (Deniz, 0:35)
+\begin{frame}{Security and privacy are enforced on the server}
+\framesubtitle{Hiding a button is never the control.}
+\vspace{3mm}
+\begin{columns}[T]
+\begin{column}{0.42\linewidth}
+\head{Two checks on every request}
+\footnotesize\muted{The role must hold the permission (52 in the matrix), and the owning module's policy must allow this resource. A denial is audited before the 403 leaves.}\par
+\vspace{2.5mm}
+\head{Tamper-evident audit log}
+\footnotesize\muted{Each entry holds the hash of the previous one. Auditors verify the chain from the UI.}\par
+\vspace{2.5mm}
+\head{Groups under 5 stay hidden}
+\footnotesize\muted{A partner cell or the total is hidden too, so nobody can subtract their way to a person.}\par
+\vspace{2.5mm}
+\src{Sign-in adapted from Project \#1: scrypt, lockout after 5 failures for 15 minutes, one 401 for every failure.}
+\end{column}
+\begin{column}{0.54\linewidth}
+\shot{\includegraphics[trim=284bp 140bp 360bp 270bp,clip,width=\linewidth]{../screenshots/63-manager-indicators.png}}\par
+\vspace{1mm}\src{63-manager-indicators.png, a manager's view. Rows built from fewer than 5 people show no value.}
+\end{column}
+\end{columns}
+\note{Hüseyin Deniz (0:35). İki katmanlı yetki: rol izni ve kaynağın sahibi modülün politikası; reddetme denetim olayı yazar ve 403'ten önce commit edilir. Denetim zinciri: her kayıt bir öncekinin özetini taşır; arayüzde doğrulama düğmesi var. k=5: 5 kişiden küçük grup gösterilmez; çıkarma saldırısına karşı bir eş hücre ya da toplam da gizlenir. Giriş Project \#1'den uyarlandı.}
+\end{frame}
+
+% ================================================================ 12 Tests and traceability  (Deniz, 0:35)
+\begin{frame}{Tests trace back to requirements}
+\framesubtitle{Test names carry requirement IDs, and the catalogue lists the tests of every requirement.}
+\vspace{3mm}
+\begin{columns}[T]
+\begin{column}{0.51\linewidth}
+\head{Runs of 28 November 2026}
+\footnotesize
+\begin{tabular}{@{}P{0.42\linewidth}P{0.54\linewidth}@{}}
+Backend, PostgreSQL 16.2 & 2,030 passed, 2 skipped of 2,032\\ \rl
+Backend, SQLite & 2,023 passed, 9 skipped of 2,032\\ \rl
+Frontend, Vitest & 649 passed in 52 files\\ \rl
+End to end, Playwright & 78 tests in 15 files, passed twice on each database\\ \rl
+Line coverage & 97.7\,\% (SQLite)\\ \rl
+\end{tabular}\par
+\vspace{2mm}
+\src{950 of 950 test names cited in the catalogue exist in their files (audit of 9 Dec 2026). CI last ran on 27 Nov, before Modules 1--3.}
+\end{column}
+\begin{column}{0.45\linewidth}
+\head{Does a test measure anything?}
+\footnotesize\muted{We broke rules on purpose and watched the tests fail.}\par\vspace{1mm}
+\begin{tabular}{@{}P{0.60\linewidth}P{0.34\linewidth}@{}}
+Four eyes switched off & 2 tests failed\\ \rl
+Small-group suppression off & 11 tests failed\\ \rl
+Attrition AUC floor 0.60 $\to$ 0 & 3 tests failed\\ \rl
+Row lock removed from approvals & four 200s, caught\\ \rl
+\end{tabular}\par
+\vspace{2mm}
+\src{Report Table 13: eight deliberate breaks, every one caught.}
+\end{column}
+\end{columns}
+\note{Hüseyin Deniz (0:35). Rakamları tarihleriyle söyle: 28 Kasım koşuları. Test adları gereksinim kimliğini taşır; katalogdaki 950 test adının hepsi gerçekten var. Yeşil test tek başına kanıt değildir: kodu bilerek bozduk, testler kırmızıya döndü. Dürüstlük: CI'nin son koşusu 27 Kasım, Modül 1-3'ü görmedi.}
+\end{frame}
+
+% ================================================================ 13 Benchmark and market  (Deniz, 0:30)
+\begin{frame}{Benchmark: our numbers, and the market}
+\framesubtitle{\pwarn{Scope}\ Measured: the platform and Module 4. Modules 1--3: comparison in preparation.}
+\vspace{3mm}
+\begin{columns}[T]
+\begin{column}{0.47\linewidth}
+\head{Load test, 24 November 2026}
+\footnotesize
+\begin{tabular}{@{}P{0.50\linewidth}P{0.20\linewidth}P{0.20\linewidth}@{}}
+\muted{Workload} & \muted{p95} & \muted{Target}\\ \rl
+100 readers, plain reads & 5--13 ms & 300 ms\\ \rl
+20 users signing in & 65 ms & 800 ms\\ \rl
+50 Module 4 users & 8--44 ms & 300 ms\\ \rl
+\end{tabular}\par
+\vspace{1.5mm}
+0 failures in 15,497 requests; 5,000 fictional employees.\par
+\vspace{1.5mm}
+\src{One laptop (Apple M2 Pro) ran server, database and load generator. Closed workload: the limit was not found. Not met: role matching at 5,000 employees, 1.1--1.4 s against 300 ms.}
+\end{column}
+\begin{column}{0.47\linewidth}
+\head{Five vendors, published capabilities only}
+\footnotesize\muted{Workday, SAP SuccessFactors, BambooHR, HiBob and Rippling, read from their own pages on 24 Nov 2026. No vendor publishes latency, so we compare no speed.}\par
+\vspace{2.5mm}
+\head{Where we differ}
+\footnotesize Self-hostable; the customer chooses or disables the model. Auditors verify the audit chain. Tests enforce module boundaries.\par
+\vspace{2.5mm}
+\head{Where they are far ahead}
+\footnotesize\muted{Breadth, payroll in many countries, scale, certifications, mobile apps, integrations, AI in production.}
+\end{column}
+\end{columns}
+\note{Hüseyin Deniz (0:30). Kapsamı ilk cümlede söyle: yük testi platform ve Modül 4'ü kapsar; Modül 1-3 karşılaştırması hazırlanıyor (bu satırı ekip güncelleyecek). Hedefler tuttu ama tek dizüstü ve kapalı yük. Tutmayan hedef: 5.000 çalışanda rol eşleştirme 1,1-1,4 sn. Pazar: yalnız satıcıların kendi sayfaları; hız karşılaştırması yok. Üstünlük iddiası değil, fark.}
+\end{frame}
+
+% ================================================================ 14 Honest limits  (Deniz, 0:25)
+\begin{frame}{What PeopleOS is not}
+\framesubtitle{Every screen that rests on a model or a made-up rate says so.}
+\vspace{3mm}
+\begin{columns}[T]
+\begin{column}{0.44\linewidth}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{2.4mm}
+\item All data is fictional and comes from the seed. Pay rates and tax brackets are made up: this is not a legal payroll engine.
+\item The Copilot is rule-based by default. No real language model was ever called.
+\item The attrition model trains on synthetic data. Its AUC proves the pipeline, not accuracy about people.
+\item We wrote Docker Compose but never ran it. On 28 Nov, 8 requirement rows were not built and 5 were partial.
+\end{itemize}
+\end{column}
+\begin{column}{0.52\linewidth}
+\shot{\includegraphics[trim=284bp 520bp 540bp 100bp,clip,width=\linewidth]{../screenshots/62-attrition-person.png}}\par
+\vspace{1mm}\src{62-attrition-person.png: the synthetic-data label and ``This is not a decision'' sit on every score.}
+\end{column}
+\end{columns}
+\note{Hüseyin Deniz (0:25). Sınırları soru gelmeden biz söyleyelim: kurgusal veri ve oranlar, kural tabanlı Copilot, sentetik veriyle eğitilen model, çalıştırılmamış Docker, rapor tarihli kısmi satırlar. Ekran da bunu söylüyor: her skorda "sentetik veri" ve "karar değildir" etiketi var. Sözü demo için Mert'e ver.}
+\end{frame}
+
+% ================================================================ 15 Demo  (Mert 0:10, then the demo)
+{\setbeamercolor{background canvas}{bg=rail}\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\vspace*{9mm}
+\hspace*{2mm}{\color{white}\fontsize{26}{30}\selectfont\bfseries Live demo}\par
+\vspace{2mm}
+\hspace*{2mm}{\color{railink}\fontsize{12}{15}\selectfont One leave request, four roles, about five minutes.}\par
+\vspace{8mm}
+\hspace*{2mm}\begin{minipage}{0.92\linewidth}
+\color{white}\fontsize{10}{13}\selectfont
+\begin{tabular}{@{}p{0.03\linewidth}P{0.20\linewidth}P{0.68\linewidth}@{}}
+\textcolor{accentonrail}{\textbf{1}} & Employee & Requests leave and answers a pulse survey anonymously\\[1.8mm]
+\textcolor{accentonrail}{\textbf{2}} & Employee, HR & Asks HR an allowed and a forbidden question; HR reads an explained CV score\\[1.8mm]
+\textcolor{accentonrail}{\textbf{3}} & Manager & Approves the leave; sees indicators with small groups hidden\\[1.8mm]
+\textcolor{accentonrail}{\textbf{4}} & HR admin, auditor & An attrition score and its human review; the auditor verifies the chain\\
+\end{tabular}
+\end{minipage}
+\vfill
+\hspace*{2mm}{\color{railink}\fontsize{8}{10}\selectfont Fictional company Corvane Industries. Demo data only.}
+\vspace*{7mm}
+\note{Mert (0:10). Akışı tek cümleyle anlat; sonra DEMO\_SCRIPT.md adım 1'e geç. Demo çökerse aynı sırayla ekran görüntülerine geç (DEMO\_SCRIPT, yedek plan).}
+\end{frame}}
+
+% ================================================================ 16 Close  (Deniz, 0:10)
+{\setbeamercolor{background canvas}{bg=rail}\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\vspace*{11mm}
+\hspace*{2mm}\pmark{0.05}{railink}{railink}{accentonrail}{rail}\hspace{3mm}{\color{white}\fontsize{22}{26}\selectfont\bfseries PeopleOS}\par
+\vspace{9mm}
+\hspace*{2mm}\begin{minipage}{0.9\linewidth}
+\color{white}\fontsize{13}{19}\selectfont
+Four HRM modules on one modular monolith.\\
+Code on the server decides access, and every denial is audited.\\
+Where data is fictional or synthetic, the screen says so.
+\end{minipage}
+\vfill
+\hspace*{2mm}{\color{railink}\fontsize{10}{13}\selectfont Questions \textperiodcentered\ github.com/feritbilgi75/peopleos}
+\vspace*{9mm}
+\note{Hüseyin Deniz (0:10). Üç cümlelik kapanış, sonra soru-cevap (5 dk). Cevaplar: QA\_CHEATSHEET.md. Soruyu konusu kimdeyse o yanıtlar.}
+\end{frame}}
+
+% ================================================================ Backup slides (for questions)
+\begin{frame}{Backup: component and connector view, as built}
+\vspace{1mm}
+\centering
+\shot{\includegraphics[trim=0bp 0bp 0bp 95bp,clip,width=\linewidth]{../diagrams/rendered/cc-prototype.png}}\par
+\vspace{2mm}\raggedright\src{docs/diagrams/rendered/cc-prototype.png. Green: server code; blue: client and port adapters; dashed: optional, not used in tests. Open the PNG or SVG to zoom.}
+\end{frame}
+
+\begin{frame}{Backup: data model and data ownership}
+\framesubtitle{Each module owns tables with its own prefix. No foreign key crosses a module.}
+\vspace{3mm}
+\begin{columns}[T]
+\begin{column}{0.40\linewidth}
+\footnotesize
+\begin{tabular}{@{}P{0.40\linewidth}P{0.36\linewidth}r@{}}
+\muted{Owner} & \muted{Prefix} & \muted{Tables}\\ \rl
+Platform & identity\_, audit\_, ntf\_ & 6\\ \rl
+1 Core HR & hr\_ & 24\\ \rl
+2 Talent & ta\_ & 45\\ \rl
+3 People analytics & pa\_ & 7\\ \rl
+4 HR experience & xp\_ & 17\\ \rl
+\textbf{Total} & & \textbf{99}\\ \rl
+\end{tabular}
+\end{column}
+\begin{column}{0.54\linewidth}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{2mm}
+\item A reference to another module is a plain id, checked in code. In return, a module can later move to its own database.
+\item 15 Alembic migrations in one chain. A test fails the build when the chain has two heads.
+\item A survey answer has no user column. A separate participation table records who answered, with no key to the answer.
+\item Workflow definitions are data. A new version never changes a running request.
+\end{itemize}
+\vspace{1mm}\src{ER diagrams for each module: docs/diagrams/rendered/erd-module1.png to erd-module4.png.}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Backup: load test, run of 24 November 2026}
+\framesubtitle{Latency in milliseconds; every request succeeded. Source: benchmarks/results/SUMMARY.md.}
+\vspace{2mm}
+\footnotesize
+\begin{tabular}{@{}P{0.17\linewidth}P{0.40\linewidth}rrrr@{}}
+\muted{Scenario} & \muted{Endpoint} & \muted{Requests} & \muted{p50} & \muted{p95} & \muted{p99}\\ \rl
+100 readers & GET /me & 1,440 & 3 & 5 & 8\\
+100 readers & GET /directory/employees?q (5,000 rows) & 1,886 & 9 & 13 & 17\\
+100 readers & GET /directory/employees/\{id\} & 1,518 & 5 & 7 & 10\\ \rl
+20 login users & POST /auth/login (scrypt) & 1,493 & 36 & 65 & 110\\ \rl
+50 Module 4 users & POST /copilot/ask (deterministic) & 725 & 11 & 17 & 48\\
+50 Module 4 users & POST /workflows/requests (a write) & 237 & 12 & 18 & 38\\
+50 Module 4 users & GET /workflows/inbox & 353 & 14 & 44 & 61\\
+50 Module 4 users & GET /notifications & 501 & 5 & 8 & 35\\
+50 Module 4 users & GET /engagement/surveys & 244 & 6 & 10 & 59\\ \rl
+\end{tabular}\par
+\vspace{2mm}
+\src{Apple M2 Pro, 16 GiB; PostgreSQL 16; Uvicorn with 4 workers; Locust on the same machine; 60 s per scenario; think time 0.5--1.5 s. The inbox is slowest because of an N+1 query, the first thing we would optimise. The worker was off, so outbox delivery was not measured.}
+\end{frame}
+
+\end{document}
