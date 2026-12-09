@@ -44,6 +44,16 @@ function Proposal({ item }: { item: EssProfileChangeQueueItem }) {
   );
 }
 
+function Status({ item }: { item: EssProfileChangeQueueItem }) {
+  const s = CHANGE_STATUS[item.change.status] ?? { label: item.change.status, tone: "neutral" as Tone };
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <StatusPill tone={s.tone}>{s.label}</StatusPill>
+      {item.change.note && <span className="t-small text-muted">{item.change.note}</span>}
+    </div>
+  );
+}
+
 function DecideDialog({ item, own, onClose }: { item: EssProfileChangeQueueItem; own: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -111,6 +121,10 @@ export function ProfileChangesPage() {
         <div className="min-w-0">
           <p className="truncate font-[560]">{r.current_first_name} {r.current_last_name}</p>
           <p className="truncate t-small text-muted">{r.employee_number}</p>
+          {/* On a phone the status column is hidden, so the pill sits here and keeps its text. */}
+          <div className="mt-1 sm:hidden">
+            <Status item={r} />
+          </div>
         </div>
       ),
     },
@@ -118,28 +132,16 @@ export function ProfileChangesPage() {
       key: "asks",
       header: "Asks for",
       cell: (r) => (
-        <div className="min-w-0 break-words">
+        <div className="min-w-0 max-w-[9.5rem] break-all sm:max-w-none sm:break-words">
           {[r.change.first_name, r.change.last_name].filter(Boolean).length > 0 && (
-            <p>{[r.change.first_name ?? r.current_first_name, r.change.last_name ?? r.current_last_name].join(" ")}</p>
+            <p className="break-words">{[r.change.first_name ?? r.current_first_name, r.change.last_name ?? r.current_last_name].join(" ")}</p>
           )}
           {r.change.work_email && <p className="t-small text-muted">{r.change.work_email}</p>}
         </div>
       ),
     },
     { key: "requested", header: "Asked", cell: (r) => <span className="text-muted">{formatDateTime(r.change.requested_at)}</span>, hideOnMobile: true },
-    {
-      key: "status",
-      header: "Status",
-      cell: (r) => {
-        const s = CHANGE_STATUS[r.change.status] ?? { label: r.change.status, tone: "neutral" as Tone };
-        return (
-          <div className="flex flex-col items-start gap-1">
-            <StatusPill tone={s.tone}>{s.label}</StatusPill>
-            {r.change.note && <span className="t-small text-muted">{r.change.note}</span>}
-          </div>
-        );
-      },
-    },
+    { key: "status", header: "Status", cell: (r) => <Status item={r} />, hideOnMobile: true },
     {
       key: "action",
       header: "Action",
