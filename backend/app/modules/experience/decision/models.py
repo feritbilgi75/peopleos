@@ -44,3 +44,27 @@ class XpRecommendation(Base):
     reviewed_by_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     review_note: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+
+class XpStaffingRecommendation(Base):
+    """Recruitment shortlist or workforce allocation proposal (FR-DECISION-007/008).
+
+    Its subject is a requisition or a team, not one employee. Accepting it records a decision
+    only: no application changes stage and nobody moves team because of it."""
+
+    __tablename__ = "xp_staffing_recommendation"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(String(16), index=True)  # recruitment | allocation
+    subject_ref: Mapped[str] = mapped_column(String(80))  # requisition:12 | department:3:skill:sql
+    subject_label: Mapped[str] = mapped_column(String(200))
+    # Hiring manager of the requisition: the one non-HR person who may see and review it.
+    owner_employee_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    details: Mapped[dict] = mapped_column(JSON)  # ranked applications or allocation option
+    reasons: Mapped[list] = mapped_column(JSON)
+    status: Mapped[str] = mapped_column(String(16), index=True)  # proposed | accepted | dismissed
+    created_by_user_id: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    reviewed_by_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    review_note: Mapped[str | None] = mapped_column(String(500), nullable=True)

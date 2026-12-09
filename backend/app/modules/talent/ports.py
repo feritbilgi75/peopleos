@@ -195,3 +195,52 @@ class GoalOutcomeDTO:
 
 class PerformanceRecords(Protocol):
     def goal_outcomes(self, *, start: date, end: date) -> list[GoalOutcomeDTO]: ...
+
+
+# --- Port offered to Module 4 decision support (FR-DECISION-007) ---
+# Read-only. Requisition terms and Module 2's stored CV screening result per open application.
+# No candidate name, e-mail, photo, source, CV text or snippet crosses this port: the
+# application id is the only handle, so nothing personal can reach Module 4's ranking.
+
+
+@dataclass(frozen=True)
+class OpenRequisitionDTO:
+    id: int
+    title: str
+    department_id: int
+    hiring_manager_employee_id: int
+    headcount: int
+    skills: tuple[tuple[str, int, int, bool], ...]  # (skill_key, min_level, weight, required)
+
+
+@dataclass(frozen=True)
+class ScreeningTermDTO:
+    kind: str  # skill | keyword
+    label: str  # the requisition's term, never CV text
+    weight: int
+    required: bool
+    matched: bool
+
+
+@dataclass(frozen=True)
+class ScreenedApplicationDTO:
+    application_id: int
+    stage: str  # an open stage: applied | screening | interview | offer
+    score: float | None  # Module 2's latest screening score, None when not screened yet
+    rules_version: str | None
+    terms: tuple[ScreeningTermDTO, ...]
+    missing_required: tuple[str, ...]
+
+
+class RecruitmentShortlist(Protocol):
+    def open_requisitions(self) -> list[OpenRequisitionDTO]:
+        """Requisitions with status ``open``."""
+        ...
+
+    def open_requisition(self, requisition_id: int) -> OpenRequisitionDTO | None:
+        """One requisition, or None when it does not exist or is not open."""
+        ...
+
+    def screened_applications(self, requisition_id: int) -> list[ScreenedApplicationDTO]:
+        """Applications still in an open stage, with their latest stored screening."""
+        ...
