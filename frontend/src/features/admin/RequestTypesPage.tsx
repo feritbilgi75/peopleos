@@ -10,6 +10,7 @@ import { ErrorState, Skeleton } from "@/components/ui/States";
 import { StatusPill } from "@/components/ui/StatusPill";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
+import { documentsApi, type Team } from "@/features/requests/documentsApi";
 import { ASSIGNEE_LABEL } from "@/features/requests/labels";
 
 type FieldDraft = DefinitionInput["fields"][number] & { optionsText?: string };
@@ -41,10 +42,16 @@ function toDraft(d?: Definition): Draft {
   return {
     key: d.key, name: d.name, description: d.description, category: d.category as Draft["category"],
     fields: d.fields.map((f) => ({ ...f, type: f.type as FieldDraft["type"], options: f.options ?? [], optionsText: (f.options ?? []).join(", ") })),
-    steps: d.steps.map((s) => ({ name: s.name, assignee: s.assignee as Draft["steps"][number]["assignee"] })),
+    steps: d.steps.map((s) => ({ name: s.name, assignee: s.assignee })),
     fulfilment_group: (d.fulfilment_group as Draft["fulfilment_group"]) ?? null,
     fulfilment_name: d.fulfilment_name,
   };
+}
+
+function teamHint(t: Team | undefined): string | undefined {
+  if (!t) return undefined;
+  if (t.approvers === 0) return `Nobody in ${t.name} can approve yet, so this request type would be refused.`;
+  return `${t.approvers} ${t.approvers === 1 ? "person" : "people"} in ${t.name} can approve.`;
 }
 
 function move<T>(xs: T[], i: number, by: number): T[] {
@@ -65,6 +72,13 @@ function Builder({ initial, onClose }: { initial?: Definition; onClose: () => vo
   const qc = useQueryClient();
   const toast = useToast();
   const [d, setD] = useState<Draft>(() => toDraft(initial));
+  // Department queues (FR-WORKFLOW-013): a step can go to IT, Finance and so on.
+  const teams = useQuery({ queryKey: ["workflow-teams"], queryFn: documentsApi.teams });
+  const teamByValue = new Map((teams.data ?? []).map((t) => [`dept:${t.code}`, t]));
+  const stepApprovers = [
+    ...APPROVERS,
+    ...[...teamByValue].map(([value, t]) => ({ value, label: `${t.name} team` })),
+  ];
   const save = useMutation({
     mutationFn: () =>
       api.saveDefinition({
@@ -129,7 +143,9 @@ function Builder({ initial, onClose }: { initial?: Definition; onClose: () => vo
             <div key={i} className="flex flex-col gap-2 rounded-md border border-line p-3">
               <TextField label={`Step ${i + 1}`} value={s.name} onChange={(e) => setStep(i, { name: e.target.value })} />
               <div className="flex items-end gap-2">
-                <SelectField label="Approver" className="flex-1" value={s.assignee} options={APPROVERS} onChange={(e) => setStep(i, { assignee: e.target.value as Draft["steps"][number]["assignee"] })} />
+                <SelectField label="Approver" className="flex-1" value={s.assignee} options={stepApprovers}
+                  hint={teamHint(teamByValue.get(s.assignee))}
+                  onChange={(e) => setStep(i, { assignee: e.target.value })} />
                 <span className="flex gap-1 pb-1">
                   <Button variant="ghost" size="sm" aria-label={`Move step ${i + 1} up`} disabled={i === 0} onClick={() => setD({ ...d, steps: move(d.steps, i, -1) })}><ArrowUp aria-hidden className="size-4" /></Button>
                   <Button variant="ghost" size="sm" aria-label={`Remove step ${i + 1}`} disabled={d.steps.length === 1} onClick={() => setD({ ...d, steps: d.steps.filter((_, j) => j !== i) })}><Trash2 aria-hidden className="size-4" /></Button>
