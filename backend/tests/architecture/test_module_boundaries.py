@@ -37,6 +37,7 @@ DOMAIN_FILES = {
     "app.modules.experience.workflows.state_machine",
     "app.modules.experience.workflows.forms",
     "app.modules.experience.workflows.policy",
+    "app.modules.experience.workflows.documents",
     "app.modules.experience.copilot.intents",
     "app.modules.experience.copilot.text",
     "app.modules.experience.copilot.knowledge",

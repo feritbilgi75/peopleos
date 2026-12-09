@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.modules.experience.workflows.models import (
     XpWorkflowDefinition,
+    XpWorkflowDocument,
     XpWorkflowHistory,
     XpWorkflowInstance,
     XpWorkflowStep,
@@ -190,6 +191,28 @@ class WorkflowRepository:
                 .order_by(XpWorkflowHistory.id)
             ).scalars()
         )
+
+    # Documents --------------------------------------------------------------------
+    def documents(self, instance_id: int) -> list[XpWorkflowDocument]:
+        return list(
+            self.db.execute(
+                select(XpWorkflowDocument)
+                .where(XpWorkflowDocument.instance_id == instance_id)
+                .order_by(XpWorkflowDocument.id)
+            ).scalars()
+        )
+
+    def document(self, document_id: int) -> XpWorkflowDocument | None:
+        return self.db.get(XpWorkflowDocument, document_id)
+
+    def document_usage(self, user_id: int) -> tuple[int, int]:
+        """(files, bytes) a user has uploaded across all requests."""
+        files, used = self.db.execute(
+            select(func.count(), func.coalesce(func.sum(XpWorkflowDocument.size_bytes), 0)).where(
+                XpWorkflowDocument.uploaded_by_user_id == user_id
+            )
+        ).one()
+        return int(files), int(used)
 
     def counts_for_requester(self, user_id: int) -> dict[str, int]:
         rows = self.db.execute(
