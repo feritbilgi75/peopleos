@@ -37,6 +37,7 @@ export const PAGES: Page[] = [
   { path: "/payroll/runs/:id", label: "Pay run", parent: "/payroll" },
   { path: "/payroll/benefits", label: "Benefit plans", parent: "/payroll" },
   { path: "/hr/bank-changes", label: "Bank changes", parent: "/payroll" },
+  { path: "/hr/profile-changes", label: "Name and email changes", parent: "/directory" },
   { path: "/me/profile", label: "My profile", parent: "/me" },
   { path: "/me/documents", label: "My documents", parent: "/me" },
   { path: "/me/payslips", label: "My payslips", parent: "/me" },

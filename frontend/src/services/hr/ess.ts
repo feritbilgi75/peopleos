@@ -20,6 +20,11 @@ export type EssPersonalPatch = Schemas["EssPersonalPatch"];
 export type EssBankAccount = Schemas["EssBankAccountOut"];
 export type EssBankChange = Schemas["EssBankChangeOut"];
 export type EssBankChangeInput = Schemas["EssBankChangeIn"];
+export type EssProfileChange = Schemas["EssProfileChangeOut"];
+export type EssProfileChanges = Schemas["EssProfileChangesOut"];
+export type EssProfileChangeInput = Schemas["EssProfileChangeIn"];
+export type EssProfileChangeQueueItem = Schemas["EssProfileChangeQueueOut"];
+export type EssProfileChangeStatus = EssProfileChange["status"];
 export type EssDocument = Schemas["EssDocumentOut"];
 export type EssTeam = Schemas["EssTeamOut"];
 export type EssTeamMember = Schemas["EssTeamMemberOut"];
@@ -101,6 +106,17 @@ export const essApi = {
   bankAccount: () => request<EssBankAccount>("GET", `${ESS_BASE}/me/bank-account`),
   requestBankChange: (body: EssBankChangeInput) =>
     request<EssBankChange>("POST", `${ESS_BASE}/me/bank-account/changes`, { body }),
+
+  profileChanges: () => request<EssProfileChanges>("GET", `${ESS_BASE}/me/profile-changes`),
+  requestProfileChange: (body: Partial<EssProfileChangeInput>) =>
+    request<EssProfileChange>("POST", `${ESS_BASE}/me/profile-changes`, { body }),
+  /** HR queue (needs employee:write). */
+  profileChangeQueue: (status: EssProfileChangeStatus) =>
+    request<EssProfileChangeQueueItem[]>("GET", `${ESS_BASE}/profile-changes?status=${status}`),
+  decideProfileChange: (id: number, decision: "approve" | "reject", note: string) =>
+    request<EssProfileChangeQueueItem>("POST", `${ESS_BASE}/profile-changes/${id}/decide`, {
+      body: { decision, ...(note ? { note } : {}) },
+    }),
 
   documents: () => request<EssDocument[]>("GET", `${ESS_BASE}/me/documents`),
   uploadDocument,

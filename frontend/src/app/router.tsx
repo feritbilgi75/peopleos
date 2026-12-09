@@ -44,6 +44,7 @@ const StatutoryReportPage = lazy(() => import("@/features/payroll/StatutoryRepor
 const BenefitsPage = lazy(() => import("@/features/payroll/BenefitsPage").then((m) => ({ default: m.BenefitsPage })));
 const BankChangesPage = lazy(() => import("@/features/payroll/BankChangesPage").then((m) => ({ default: m.BankChangesPage })));
 const MyHrPage = lazy(() => import("@/features/me/MyHrPage").then((m) => ({ default: m.MyHrPage })));
+const ProfileChangesPage = lazy(() => import("@/features/me/ProfileChangesPage").then((m) => ({ default: m.ProfileChangesPage })));
 const MyProfilePage = lazy(() => import("@/features/me/MyProfilePage").then((m) => ({ default: m.MyProfilePage })));
 const MyDocumentsPage = lazy(() => import("@/features/me/MyDocumentsPage").then((m) => ({ default: m.MyDocumentsPage })));
 const MyPayslipsPage = lazy(() => import("@/features/me/MyPayslipsPage").then((m) => ({ default: m.MyPayslipsPage })));
@@ -175,6 +176,7 @@ export const routes: RouteObject[] = [
           guarded("payroll:report", "payroll/runs/:id/report", <StatutoryReportPage />),
           guarded("payroll:read", "payroll/benefits", <BenefitsPage />),
           guarded("payroll:manage", "hr/bank-changes", <BankChangesPage />),
+          guarded("employee:write", "hr/profile-changes", <ProfileChangesPage />),
           guarded("ess:use", "me", <MyHrPage />),
           guarded("ess:use", "me/profile", <MyProfilePage />),
           guarded("ess:use", "me/documents", <MyDocumentsPage />),

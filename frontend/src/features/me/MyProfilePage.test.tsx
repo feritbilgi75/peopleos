@@ -5,18 +5,39 @@ import { Route } from "react-router";
 import { MyProfilePage } from "./MyProfilePage";
 import { apiError, jsonBody, renderMe, type Call } from "./testHarness";
 import { bank, me } from "./testData";
-import type { EssBankAccount } from "@/services/hr/ess";
+import type { EssBankAccount, EssProfileChange, EssProfileChanges } from "@/services/hr/ess";
+
+const change = (over: Partial<EssProfileChange> = {}): EssProfileChange => ({
+  id: 3,
+  first_name: null,
+  last_name: "Yilmaz",
+  work_email: null,
+  status: "pending",
+  requested_at: "2026-11-24T09:00:00Z",
+  decided_at: null,
+  note: null,
+  ...over,
+});
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
 
-function open(opts: { account?: EssBankAccount; patch?: (c: Call) => unknown; change?: (c: Call) => unknown } = {}) {
+function open(
+  opts: {
+    account?: EssBankAccount;
+    patch?: (c: Call) => unknown;
+    change?: (c: Call) => unknown;
+    changes?: EssProfileChanges;
+    profileChange?: (c: Call) => unknown;
+  } = {},
+) {
   return renderMe(<Route path="/" element={<MyProfilePage />} />, {
     handler: (c) => {
       const p = c.url.pathname;
       if (p === "/api/v1/hr/me") return me();
+      if (p === "/api/v1/hr/me/profile-changes") return c.method === "GET" ? (opts.changes ?? { pending_change: null, changes: [] }) : (opts.profileChange?.(c) ?? null);
       if (p === "/api/v1/hr/me/bank-account") return opts.account ?? bank();
       if (p === "/api/v1/hr/me/personal") return opts.patch?.(c) ?? { ...me().profile, ...jsonBody(c) };
       if (p === "/api/v1/hr/me/bank-account/changes") return opts.change?.(c) ?? null;
@@ -73,6 +94,73 @@ describe("ProfileForm", () => {
     expect(within(section).getByRole("link", { name: "Ask HR for a change" })).toHaveAttribute("href", "/requests/new/general_request");
     expect(screen.queryByLabelText("Job title")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("First name")).not.toBeInTheDocument();
+  });
+});
+
+describe("Name and work email change", () => {
+  it("sends only the fields that changed, and says HR still has to approve", async () => {
+    const { writes } = open();
+    await userEvent.click(await screen.findByRole("button", { name: "Change name or work email" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change name or work email" });
+    expect(within(dialog).getByLabelText("First name")).toHaveValue("Ayla");
+    expect(within(dialog).getByLabelText("Work email")).toHaveValue("ayla.demir@corvane.example");
+    const last = within(dialog).getByLabelText("Last name");
+    await userEvent.clear(last);
+    await userEvent.type(last, "Yilmaz");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Send to HR" }));
+    await vi.waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]!.method).toBe("POST");
+    expect(writes()[0]!.url.pathname).toBe("/api/v1/hr/me/profile-changes");
+    expect(jsonBody(writes()[0]!)).toEqual({ last_name: "Yilmaz" });
+    expect(await screen.findByText("Change sent to HR")).toBeInTheDocument();
+  });
+
+  it("sends nothing when no field differs", async () => {
+    const { writes } = open();
+    await userEvent.click(await screen.findByRole("button", { name: "Change name or work email" }));
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Send to HR" }));
+    expect(await within(dialog).findByText("Change at least one of the three fields, then send.")).toHaveAttribute("role", "alert");
+    expect(writes()).toHaveLength(0);
+  });
+
+  it("checks the address in the browser", async () => {
+    const { writes } = open();
+    await userEvent.click(await screen.findByRole("button", { name: "Change name or work email" }));
+    const dialog = await screen.findByRole("dialog");
+    const email = within(dialog).getByLabelText("Work email");
+    await userEvent.clear(email);
+    await userEvent.type(email, "not-an-address");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Send to HR" }));
+    expect(await within(dialog).findByText("Enter an address like name@company.example.")).toBeInTheDocument();
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(writes()).toHaveLength(0);
+  });
+
+  it("shows a taken address under the email field", async () => {
+    open({ profileChange: () => apiError(409, "email_taken", "That work e-mail is already in use.") });
+    await userEvent.click(await screen.findByRole("button", { name: "Change name or work email" }));
+    const dialog = await screen.findByRole("dialog");
+    const email = within(dialog).getByLabelText("Work email");
+    await userEvent.clear(email);
+    await userEvent.type(email, "mert.kaya@corvane.example");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Send to HR" }));
+    const message = await within(dialog).findByText("That work e-mail is already in use.");
+    expect(email).toHaveAttribute("aria-invalid", "true");
+    expect(email.getAttribute("aria-describedby")).toContain(message.id);
+  });
+
+  it("blocks a second request while one is pending, and lists earlier ones with their status", async () => {
+    open({
+      changes: {
+        pending_change: change(),
+        changes: [change(), change({ id: 1, last_name: null, work_email: "a.d@corvane.example", status: "rejected", decided_at: "2026-10-02T09:00:00Z", note: "Use the company domain" })],
+      },
+    });
+    expect(await screen.findByRole("status")).toHaveTextContent("Waiting for HR: name Yilmaz");
+    expect(screen.getByRole("button", { name: "Change name or work email" })).toBeDisabled();
+    expect(screen.getByText("Not approved")).toBeInTheDocument();
+    expect(screen.getByText("HR wrote: Use the company domain")).toBeInTheDocument();
   });
 });
 
