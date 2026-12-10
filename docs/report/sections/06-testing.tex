@@ -21,8 +21,7 @@ Core HR (Module 1) & 519 & HRIS, organisation, time and leave, payroll, self-ser
 \rl
 Talent (Module 2) & 388 & Recruiting, onboarding and offboarding, performance, learning, careers and succession, port adapters, seed. \\
 \rl
-Analytics (Module 3) & 418 % TODO-FINAL (421 with the dashboard equivalence tests)
- & Dashboard, forecasts and scenarios, attrition model, skills. \\
+Analytics (Module 3) & 421 & Dashboard, forecasts and scenarios, attrition model, skills. \\
 \rl
 Module 4 & 129 & Workflows, Copilot, decision support, engagement. \\
 \rl
@@ -43,7 +42,7 @@ Architecture & 130 & Layer and module rules, dependency matrix, table prefixes, 
 \toprule
 \rowcolor{sunken} \textbf{Suite} & \textbf{Result} \\
 \midrule
-Backend on SQLite (10 Dec) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{BACKENDPASSED}{} passed}, \var{BACKENDSKIPPED}{} skipped, 0 failed. Eight skipped tests need PostgreSQL, one needs \code{PEOPLEOS\_\allowbreak{}PERF=1}. The first run of the day had 7 failures, explained in section~\ref{s7}. \\
+Backend on SQLite (10 Dec) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{BACKENDPASSED}{} passed}, \var{BACKENDSKIPPED}{} skipped, 0 failed, in 58 minutes. Eight skipped tests need PostgreSQL, one needs \code{PEOPLEOS\_\allowbreak{}PERF=1}. The first run of the day had 7 failures, explained in section~\ref{s7}. \\
 \rl
 Backend on PostgreSQL 16.2 (28 Nov) & Full package: \var{PGCOLLECTED}{} collected, \textcolor{okc}{\var{PGPASSED}{} passed}, \var{PGSKIPPED}{} skipped, none failed. The run took \var{PGMINUTES}{} minutes. It was not repeated after the work of 10 December. Eight PostgreSQL-only tests ran there, and one SQLite-only test was skipped, so PostgreSQL passed 7 more tests. The tool pytest printed no summary line. We counted the progress characters: 2,030 dots, two skips, no failures. The collected total agrees. An earlier run had 16 failures from id sequences (finding F10), now fixed. \\
 \rl
@@ -55,7 +54,7 @@ Lint, format, types (10 Dec) & \code{ruff check} and \code{ruff format} clean (3
 \rl
 Frontend unit tests (10 Dec) & \textcolor{okc}{\var{VITEST}{} passed} in \var{VITESTFILES}{} files with Vitest. \\
 \rl
-End-to-end tests & \var{E2E}{} tests in \var{E2EFILES}{} spec files. SQLite, 10 Dec: \textcolor{okc}{\var{E2E}{} of \var{E2E}{} passed} in two full runs, 7.1 and 7.5 minutes, before the seed fix and with a temporary seed wrapper. % TODO-FINAL: e2e run with the fixed seed
+End-to-end tests & \var{E2E}{} tests in \var{E2EFILES}{} spec files. SQLite, 10 Dec: \textcolor{okc}{\var{E2E}{} of \var{E2E}{} passed} in two full runs, 6.3 and 6.6 minutes, after a plain seed reset with history.
 PostgreSQL 16.2, 28 Nov: \textcolor{okc}{\var{E2E}{} of \var{E2E}{} passed} twice, in 7.1 and 7.6 minutes. \\
 \rl
 Dependency audits (24 Nov) & No known vulnerabilities in Python packages, none high or critical in the frontend. We did not repeat the audits. \\

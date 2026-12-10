@@ -13,7 +13,7 @@ All 19 sub-features of the catalogue are implemented. These are the open rows an
 \needspace{6\baselineskip}\subsection{What we did not verify}\label{s9-2}
 \begin{itemize}
 \item We never ran \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build} on this machine. The last CI runs are from 27 November, before Modules 1 to 3, so no CI run covers them or the work of 10 December. PostgreSQL ran only as an embedded 16.2 build.
-\item Test results carry the date of their run. The full PostgreSQL package, the coverage run and most mutation checks date from 28 November and were not repeated after the work of 10 December. The end-to-end runs of 10 December used a temporary seed wrapper.
+\item Test results carry the date of their run. The full PostgreSQL package, the coverage run and most mutation checks date from 28 November and were not repeated after the work of 10 December.
 \item The attrition model learns from synthetic data. Its AUC proves the pipeline, not model quality. The demo groups of the group check are small, so its rates are noisy.
 \item The OpenAI-compatible adapter is tested only with a fake transport. We ran no automated accessibility audit and did not repeat the dependency audits after 24 November.
 \item Role matching at 5,000 employees takes about 1.1 to 1.4 seconds against a 300 ms target. Under load the dashboard misses its target already at 1,218 employees, and 5,000 employees were not measured.
