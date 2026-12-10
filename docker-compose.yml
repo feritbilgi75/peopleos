@@ -39,6 +39,10 @@ services:
 
   backend:
     build: ./backend
+    # No --workers flag: uvicorn takes the worker count from WEB_CONCURRENCY (.env.example), and
+    # the app checks it against the connection budget (ADR-009).
+    command: ["uvicorn", "app.main:app_factory", "--factory", "--host", "0.0.0.0", "--port", "8000",
+              "--proxy-headers", "--forwarded-allow-ips", "*"]
     env_file: [.env.example]
     environment:
       PEOPLEOS_DATABASE_URL: postgresql+psycopg://peopleos:${POSTGRES_PASSWORD:-peopleos-local-only}@db:5432/peopleos

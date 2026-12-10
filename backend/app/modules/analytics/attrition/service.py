@@ -66,7 +66,7 @@ from app.modules.analytics.attrition.repository import (
     AttritionRepository,
 )
 from app.modules.analytics.domain import SYNTHETIC, add_months, suppress_cells
-from app.modules.analytics.models import PaModelRun, PaRiskReview, PaRiskScore
+from app.modules.analytics.models import PaModelRun, PaRiskReview
 from app.modules.analytics.support import deny, record
 from app.modules.core_hr.ports import (
     AbsenceRecords,
@@ -586,21 +586,22 @@ class AttritionService:
         run = self._active()
         dept_of = self._departments_today()
         names = {d.id: d.name for d in self._src.directory.departments()}
-        groups: dict[int, list[PaRiskScore]] = {d: [] for d in names}
-        scores = [s for s in self._repo.scores(run.id) if s.employee_id in dept_of]
+        # (employee_id, probability, band) columns only; contributions are not needed here.
+        groups: dict[int, list[tuple[int, float, str]]] = {d: [] for d in names}
+        scores = [s for s in self._repo.score_rows(run.id) if s[0] in dept_of]
         for s in scores:
-            groups.setdefault(dept_of[s.employee_id], []).append(s)
+            groups.setdefault(dept_of[s[0]], []).append(s)
         hidden, total_ok = suppress_cells(
             {d: len(v) for d, v in groups.items()}, self._k, total_shown=True
         )
 
         def cell(
-            dept: int | None, label: str, items: list[PaRiskScore], shown: bool
+            dept: int | None, label: str, items: list[tuple[int, float, str]], shown: bool
         ) -> SummaryCell:
             if not shown or not items:
                 return SummaryCell(dept, label, None, None, None, True)
-            mean = math.fsum(s.probability for s in items) / len(items)
-            high = sum(1 for s in items if s.band == "high") / len(items)
+            mean = math.fsum(prob for _e, prob, _b in items) / len(items)
+            high = sum(1 for _e, _p, b in items if b == "high") / len(items)
             return SummaryCell(dept, label, len(items), round(mean, 4), round(high, 4), False)
 
         total = cell(None, "Company", scores, total_ok and len(scores) >= self._k)
@@ -639,23 +640,25 @@ class AttritionService:
         self._need(p, Permission.ATTRITION_READ, "attrition:scores")
         run = self._active()
         dept_of = self._departments_today()
+        # Filter on plain columns; read the contributions of the shown page only.
         rows = [
-            s
-            for s in self._repo.scores(run.id)
-            if (department_id is None or dept_of.get(s.employee_id) == department_id)
-            and (band is None or s.band == band)
+            (employee_id, prob, b)
+            for employee_id, prob, b in self._repo.score_rows(run.id)
+            if (department_id is None or dept_of.get(employee_id) == department_id)
+            and (band is None or b == band)
         ]
         page = rows[offset : offset + limit]
+        stored = self._repo.contributions_of(run.id, (e for e, _p, _b in page))
         items = []
-        for s in page:
-            factors = factors_from(s.contributions, 1)
+        for employee_id, prob, b in page:
+            factors = factors_from(stored[employee_id], 1)
             items.append(
                 ScoreRow(
-                    s.employee_id,
-                    self._name(s.employee_id),
-                    dept_of.get(s.employee_id),
-                    round(s.probability, 4),
-                    s.band,
+                    employee_id,
+                    self._name(employee_id),
+                    dept_of.get(employee_id),
+                    round(prob, 4),
+                    b,
                     factors[0] if factors else None,
                 )
             )

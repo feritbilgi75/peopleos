@@ -185,8 +185,17 @@ class SqlEmploymentHistory:
         self._db = db
 
     def spells(self, *, start: date, end: date) -> list[EmploymentSpellDTO]:
+        # Plain columns, not ORM objects: this runs for every analytics read (QA-PERF-008).
         rows = self._db.execute(
-            select(HrEmployee, HrCompensation.pay_grade)
+            select(
+                HrEmployee.id,
+                HrEmployee.department_id,
+                HrEmployee.manager_id,
+                HrEmployee.hire_date,
+                HrEmployee.termination_date,
+                HrEmployee.employment_type,
+                HrCompensation.pay_grade,
+            )
             .select_from(HrEmployee)
             .outerjoin(HrCompensation, HrCompensation.employee_id == HrEmployee.id)
             .where(
@@ -207,19 +216,19 @@ class SqlEmploymentHistory:
             )
         }
         spells = []
-        for e, pay_grade in rows:
-            manager_id, kind = (e.manager_id, None)
-            if e.termination_date is not None:
-                manager_id, kind = exits.get(e.id, (e.manager_id, None))
+        for emp_id, dept_id, row_manager, hired, ended, emp_type, pay_grade in rows:
+            manager_id, kind = (row_manager, None)
+            if ended is not None:
+                manager_id, kind = exits.get(emp_id, (row_manager, None))
             spells.append(
                 EmploymentSpellDTO(
-                    employee_id=e.id,
-                    department_id=e.department_id,
+                    employee_id=emp_id,
+                    department_id=dept_id,
                     manager_id=manager_id,
-                    hire_date=e.hire_date,
-                    termination_date=e.termination_date,
+                    hire_date=hired,
+                    termination_date=ended,
                     termination_type=kind,
-                    fte=rules.fte_of(e.employment_type),
+                    fte=rules.fte_of(emp_type),
                     pay_grade=pay_grade or "",
                 )
             )

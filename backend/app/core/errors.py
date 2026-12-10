@@ -13,6 +13,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.exceptions import AppError
@@ -58,8 +59,11 @@ def install_error_handlers(app: FastAPI) -> None:
             status_code=422,
         )
 
+    # PoolTimeout: every pooled connection stayed busy for pool_timeout seconds (ADR-009).
+    # Same answer as a refused connection: 503, logged as database_unavailable.
+    @app.exception_handler(PoolTimeout)
     @app.exception_handler(OperationalError)
-    async def _db_down(request: Request, exc: OperationalError) -> JSONResponse:
+    async def _db_down(request: Request, exc: OperationalError | PoolTimeout) -> JSONResponse:
         log.error("database_unavailable", extra={"request_id": request.state.request_id})
         return JSONResponse(
             _body(request, "service_unavailable", "The service is temporarily unavailable."),
