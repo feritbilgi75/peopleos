@@ -3,14 +3,14 @@
 % PGPASSED, PGSKIPPED and PGMINUTES come from the full backend package on PostgreSQL 16.2 on 28 Nov 2026 (main commit aa54813).
 % BACKENDPASSED, BACKENDSKIPPED, COVERAGE and STATEMENTS come from pytest --cov=app on SQLite, 28 Nov 2026.
 \newcommand{\var}[1]{\csname var#1\endcsname}
-% Test numbers. Source: docs/testing/TEST_REPORT.md (10 Dec 2026). Values marked TODO-FINAL wait for the last full run.
-\expandafter\newcommand\csname varE2E\endcsname{78}          % Playwright tests, 78 of 78 passed twice on SQLite, 10 Dec 2026
+% Test numbers. Source: docs/testing/TEST_REPORT.md, final runs of 10 Dec 2026 (backend on main 11e3ff6).
+\expandafter\newcommand\csname varE2E\endcsname{78}          % Playwright tests, 78 of 78 passed twice on SQLite with the plain seed, 10 Dec 2026
 \expandafter\newcommand\csname varE2EFILES\endcsname{15}     % Playwright spec files
 \expandafter\newcommand\csname varVITEST\endcsname{690}      % Vitest, 10 Dec 2026
 \expandafter\newcommand\csname varVITESTFILES\endcsname{57}  % Vitest files, 10 Dec 2026
-\expandafter\newcommand\csname varBACKENDCOLLECTED\endcsname{2,166} % TODO-FINAL backend SQLite run of 10 Dec 2026 (2,169 with the 3 dashboard equivalence tests)
-\expandafter\newcommand\csname varBACKENDPASSED\endcsname{2,157}    % TODO-FINAL
-\expandafter\newcommand\csname varBACKENDSKIPPED\endcsname{9}       % TODO-FINAL
+\expandafter\newcommand\csname varBACKENDCOLLECTED\endcsname{2,169} % backend SQLite, 10 Dec 2026
+\expandafter\newcommand\csname varBACKENDPASSED\endcsname{2,160}
+\expandafter\newcommand\csname varBACKENDSKIPPED\endcsname{9}
 \expandafter\newcommand\csname varTESTDATE\endcsname{10 December 2026}
 % PostgreSQL full package and coverage: 28 Nov 2026, not repeated.
 \expandafter\newcommand\csname varPGCOLLECTED\endcsname{2,032}
