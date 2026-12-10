@@ -547,6 +547,7 @@ def _edge_data(db: Session, today: date) -> None:
     goal(e[1], "kpi", None, b=5.0, t=5.0, c=9.0)  # baseline equals target: unmeasurable
     goal(e[2], "kpi", None, c=None, status="done", due=add_months(m, -4))  # done, no value
     goal(e[3], "objective")  # an empty objective
+    goal(e[3], "kpi", None, status="dropped", c=8.0)  # a dropped top goal counts for nothing
     goal(e[4], "kpi", o1, c=10.0)  # a person goal under someone else's objective
     a = goal(e[5], "objective")
     b_ = goal(e[5], "objective", a, weight=3.0)
