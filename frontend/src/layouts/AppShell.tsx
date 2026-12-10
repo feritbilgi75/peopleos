@@ -44,10 +44,11 @@ function Notifications() {
         <div className="w-80">
           <div className="flex items-center justify-between px-2.5 py-2">
             <p className="t-body font-[560]">Notifications</p>
-            {unread > 0 && (
-              <button className="t-small text-accent hover:underline" onClick={() => read.mutate(undefined)}>Mark all as read</button>
-            )}
           </div>
+          {unread > 0 && (
+            // A menu may hold only menu items: the action is an item, not a loose button.
+            <MenuItem className="h-8 t-small text-accent" onSelect={() => read.mutate(undefined)}>Mark all as read</MenuItem>
+          )}
           {q.isError && <div className="p-2"><ErrorState error={q.error} onRetry={() => q.refetch()} /></div>}
           {q.data?.items.length === 0 &&<p className="px-2.5 pb-2 t-small text-muted">Nothing yet. Decisions on your requests and new tasks appear here.</p>}
           <div className="max-h-96 overflow-y-auto">
@@ -147,12 +148,13 @@ function Rail({
 
 function Brand({ collapsed }: { collapsed: boolean }) {
   return (
-    <Link to="/" className="flex h-[var(--topbar-height)] shrink-0 items-center gap-2.5 border-b border-rail-line px-4" aria-label="PeopleOS home">
+    <Link to="/" className="flex h-[var(--topbar-height)] shrink-0 items-center gap-2.5 border-b border-rail-line px-4" aria-label={collapsed ? "PeopleOS home" : undefined}>
       <img src="/brand/peopleos-mark-dark.svg" alt="" className="size-7" />
       {!collapsed && (
         <span className="flex flex-col leading-tight">
           <span className="t-body font-[640] text-rail-strong [font-stretch:92%]">PeopleOS</span>
           <span className="t-micro font-normal text-rail-ink/75">Corvane Industries</span>
+          <span className="sr-only">, home</span>
         </span>
       )}
     </Link>
@@ -291,10 +293,12 @@ export function AppShell() {
 
             <MenuRoot>
               <MenuTrigger asChild>
-                <button aria-label={`Account: ${user.display_name}`} className="flex items-center gap-2 rounded-md p-1 hover:bg-sunken">
+                <button className="flex items-center gap-2 rounded-md p-1 hover:bg-sunken">
                   <span aria-hidden className="grid size-8 place-items-center rounded-full bg-rail t-micro text-rail-strong">
                     {initials(user.display_name)}
                   </span>
+                  {/* The name is real text, not an aria-label: the initials are the only visible text and are hidden from readers. */}
+                  <span className="sr-only">Account: {user.display_name}</span>
                 </button>
               </MenuTrigger>
               <MenuContent>

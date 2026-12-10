@@ -132,7 +132,7 @@ export function SuccessionPage() {
           <Button size="sm" variant="secondary" aria-label={`${c.plan_id === null ? "Create plan for" : "Open plan for"} ${c.title}`} onClick={() => setEditing(c)}>
             {c.plan_id === null ? "Create plan" : "Open plan"}
           </Button>
-          {c.plan_id === null && <Button size="sm" variant="ghost" aria-label={`Remove critical mark from ${c.title}`} onClick={() => setUnmarking(c)}>Remove mark</Button>}
+          {c.plan_id === null && <Button size="sm" variant="ghost" aria-label={`Remove mark: ${c.title}`} onClick={() => setUnmarking(c)}>Remove mark</Button>}
         </span>
       ),
     },

@@ -54,7 +54,7 @@ test.describe("Module 2: careers and succession", () => {
     // 2. Ayla sets the second step as her target and sees her readiness as a number.
     await signIn(page, "employee");
     await page.goto("/careers");
-    await page.getByRole("button", { name: `Set ${STEP_TWO} as my target` }).click();
+    await page.getByRole("button", { name: `Set as my target: ${STEP_TWO}` }).click();
     await expect(page.getByText("Target step saved", { exact: true })).toBeVisible();
     const target = page.getByRole("region", { name: "Your target step" });
     await expect(target.getByText(STEP_TWO)).toBeVisible();
