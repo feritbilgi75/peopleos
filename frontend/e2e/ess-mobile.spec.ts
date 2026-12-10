@@ -19,8 +19,9 @@ test.use({ ...pixel, viewport: PHONE, screen: PHONE, hasTouch: true, isMobile: t
 test.describe.configure({ timeout: 90_000 }); // a dev server compiles each page the first time it is opened
 
 async function noSideScroll(page: Page, where: string) {
-  const { overflow, wide } = await page.evaluate(() => {
-    const limit = window.innerWidth;
+  // The limit is the phone's width, not window.innerWidth: a phone browser zooms out to fit a page
+  // that is too wide, and innerWidth then grows with the page, which would hide the very fault.
+  const { width, overflow, wide } = await page.evaluate((limit) => {
     const wide: string[] = [];
     for (const el of document.querySelectorAll("main *, header *")) {
       const r = el.getBoundingClientRect();
@@ -29,8 +30,9 @@ async function noSideScroll(page: Page, where: string) {
         wide.push(`${el.tagName.toLowerCase()}.${String(el.getAttribute("class") ?? "").slice(0, 50)} right=${Math.round(r.right)}`);
       }
     }
-    return { overflow: document.documentElement.scrollWidth - limit, wide: wide.slice(0, 5) };
-  });
+    return { width: window.innerWidth, overflow: document.documentElement.scrollWidth - limit, wide: wide.slice(0, 5) };
+  }, PHONE.width);
+  expect(width, `${where}: the browser had to zoom out to fit the page`).toBe(PHONE.width);
   expect(overflow, `${where}: the page scrolls sideways`).toBeLessThanOrEqual(0);
   expect(wide, `${where}: elements wider than the screen`).toEqual([]);
 }
