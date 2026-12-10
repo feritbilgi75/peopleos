@@ -99,6 +99,12 @@ Parola tüm hesaplarda README'de yazan demo parolasıdır (`PeopleOS-demo-2026`;
 | 3 | deniz.arslan@corvane.example | HR administrator (Deniz Arslan) | D2 sonu, D4 |
 | 4 | audit@corvane.example | Auditor (Ingrid Lindqvist) | D4 sonu |
 | yedek | selin.aydin@corvane.example | HR specialist | Anket sonuçları gerekirse |
+| yedek | it.approvals@corvane.example | IT departmanı onaycısı | Yalnız §3 "Yedek adım: departman kuyruğu" |
+| yedek | finance.approvals@corvane.example | Finans departmanı onaycısı | Yalnız §3 "Yedek adım: departman kuyruğu" |
+
+README (10 Aralık): demo etkinliği açıkken (varsayılan; `--no-demo-activity` kapatır) 8 hesap vardır; son ikisi departman onay kuyrukları için eklenir (`seed.py`, `TEAM_APPROVER_ACCOUNTS`). Demo etkinliği kapalıysa "Equipment purchase" talebi 409 `no_approver` ile reddedilir.
+
+Seed komutu kontrolü (10 Aralık, main `4864533`): README hâlâ `uv run python -m app.seed --reset --history` yazıyor ve `seed.py` `--reset` ile `--history` seçeneklerini tanımlıyor. `--reset --history` çökme düzeltmesi main'e girdi; komut aynı kaldı. Bu belge hazırlanırken komut çalıştırılmadı.
 
 Dikkat: demo yöneticisi "Mert Kaya" kurgusal bir kişidir, ekip üyesi Mert ile karıştırmayın; bir cümleyle söyleyin.
 
@@ -156,6 +162,16 @@ Not: Seed `--history` ile modeli eğitir; test AUC 0,60'ın altında kalırsa mo
 
 Kapanış (Deniz, 13:50–14:00): slayt 16.
 
+### Yedek adım: departman onay kuyruğu (süreye dahil değil)
+
+Yalnız soru-cevapta "departmanlar arası süreç var mı?" sorulursa ya da provada demo 13:00'ün altında biterse kullanılır. Ana akışa eklenirse D2'nin 3. adımı (CV skoru, 0:25) çıkarılır ve bu adım en çok 0:45 sürer; toplam 14:20'yi geçmez.
+
+1. Pencere 1 (Ayla) → "My requests" → yeni talep → "Equipment purchase" (alanlar: ne gerekiyor, tahmini maliyet TRY, neden) → gönder. Adımlar: yönetici onayı → IT incelemesi → Finans onayı.
+2. Pencere 2 (Mert Kaya) onaylar; talep IT kuyruğuna geçer.
+3. it.approvals@ ile açılmış pencerede IT onaylar; finance.approvals@ penceresinde Finans onaylar. İki ek pencereyi önceden açın.
+
+Söyle: "Bir adım kişiye değil departman kuyruğuna gidebilir; kuyrukta yetkili kimse yoksa talep 409 ile reddedilir." Bağ: FR-WORKFLOW-013 (departmanlar arası süreç; 10 Aralık'ta kapandı, rapora göre durumu kontrol edin). Ekran görüntüsü yok; çökerse sözlü anlatın.
+
 ## 4. "Demo çökerse" planı
 
 | Belirti | Hemen yapılacak | Süre etkisi |
@@ -181,4 +197,4 @@ Demo yedeği (sırayla): `16-new-request-form.png`, `14-request-detail-history.p
 - [ ] Yol A ya da B baştan sona çalıştı; seed `--reset --history` ile.
 - [ ] Dört profil açık, girişler yapılmış.
 - [ ] Kronometreyle tam prova: slaytlar 8:30, demo 5:20, toplam 14:00 civarı.
-- [ ] Slayt 13'teki "Modules 1–3: comparison in preparation" satırı güncellendi (karşılaştırma hazır olunca).
+- [ ] Slayt 13'teki "Dashboard; 1 user" satırı (run 6, p95 1.700 ms) pano optimizasyonu bitince yeni ölçümle güncellendi.
