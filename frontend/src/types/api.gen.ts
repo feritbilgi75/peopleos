@@ -418,7 +418,8 @@ export interface paths {
         put?: never;
         /**
          * Add Document
-         * @description Attach a .txt or .csv file; PeopleOS suggests its kind and key values (FR-WORKFLOW-012).
+         * @description Attach a .txt, .csv or text-based .pdf file (no OCR); PeopleOS suggests its kind and
+         *     key values with fixed rules, and an approver verifies them (FR-WORKFLOW-012).
          */
         post: operations["add_document_api_v1_workflows_requests__instance_id__documents_post"];
         delete?: never;
