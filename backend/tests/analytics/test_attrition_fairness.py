@@ -319,32 +319,34 @@ def test_people_without_a_usable_birth_date_are_left_out_and_counted(
     assert dim["left_out_people"] >= 40  # everyone in the test split
 
 
-def test_a_gap_between_age_bands_raises_the_audit_warning_only(
+def test_changing_the_age_bands_changes_only_the_audit(
     ctx: Ctx,
     fp: FakePorts,  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Newcomers are the model's high-risk people. Calling them the young band makes the
-    selection rates differ a lot: the audit warns, and nothing else changes."""
+    """Leavers are the people the model flags most. Calling them the young band makes the
+    audited selection rates differ. Scores, coefficients and the main check do not move.
+    (The warning over 20 points is covered by the pure tests: this model flags few people.)"""
     admin = ctx.as_role("hr_admin")
     run = ctx.post(admin, f"{API}/models").json()
     before = admin.get(f"{API}/models/{run['id']}").json()
-    wf = fp.workforce
+    wf = fp.wf
 
     def skewed(*, as_of: date) -> dict[int, str]:
-        recent = date(as_of.year - 1, as_of.month, 1)
         return {
-            pid: AGE_BANDS[0] if p.hire_date >= recent else AGE_BANDS[2]
+            pid: AGE_BANDS[0] if p.termination_date is not None else AGE_BANDS[2]
             for pid, p in wf.people.items()
         }
 
     monkeypatch.setattr(fp.employment_history, "age_bands", skewed)
     after = admin.get(f"{API}/models/{run['id']}").json()
     audit = after["fairness"]["age_audit"]
-    assert audit["review_needed"] is True
-    assert audit["dimensions"][0]["selection_gap"] > MAX_GAP
+    gap = audit["dimensions"][0]["selection_gap"]
+    rates = {g["label"]: g["selection_rate"] for g in audit["dimensions"][0]["groups"]}
+    assert gap > 0.10 and set(rates) == {AGE_BANDS[0], AGE_BANDS[2]}, (rates, gap)
+    assert audit["review_needed"] == (gap > MAX_GAP)
     # Scores, coefficients and the main check do not move when the audit input changes.
-    for key in ("coefficients", "intercept", "threshold", "metrics", "features"):
+    for key in ("coefficients", "threshold", "metrics", "model_card"):
         assert after[key] == before[key], key
     assert after["fairness"]["dimensions"] == before["fairness"]["dimensions"]
     assert after["fairness"]["review_needed"] == before["fairness"]["review_needed"]
@@ -368,7 +370,8 @@ def test_the_model_never_reads_age_training_activation_and_scoring(
     assert admin.get(f"{API}/scores").status_code == 200
     assert admin.get(f"{API}/summary").status_code == 200
     assert fp.employment_history.calls["age_bands"] == 0
-    assert not {"age", "age_band", "birth_date"} & set(run["features"])
+    feature_keys = {f["key"] for f in run["model_card"]["features"]}
+    assert feature_keys and not {"age", "age_band", "birth_date"} & feature_keys
     assert all("age" not in f.split("_") for f in FEATURES)
     monkeypatch.undo()
     assert admin.get(f"{API}/models/{run['id']}").status_code == 200

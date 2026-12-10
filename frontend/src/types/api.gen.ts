@@ -3735,7 +3735,10 @@ export interface paths {
         /** List Forecasts */
         get: operations["list_forecasts_api_v1_analytics_forecasts_get"];
         put?: never;
-        /** Save Forecast */
+        /**
+         * Save Forecast
+         * @description 201 for a new run. 200 with ``already_saved`` when the same forecast was saved before.
+         */
         post: operations["save_forecast_api_v1_analytics_forecasts_post"];
         delete?: never;
         options?: never;
@@ -4139,6 +4142,23 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * AgeAuditOut
+         * @description The protected-group audit: age band only (gender is not held in the HR data).
+         *
+         *     Read-only and for HR admins. The attribute is never a model feature; it is read here to
+         *     measure whether the model treats age groups alike.
+         */
+        AgeAuditOut: {
+            /** Dimensions */
+            dimensions: components["schemas"]["FairnessDimensionOut"][];
+            /** Review Needed */
+            review_needed: boolean;
+            /** Unavailable */
+            unavailable: string[];
+            /** Notice */
+            notice: string;
+        };
         /** AllocationOut */
         AllocationOut: {
             /** Department Id */
@@ -4411,6 +4431,7 @@ export interface components {
             review_needed: boolean;
             /** Notice */
             notice: string;
+            age_audit: components["schemas"]["AgeAuditOut"];
         };
         /** AttritionModelCardFeature */
         AttritionModelCardFeature: {
@@ -6811,6 +6832,11 @@ export interface components {
             recall_gap: number | null;
             /** Review Needed */
             review_needed: boolean;
+            /**
+             * Left Out People
+             * @default 0
+             */
+            left_out_people: number;
         };
         /** FairnessGroupOut */
         FairnessGroupOut: {
@@ -9689,6 +9715,12 @@ export interface components {
             created_at: string;
             /** Created By User Id */
             created_by_user_id: number;
+            /**
+             * Already Saved
+             * @description True when the same forecast was saved before; no new run was added
+             * @default false
+             */
+            already_saved: boolean;
         };
         /** ScaleView */
         ScaleView: {
@@ -18406,7 +18438,9 @@ export interface operations {
     save_forecast_api_v1_analytics_forecasts_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
