@@ -21,6 +21,7 @@ async function signOut(page: Page) {
 
 test.describe("Module 4: HR experience and automation", () => {
   test("two-step document approval with notifications (FR-WORKFLOW-002…006)", async ({ page }) => {
+    test.slow(); // a long three-user flow with an outbox wait: 19.3 s in one run and over the 30 s limit in another on a busy Windows laptop
     const title = `Hybrid exception ${run}`;
     await signIn(page, "employee");
     await nav(page, "My requests").click();
