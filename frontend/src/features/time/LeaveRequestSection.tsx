@@ -2,7 +2,8 @@ import { useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { CalendarPlus } from "lucide-react";
-import { api, ApiError, type Definition, type Instance } from "@/services/api";
+import { ApiError } from "@/services/api";
+import { timeApi, type LeaveRequest, type LeaveRequestInput } from "@/services/hr/time";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { SelectField, TextAreaField } from "@/components/ui/Fields";
@@ -12,28 +13,37 @@ import { StatusPill } from "@/components/ui/StatusPill";
 import { TextField } from "@/components/ui/TextField";
 import { useToast } from "@/components/ui/Toast";
 import { newIdempotencyKey } from "@/lib/id";
-import { STATE_LABEL, STATE_TONE, formatDate } from "@/features/requests/labels";
-import { FormMessage } from "./shared";
+import { STATE_TONE, formatDate } from "@/features/requests/labels";
+import { FormMessage, errorText } from "./shared";
 import { LEAVE_TYPE } from "./weeks";
 
-// Leave requests and their approval belong to Module 4 (FR-TIME-009). This screen only
-// starts one through that module's own endpoints and shows where it stands. The approval
-// rule and the balance booking are not repeated here.
-const KNOWN_FIELDS = new Set(["leave_type", "start_date", "end_date", "reason"]);
+// Leave requests use Module 1's own endpoints (/api/v1/hr/leave/requests, FR-TIME-009).
+// Behind them, Module 4's workflow engine routes the approval and books the balance, so the
+// same request also shows on the Module 4 request pages.
 const FORM_FIELDS = ["leave_type", "start_date", "end_date"];
 const isoToday = () => new Date().toISOString().slice(0, 10);
 
 /** What a request's state means for the balance, in words. */
-function balanceNote(state: string): string {
-  if (state === "approved" || state === "completed") return "Booked: these days are already taken off your balance.";
+export function balanceNote(state: string): string {
+  if (state === "approved" || state === "completed" || state === "in_progress") return "Booked: these days are already taken off your balance.";
   if (state === "rejected" || state === "cancelled") return "Nothing was taken off your balance.";
   return "Not booked yet. It counts against what you can still request until it is decided.";
 }
 
-function RequestDialog({ def, open, onOpenChange }: { def: Definition; open: boolean; onOpenChange: (o: boolean) => void }) {
+/** "1 Dec – 2 Dec · 2 working days" */
+export function leaveSpan(r: LeaveRequest): string {
+  const days = Number(r.days);
+  const range = r.start_date === r.end_date ? formatDate(r.start_date) : `${formatDate(r.start_date)} – ${formatDate(r.end_date)}`;
+  return `${range} · ${days} working day${days === 1 ? "" : "s"}`;
+}
+
+export function LeaveStatus({ r }: { r: LeaveRequest }) {
+  return <StatusPill tone={STATE_TONE[r.status] ?? "neutral"}>{r.status_label}</StatusPill>;
+}
+
+function RequestDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
   const qc = useQueryClient();
   const toast = useToast();
-  const types = def.fields.find((f) => f.name === "leave_type")?.options ?? [];
   const [type, setType] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
@@ -43,9 +53,13 @@ function RequestDialog({ def, open, onOpenChange }: { def: Definition; open: boo
   const idem = useRef(newIdempotencyKey());
   const send = useMutation({
     mutationFn: () =>
-      api.submitRequest(
-        def.key,
-        { leave_type: type, start_date: start, end_date: end || start, ...(note.trim() ? { reason: note.trim() } : {}) },
+      timeApi.requestLeave(
+        {
+          leave_type: type as LeaveRequestInput["leave_type"],
+          start_date: start,
+          end_date: end || start,
+          ...(note.trim() ? { note: note.trim() } : {}),
+        },
         idem.current,
       ),
     onSuccess: () => {
@@ -92,7 +106,7 @@ function RequestDialog({ def, open, onOpenChange }: { def: Definition; open: boo
           placeholder="Choose…"
           error={fieldError("leave_type")}
           onChange={(e) => setType(e.target.value)}
-          options={types.map((t) => ({ value: t, label: LEAVE_TYPE[t] ?? t }))}
+          options={Object.entries(LEAVE_TYPE).map(([value, label]) => ({ value, label }))}
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="First day" type="date" value={start} min={isoToday()} error={fieldError("start_date")} onChange={(e) => setStart(e.target.value)} required />
@@ -105,59 +119,67 @@ function RequestDialog({ def, open, onOpenChange }: { def: Definition; open: boo
   );
 }
 
-function Row({ r }: { r: Instance }) {
+function Row({ r, onCancel, cancelling }: { r: LeaveRequest; onCancel: (r: LeaveRequest) => void; cancelling: boolean }) {
   return (
     <li className="enter flex flex-wrap items-start justify-between gap-3 py-3">
       <div className="min-w-0">
-        <Link to={`/requests/${r.id}`} className="t-body font-[560] hover:text-accent">{r.title}</Link>
-        <p className="t-small text-muted">Sent {formatDate(r.created_at)}{r.current_task ? ` · with ${r.current_task}` : ""}</p>
-        <p className="t-small text-muted">{balanceNote(r.state)}</p>
+        <Link to={`/requests/${r.id}`} className="t-body font-[560] hover:text-accent">
+          {LEAVE_TYPE[r.leave_type] ?? r.leave_type}
+        </Link>
+        <p className="t-small text-muted tabular">{leaveSpan(r)}</p>
+        <p className="t-small text-muted">Sent {formatDate(r.created_at)}{r.waiting_on ? ` · with ${r.waiting_on}` : ""}</p>
+        <p className="t-small text-muted">{balanceNote(r.status)}</p>
+        {r.decision_note && <p className="t-small text-muted">Note: {r.decision_note}</p>}
       </div>
-      <StatusPill tone={STATE_TONE[r.state] ?? "neutral"}>{STATE_LABEL[r.state] ?? r.state}</StatusPill>
+      <div className="flex items-center gap-2">
+        <LeaveStatus r={r} />
+        {r.can_cancel && (
+          <Button variant="ghost" size="sm" loading={cancelling} aria-label={`Withdraw ${LEAVE_TYPE[r.leave_type] ?? r.leave_type} from ${formatDate(r.start_date)}`} onClick={() => onCancel(r)}>
+            Withdraw
+          </Button>
+        )}
+      </div>
     </li>
   );
 }
 
 /** Start a leave request from the leave screen and follow it until it is booked or turned down. */
 export function LeaveRequestSection() {
+  const qc = useQueryClient();
+  const toast = useToast();
   const [open, setOpen] = useState(false);
-  const defs = useQuery({ queryKey: ["definitions"], queryFn: api.definitions });
-  const mine = useQuery({
-    queryKey: ["time", "leave-requests"],
-    queryFn: () => api.myRequests(),
-    select: (all) => all.filter((r) => r.category === "leave"),
+  const mine = useQuery({ queryKey: ["time", "leave-requests"], queryFn: timeApi.leaveRequests });
+  const cancel = useMutation({
+    mutationFn: (r: LeaveRequest) => timeApi.cancelLeave(r.id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["time", "leave-requests"] });
+      void qc.invalidateQueries({ queryKey: ["requests"] });
+      toast({ tone: "success", title: "Request withdrawn", body: "Nothing was taken off your balance." });
+    },
+    onError: (e) => toast({ tone: "error", title: "Could not withdraw the request", body: errorText(e) }),
   });
-  const def = defs.data?.find((d) => d.category === "leave");
-  const needsFullForm = def?.fields.some((f) => f.required && !KNOWN_FIELDS.has(f.name)) ?? false;
   return (
     <Panel
       title="Leave requests"
       description="Your line manager decides. Once a request is approved, the days appear in what changed."
       actions={
-        def &&
-        (needsFullForm ? (
-          <Link to={`/requests/new/${def.key}`} className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 t-small font-[550] hover:bg-sunken">
-            <CalendarPlus aria-hidden className="size-4" />
-            Request leave
-          </Link>
-        ) : (
-          <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
-            <CalendarPlus aria-hidden className="size-4" />
-            Request leave
-          </Button>
-        ))
+        <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
+          <CalendarPlus aria-hidden className="size-4" />
+          Request leave
+        </Button>
       }
     >
       {mine.isPending && <Skeleton className="h-10 w-full" />}
       {mine.isError && <ErrorState error={mine.error} onRetry={() => void mine.refetch()} />}
-      {defs.isSuccess && !def && <p className="t-small text-muted">Leave requests are not set up yet. Ask the People team.</p>}
       {mine.data?.length === 0 && <EmptyState title="No leave requests yet">Ask for time off here. The request goes to your line manager.</EmptyState>}
       {mine.data && mine.data.length > 0 && (
         <ul className="divide-y divide-line" aria-label="Your leave requests">
-          {mine.data.map((r) => <Row key={r.id} r={r} />)}
+          {mine.data.map((r) => (
+            <Row key={r.id} r={r} onCancel={(x) => cancel.mutate(x)} cancelling={cancel.isPending && cancel.variables?.id === r.id} />
+          ))}
         </ul>
       )}
-      {def && !needsFullForm && <RequestDialog def={def} open={open} onOpenChange={setOpen} />}
+      <RequestDialog open={open} onOpenChange={setOpen} />
     </Panel>
   );
 }
