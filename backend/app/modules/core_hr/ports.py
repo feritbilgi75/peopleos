@@ -73,6 +73,10 @@ class CoreHRDirectory(Protocol):
 
     def get(self, employee_id: int) -> EmployeeDTO | None: ...
 
+    def get_many(self, employee_ids: Iterable[int]) -> list[EmployeeDTO]:
+        """Same as ``get`` for each id (terminated included), unknown ids left out."""
+        ...
+
     def reports_of(self, manager_employee_id: int) -> frozenset[int]:
         """All direct and indirect reports of a manager."""
         ...

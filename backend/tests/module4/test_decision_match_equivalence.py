@@ -1,8 +1,12 @@
 """QA-PERF-004: the faster role ranking must give exactly the answers of the old code.
 
 ``DecisionService.match`` now reads the skill names, the course list and the profiles once
-per call instead of once per returned person, and ``SqlSkillsDirectory.profiles`` reads three
-columns instead of ORM objects. This file keeps the old implementations, copied verbatim, as
+per call instead of once per returned person, ``SqlSkillsDirectory.profiles`` reads three
+columns instead of ORM objects, ``SqlCoreHRDirectory.search`` reads columns instead of ORM
+objects, and the manager path reads its team with ``get_many`` instead of one ``get`` per
+person. ``search`` and ``get_many`` are also compared directly with the old reads (name and
+job-title search, LIKE special characters, departments, paging, terminated and unknown ids).
+This file keeps the old implementations, copied verbatim, as
 the reference and compares whole ``AnalysisView`` lists with ``==`` (order, score, per-skill
 breakdown, courses and explanation text) on
 
@@ -24,7 +28,7 @@ from collections.abc import Iterable, Iterator
 from typing import Any
 
 import pytest
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.core.clock import SystemClock
@@ -50,6 +54,40 @@ ROLE = "senior_software_engineer"
 EMAIL = {d.role: d.email for d in DEMO_ACCOUNTS}
 
 # --- The old implementations (reference), copied verbatim -----------------------------------
+
+
+def _escape_like(term: str) -> str:
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+class RefCoreHRDirectory(SqlCoreHRDirectory):
+    """Old ``SqlCoreHRDirectory.search`` (ORM objects) and the old team read (``get`` per id)."""
+
+    def search(
+        self, *, query: str | None, department_id: int | None, limit: int, offset: int
+    ) -> tuple[list[EmployeeDTO], int]:
+        q = self._base().where(HrEmployee.status != "terminated")
+        if query:
+            like = f"%{_escape_like(query.strip().lower())}%"
+            full_name = func.lower(HrEmployee.first_name + " " + HrEmployee.last_name)
+            q = q.where(
+                or_(
+                    full_name.like(like, escape="\\"),
+                    func.lower(HrEmployee.job_title).like(like, escape="\\"),
+                )
+            )
+        if department_id is not None:
+            q = q.where(HrEmployee.department_id == department_id)
+        total = self._db.execute(select(func.count()).select_from(q.subquery())).scalar_one()
+        rows = self._db.execute(
+            q.order_by(HrEmployee.last_name, HrEmployee.first_name, HrEmployee.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+        return [self._to_dto(e, d) for e, d in rows], int(total)
+
+    def get_many(self, employee_ids: Iterable[int]) -> list[EmployeeDTO]:
+        return [e for i in employee_ids if (e := self.get(i)) is not None]
 
 
 def ref_profiles(db: Session, employee_ids: Iterable[int]) -> dict[int, dict[str, int]]:
@@ -116,13 +154,14 @@ def ref_match(
     department_id: int | None,
     limit: int,
 ) -> list[AnalysisView]:
-    """Old ``DecisionService.match``."""
+    """Old ``DecisionService.match`` over the old directory reads."""
+    old_dir = RefCoreHRDirectory(db)
     role = svc._role(role_key)
     if p.has(Permission.EMPLOYEE_READ_ALL):
-        emps, _ = svc._dir.search(query=None, department_id=department_id, limit=10_000, offset=0)
+        emps, _ = old_dir.search(query=None, department_id=department_id, limit=10_000, offset=0)
     else:
         team = svc._team(p)
-        emps = [e for i in sorted(team) if (e := svc._dir.get(i)) is not None]
+        emps = [e for i in sorted(team) if (e := old_dir.get(i)) is not None]
         if department_id is not None:
             emps = [e for e in emps if e.department_id == department_id]
     reqs = [scoring.RequiredSkill(s["skill_key"], s["level"], s["weight"]) for s in role.skills]
@@ -193,6 +232,42 @@ def assert_profiles_same(db: Session) -> None:
     ]
 
 
+def assert_directory_same(db: Session) -> None:
+    """New column-based ``search`` and ``get_many`` against the old ORM reads."""
+    new, old = SqlCoreHRDirectory(db), RefCoreHRDirectory(db)
+    emps = list(db.execute(select(HrEmployee).order_by(HrEmployee.id)).scalars())
+    depts = sorted({e.department_id for e in emps})
+    sample = emps[len(emps) // 2]
+    queries = [
+        None,
+        "",
+        "  ",
+        sample.first_name.upper(),
+        f" {sample.last_name.lower()} ",
+        f"{sample.first_name} {sample.last_name}",
+        sample.job_title[:5],
+        "e",
+        "%",
+        "_",
+        "\\",
+        "no such person",
+    ]
+    for query in queries:
+        for dept in [None, *depts[:3], 10**9]:
+            for limit, offset in ((10_000, 0), (5, 0), (5, 3), (7, 10_000)):
+                kw = {"query": query, "department_id": dept, "limit": limit, "offset": offset}
+                assert new.search(**kw) == old.search(**kw), kw  # type: ignore[arg-type]
+    ids = [e.id for e in emps]
+    terminated = [e.id for e in emps if e.status == "terminated"]
+    for asked in (
+        [],
+        ids,
+        list(reversed(ids)),
+        [*terminated, 10**9, *ids[:3], ids[0], -1],
+    ):
+        assert new.get_many(asked) == old.get_many(dict.fromkeys(asked)), asked
+
+
 # --- 0. Scorer and HTTP ranking (kept from the first batching change) ------------------------
 
 
@@ -249,6 +324,10 @@ def history_db() -> Iterator[Any]:
 def test_history_seed_gives_the_same_matches(history_db: Any) -> None:
     with history_db() as db:
         assert_profiles_same(db)
+        assert_directory_same(db)
+        assert db.execute(
+            select(func.count()).where(HrEmployee.status == "terminated")
+        ).scalar_one()  # leavers are in the data, so the status filter is exercised
         roles = [r.key for r in service(db).roles()]
         depts = sorted(set(db.execute(select(HrEmployee.department_id)).scalars()))
         assert len(roles) >= 3 and len(depts) >= 3
@@ -323,6 +402,7 @@ def test_edge_cases_give_the_same_matches(ctx: Ctx) -> None:
         )
         db.flush()
         assert_profiles_same(db)
+        assert_directory_same(db)
         roles = [r.key for r in svc.roles()]
         assert {"empty", "wide"} <= set(roles)
         depts = sorted(set(db.execute(select(HrEmployee.department_id)).scalars()))

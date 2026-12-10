@@ -265,7 +265,7 @@ class DecisionService:
             )
         else:
             team = self._team(p)
-            emps = [e for i in sorted(team) if (e := self._dir.get(i)) is not None]
+            emps = self._dir.get_many(sorted(team))  # one read per 500, not one per person
             if department_id is not None:
                 emps = [e for e in emps if e.department_id == department_id]
         reqs = [scoring.RequiredSkill(s["skill_key"], s["level"], s["weight"]) for s in role.skills]
