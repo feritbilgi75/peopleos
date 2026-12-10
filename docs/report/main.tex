@@ -12,7 +12,7 @@
 \usepackage{graphicx,booktabs,longtable,array,float,enumitem,tikz,calc}
 \usetikzlibrary{shapes.geometric,arrows.meta}
 \usepackage[font=small,labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false,skip=3pt]{caption}
-\usepackage{fancyhdr,titlesec,needspace,tocloft,url}
+\usepackage{fancyhdr,titlesec,needspace,tocloft,url,multicol}
 \urlstyle{tt}
 \makeatletter\g@addto@macro\UrlBreaks{\do\-\do\,\do\_\do\=\do\?\do\&}\makeatother
 \renewcommand{\cftsecfont}{\sffamily\bfseries}\renewcommand{\cftsubsecfont}{\sffamily\small}
@@ -49,8 +49,8 @@
 
 % Page and text layout
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{1.6mm}
-\linespread{1.02}
+\setlength{\parskip}{1.3mm}
+\linespread{1.0}
 \setlist{nosep,leftmargin=*,itemsep=1pt,topsep=1pt,parsep=0pt}
 \setlength{\tabcolsep}{4pt}
 \renewcommand{\arraystretch}{1.1}
@@ -66,6 +66,7 @@
 \setlength{\intextsep}{6pt plus 2pt minus 2pt}
 \setlength{\LTpre}{3pt}\setlength{\LTpost}{3pt}
 \raggedbottom
+\makeatletter\setlength{\@fptop}{0pt}\setlength{\@fpsep}{10pt plus 2pt}\makeatother % float pages start at the top
 \hfuzz=1pt
 \emergencystretch=2em
 \Urlmuskip=0mu plus 1mu\relax
@@ -118,7 +119,7 @@
     \draw[#5,fill=#3,line width={2*#1 cm}] (24.66,21) circle (4.2);
     \draw[#5,fill=#3,line width={2*#1 cm}] (7.34,21) circle (4.2);
   \end{tikzpicture}}
-\newcommand{\peoplelogo}{\pmark{0.09}{inkc}{inkc}{accentc}{white}\hspace{2mm}{\sffamily\bfseries\fontsize{24}{26}\selectfont\color{inkc}PeopleOS}\hspace{12mm}\pmark{0.16}{inkc}{inkc}{accentc}{white}}
+\newcommand{\peoplelogo}{\pmark{0.07}{inkc}{inkc}{accentc}{white}\hspace{2mm}{\sffamily\bfseries\fontsize{20}{22}\selectfont\color{inkc}PeopleOS}\hspace{12mm}\pmark{0.1}{inkc}{inkc}{accentc}{white}}
 
 % Code listings
 \lstdefinestyle{peopleos}{
@@ -160,7 +161,7 @@
   \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-92mm]current page.north west)
     {\sffamily\bfseries\fontsize{42}{44}\selectfont\color{white}PeopleOS\par};
   \node[anchor=north west,inner sep=0,text width=140mm,align=left] at ([xshift=22mm,yshift=-116mm]current page.north west)
-    {\sffamily\fontsize{15}{19}\selectfont\color{railink}Software architecture report for an HR platform.\\All four HRM modules are implemented. 13 of 175 requirement rows are partial or not built.\par};
+    {\sffamily\fontsize{15}{19}\selectfont\color{railink}Software architecture report for an HR platform.\\All four HRM modules are implemented. \var{FROPEN} of \var{FRLEAF} requirement rows are partial or not built.\par};
   \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-170mm]current page.north west)
     {\sffamily\fontsize{11}{15}\selectfont\color{railink}CS411 Software Architecture Design, 2026-2027 Fall\par Project \#2 report. Version of \var{REPORTDATE}.\par};
   \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-198mm]current page.north west)
