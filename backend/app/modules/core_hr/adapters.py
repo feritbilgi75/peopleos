@@ -35,7 +35,7 @@ class SqlCoreHRDirectory:
         )
 
     @staticmethod
-    def _columns() -> Select[Any]:
+    def _columns() -> Select[*tuple[Any, ...]]:
         """The ``EmployeeDTO`` fields as plain columns, in field order (no ORM objects)."""
         return select(
             HrEmployee.id,
