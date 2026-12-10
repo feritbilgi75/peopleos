@@ -20,24 +20,20 @@ The name says what the product is: an operating system for people work. The logo
 \toprule
 \rowcolor{sunken} \textbf{Module} & \textbf{Sub-features built (code package)} & \textbf{Size} \\
 \midrule
-1 Core HR and Workforce Administration (\code{core\_\allowbreak{}hr}) & Employee records, organisation and positions, time and leave, payroll and benefits, self-service (\code{hris}, \code{org}, \code{attendance}, \code{payroll}, \code{ess}) & 24 tables (\code{hr\_\allowbreak{}}), 71 API operations under \code{/\allowbreak{}hr} \\
+1 Core HR and Workforce Administration (\code{core\_\allowbreak{}hr}) & Employee records, organisation and positions, time and leave, payroll and benefits, self-service (\code{hris}, \code{org}, \code{attendance}, \code{payroll}, \code{ess}) & \var{TABLESHR} tables (\code{hr\_}), \var{OPSHR} API operations under \mbox{\code{/hr}} \\
 \rl
-2 Talent Acquisition and Development (\code{talent}) & Recruiting, onboarding and offboarding, performance and goals, learning, careers and succession (\code{recruiting}, \code{lifecycle}, \code{performance}, \code{learning}, \code{career}) & 45 tables (\code{ta\_\allowbreak{}}), 113 API operations under \code{/\allowbreak{}talent}, 3 scheduled jobs \\
+2 Talent Acquisition and Development (\code{talent}) & Recruiting, onboarding and offboarding, performance and goals, learning, careers and succession (\code{recruiting}, \code{lifecycle}, \code{performance}, \code{learning}, \code{career}) & \var{TABLESTA} tables (\code{ta\_}), \var{OPSTA} API operations under \mbox{\code{/talent}}, 3 scheduled jobs \\
 \rl
-3 People Analytics and Workforce Intelligence (\code{analytics}) & Dashboard, forecasts and scenarios, attrition prediction, skills intelligence (\code{dashboard}, \code{planning}, \code{attrition}, \code{skills}) & 7 tables (\code{pa\_\allowbreak{}}), 28 API operations under \code{/\allowbreak{}analytics} \\
+3 People Analytics and Workforce Intelligence (\code{analytics}) & Dashboard, forecasts and scenarios, attrition prediction, skills intelligence (\code{dashboard}, \code{planning}, \code{attrition}, \code{skills}) & \var{TABLESPA} tables (\code{pa\_}), \var{OPSPA} API operations under \mbox{\code{/analytics}} \\
 \rl
-4 AI-Powered HR Experience and Process Automation (\code{experience}) & HR Copilot, workflow automation, decision support, engagement (\code{copilot}, \code{workflows}, \code{decision}, \code{engagement}) & 17 tables (\code{xp\_\allowbreak{}}), 37 API operations \\
+4 AI-Powered HR Experience and Process Automation (\code{experience}) & HR Copilot, workflow automation, decision support, engagement (\code{copilot}, \code{workflows}, \code{decision}, \code{engagement}) & \var{TABLESXP} tables (\code{xp\_}), \var{OPSXP} API operations \\
 \bottomrule
 \end{tabular}
 \end{table}
-The shared platform adds six tables for identity, audit and notifications. The whole system has 99 tables and 265 API operations. Two of the 19 sub-features of the module catalogue are marked “partial”: workflow automation (4.2.2) and decision support (4.2.3). Section~\ref{s9-1} gives the reasons. Every row of the requirement catalogue has a status, and we do not call a partial feature complete.
+The shared platform adds \var{TABLESPLAT} tables for identity, audit and notifications, and \var{OPSPLAT} operations for sign-in, the directory and health checks. The whole system has \var{TABLES} tables and \var{OPS} API operations. All 19 sub-features of the module catalogue are implemented (FR-PLAT-005). Where a feature stops short, section~\ref{s9-1} names the limit. Every requirement row has a status, and we do not call a partial row complete.
 
 \needspace{6\baselineskip}\subsection{Scope and the instructor’s messages}\label{s1-3}
-The first text of the assignment said: “Implement only Marketing Automation Module”. It defines four modules, and none of them is about marketing. No other sentence mentions marketing either. We logged this point as clarification RC-001 and wrote down four readings. The name is a leftover for Module 4. Or it means a new fifth module. Or it means the recruiting part of Module 2. Or each team may choose one module.
-
-Only Module 4 has “Automation” in its name. On 24 November 2026 the team decided to build Module 4 and recorded the decision. On 27 November 2026 the instructor wrote to the groups: “all four HRM modules should be implemented”. This replaced the decision of 24 November. We built Modules 1 to 3 on 28 November 2026. The updated assignment text (PDF created on 1 December 2026) now says: “Implement the whole HRM.” We implemented all four modules. The code matches it. No other requirement changed.
-
-The message gave no depth and no grading detail. We chose the depth of one vertical slice for each PDF item. The confirmation of this reading is still open. Our repository holds only the team’s copy of the message, not the original, so we quote one sentence only.
+The first text of the assignment said: “Implement only Marketing Automation Module”. None of the four modules is about marketing. We logged this as clarification RC-001. On 24 November 2026 we built Module 4, the only one with “Automation” in its name. On 27 November 2026 the instructor wrote to the groups: “all four HRM modules should be implemented”. We built Modules 1 to 3 on 28 November 2026. The updated assignment text (PDF created on 1 December 2026) says: “Implement the whole HRM.” All four modules are implemented, so RC-001 is superseded. No other requirement changed. The text gives no depth or grading detail, so we built one vertical slice for each PDF item. Our repository holds only the team’s copy of the message, so we quote one sentence only.
 
 \needspace{6\baselineskip}\subsection{Where the assignment items are answered}\label{s1-4}
 \begin{table}[!htbp]
@@ -49,7 +45,7 @@ The message gave no depth and no grading detail. We chose the depth of one verti
 Stakeholders with expectations and contributions & 2\\
 Quality attributes: security, privacy, performance, reliability & 3.1\\
 Main requirements & 3.2, App.\ A\\
-High-level architecture: module, component and connector, allocation views & 4.3 to 4.6\\
+High-level architecture: Module Styles, Component \& Connector Styles, Allocation Styles & 4.3 to 4.6\\
 Rationale and architectural patterns & 4.1, 4.2\\
 Name and logo & 1.1\\\bottomrule
 \end{tabular}
@@ -68,7 +64,7 @@ Screenshots, diagrams, code excerpts, 30 pages at most & 4, 5, all\\\bottomrule
 \end{table}
 
 \needspace{6\baselineskip}\subsection{Conventions}\label{s1-5}
-Requirement IDs start with FR for functional requirements and QA for quality requirements. An ADR is an architecture decision record: a short note with the context, the decision and the cost. We have \var{ADRS}{} of them. The demo company is Corvane Industries. All people, pay rates and data are made up. The report uses the results of our runs of 24, 27 and 28 November 2026.
+Requirement IDs start with FR for functional requirements and QA for quality requirements. An ADR is an architecture decision record: a short note with the context, the decision and the cost. We have \var{ADRS}{} of them. The demo company is Corvane Industries. All people, pay rates and data are made up. The report uses our runs of 24, 27 and 28 November and 10 December 2026, and each result names its date.
 
-The code is in the GitHub repository \url{https://github.com/feritbilgi75/peopleos} and in the file \code{CS411\_\allowbreak{}Project2\_\allowbreak{}Code\_\allowbreak{}peopleos.zip}. The README.md at the repository root explains the structure, how to run the project and where the tests are. The repository has \var{SCREENSHOTS}{} screenshots. This report shows 12 screenshots of Modules 1 to 3, eight of Module 4 and two of the sign-in page. The full set is in the repository.
+The code is in the GitHub repository \url{https://github.com/feritbilgi75/peopleos} and in the file \code{CS411\_\allowbreak{}Project2\_\allowbreak{}Code\_\allowbreak{}peopleos.zip}. The README.md at the repository root explains the structure, how to run the project and where the tests are. The repository has \var{SCREENSHOTS}{} screenshots. This report shows eight of Modules 1 to 3, eight of Module 4 and two of the sign-in page.
 

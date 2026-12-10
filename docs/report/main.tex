@@ -12,7 +12,7 @@
 \usepackage{graphicx,booktabs,longtable,array,float,enumitem,tikz,calc}
 \usetikzlibrary{shapes.geometric,arrows.meta}
 \usepackage[font=small,labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false,skip=3pt]{caption}
-\usepackage{fancyhdr,titlesec,needspace,tocloft,url}
+\usepackage{fancyhdr,titlesec,needspace,tocloft,url,multicol}
 \urlstyle{tt}
 \makeatletter\g@addto@macro\UrlBreaks{\do\-\do\,\do\_\do\=\do\?\do\&}\makeatother
 \renewcommand{\cftsecfont}{\sffamily\bfseries}\renewcommand{\cftsubsecfont}{\sffamily\small}
@@ -160,7 +160,7 @@
   \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-92mm]current page.north west)
     {\sffamily\bfseries\fontsize{42}{44}\selectfont\color{white}PeopleOS\par};
   \node[anchor=north west,inner sep=0,text width=140mm,align=left] at ([xshift=22mm,yshift=-116mm]current page.north west)
-    {\sffamily\fontsize{15}{19}\selectfont\color{railink}Software architecture report for an HR platform.\\All four HRM modules are implemented. 13 of 175 requirement rows are partial or not built.\par};
+    {\sffamily\fontsize{15}{19}\selectfont\color{railink}Software architecture report for an HR platform.\\All four HRM modules are implemented. \var{FROPEN} of \var{FRLEAF} requirement rows are partial or not built.\par};
   \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-170mm]current page.north west)
     {\sffamily\fontsize{11}{15}\selectfont\color{railink}CS411 Software Architecture Design, 2026-2027 Fall\par Project \#2 report. Version of \var{REPORTDATE}.\par};
   \node[anchor=north west,inner sep=0,text width=150mm,align=left] at ([xshift=22mm,yshift=-198mm]current page.north west)

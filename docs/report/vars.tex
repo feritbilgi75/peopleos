@@ -1,20 +1,49 @@
 % Numbers used in the text. Change a number here only; the text reads it with \var{NAME}.
-% Sources: docs/testing/TEST_REPORT.md, PROJECT_STATUS.md, benchmarks/results/SUMMARY.md, and commands run on 28 Nov 2026.
+% Sources: docs/testing/TEST_REPORT.md, PROJECT_STATUS.md, benchmarks/results/SUMMARY.md, and commands run on 28 Nov and 10 Dec 2026.
 % PGPASSED, PGSKIPPED and PGMINUTES come from the full backend package on PostgreSQL 16.2 on 28 Nov 2026 (main commit aa54813).
 % BACKENDPASSED, BACKENDSKIPPED, COVERAGE and STATEMENTS come from pytest --cov=app on SQLite, 28 Nov 2026.
 \newcommand{\var}[1]{\csname var#1\endcsname}
-\expandafter\newcommand\csname varE2E\endcsname{78}          % end-to-end tests (Playwright), 15 spec files
-\expandafter\newcommand\csname varVITEST\endcsname{649}      % frontend unit tests (Vitest)
-\expandafter\newcommand\csname varE2EFILES\endcsname{15}     % end-to-end spec files
-\expandafter\newcommand\csname varVITESTFILES\endcsname{52}  % Vitest test files
-\expandafter\newcommand\csname varBACKENDCOLLECTED\endcsname{2,032} % pytest --collect-only on 28 Nov 2026
+% TODO-NUMBERS: the test numbers below (E2E to STATEMENTS, and TESTDATE) are still those of 28 Nov 2026.
+% They are replaced in a separate pass from docs/testing/TEST_REPORT.md.
+\expandafter\newcommand\csname varE2E\endcsname{78}          % TODO-NUMBERS end-to-end tests (Playwright)
+\expandafter\newcommand\csname varVITEST\endcsname{649}      % TODO-NUMBERS frontend unit tests (Vitest)
+\expandafter\newcommand\csname varE2EFILES\endcsname{15}     % TODO-NUMBERS end-to-end spec files
+\expandafter\newcommand\csname varVITESTFILES\endcsname{52}  % TODO-NUMBERS Vitest test files
+\expandafter\newcommand\csname varBACKENDCOLLECTED\endcsname{2,032} % TODO-NUMBERS pytest --collect-only on 28 Nov 2026
+\expandafter\newcommand\csname varBACKENDPASSED\endcsname{2,023}    % TODO-NUMBERS
+\expandafter\newcommand\csname varBACKENDSKIPPED\endcsname{9}       % TODO-NUMBERS
+\expandafter\newcommand\csname varPGPASSED\endcsname{2,030}  % TODO-NUMBERS PostgreSQL full package, counted from the progress output (no summary line)
+\expandafter\newcommand\csname varPGSKIPPED\endcsname{2}     % TODO-NUMBERS
+\expandafter\newcommand\csname varPGMINUTES\endcsname{164}   % TODO-NUMBERS
+\expandafter\newcommand\csname varCOVERAGE\endcsname{97.7}   % TODO-NUMBERS
+\expandafter\newcommand\csname varSTATEMENTS\endcsname{21,548} % TODO-NUMBERS
+\expandafter\newcommand\csname varTESTDATE\endcsname{28 November 2026} % TODO-NUMBERS date of the test runs in section 6
+\expandafter\newcommand\csname varSEEDAUC\endcsname{0.8592}  % TODO-NUMBERS test AUC of the seeded model (from the brief; the seed AUC test failed in our run of 10 Dec, see report)
+% Counts of the code on 10 Dec 2026 (counted from backend/app, backend/openapi.json and the docs folders).
 \expandafter\newcommand\csname varSCREENSHOTS\endcsname{66}  % PNG files in docs/screenshots
 \expandafter\newcommand\csname varADRS\endcsname{12}         % files in docs/adr
-\expandafter\newcommand\csname varREPORTDATE\endcsname{28 November 2026}
-\expandafter\newcommand\csname varBACKENDPASSED\endcsname{2,023}
-\expandafter\newcommand\csname varBACKENDSKIPPED\endcsname{9}
-\expandafter\newcommand\csname varPGPASSED\endcsname{2,030}  % PostgreSQL full package, counted from the progress output (no summary line)
-\expandafter\newcommand\csname varPGSKIPPED\endcsname{2}
-\expandafter\newcommand\csname varPGMINUTES\endcsname{164}
-\expandafter\newcommand\csname varCOVERAGE\endcsname{97.7}
-\expandafter\newcommand\csname varSTATEMENTS\endcsname{21,548}
+\expandafter\newcommand\csname varREPORTDATE\endcsname{10 December 2026}
+\expandafter\newcommand\csname varTABLES\endcsname{103}      % distinct __tablename__ values in backend/app
+\expandafter\newcommand\csname varTABLESHR\endcsname{25}
+\expandafter\newcommand\csname varTABLESTA\endcsname{46}
+\expandafter\newcommand\csname varTABLESPA\endcsname{7}
+\expandafter\newcommand\csname varTABLESXP\endcsname{19}
+\expandafter\newcommand\csname varTABLESPLAT\endcsname{6}    % identity_ 2, audit_ 2, ntf_ 2
+\expandafter\newcommand\csname varOPS\endcsname{284}         % get/post/put/patch/delete in backend/openapi.json
+\expandafter\newcommand\csname varOPSHR\endcsname{76}        % /api/v1/hr
+\expandafter\newcommand\csname varOPSTA\endcsname{116}       % /api/v1/talent
+\expandafter\newcommand\csname varOPSPA\endcsname{28}        % /api/v1/analytics
+\expandafter\newcommand\csname varOPSXP\endcsname{48}        % workflows, decision, engagement, copilot, policies, experience
+\expandafter\newcommand\csname varOPSPLAT\endcsname{16}      % auth, me, modules, directory, audit, system, notifications, health
+\expandafter\newcommand\csname varPERMS\endcsname{52}        % members of Permission in platform/identity/permissions.py
+\expandafter\newcommand\csname varPORTS\endcsname{22}        % fields of Ports in app/container.py, without the HireListener hook
+\expandafter\newcommand\csname varREVISIONS\endcsname{20}    % files in backend/migrations/versions
+\expandafter\newcommand\csname varHEAD\endcsname{merge\_\allowbreak{}wave\_\allowbreak{}heads} % the single Alembic head
+\expandafter\newcommand\csname varTHREATS\endcsname{53}      % T1 to T53 in docs/security/THREAT_MODEL.md
+\expandafter\newcommand\csname varFLOWS\endcsname{6}         % tests in backend/tests/integration/test_cross_module_flows.py
+\expandafter\newcommand\csname varQAS\endcsname{14}          % quality attribute scenarios
+\expandafter\newcommand\csname varFRLEAF\endcsname{175}      % leaf FR rows in REQUIREMENTS.md
+\expandafter\newcommand\csname varFRIMPL\endcsname{170}
+\expandafter\newcommand\csname varFRPARTIAL\endcsname{4}     % FR-TIME-006, FR-TIME-009, FR-ESS-008, FR-ATTR-009
+\expandafter\newcommand\csname varFRNOT\endcsname{1}         % FR-FORECAST-009
+\expandafter\newcommand\csname varFROPEN\endcsname{5}        % partial plus not implemented

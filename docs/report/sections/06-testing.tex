@@ -2,18 +2,20 @@
 \needspace{6\baselineskip}\subsection{Strategy and results}\label{s6-1}
 We test against the requirements. Test names carry requirement IDs, and the catalogue lists the tests of each requirement. The suite is a pyramid. Many fast unit tests check pure rules. Integration tests call the HTTP API through a test client with a real database. Security tests list every route from the OpenAPI document, and each route must need a session. Reliability tests run concurrent requests and simulate crashes. Architecture tests check the import rules of section~\ref{s4}. Vitest tests cover forms and role-aware screens. End-to-end tests drive the running stack with Playwright.
 
-Time and data are deterministic. Tests use a frozen clock, a seeded data set and the deterministic Copilot provider. No test needs a network or a paid key. Most API tests of Module 3 run on synthetic port fakes. Only the five cross-module flows and the seed test use the real adapters. \autoref{t-suites} counts the backend tests by category. We counted them with \code{pytest --\allowbreak{}collect-\allowbreak{}only} on 28 November 2026. \autoref{t-results} lists the results of each run.
+Time and data are deterministic. Tests use a frozen clock, a seeded data set and the deterministic Copilot provider. No test needs a network or a paid key. Most API tests of Module 3 run on synthetic port fakes. Only the \var{FLOWS}{} cross-module flows and the seed tests use the real adapters. \autoref{t-suites} counts the backend tests by category with \code{pytest --\allowbreak{}collect-\allowbreak{}only}, and \autoref{t-results} lists the result of each run. % TODO-NUMBERS: counts and dates of t-suites and t-results
+
+The work of 10 December added new kinds of test. They cover workflow documents and department queues, the attrition group check and the seed AUC floor. A CSRF walk finds every Module 4 mutation route in the live app and sends a wrong token. Others cover overtime, part-month and unpaid-day pay, profile changes, candidate erasure, internal moves, the shortlist and team allocation. An equivalence test shows that two applications with the same CV and different identities get the same rank.
 
 \begin{table}[!htbp]
 \centering\tablefont
-\caption{Backend tests by category on 28 November 2026. Each case of a parametrized test counts once.}\label{t-suites}
+\caption{Backend tests by category on \var{TESTDATE}. Each case of a parametrized test counts once.}\label{t-suites}
 \begin{tabular}{Y{0.17}R{0.07}Y{0.76}}
 \toprule
 \rowcolor{sunken} \textbf{Category} & \textbf{Tests} & \textbf{What the tests prove} \\
 \midrule
 Unit & 489 & Passwords, sessions, audit chain, access policy, rate limiter. The workflow state machine. Copilot rules, scoring, sentiment. Pure rules of Module 2: screening, pipeline, checklists, review cycle, 360 feedback, learning, career. \\
 \rl
-Integration & 61 & Login, role matrix, audit API, catalogue, directory, health, seed command, worker jobs, the five cross-module flows and the seed id sequences. \\
+Integration & 61 & Login, role matrix, audit API, catalogue, directory, health, seed command, worker jobs, the cross-module flows and the seed id sequences. \\
 \rl
 Core HR (Module 1) & 455 & HRIS, organisation, time and leave, payroll, self-service, the leave ledger, seed. \\
 \rl
@@ -44,7 +46,7 @@ Backend on SQLite (28 Nov) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}
 \rl
 Backend on PostgreSQL 16.2 (28 Nov) & Full package: \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{PGPASSED}{} passed}, \var{PGSKIPPED}{} skipped, none failed. The run took \var{PGMINUTES}{} minutes and we did not repeat it. Eight PostgreSQL-only tests ran there, and one SQLite-only test was skipped, so PostgreSQL passed 7 more tests. The tool pytest printed no summary line. We counted the progress characters: 2,030 dots, two skips, no failures. The collected total agrees. An earlier run had 16 failures from id sequences (finding F10), now fixed. \\
 \rl
-Migrations (28 Nov) & One head, \code{m2\_\allowbreak{}career}. \code{alembic check} reports no new operations on SQLite. On PostgreSQL, \code{upgrade head}, \code{check}, \code{downgrade} and \code{upgrade} ran clean, and the schema equals the SQLite one. \\
+Migrations (28 Nov) & One head at that time. Since 10 December the single head is \code{\var{HEAD}}. \code{alembic check} reports no new operations on SQLite. On PostgreSQL, \code{upgrade head}, \code{check}, \code{downgrade} and \code{upgrade} ran clean, and the schema equals the SQLite one. \\
 \rl
 Backend coverage (28 Nov) & \var{COVERAGE}{} \% of \var{STATEMENTS}{} statements, line coverage on SQLite. \\
 \rl

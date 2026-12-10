@@ -2,7 +2,7 @@
 \needspace{6\baselineskip}\subsection{Quality attributes and their scenarios}\label{s3-1}
 The assignment names four quality attributes that customers ask for: security, data privacy, high performance and reliability. We treat them as the main drivers of the architecture. We add modifiability and testability, because a small team builds four large modules in one term.
 
-A quality attribute scenario makes a wish measurable. It names a source, a stimulus, an environment, an artifact, a response and a response measure. \autoref{t-qas} shows the fourteen scenarios that drive the design. The targets are proposals, and sections~\ref{s6} and~\ref{s8} report what we measured.
+A quality attribute scenario makes a wish measurable. It names a source, a stimulus, an environment, an artifact, a response and a response measure. \autoref{t-qas} shows the \var{QAS}{} scenarios that drive the design. The targets are proposals, and sections~\ref{s6} and~\ref{s8} report what we measured.
 
 \begin{table}[!htbp]
 \centering\tablefont
@@ -51,9 +51,9 @@ Some scenarios want different things, and we chose a side in four cases.
 \end{itemize}
 
 \needspace{6\baselineskip}\subsection{Main requirements}\label{s3-2}
-The requirement catalogue holds 175 leaf functional requirements (plus 15 parent rows) and 43 quality requirements. Each one has a priority (must, should, could), acceptance criteria and test IDs. Of the 175 leaf requirements, 162 are implemented, 5 are partial and 8 are not implemented. Four of the missing rows are in Module 4: document processing, cross-department processes, recruitment recommendations and workforce allocation. The other four are part-month pay (FR-PAY-009), an HR-approved name change (FR-ESS-009), leave requests inside Module 1 (FR-TIME-009) and a duplicate guard for forecasts (FR-FORECAST-009). The partial rows are FR-TIME-006, FR-ESS-008, FR-ATS-009, FR-CAREER-005 and FR-ATTR-009. Section~\ref{s9-1} explains each one. \autoref{t-req} gives the count for each area. The functional rows sum to 175 and the quality rows to 43. A row lists the main requirements of its area, not every one.
+The requirement catalogue holds \var{FRLEAF} leaf functional requirements (plus 15 parent rows) and 43 quality requirements. Each one has a priority (must, should, could), acceptance criteria and test IDs. Of the \var{FRLEAF} leaf requirements, \var{FRIMPL} are implemented, \var{FRPARTIAL} are partial and \var{FRNOT} is not implemented. The partial rows are FR-TIME-006, FR-TIME-009, FR-ESS-008 and FR-ATTR-009. The missing row is a duplicate guard for saved forecasts (FR-FORECAST-009). Section~\ref{s9-1} explains each one. \autoref{t-req} gives the count for each area, and a row lists the main requirements of its area, not every one.
 
-\clearpage\begingroup\tablefont
+\begingroup\tablefont
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7661\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.0796\linewidth-2\tabcolsep\relax}}
 \caption{Main requirements by area. The full list with acceptance criteria is in the requirement catalogue of the repository.}\label{t-req}\\
 \toprule
@@ -70,7 +70,7 @@ The requirement catalogue holds 175 leaf functional requirements (plus 15 parent
 \endlastfoot
 Platform (FR-PLAT, 7) & Sign in with work e-mail and password. Sign out and expire sessions. Show only what the role allows, and check it again on the server. Let auditors verify the audit log. Show the real module status. Offer a read-only people directory. Report liveness and readiness. & M \\
 \arrayrulecolor{linec}\hline
-Core HR (FR-HRIS, ORG, TIME, PAY, ESS, 44) & Hire, edit and end employees with job history. Keep contracts and personnel files private to the owner and HR. Manage departments, positions and headcount. Track time, absences and an append-only leave ledger. Run monthly payroll with four-eyes approval and payslips. Offer self-service screens on phone and desktop. & M, S \\
+Core HR (FR-HRIS, ORG, TIME, PAY, ESS, 44) & Hire, edit and end employees with job history. Keep contracts and personnel files private to the owner and HR. Manage departments, positions and headcount. Track time, absences and an append-only leave ledger. Run monthly payroll with four-eyes approval, overtime and part-month pay. Offer self-service on phone and desktop, with HR-approved profile changes. & M, S \\
 \arrayrulecolor{linec}\hline
 Talent (FR-ATS, LIFE, PERF, LEARN, CAREER, 45) & Run requisitions and a hiring pipeline with an explained CV score. Run onboarding and offboarding cases with tasks. Run review cycles, goals and anonymous 360 feedback. Keep a course catalogue, skill assessments and certifications. Show career paths, internal openings and succession plans. & M, S \\
 \arrayrulecolor{linec}\hline
@@ -78,9 +78,9 @@ People analytics (FR-DASH, FORECAST, ATTR, SKILL, SCEN, 45) & Show 12 workforce 
 \arrayrulecolor{linec}\hline
 HR assistant (FR-AI, 6) & Answer questions on policy, pay, leave and benefits with cited sources. Use only data the asker may see, and check this before retrieval. Keep private conversation history. Keep versioned policies with access levels. Switch the model provider by configuration. Limit the rate and write audit events. & M \\
 \arrayrulecolor{linec}\hline
-Workflows (FR-WORKFLOW, 13) & Store workflow definitions as data. Let employees submit requests. Move requests only along allowed transitions. Let only the assigned person act, and never the requester. Send notifications reliably. Keep a full history. Make retries safe with idempotency keys. Route steps to someone who can act. Offer a builder for HR administrators. & M \\
+Workflows (FR-WORKFLOW, 13) & Store workflow definitions as data. Let employees submit requests. Move requests only along allowed transitions. Let only the assigned person act, and never the requester. Send notifications reliably. Keep a full history. Make retries safe with idempotency keys. Route steps to someone who can act, also in other departments. Read attached text documents. Offer a builder for HR administrators. & M \\
 \arrayrulecolor{linec}\hline
-Decision support (FR-DECISION, 8) & Score skills against role profiles with a visible breakdown. Suggest training for each gap. Match talent to roles without protected attributes. Require human review of every recommendation, and never by its creator. Keep a history. & M \\
+Decision support (FR-DECISION, 8) & Score skills against role profiles with a visible breakdown. Suggest training for each gap. Match talent to roles without protected attributes. Rank candidates and suggest team allocations. Require human review of every recommendation, and never by its creator. Keep a history. & M \\
 \arrayrulecolor{linec}\hline
 Engagement (FR-ENGAGE, 7) & Run surveys, optionally anonymous. Give HR a feedback inbox without identities. Support recognition. Estimate sentiment of free text. Report only groups of 5 or more. Resist difference attacks. & M \\
 \arrayrulecolor{linec}\hline

@@ -1,25 +1,25 @@
 \needspace{3\baselineskip}\section{Limits and future work}\label{s9}
 Here is what we did not build or check. All items are still open.
 
-\needspace{3\baselineskip}\subsection{Assignment features we did not build}\label{s9-1}
-The module catalogue marks two sub-features as partial. These are the reasons.
+\needspace{3\baselineskip}\subsection{Where the assignment features stop}\label{s9-1}
+All 19 sub-features of the catalogue are implemented. These are the open rows and the limits of each feature.
 \begin{itemize}
-\item \textbf{Workflow automation (4.2.2) is partial.} Document processing (FR-WORKFLOW-012) is not built. We have a “document approval” request type, but the system cannot upload, read, classify or extract data from documents. Cross-departmental processes (FR-WORKFLOW-013) are not built. A step can go to the line manager, the People team or HR administrators only.
-\item \textbf{Decision support (4.2.3) is partial.} Recruitment recommendations (FR-DECISION-007) and workforce allocation (FR-DECISION-008) are not built. Role matching ranks existing employees for one role. It does not rank candidates, plan headcount or move people between teams.
-\item \textbf{Copilot and benefits (4.2.1).} The Copilot answers benefit questions from the policy text only. It does not read the enrolments or payslips of the asker, and it cannot enrol anyone.
-\item \textbf{Modules 1 to 3.} Four rows are not built. Pay for part of a month, overtime pay and pay cuts for unpaid absence (FR-PAY-009). An HR-approved change of name or work e-mail (FR-ESS-009). Leave requests inside Module 1 (FR-TIME-009), which stay in Module 4 on purpose. A duplicate guard for saved forecasts (FR-FORECAST-009).
-\item \textbf{Five rows are partial.} The ledger concurrency proof ran once, in the full PostgreSQL run of 28 November 2026 on an embedded PostgreSQL 16.2. It is skipped on SQLite and has not run in CI (FR-TIME-006). The 390 px proof is one unit test and one end-to-end spec (FR-ESS-008). Candidate retention dates are stored and nothing deletes data (FR-ATS-009). An internal hire does not change the employee record in Module 1 (FR-CAREER-005). The attrition model has no group fairness metric (FR-ATTR-009).
+\item \textbf{Open rows.} The ledger race test ran once, in the full PostgreSQL run of 28 November 2026. It is skipped on SQLite and has not run in CI (FR-TIME-006). A leave request starts in Module 1, but Module 4 holds and approves it (FR-TIME-009). The phone proof is one unit test and one end-to-end spec, and there is no offline mode (FR-ESS-008). The group check of the attrition model has no protected groups (FR-ATTR-009). Saving a forecast twice gives two runs (FR-FORECAST-009).
+\item \textbf{Module 1.} Payroll rates and brackets are fictional. Only unpaid absence cuts pay. A week approved after its month’s run is approved is never paid. An approved change of name or work e-mail updates the HR record only. The sign-in e-mail does not change, because identity has no port to write it. There is no native mobile app.
+\item \textbf{Module 2.} HR erases candidate data by hand, and no job does it on a schedule. Access grants are records only: the system is not connected to a directory service or an e-mail system. CVs are plain text, so a PDF CV is not read.
+\item \textbf{Module 4.} Document reading takes plain .txt and .csv files only and uses keyword and pattern rules. A PDF is refused, and nothing is read by a model. The Copilot is rule-based by default, and no real language model was ever called. It answers benefit questions from the policy text only. Shortlists and allocations are proposals: accepting one moves nobody.
 \end{itemize}
 
 \needspace{6\baselineskip}\subsection{What we did not verify}\label{s9-2}
 \begin{itemize}
-\item We ran PostgreSQL only as an embedded 16.2 build on Windows, not the image of the Compose file. We never ran \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build}. The CI Docker job passed on 27 November, before Modules 1 to 3, and no CI run covers them.
-\item No real language model was called. The OpenAI-compatible adapter is tested only with a fake transport.
-\item The attrition model learns from synthetic data. No test checks that the seeded model reaches AUC 0.60. The AUC values prove the pipeline, not model quality.
-\item Most API tests of Module 3 use synthetic port fakes. Only the cross-module flows and the seed test use the real adapters.
-\item We ran no automated accessibility audit. We did not repeat the dependency audits after 24 November.
-\item The load test covers the platform and Module 4. Dashboard speed has no repeatable benchmark. Role matching at 5,000 employees takes about 1.1 to 1.4 seconds against a 300 ms target.
-\item All measurements come from one laptop that also ran the load generator. Some screenshots show test records.
+\item We never ran \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build} on this machine. The last CI runs are from 27 November, before Modules 1 to 3, so no CI run covers them or the work of 10 December. PostgreSQL ran only as an embedded 16.2 build.
+\item Test results carry the date of their run. The full PostgreSQL package, the coverage run and the mutation checks date from 28 November, before the work of 10 December. % TODO-NUMBERS: update after the new runs
+\item In our run of 10 December the seed AUC test failed: seeding the history stopped with a negative net pay for one employee. % TODO-NUMBERS: remove if the seed is fixed
+\item The attrition model learns from synthetic data. Its AUC proves the pipeline, not model quality. The demo groups of the group check are small, so its rates are noisy.
+\item The OpenAI-compatible adapter is tested only with a fake transport. We ran no automated accessibility audit and did not repeat the dependency audits after 24 November.
+\item Role matching at 5,000 employees takes about 1.1 to 1.4 seconds against a 300 ms target. The dashboard misses its target already at 1,218 employees. % TODO-PERF
+\item All measurements come from one laptop that also ran the load generator, and the three runs differ in machine and data size. Some screenshots show test records.
+\item We have no written confirmation of the scope reading or of the language choice (RC-002, a React and TypeScript client) from the instructor.
 \end{itemize}
 
 \needspace{6\baselineskip}\subsection{Known limits of the design}\label{s9-3}
@@ -31,28 +31,27 @@ The module catalogue marks two sub-features as partial. These are the reasons.
 \item The CSRF token is not bound to the session. Both cookies use SameSite=Strict, which is the main defense.
 \item Expired sessions are not purged. The audit chain detects tampering but cannot prevent it, and it has no external anchor.
 \item Notifications are in-app only. The worker process must run, and nothing alerts on the age of the outbox.
+\item SQLite is a development and test option only. Its driver starts the outer transaction at the first SAVEPOINT, so a later error in the same request cannot roll that row back. PostgreSQL is not affected, and we did not fix this in this version (ADR-004).
 \end{itemize}
 
 \subsubsection*{Modules 1 to 3}
 \begin{itemize}
-\item Payroll rates and tax brackets are fictional. Payroll reads no time data. Holidays are not modeled.
-\item Personnel documents sit in the database (2 MB each) with no virus scan. Bonuses and deductions can be deleted, not edited.
-\item CVs are plain text, and screening is keyword matching. Access grants, onboarding documents and courses are records. No IT system and no learning platform is called.
+\item Personnel documents sit in the database (2 MB each) with no virus scan. Bonuses and deductions can be deleted, not edited. Holidays are not modeled.
+\item Onboarding documents and courses are records. No IT system and no learning platform is called.
 \item 360 feedback: the request row says who answered, so a database administrator can see it. Comments can reveal their writer. No job reminds people of late reviews.
-\item “One training at a time” is a lock inside one process. The attrition model caps training at 8,000 rows.
-\item A pay-grade raise in a scenario skips planned hires. The absenteeism indicator ignores public holidays.
+\item “One training at a time” is a lock inside one process. The attrition model caps training at 8,000 rows. A pay-grade raise in a scenario skips planned hires.
 \end{itemize}
 
 \subsubsection*{Module 4}
 \begin{itemize}
-\item The Copilot is rule-based by default, with lexical (BM25) retrieval. The optional model has no circuit breaker.
-\item The workflow builder is form-based, not drag and drop. There is no “failed” workflow state.
+\item Retrieval is lexical (BM25). The optional model has no circuit breaker.
+\item The workflow builder is form-based, not drag and drop. There is no “failed” workflow state. The equipment example needs the two demo approver accounts.
 \item Approved leave cannot be cancelled, and the days are not given back. A later step may have no approver.
 \item Survey anonymity does not protect against a database insider. HR can subtract two live views. A visible group with written answers can have fewer than 5 people.
 \end{itemize}
 
 \subsection{Future work}\label{s9-4}
-We would work in this order. First, run Compose with Docker and read a clean CI run for all four modules. Second, repeat the PostgreSQL package and the coverage run after every change. Third, close the open requirement rows. Fourth, load the role matching data in one query and measure the dashboard. Fifth, add the second sign-in factor, bind the CSRF token to the session and move the rate limiters to Redis. Last, add e-mail notifications and an alert on the age of the outbox.
+We would work in this order. First, run Compose with Docker and read a clean CI run for all four modules. Second, repeat the PostgreSQL package, the coverage run and the mutation checks. Third, speed up the dashboard and the Talent reads, and raise the database connection limit. Fourth, close the open requirement rows. Fifth, add the second sign-in factor, bind the CSRF token to the session and move the rate limiters to Redis. Last, add e-mail notifications and an alert on the age of the outbox.
 
 \clearpage
 \appendix
@@ -66,29 +65,29 @@ We would work in this order. First, run Compose with Docker and read a clean CI 
 \toprule
 \rowcolor{sunken} \textbf{Requirement} & \textbf{Element} & \textbf{Implementation} & \textbf{Tests} & \textbf{Status} \\
 \midrule
-FR-PLAT-001 to 007, QA-SEC-001 to 009 & Identity, audit, catalogue, health & \code{platform/\allowbreak{}identity}, \code{platform/\allowbreak{}audit}, \code{platform/\allowbreak{}catalogue}, \code{LoginPage.\allowbreak{}tsx} & \code{integration/\allowbreak{}test\_\allowbreak{}auth\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}audit\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}modules\_\allowbreak{}api.\allowbreak{}py}, \code{security/\allowbreak{}*} & Pass \\
+FR-PLAT-001 to 007, QA-SEC-001 to 009 & Identity, audit, catalogue, health & \code{platform/\allowbreak{}identity}, \code{platform/\allowbreak{}audit}, \code{platform/\allowbreak{}catalogue}, \code{LoginPage.\allowbreak{}tsx} & \code{integration/\allowbreak{}test\_\allowbreak{}auth\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}audit\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}modules\_\allowbreak{}api.\allowbreak{}py}, \code{security/\allowbreak{}*} (with \code{test\_\allowbreak{}csrf\_\allowbreak{}module4.\allowbreak{}py}) & Pass \\
 \rl
 FR-AI-001 to 006, QA-SEC-010 & Copilot, policy base, provider port & \code{experience/\allowbreak{}copilot/\allowbreak{}*}, \code{providers/\allowbreak{}*} & \code{module4/\allowbreak{}test\_\allowbreak{}copilot\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}copilot\_\allowbreak{}scope.\allowbreak{}py} & Pass, FR-AI-001 limited \\
 \rl
-FR-WORKFLOW-001 to 011, QA-REL-002, 003 & Workflow engine, outbox, worker & \code{experience/\allowbreak{}workflows/\allowbreak{}*}, \code{notifications/\allowbreak{}*}, \code{worker.\allowbreak{}py} & \code{module4/\allowbreak{}test\_\allowbreak{}workflows\_\allowbreak{}api.\allowbreak{}py}, \code{reliability/\allowbreak{}test\_\allowbreak{}outbox\_\allowbreak{}relay.\allowbreak{}py}, \code{test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py} & Pass. 012 and 013 not built \\
+FR-WORKFLOW-001 to 013, QA-REL-002, 003 & Workflow engine, outbox, worker & \code{experience/\allowbreak{}workflows/\allowbreak{}*}, \code{notifications/\allowbreak{}*}, \code{worker.\allowbreak{}py} & \code{module4/\allowbreak{}test\_\allowbreak{}workflows\_\allowbreak{}api.\allowbreak{}py}, \code{reliability/\allowbreak{}test\_\allowbreak{}outbox\_\allowbreak{}relay.\allowbreak{}py}, \code{test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py}, \code{test\_\allowbreak{}workflows\_\allowbreak{}documents\_\allowbreak{}and\_\allowbreak{}teams.\allowbreak{}py} & Pass \\
 \rl
-FR-DECISION-001 to 006, FR-ENGAGE-001 to 007 & Decision support, engagement & \code{experience/\allowbreak{}decision/\allowbreak{}*}, \code{engagement/\allowbreak{}*} & \code{module4/\allowbreak{}test\_\allowbreak{}decision\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}engagement\_\allowbreak{}privacy.\allowbreak{}py} & Pass. DECISION-007 and 008 not built \\
+FR-DECISION-001 to 008, FR-ENGAGE-001 to 007 & Decision support, engagement & \code{experience/\allowbreak{}decision/\allowbreak{}*}, \code{engagement/\allowbreak{}*} & \code{module4/\allowbreak{}test\_\allowbreak{}decision\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}decision\_\allowbreak{}staffing.\allowbreak{}py}, \code{test\_\allowbreak{}engagement\_\allowbreak{}privacy.\allowbreak{}py} & Pass \\
 \rl
 FR-HRIS, FR-ORG (17) & HRIS, organisation & \code{core\_\allowbreak{}hr/\allowbreak{}hris}, \code{org} & \code{core\_\allowbreak{}hr/\allowbreak{}test\_\allowbreak{}hris\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}org\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}document\_\allowbreak{}limits.\allowbreak{}py} & Pass \\
 \rl
-FR-TIME, FR-PAY, FR-ESS (27) & Time, payroll, self-service & \code{core\_\allowbreak{}hr/\allowbreak{}attendance}, \code{payroll}, \code{ess} & \code{core\_\allowbreak{}hr/\allowbreak{}test\_\allowbreak{}time\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}leave\_\allowbreak{}ledger.\allowbreak{}py}, \code{test\_\allowbreak{}payroll\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}payroll\_\allowbreak{}hardening.\allowbreak{}py}, \code{test\_\allowbreak{}ess\_\allowbreak{}api.\allowbreak{}py} & Pass. 3 not built, 2 partial \\
+FR-TIME, FR-PAY, FR-ESS (27) & Time, payroll, self-service & \code{core\_\allowbreak{}hr/\allowbreak{}attendance}, \code{payroll}, \code{ess} & \code{core\_\allowbreak{}hr/\allowbreak{}test\_\allowbreak{}time\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}leave\_\allowbreak{}ledger.\allowbreak{}py}, \code{test\_\allowbreak{}payroll\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}payroll\_\allowbreak{}time.\allowbreak{}py}, \code{test\_\allowbreak{}ess\_\allowbreak{}profile\_\allowbreak{}change.\allowbreak{}py} & Pass. 3 partial \\
 \rl
-FR-ATS, FR-LIFE (18) & Recruiting, lifecycle & \code{talent/\allowbreak{}recruiting}, \code{lifecycle} & \code{talent/\allowbreak{}test\_\allowbreak{}recruiting\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}lifecycle\_\allowbreak{}api.\allowbreak{}py} & Pass. 1 partial \\
+FR-ATS, FR-LIFE (18) & Recruiting, lifecycle & \code{talent/\allowbreak{}recruiting}, \code{lifecycle} & \code{talent/\allowbreak{}test\_\allowbreak{}recruiting\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}recruiting\_\allowbreak{}erasure.\allowbreak{}py}, \code{test\_\allowbreak{}lifecycle\_\allowbreak{}api.\allowbreak{}py} & Pass \\
 \rl
-FR-PERF, FR-LEARN, FR-CAREER (27) & Performance, learning, careers & \code{talent/\allowbreak{}performance}, \code{learning}, \code{career} & \code{talent/\allowbreak{}test\_\allowbreak{}performance\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}learning\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}career\_\allowbreak{}api.\allowbreak{}py} & Pass. 1 partial \\
+FR-PERF, FR-LEARN, FR-CAREER (27) & Performance, learning, careers & \code{talent/\allowbreak{}performance}, \code{learning}, \code{career} & \code{talent/\allowbreak{}test\_\allowbreak{}performance\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}learning\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}career\_\allowbreak{}moves.\allowbreak{}py} & Pass \\
 \rl
 FR-DASH, FR-FORECAST, FR-SCEN (27) & Dashboard, planning & \code{analytics/\allowbreak{}dashboard}, \code{planning} & \code{analytics/\allowbreak{}test\_\allowbreak{}dashboard\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}dashboard\_\allowbreak{}privacy.\allowbreak{}py}, \code{test\_\allowbreak{}forecast\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}scenario\_\allowbreak{}api.\allowbreak{}py} & Pass. 1 not built \\
 \rl
-FR-ATTR, FR-SKILL (18) & Attrition, skills & \code{analytics/\allowbreak{}attrition}, \code{skills} & \code{analytics/\allowbreak{}test\_\allowbreak{}attrition\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}ml.\allowbreak{}py}, \code{test\_\allowbreak{}skills\_\allowbreak{}api.\allowbreak{}py} & Pass. 1 partial \\
+FR-ATTR, FR-SKILL (18) & Attrition, skills & \code{analytics/\allowbreak{}attrition}, \code{skills} & \code{analytics/\allowbreak{}test\_\allowbreak{}attrition\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}attrition\_\allowbreak{}fairness.\allowbreak{}py}, \code{test\_\allowbreak{}skills\_\allowbreak{}api.\allowbreak{}py} & Pass. 1 partial \\
 \rl
 QA-REL-008, QA-MOD-003 & Cross-module flows, ports & \code{app/\allowbreak{}container.\allowbreak{}py}, \code{tests/\allowbreak{}architecture} & \code{integration/\allowbreak{}test\_\allowbreak{}cross\_\allowbreak{}module\_\allowbreak{}flows.\allowbreak{}py}, \code{architecture/\allowbreak{}test\_\allowbreak{}module\_\allowbreak{}boundaries.\allowbreak{}py} & Pass \\
 \rl
-QA-PERF-001 to 008 & Pagination, indexes, jobs & \code{benchmarks/\allowbreak{}locustfile.\allowbreak{}py} & Locust, \code{analytics/\allowbreak{}test\_\allowbreak{}forecast\_\allowbreak{}perf.\allowbreak{}py} & 004 not met, 008 not measured \\
+QA-PERF-001 to 008 & Pagination, indexes, jobs & \code{benchmarks/\allowbreak{}locustfile.\allowbreak{}py}, \code{locustfile\_\allowbreak{}m123.\allowbreak{}py} & Locust, \code{analytics/\allowbreak{}test\_\allowbreak{}forecast\_\allowbreak{}perf.\allowbreak{}py} & 001 partly met, 004 and 008 not met \\ % TODO-PERF
 \rl
 QA-USE-001 & Design system & \code{frontend/\allowbreak{}src/\allowbreak{}components/\allowbreak{}ui} & Manual review only & Partial \\
 \bottomrule
