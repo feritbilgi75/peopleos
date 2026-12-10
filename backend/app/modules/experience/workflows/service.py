@@ -900,7 +900,13 @@ class WorkflowService:
             p,
             "workflow.document_added",
             f"workflow:{inst.id}:document:{doc.id}",
-            {"kind": analysis.kind, "size_bytes": len(data), "result": "accepted"},
+            {
+                "kind": analysis.kind,
+                "content_type": checked.content_type,
+                "size_bytes": len(data),
+                **({"pages": checked.pages} if checked.pages is not None else {}),
+                "result": "accepted",
+            },
         )
         return self._document_views([doc])[0]
 

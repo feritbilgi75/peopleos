@@ -185,6 +185,7 @@ def test_medical_report_is_classified_and_dates_are_suggested(ctx: Ctx) -> None:
     (event,) = _events(ctx, "workflow.document_added")
     assert event.details == {
         "kind": "medical_report",
+        "content_type": "text/plain",
         "size_bytes": len(MEDICAL.encode()),
         "result": "accepted",
     }
@@ -212,7 +213,8 @@ def test_upload_allow_list_size_and_harmful_content(ctx: Ctx) -> None:
         r = _upload(ctx, ayla, iid, name, data)
         return r.status_code, r.json()["error"]["code"]
 
-    assert code("report.pdf", b"%PDF-1.7 ...") == (422, "file_type")
+    assert code("report.pdf", b"%PDF-1.7 ...") == (422, "pdf_unreadable")  # more in *_pdf_*
+    assert code("report.docx", b"PK\x03\x04") == (422, "file_type")
     assert code("photo.png", b"\x89PNG\r\n\x1a\n") == (422, "file_type")
     assert code("setup.exe", b"MZ\x90\x00") == (422, "executable_content")
     assert code("invoice.exe.txt", b"total 10.00 TRY") == (422, "executable_content")
@@ -230,7 +232,7 @@ def test_upload_allow_list_size_and_harmful_content(ctx: Ctx) -> None:
     # Negative numbers in a CSV are data, not formulas.
     assert _upload(ctx, ayla, iid, "ok.csv", b"item,cost\nrefund,-12.50").status_code == 201
     rejected = _events(ctx, "workflow.document_rejected")
-    assert len(rejected) == 14
+    assert len(rejected) == 15
     assert all(set(e.details) == {"result", "size_bytes"} for e in rejected)
 
 
