@@ -71,6 +71,15 @@ class PayslipDetail:
 
 
 @dataclass(frozen=True)
+class OvertimeNotPaid:
+    """An approved overtime week that the run does not pay, with the reason."""
+
+    employee: HrEmployee
+    week_start: date
+    reason: str  # domain.TOO_OLD
+
+
+@dataclass(frozen=True)
 class BankChangeRow:
     change: HrBankChange
     employee: HrEmployee
@@ -445,8 +454,16 @@ class PayrollService:
             raise Conflict("The run is approved and locked.", code="run_locked")
         if self._previous_open(run):
             raise Conflict("An earlier run of this year is not approved.", code="previous_run_open")
-        slips, lines = self._compute(run)
+        slips, lines, paid_weeks = compute_run(self._repo, run.period, run.id)
         self._repo.replace_payslips(run.id, slips, lines)
+        try:
+            self._repo.replace_paid_weeks(run.id, paid_weeks)
+        except IntegrityError:
+            # Another run claimed one of these overtime weeks at the same time.
+            raise Conflict(
+                "Another payroll run is paying the same overtime; calculate again.",
+                code="overtime_claimed",
+            ) from None
         self._repo.link_bonuses(run.period, run.id)
         run.status = domain.CALCULATED
         run.version = (run.version or 0) + 1
@@ -461,14 +478,14 @@ class PayrollService:
             p,
             events.PAYROLL_CALCULATED,
             f"payroll_run:{run.id}",
-            {"period": run.period, "employee_count": run.employee_count, "version": run.version},
+            {
+                "period": run.period,
+                "employee_count": run.employee_count,
+                "version": run.version,
+                "brought_forward_weeks": sum(1 for w in paid_weeks if w["brought_forward"]),
+            },
         )
         return run
-
-    def _compute(
-        self, run: HrPayrollRun
-    ) -> tuple[list[dict[str, Any]], list[list[dict[str, Any]]]]:
-        return compute_run(self._repo, run.period, run.id)
 
     def approve(self, p: Principal, run_id: int, version: int) -> HrPayrollRun:
         run = self._run(run_id, lock=True)
@@ -505,6 +522,23 @@ class PayrollService:
         if rows:
             self._sensitive_read(p, f"payroll_run:{run.id}:payslips")
         return run, rows
+
+    def overtime_not_paid(self, run: HrPayrollRun) -> list[OvertimeNotPaid]:
+        """Late approved overtime weeks this open run will not pay (too old). An approved run
+        is history: it lists nothing. No pay value is returned, only who and which week."""
+        if run.status == domain.APPROVED:
+            return []
+        found = [
+            (emp_id, week)
+            for emp_id, week, status in _late_weeks(self._repo, run.period, run.id)
+            if status == domain.TOO_OLD
+        ]
+        people = self._repo.employees(e for e, _ in found)
+        return [
+            OvertimeNotPaid(people[e], domain.week_start(*week), domain.TOO_OLD)
+            for e, week in found
+            if e in people
+        ]
 
     # --- payslips ----------------------------------------------------------
 
@@ -648,10 +682,29 @@ class PayrollService:
 # --- run computation (shared with the seed) ---------------------------------
 
 
+def _late_weeks(
+    repo: PayrollRepository, period: str, run_id: int | None
+) -> list[tuple[int, tuple[int, int], str]]:
+    """Approved overtime weeks of earlier, locked months that no run paid:
+    (employee, (ISO year, ISO week), ``pay`` or ``too_old``). A week of a month without an
+    approved run is not late: that month's own run will pay it."""
+    locked = repo.approved_periods()
+    out: list[tuple[int, tuple[int, int], str]] = []
+    for emp_id, y, w, _minutes in repo.unclaimed_overtime_weeks(run_id):
+        week_period = domain.week_period(y, w)
+        if week_period not in locked:
+            continue
+        status = domain.late_week_status(week_period, period)
+        if status is not None:
+            out.append((emp_id, (y, w), status))
+    return out
+
+
 def compute_run(
     repo: PayrollRepository, period: str, run_id: int
-) -> tuple[list[dict[str, Any]], list[list[dict[str, Any]]]]:
-    """Build payslip and line rows for every employee paid in ``period``."""
+) -> tuple[list[dict[str, Any]], list[list[dict[str, Any]]], list[dict[str, Any]]]:
+    """Build payslip and line rows for every employee paid in ``period``, and the overtime
+    weeks the run pays (its own weeks and late weeks brought forward, FR-PAY-009)."""
     year, _ = domain.parse_period(period)
     first_day = domain.period_start(period)
     pay_rows = repo.all_pay_changes()
@@ -674,14 +727,24 @@ def compute_run(
 
     # Time facts (FR-PAY-009): approved overtime of the weeks whose Thursday is in the period,
     # and unpaid absence days. Attendance owns these tables; payroll only reads them.
+    # Late weeks: approved after their own month was locked, not paid by any run yet, and
+    # not older than domain.BROUGHT_FORWARD_MONTHS. They are paid here once.
     last_day = domain.period_end(period)
-    overtime = repo.approved_overtime(domain.weeks_of_period(period))
+    own_weeks: dict[int, list[tuple[int, int, int]]] = defaultdict(list)
+    for emp_id, y, w, minutes in repo.approved_overtime_weeks(domain.weeks_of_period(period)):
+        own_weeks[emp_id].append((y, w, minutes))
+    late_minutes = {(e, y, w): m for e, y, w, m in repo.unclaimed_overtime_weeks(run_id)}
+    late_weeks: dict[int, list[tuple[int, int, int]]] = defaultdict(list)
+    for emp_id, (y, w), status in _late_weeks(repo, period, run_id):
+        if status == domain.PAY_LATE:
+            late_weeks[emp_id].append((y, w, late_minutes[(emp_id, y, w)]))
     unpaid = repo.unpaid_absences(first_day, last_day)
     calendar_days = last_day.day
     working_days = time_rules.working_days_between(first_day, last_day)
 
     slips: list[dict[str, Any]] = []
     lines: list[list[dict[str, Any]]] = []
+    paid_weeks: list[dict[str, Any]] = []
     for emp in repo.all_employees():
         if not domain.is_paid_in(emp.hire_date, emp.termination_date, period):
             continue
@@ -697,8 +760,21 @@ def compute_run(
                 time_rules.working_days_between(max(a, span[0]), min(b, span[1]))
                 for a, b in unpaid.get(emp.id, [])
             ),
-            overtime_minutes=overtime.get(emp.id, 0),
+            overtime_minutes=sum(m for _, _, m in own_weeks.get(emp.id, [])),
         )
+        carried: list[calc.BroughtForward] = []
+        for y, w, minutes in late_weeks.get(emp.id, []):
+            week_period = domain.week_period(y, w)
+            # The rate of the week's own month: what it would have paid on time.
+            then = _annual_base(
+                pay_rows.get(emp.id, []),
+                comps.get(emp.id),
+                domain.period_start(week_period),
+                week_period,
+            )
+            carried.append(
+                calc.BroughtForward(domain.week_start(y, w), minutes, calc.base_pay(then or annual))
+            )
         try:
             r = calc.calculate(
                 calc.PayInput(
@@ -708,6 +784,7 @@ def compute_run(
                     deductions=tuple(deductions[emp.id]),
                     cumulative_tax_base=cumulative.get(emp.id, Decimal(0)),
                     time=worked,
+                    brought_forward=tuple(carried),
                 )
             )
         except calc.NegativeNet:
@@ -740,7 +817,19 @@ def compute_run(
                 for ln in r.lines
             ]
         )
-    return slips, lines
+        for weeks, late in ((own_weeks.get(emp.id, []), False), (late_weeks.get(emp.id, []), True)):
+            paid_weeks += [
+                {
+                    "employee_id": emp.id,
+                    "week_start": domain.week_start(y, w),
+                    "iso_year": y,
+                    "iso_week": w,
+                    "overtime_minutes": minutes,
+                    "brought_forward": late,
+                }
+                for y, w, minutes in weeks
+            ]
+    return slips, lines, paid_weeks
 
 
 def _annual_base(

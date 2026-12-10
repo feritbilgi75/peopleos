@@ -5,6 +5,7 @@ Every expected value is worked out by hand in the comment next to it. Rates are 
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal as D
 
 import pytest
@@ -189,6 +190,56 @@ def test_golden_overtime_payslip_every_step() -> None:
     earnings = sum(ln.amount for ln in r.lines if ln.kind == "earning")
     deductions = sum(ln.amount for ln in r.lines if ln.kind == "deduction")
     assert earnings == r.gross and earnings - deductions == r.net
+
+
+def test_golden_brought_forward_overtime_payslip_every_step() -> None:
+    """A late week of October (approved after October was locked) is paid in November as
+    its own line, at October's rate. The ten steps are the same; only step 2 grows."""
+    late = calc.BroughtForward(date(2026, 10, 19), 180, D("37500.00"))
+    r = calc.calculate(
+        PayInput(
+            annual_base=D("540000.00"),
+            time=WorkedTime(**NOV_2026, employed_days=30, overtime_minutes=180),
+            brought_forward=(late,),
+        )
+    )
+    assert r.base_pay == D("45000.00")  # 1: 540,000 / 12
+    assert r.overtime_pay == D("900.00")  # own week: 45,000 / 225 x 1.5 = 300/h x 3 h
+    assert r.brought_forward_pay == D("750.00")  # 37,500 / 225 x 1.5 = 250/h x 3 h
+    assert r.gross == D("46650.00")  # 2: 45,000 + 900 + 750
+    assert r.ssi_base == D("46650.00")  # 3: under the ceiling
+    assert r.employee_ssi == D("6531.00")  # 4: 46,650 x 14%
+    assert r.employee_unemployment == D("466.50")  # 4: 46,650 x 1%
+    assert r.taxable_base == D("39652.50")  # 5: 46,650 - 6,531 - 466.50
+    assert r.income_tax == D("5947.88")  # 6: 39,652.50 x 15% = 5,947.875
+    assert r.stamp_tax == D("354.07")  # 7: 46,650 x 0.759% = 354.0735
+    assert r.net == D("33350.55")  # 9: 46,650 - 6,531 - 466.50 - 5,947.88 - 354.07
+    assert r.employer_ssi == D("7230.75")  # 10: 46,650 x 15.5%
+    assert r.employer_unemployment == D("933.00")  # 10: 46,650 x 2%
+    assert r.employer_cost == D("54813.75")  # 10: 46,650 + 7,230.75 + 933
+    earning_lines = [(ln.code, ln.label, ln.amount) for ln in r.lines if ln.kind == "earning"]
+    assert earning_lines == [
+        ("BASE", "Base pay", D("45000.00")),
+        ("OVERTIME", "Overtime, 3:00 h at 1.5x", D("900.00")),
+        (
+            "OVERTIME_BF",
+            "Overtime brought forward (week of 2026-10-19), 3:00 h at 1.5x",
+            D("750.00"),
+        ),
+    ]
+    earnings = sum(ln.amount for ln in r.lines if ln.kind == "earning")
+    deductions = sum(ln.amount for ln in r.lines if ln.kind == "deduction")
+    assert earnings == r.gross and earnings - deductions == r.net
+
+
+def test_brought_forward_week_needs_minutes() -> None:
+    with pytest.raises(ValueError, match="invalid_time"):
+        calc.calculate(
+            PayInput(
+                annual_base=D("540000.00"),
+                brought_forward=(calc.BroughtForward(date(2026, 10, 19), 0, D("37500.00")),),
+            )
+        )
 
 
 def test_overtime_rate_and_rounding() -> None:

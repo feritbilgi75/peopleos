@@ -436,8 +436,19 @@ class RunPayslipOut(BaseModel):
     bank_last4: str | None
 
 
+class OvertimeNotPaidOut(BaseModel):
+    """An approved late overtime week the open run does not pay (FR-PAY-009)."""
+
+    employee_id: int
+    employee_number: str
+    employee_name: str
+    week_start: date
+    reason: str  # too_old: older than the brought-forward limit
+
+
 class RunDetailOut(RunOut):
     payslips: list[RunPayslipOut]
+    overtime_not_paid: list[OvertimeNotPaidOut] = []
 
 
 def _run(r: HrPayrollRun) -> RunOut:
@@ -496,6 +507,16 @@ def get_run(
                 bank_last4=r.payslip.bank_last4,
             )
             for r in rows
+        ],
+        overtime_not_paid=[
+            OvertimeNotPaidOut(
+                employee_id=n.employee.id,
+                employee_number=n.employee.employee_number,
+                employee_name=f"{n.employee.first_name} {n.employee.last_name}",
+                week_start=n.week_start,
+                reason=n.reason,
+            )
+            for n in svc.overtime_not_paid(run)
         ],
     )
 

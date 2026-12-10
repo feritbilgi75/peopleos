@@ -14,7 +14,7 @@ function Row({ label, value, strong }: { label: string; value: string; strong?: 
   return (
     <div className="flex items-baseline justify-between gap-4 py-1.5">
       <dt className={strong ? "t-body font-[600]" : "t-body text-muted"}>{label}</dt>
-      <dd className={strong ? "t-body font-[600] tabular" : "t-body tabular"}>{value}</dd>
+      <dd className={strong ? "t-body shrink-0 font-[600] tabular" : "t-body shrink-0 tabular"}>{value}</dd>
     </div>
   );
 }
@@ -35,7 +35,7 @@ function Body({ p }: { p: Payslip }) {
           <section key={g.kind} aria-label={g.title}>
             <h3 className="t-small font-[600]">{g.title}</h3>
             <dl className="divide-y divide-line">
-              {lines.map((l) => <Row key={l.code} label={l.label} value={money(l.amount)} />)}
+              {lines.map((l, i) => <Row key={`${l.code}-${i}`} label={l.label} value={money(l.amount)} />)}
             </dl>
           </section>
         );

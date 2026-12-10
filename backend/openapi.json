@@ -26443,6 +26443,41 @@
     "type": "object",
     "title": "OrgPositionPatch"
    },
+   "OvertimeNotPaidOut": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_number": {
+      "type": "string",
+      "title": "Employee Number"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "week_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Week Start"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "employee_number",
+     "employee_name",
+     "week_start",
+     "reason"
+    ],
+    "title": "OvertimeNotPaidOut",
+    "description": "An approved late overtime week the open run does not pay (FR-PAY-009)."
+   },
    "OverviewPage": {
     "properties": {
      "cycle": {
@@ -29452,6 +29487,14 @@
       },
       "type": "array",
       "title": "Payslips"
+     },
+     "overtime_not_paid": {
+      "items": {
+       "$ref": "#/components/schemas/OvertimeNotPaidOut"
+      },
+      "type": "array",
+      "title": "Overtime Not Paid",
+      "default": []
      }
     },
     "type": "object",
