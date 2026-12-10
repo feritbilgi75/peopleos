@@ -228,6 +228,7 @@ def absenteeism_rate(
     """
     start = month_start(period_end)
     scheduled: dict[int, float] = {}
+    weekdays: dict[tuple[date, date], int] = {}  # most spells share (start, period_end)
     for s in spells:
         if s.fte <= 0:
             continue
@@ -235,7 +236,10 @@ def absenteeism_rate(
         last = period_end
         if s.termination_date is not None:
             last = min(last, s.termination_date - timedelta(days=1))
-        days = working_days(first, last) * float(s.fte)
+        count = weekdays.get((first, last))
+        if count is None:
+            count = weekdays[(first, last)] = working_days(first, last)
+        days = count * float(s.fte)
         if days > 0:
             scheduled[s.employee_id] = scheduled.get(s.employee_id, 0.0) + days
     total = sum(scheduled.values())

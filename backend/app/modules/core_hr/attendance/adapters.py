@@ -103,6 +103,14 @@ class SqlAbsenceRecords:
         ).all()
         planned: dict[tuple[int, date], int] = {}
         unplanned: dict[tuple[int, date], int] = {}
+        weekdays: dict[tuple[date, date], int] = {}  # memo of working_days_between
+
+        def working_days(first: date, final: date) -> int:
+            count = weekdays.get((first, final))
+            if count is None:
+                count = weekdays[(first, final)] = rules.working_days_between(first, final)
+            return count
+
         for employee_id, kind, a_start, a_end in rows:
             target = planned if kind in PLANNED_KINDS else unplanned
             month = _month_start(max(a_start, start))
@@ -110,14 +118,14 @@ class SqlAbsenceRecords:
             if month == _month_start(last):
                 # Fast path (most rows): the clipped span lies in one month, so the loop
                 # below would run once with first = max(a_start, start), final = last.
-                days = rules.working_days_between(max(a_start, start), last)
+                days = working_days(max(a_start, start), last)
                 if days:
                     target[(employee_id, month)] = target.get((employee_id, month), 0) + days
                 continue
             while month <= last:
                 first = max(a_start, start, month)
                 final = min(a_end, end, _next_month(month) - timedelta(days=1))
-                days = rules.working_days_between(first, final)
+                days = working_days(first, final)
                 if days:
                     target[(employee_id, month)] = target.get((employee_id, month), 0) + days
                 month = _next_month(month)
