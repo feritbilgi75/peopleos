@@ -1,8 +1,9 @@
-// Module view — Data model style: Module 1 (Core HR), 24 tables with prefix hr_.
+// Module view — Data model style: Module 1 (Core HR), 25 tables with prefix hr_.
 // Generated from the SQLAlchemy models (backend/app/modules/*) on 28 Nov 2026; the generator is not kept in the repo; edit this file by hand and re-run render.mjs. Check names against docs/architecture/DATA_DICTIONARY.md.
+// Updated by hand on 10 Dec 2026: hr_profile_change (backend/app/modules/core_hr/ess/models.py, migration ess_profile_change).
 digraph erd_module1 {
   graph [rankdir=TB, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.3, ranksep=0.5, compound=true, newrank=true,
-         label=<<B>PeopleOS — Module 1 (Core HR) data model: 24 tables, prefix hr_</B><BR ALIGN="LEFT"/>Purpose: tables owned by Module 1, grouped by sub-module. Solid edge = foreign key (crow's foot = many). Dashed edge or "~ table" = id stored by value, no FK across modules (ADR-004).<BR ALIGN="LEFT"/>PK bold. *_user_id columns hold identity_user ids by value and are not drawn. Privacy classes: docs/architecture/DATA_DICTIONARY.md.<BR ALIGN="LEFT"/>Only key columns are shown; "+ n more columns" counts the rest (full list in the data dictionary).<BR ALIGN="LEFT"/>Nearly every table has employee_id → hr_employee (a real foreign key). It is written in the rows but not drawn as an edge, to keep the diagram readable.<BR ALIGN="LEFT"/>>];
+         label=<<B>PeopleOS — Module 1 (Core HR) data model: 25 tables, prefix hr_</B><BR ALIGN="LEFT"/>Purpose: tables owned by Module 1, grouped by sub-module. Solid edge = foreign key (crow's foot = many). Dashed edge or "~ table" = id stored by value, no FK across modules (ADR-004).<BR ALIGN="LEFT"/>PK bold. *_user_id columns hold identity_user ids by value and are not drawn. Privacy classes: docs/architecture/DATA_DICTIONARY.md.<BR ALIGN="LEFT"/>Only key columns are shown; "+ n more columns" counts the rest (full list in the data dictionary).<BR ALIGN="LEFT"/>Nearly every table has employee_id → hr_employee (a real foreign key). It is written in the rows but not drawn as an edge, to keep the diagram readable.<BR ALIGN="LEFT"/>Bold border = table added on 10 Dec 2026 (migration ess_profile_change).<BR ALIGN="LEFT"/>>];
   node [shape=plain, fontname="Helvetica", fontsize=9];
   edge [fontname="Helvetica", fontsize=8, color="#4D5869", arrowhead=crow, arrowtail=tee, dir=both];
   subgraph cluster_0 { label="Organisation"; style="rounded"; color="#C4CAD1"; fontname="Helvetica"; fontsize=10; labeljust=l;
@@ -54,6 +55,9 @@ digraph erd_module1 {
     hr_payslip_line -> hr_deduction [style=invis];
     hr_benefit_plan -> hr_bank_account [style=invis];
     hr_benefit_enrollment -> hr_bank_change [style=invis];
+  }
+  subgraph cluster_4 { label="Employee self-service"; style="rounded"; color="#C4CAD1"; fontname="Helvetica"; fontsize=10; labeljust=l;
+  hr_profile_change [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#E8EEFD"><TR><TD><B>hr_profile_change</B></TD></TR><TR><TD ALIGN="LEFT"><B>id</B></TD></TR><TR><TD ALIGN="LEFT">employee_id → hr_employee</TD></TR><TR><TD ALIGN="LEFT">first_name, last_name (proposed)</TD></TR><TR><TD ALIGN="LEFT">work_email (proposed)</TD></TR><TR><TD ALIGN="LEFT">status</TD></TR><TR><TD ALIGN="LEFT"><FONT COLOR="#6B7686">+ 5 more columns</FONT></TD></TR></TABLE>>];
   }
   identity_user [label=<<TABLE BORDER="1" STYLE="DASHED" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF"><TR><TD><B>identity_user</B></TD></TR><TR><TD><FONT COLOR="#6B7686">platform; employee_id by value</FONT></TD></TR></TABLE>>];
   hr_department -> hr_department [];
