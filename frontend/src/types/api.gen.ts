@@ -8523,6 +8523,25 @@ export interface components {
             /** Reports To Position Id */
             reports_to_position_id?: number | null;
         };
+        /**
+         * OvertimeNotPaidOut
+         * @description An approved late overtime week the open run does not pay (FR-PAY-009).
+         */
+        OvertimeNotPaidOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Number */
+            employee_number: string;
+            /** Employee Name */
+            employee_name: string;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Reason */
+            reason: string;
+        };
         /** OverviewPage */
         OverviewPage: {
             cycle: components["schemas"]["CycleView"];
@@ -9587,6 +9606,11 @@ export interface components {
             data_notice: string;
             /** Payslips */
             payslips: components["schemas"]["RunPayslipOut"][];
+            /**
+             * Overtime Not Paid
+             * @default []
+             */
+            overtime_not_paid: components["schemas"]["OvertimeNotPaidOut"][];
         };
         /** RunIn */
         RunIn: {

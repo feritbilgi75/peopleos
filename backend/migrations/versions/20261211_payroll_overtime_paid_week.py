@@ -1,9 +1,10 @@
 """payroll overtime paid week: which run paid each overtime week (FR-PAY-009)
 
 Late approved overtime is now brought forward to the next open run. To know what is still
-unpaid, every run records the weeks it paid. Existing approved runs get their rows here:
-each approved timesheet week with overtime whose Thursday lies in an approved run's period
-is recorded as paid by that run. The old code cannot tell a week approved before the lock
+unpaid, every run records the weeks it paid. Existing calculated and approved runs get
+their rows here: each approved timesheet week with overtime whose Thursday lies in the run's
+period is recorded as paid by that run (a calculated run replaces its rows when it is
+calculated again, so an approval without a new calculation is still covered). The old code cannot tell a week approved before the lock
 from one approved after it, so the backfill assumes paid; this can leave a real late week
 of an old run unpaid, but it never pays a week twice.
 
@@ -56,11 +57,13 @@ def upgrade() -> None:
             batch_op.f("ix_hr_overtime_paid_week_run_id"), ["run_id"], unique=False
         )
 
-    # Backfill: approved runs paid the approved weeks whose Thursday is in their period.
+    # Backfill: calculated and approved runs paid the approved weeks of their period.
     bind = op.get_bind()
     runs = dict(
         bind.execute(
-            sa.text("SELECT period, id FROM hr_payroll_run WHERE status = 'approved'")
+            sa.text(
+                "SELECT period, id FROM hr_payroll_run WHERE status IN ('calculated', 'approved')"
+            )
         ).all()
     )
     if not runs:
