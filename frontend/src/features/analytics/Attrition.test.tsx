@@ -224,7 +224,7 @@ describe("attrition models", () => {
     expect(within(table).getByText("Sales").closest("tr")).toHaveTextContent("Too few leavers");
     expect(within(table).getByText("Legal").closest("tr")).toHaveTextContent("Hidden: fewer than 5 people");
     expect(screen.getByText(/Highest minus lowest share flagged: 5.0 points/)).toBeInTheDocument();
-    expect(screen.getByText("Within 20.0 points")).toBeInTheDocument();
+    expect(screen.getAllByText("Within 20.0 points")).toHaveLength(2); // department and the age audit
     expect(screen.queryByText("Review needed")).not.toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Share flagged and leavers flagged, by time in the company" })).toBeInTheDocument();
   });

@@ -209,6 +209,7 @@ function Forecast() {
   const [run, setRun] = useState<{ view: ForecastView; input: ForecastInput; saved?: SavedForecast } | null>(null);
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState<string | null>(null);
+  const [alreadyAs, setAlreadyAs] = useState<string | null>(null); // name of the run an identical save returned
   const [openingId, setOpeningId] = useState<number | null>(null);
   const costOk = can("analytics:cost:read");
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -219,7 +220,9 @@ function Forecast() {
   });
   const save = useMutation({
     mutationFn: ({ input, name }: { input: ForecastInput; name: string }) => analyticsApi.saveForecast({ ...input, name }),
+    onMutate: () => setAlreadyAs(null),
     onSuccess: (saved) => {
+      setAlreadyAs(saved.already_saved ? saved.name : null);
       qc.invalidateQueries({ queryKey: ["analytics", "forecasts"] });
       // The same forecast saved twice is one run (FR-FORECAST-009): say which one it is.
       toast(saved.already_saved
@@ -290,6 +293,7 @@ function Forecast() {
                 <TextField label="Name" value={name} onChange={(e) => { setName(e.target.value); setNameError(null); }} error={nameError ?? undefined} maxLength={120} />
                 <Button variant="secondary" disabled={!run || !!run.saved} loading={save.isPending} onClick={saveRun}>Save forecast</Button>
                 {run?.saved && <p className="t-small text-muted">This is already a saved forecast.</p>}
+                {alreadyAs && <p role="status" className="enter t-small text-muted">This forecast is already saved as "{alreadyAs}". No new run was added.</p>}
               </div>
             </Panel>
           ) : (
