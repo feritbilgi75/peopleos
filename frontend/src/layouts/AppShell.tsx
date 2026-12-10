@@ -103,7 +103,7 @@ function Rail({
               type="button"
               aria-expanded={open}
               onClick={() => onToggle(g.label)}
-              className="flex h-8 w-full items-center justify-between rounded-md px-2.5 t-small text-rail-ink/70 hover:text-rail-strong"
+              className="flex h-8 w-full items-center justify-between rounded-md px-2.5 t-small text-rail-ink/70 pointer-coarse:h-[44px] hover:text-rail-strong"
             >
               <span>{g.label}</span>
               <span className="flex items-center gap-1.5">
@@ -121,7 +121,7 @@ function Rail({
                   aria-current={item.to === current ? "page" : undefined}
                   onClick={onNavigate}
                   className={cn(
-                    "group relative flex h-9 items-center gap-3 rounded-md px-2.5 t-body text-rail-ink transition-colors duration-[var(--dur-fast)]",
+                    "group relative flex h-9 items-center gap-3 rounded-md px-2.5 t-body text-rail-ink pointer-coarse:h-[44px] transition-colors duration-[var(--dur-fast)]",
                     "hover:bg-rail-active hover:text-rail-strong",
                     item.to === current && "bg-rail-active text-rail-strong",
                     collapsed && "justify-center px-0",

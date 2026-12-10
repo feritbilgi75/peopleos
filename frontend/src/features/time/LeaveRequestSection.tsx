@@ -109,7 +109,7 @@ function Row({ r }: { r: Instance }) {
   return (
     <li className="enter flex flex-wrap items-start justify-between gap-3 py-3">
       <div className="min-w-0">
-        <Link to={`/requests/${r.id}`} className="t-body font-[560] hover:text-accent">{r.title}</Link>
+        <Link to={`/requests/${r.id}`} className="t-body flex font-[560] hover:text-accent pointer-coarse:min-h-[44px] pointer-coarse:items-center">{r.title}</Link>
         <p className="t-small text-muted">Sent {formatDate(r.created_at)}{r.current_task ? ` · with ${r.current_task}` : ""}</p>
         <p className="t-small text-muted">{balanceNote(r.state)}</p>
       </div>
