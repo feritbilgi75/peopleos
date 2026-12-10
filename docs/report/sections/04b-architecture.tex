@@ -1,5 +1,5 @@
-\needspace{6\baselineskip}\subsection{Component and connector views}\label{s4-4}
-A component and connector (C\&C) view shows what exists at run time: processes, data stores, clients and the connectors between them. Each connector carries a protocol. We give the full design first and then the prototype.
+\needspace{6\baselineskip}\subsection{Component \& Connector Styles}\label{s4-4}
+A view in the Component \& Connector Styles (C\&C) shows what exists at run time: processes, data stores, clients and the connectors between them. Each connector carries a protocol. We give the full design first and then the prototype.
 
 The browser talks to the API server over HTTPS and JSON, and the API server runs all modules in one process. Several identical replicas can run behind a load balancer, because they keep no session state in memory. Workers run the same code, read the same database and never call the API over HTTP. \autoref{t-conn} describes the main connectors, and \autoref{f-ccfull} draws the full design. Green parts are built, grey parts are design only, and the red edge crosses a trust boundary. All four modules run in the API process and share one database.
 
@@ -28,7 +28,7 @@ API to language model & Optional HTTPS call with a minimal prompt. No ids, no cr
 \caption{Component and connector view of the full architecture. It combines Client-Server, Shared Data, Publish-Subscribe and Communicating Processes.\newline  \textit{Links to:} QA-REL-002, QA-SEC-010, QA-PERF-001, ADR-001, ADR-006.}\label{f-ccfull}
 \end{figure}
 
-\autoref{f-ccproto} shows what runs today. It is smaller than the full design: there is no event bus, no Redis, no object storage and no real language model. Modules 1 to 4 are in the same process, and their 19 port adapters and one hire hook are wired in one place. The model provider comes from its own factory. The outbox table is the only queue, and the relay is its only consumer. There is one more difference. The design sends model calls through the worker zone. The prototype calls the optional provider from the API, because answers are interactive and the default provider makes no network call.
+\autoref{f-ccproto} shows what runs today. It is smaller than the full design: there is no event bus, no Redis, no object storage and no real language model. Modules 1 to 4 are in the same process, and their \var{PORTS} port adapters and one hire hook are wired in one place. The model provider comes from its own factory. The outbox table is the only queue, and the relay is its only consumer. There is one more difference. The design sends model calls through the worker zone. The prototype calls the optional provider from the API, because answers are interactive and the default provider makes no network call.
 
 \begin{figure}[!htb]
 \centering
@@ -38,23 +38,23 @@ API to language model & Optional HTTPS call with a minimal prompt. No ids, no cr
 
 A request follows eight steps in the prototype. The browser sends the call with its session cookie, and the middleware sets a request id and a timer. The code hashes the token, loads the session in one query and checks revocation, absolute expiry and idle time. The route checks the role permission, and the service then asks the owning module’s policy about the specific resource. A denial writes an audit row and commits it before the 403 leaves. The transaction commits before the response starts. Last, the middleware adds the security headers and writes one JSON log line without a body.
 
-\needspace{16\baselineskip}\subsection{Allocation views}\label{s4-5}
-Allocation views map software to things outside the software: machines, files and people. We give three: deployment, install and work assignment.
+\needspace{7\baselineskip}\subsection{Allocation Styles}\label{s4-5}
+Views in the Allocation Styles map software to things outside the software: machines, files and people. We give three: deployment, install and work assignment.
 
 \subsubsection*{Deployment}
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.86\linewidth]{../diagrams/rendered/report/deployment-prototype.pdf}
+\includegraphics[width=0.74\linewidth]{../diagrams/rendered/report/deployment-prototype.pdf}
 \caption{Deployment of the prototype on one host with Docker Compose. Only the web container publishes a port. The data network has no outside access.\newline  \textit{Links to:} QA-SEC-*, FR-PLAT-007, ADR-009.}\label{f-depl-proto}
 \end{figure}
 
-The command \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build} starts five kinds of container (\autoref{f-depl-proto}). These are the database, two one-shot jobs that migrate and seed it, the backend, the outbox worker and the web server. The backend runs two worker processes. We wrote this setup but did not run it, because Docker was not available on our machines. Our production proposal is a design only. It uses 3 or more API pods, 2 or more worker pods, TLS everywhere, Redis for rate limits and a managed database with a standby.
+The command \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build} starts five kinds of container (\autoref{f-depl-proto}). These are the database, two one-shot jobs that migrate and seed it, the backend, the outbox worker and the web server. The backend runs two worker processes. We wrote this setup but did not run it, because Docker was not available on our machines. Our production proposal is a design only, drawn in \code{docs/\allowbreak{}diagrams/\allowbreak{}rendered/\allowbreak{}deployment-\allowbreak{}production.\allowbreak{}svg}. It uses 3 or more API pods, 2 or more worker pods, TLS, Redis for rate limits and a managed database with a standby.
 
 
 \subsubsection*{Install}
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.76\linewidth]{../diagrams/rendered/report/install.pdf}
+\includegraphics[width=0.64\linewidth]{../diagrams/rendered/report/install.pdf}
 \caption{Install view. Source files become two images and a database schema.\newline \textit{Links to:} ADR-009, QA-TEST-001.}\label{f-install}
 \end{figure}
 
@@ -66,10 +66,9 @@ Each architectural unit has clear interfaces, so ownership can follow the units.
 \begin{table}[!htbp]
 \centering\tablefont
 \caption{Work assignment by architectural unit, drawn at random with a fixed seed.}\label{t-work}
-\begin{tabular}{Y{0.50}Y{0.20}Y{0.20}}
-\toprule
-\rowcolor{sunken} \textbf{Architectural unit} & \textbf{Owner} & \textbf{Reviewer} \\
-\midrule
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+\begin{tabular}{@{}Y{0.62}Y{0.19}Y{0.19}@{}}
+\toprule\rowcolor{sunken}[0pt][0pt]\textbf{Unit} & \textbf{Owner} & \textbf{Reviewer}\\\midrule
 Kernel, deployment and CI & Ferit & Burakhan \\
 \rl
 Identity, audit and security tests & Deniz & Mert \\
@@ -81,7 +80,12 @@ Architecture documents, report, benchmark & Mert & Ferit \\
 Module 1: HRIS, organisation and directory & Ferit & Burakhan \\
 \rl
 Module 1: time and leave, payroll, self-service & Deniz & Mert \\
-\rl
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+\begin{tabular}{@{}Y{0.62}Y{0.19}Y{0.19}@{}}
+\toprule\rowcolor{sunken}[0pt][0pt]\textbf{Unit} & \textbf{Owner} & \textbf{Reviewer}\\\midrule
 Module 2: recruiting, onboarding and offboarding & Burakhan & Ferit \\
 \rl
 Module 2: performance, learning, careers & Mert & Deniz \\
@@ -95,6 +99,7 @@ Module 4: HR Copilot and decision support & Burakhan & Mert \\
 Module 4: workflow engine and engagement & Mert & Burakhan \\
 \bottomrule
 \end{tabular}
+\end{minipage}
 \end{table}
 \needspace{6\baselineskip}\subsection{Behavior: two approvers decide at once}\label{s4-6}
 The structural views do not show order in time. One case matters most for reliability: two managers approve the same leave request in the same moment. The risk is that both succeed and the leave days are booked twice. \autoref{c-lock} in section~\ref{s5-m4} shows the code.
@@ -128,6 +133,6 @@ The structural views do not show order in time. One case matters most for reliab
 \caption{Sequence of two concurrent approvals of one step. The messages are those of \code{docs/\allowbreak{}architecture/\allowbreak{}BEHAVIOR\_\allowbreak{}VIEWS.\allowbreak{}md}, section 5. The row lock turns a race into an order.\newline \textit{Links to:} FR-WORKFLOW-003, FR-WORKFLOW-004, QA-REL-003, QAS-REL-3, ADR-006.}\label{f-seq}
 \end{figure}
 
-The service locks the request row before it checks anything, so the second approver waits. When the lock frees, that approver reads the task, finds it already decided and gets 409. Leave is booked once. A concurrency test with four parallel approvers checks this on PostgreSQL. The repository holds eight sequence diagrams. One of them draws this case. The others cover sign-in, a sensitive read, a Copilot question, a request submission, the outbox relay, an anonymous survey response and a role match.
+The service locks the request row before it checks anything, so the second approver waits. When the lock frees, that approver reads the task, finds it already decided and gets 409. Leave is booked once. A concurrency test with four parallel approvers checks this on PostgreSQL. The repository holds seven more sequence diagrams, for example sign-in, a Copilot question and the outbox relay.
 
 

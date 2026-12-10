@@ -1,143 +1,260 @@
-\needspace{16\baselineskip}\section{Benchmark and comparison with the market}\label{s8}
-The assignment asks us to compare our product with examples from the market. We read this in two ways. First, we measured our own performance. Second, we compared features and architecture with commercial HR products, using only public vendor pages. Vendors do not publish latency figures or internal designs, so we compare no speed with any vendor. The load test of 24 November covers the platform and Module 4 only. For Modules 1 to 3 we have a few local measurements.
+\needspace{9\baselineskip}\section{Benchmark and comparison with the market}\label{s8}
+The assignment asks us to compare our product with examples from the market. We read this in two ways. First, we measured our own performance. Second, we compared features with commercial HR products, using only public vendor pages. Vendors publish no latency figures, so we compare no speed with any vendor.
 
 \needspace{6\baselineskip}\subsection{Measured performance of PeopleOS}\label{s8-1}
-We used Locust, a load-testing tool, on one laptop. It was an Apple M2 Pro with 16 GiB of RAM. Server, database and load generator ran on the same machine. The server was Uvicorn with 4 worker processes, and the database was a local PostgreSQL 16. The data set held 5,000 fictional employees with pay, leave and skills. Each scenario ran for 60 seconds. Reader and Module 4 users waited 0.5 to 1.5 seconds between requests, and login users waited 0.5 to 1.0 seconds.
+We used Locust, a load-testing tool. Server, database and load generator ran on the same laptop. Each scenario ran for 60 seconds, and users waited 0.5 to 1.5 seconds between requests (login users 0.5 to 1.0). The Copilot used the deterministic provider in its own row, so its time stays apart from ordinary reads. Three runs had different conditions, so their numbers should not be compared directly.
 
-We ran three workloads. Readers signed in once and then looped over the profile, the directory search and the module list. Login users signed in and out again and again. Module 4 users asked the Copilot, listed requests and opened the approval inbox. They also read notifications and surveys and submitted a request, which is a write. The Copilot used the deterministic provider, and its endpoint has its own row, so its time stays apart from ordinary reads. \autoref{t-perf} shows the main rows, and \autoref{t-targets} compares them with our targets.
+\begin{itemize}
+\item \textbf{Run 4, 24 November: platform and Module 4.} Apple M2 Pro, 16 GiB, macOS, PostgreSQL 16.16, Uvicorn with 4 worker processes, 5,000 fictional employees. Readers looped over the profile, the directory search and the module list. Module 4 users asked the Copilot, read the inbox, notifications and surveys and submitted a request (\autoref{t-perf}).
+\item \textbf{Run 6, 10 December: Modules 1 to 3.} Windows 11 laptop, Intel Core Ultra 9 185H, 31 GiB, embedded PostgreSQL 16.2 with default settings. It used 4 workers with a pool of 20 plus 20 connections each and 1,218 fictional employees. Users read typical screens of each module, and Modules 1 and 2 also made one write (\autoref{t-perf6}).
+\item \textbf{Run 5, 10 December: the worst case.} The same as run 6, but with SQLite and one worker. At 100 users no module got past sign-in. At 50 users the highest p95 was 990 ms in Module 1, 11,000 ms in Module 2 and 44,000 ms in Module 3.
+\end{itemize}
 
 \begin{table}[!htbp]
 \centering\tablefont
-\caption{Latency under load, run of 24 November 2026. Times are in milliseconds. All requests succeeded.}\label{t-perf}
+\caption{Run 4 (24 November 2026), times in milliseconds. All requests succeeded.}\label{t-perf}
 \begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3500\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}>{\raggedleft\arraybackslash}p{\dimexpr0.0950\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{Scenario} & \textbf{Endpoint} & \textbf{Requests} & \textbf{Failures} & \textbf{p50} & \textbf{p95} & \textbf{p99} \\
 \midrule
 100 readers & GET /me & 1,440 & 0 & 3 & 5 & 8 \\
-\arrayrulecolor{linec}\hline
-100 readers & GET /directory/employees?q (search over 5,000 rows) & 1,886 & 0 & 9 & 13 & 17 \\
-\arrayrulecolor{linec}\hline
-100 readers & GET /directory/employees/\{id\} & 1,518 & 0 & 5 & 7 & 10 \\
-\arrayrulecolor{linec}\hline
+\rl
+100 readers & GET /directory/employees?q (5,000 rows) & 1,886 & 0 & 9 & 13 & 17 \\
+\rl
 20 login users & POST /auth/login (scrypt) & 1,493 & 0 & 36 & 65 & 110 \\
-\arrayrulecolor{linec}\hline
+\rl
 50 Module 4 users & POST /copilot/ask (deterministic) & 725 & 0 & 11 & 17 & 48 \\
-\arrayrulecolor{linec}\hline
+\rl
 50 Module 4 users & POST /workflows/requests (a write) & 237 & 0 & 12 & 18 & 38 \\
-\arrayrulecolor{linec}\hline
+\rl
 50 Module 4 users & GET /workflows/inbox & 353 & 0 & 14 & 44 & 61 \\
-\arrayrulecolor{linec}\hline
-50 Module 4 users & GET /notifications & 501 & 0 & 5 & 8 & 35 \\
-\arrayrulecolor{linec}\hline
-50 Module 4 users & GET /engagement/surveys & 244 & 0 & 6 & 10 & 59 \\
 \bottomrule
 \end{tabular}
 \end{table}
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{Run 6 (10 December 2026, PostgreSQL, 4 workers, 1,218 employees). Each cell gives the lowest and the highest p95 over the endpoints of the module, in milliseconds. Module 1 has 11 endpoints, Modules 2 and 3 have 9, and the one-user runs reached fewer. The slow ramp starts 5 users a second.}\label{t-perf6}
+\begin{tabular}{Y{0.17}R{0.10}R{0.11}R{0.13}R{0.13}R{0.14}Y{0.22}}
+\toprule
+\rowcolor{sunken} \textbf{Module} & \textbf{1 user} & \textbf{10 users} & \textbf{50 users} & \textbf{100 users} & \textbf{100, slow ramp} & \textbf{Failures at 100 users} \\
+\midrule
+1 Core HR & 20--80 & 20--320 & 44--370 & 130--500 & 100--460 & 13 of 4,743 (0.27 \%); slow ramp 0 \\
+\rl
+2 Talent & 34--310 & 39--370 & 390--710 & 760--1,400 & 720--1,300 & 0 of 4,395 \\
+\rl
+3 Analytics % TODO-PERF: Module 3 is measured again after the dashboard work
+ & 180--1,700 & 670--4,600 & 4,300--28,000 & 3,200--24,000 & 2,300--24,000 & 11 of 785 (1.4 \%); slow ramp 10 of 759 \\
+\rl
+Dashboard only, \code{/indicators} % TODO-PERF: dashboard row is replaced after the optimisation
+ & 1,700 & 4,600 & 28,000 & 24,000 & 24,000 & 1 of 122 \\
+\bottomrule
+\end{tabular}
+\end{table}
+All 34 failures of run 6 were HTTP 503. The PostgreSQL log holds 34 “too many clients” errors. Its default limit is 100 connections, while four workers with a pool of 20 plus 20 may open 160. This cause is our inference from the numbers. We did not test another limit or pool size. % TODO-PERF: the dashboard profile below is replaced after the optimisation
+A profile of one dashboard call on the same data took 1.4 to 1.5 s. Only about 6 \% of it was SQL in 22 bulk statements, so there is no query per row. The rest was Python in the adapters that compute monthly cost and goal roll-ups. \autoref{t-targets} compares the runs with our targets.
+
 \begin{table}[!htbp]
 \centering\tablefont
 \caption{Results against our proposed targets.}\label{t-targets}
-\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.3781\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.3582\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2587\linewidth-2\tabcolsep\relax}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.33\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.45\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.22\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{Target} & \textbf{Result} & \textbf{Verdict} \\
 \midrule
-QA-PERF-001: p95 under 300 ms for ordinary reads at 100 users & p95 of 5 to 13 ms per endpoint, no errors & Met in this setup \\
-\arrayrulecolor{linec}\hline
-The same target for Module 4 endpoints at 50 users & p95 of 8 to 44 ms, no errors & Met, at 50 users and not 100 \\
-\arrayrulecolor{linec}\hline
-QA-PERF-003: Copilot latency measured apart & p95 of 17 ms with the deterministic provider & Measured. A real model would dominate and was not measured. \\
-\arrayrulecolor{linec}\hline
+QA-PERF-001: p95 under 300 ms for ordinary reads at 100 users & Run 4, platform: p95 5 to 13 ms. Module 4 at 50 users: 8 to 44 ms. & Met in this setup \\
+\rl
+QA-PERF-001 for Modules 1 to 3 (run 6) % TODO-PERF
+ & Module 1: 9 of 11 endpoints under 300 ms (7 with the slow ramp). Module 2: none, 760 to 1,400 ms. Module 3: none, 3,200 to 24,000 ms. & Partly met for Module 1. Not met for Modules 2 and 3. \\
+\rl
+Error rate under 1 \% % TODO-PERF
+ & Run 4: 0 of 15,497 requests. Run 6: no failure up to 50 users. At 100 users 0.27 \% for Module 1, 0 for Module 2, 1.4 \% for Module 3. & Met, except Module 3 at 100 users \\
+\rl
+QA-PERF-003: Copilot latency measured apart & p95 of 17 ms with the deterministic provider. A real model was not measured. & Measured \\
+\rl
 QAS-PERF-2: sign-in p95 under 800 ms at 20 users & p95 of 65 ms & Met \\
-\arrayrulecolor{linec}\hline
-Error rate under 1 \% & 0 failures in all 15,497 requests of the run & Met \\
-\arrayrulecolor{linec}\hline
-QA-PERF-004: role matching p95 under 300 ms at 5,000 employees & About 1.1 to 1.4 s. One measurement on 27 Nov, on the Windows development machine without PostgreSQL, on SQLite & Not met \\
-\arrayrulecolor{linec}\hline
-QA-PERF-005: forecast and scenario jobs p95 under 1,500 ms at 5,000 employees & 215 to 551 ms in two runs of 28 Nov. Synthetic fakes, no HTTP, no database & Met in this setup \\
-\arrayrulecolor{linec}\hline
-QA-PERF-006: attrition training under 20 s at 5,000 employees & The whole test took 5.6 s in two runs. It builds over 20,000 rows and trains on at most 8,000 & Met in this setup \\
-\arrayrulecolor{linec}\hline
-QA-PERF-008: dashboard p95 under 500 ms at 5,000 employees (ADR-012) & Not measured & Open \\
+\rl
+QA-PERF-004: role matching p95 under 300 ms at 5,000 employees & About 1.1 to 1.4 s. One measurement on 27 Nov, on SQLite & Not met \\
+\rl
+QA-PERF-005 and 006: forecast and scenario jobs under 1,500 ms, attrition training under 20 s, at 5,000 employees & 215 to 551 ms, and 5.6 s for the whole training test, in two runs of 28 Nov. Synthetic fakes, no HTTP. & Met in this setup \\
+\rl
+QA-PERF-008: dashboard p95 under 500 ms at 5,000 employees % TODO-PERF
+ & Not measured at 5,000. At 1,218 employees the p95 was 1,700 ms with one user. & Not met \\
 \bottomrule
 \end{tabular}
 \end{table}
-The demo seed took 2.6 s for 240 employees and 62.8 s for 5,000 on SQLite (one run each). With 24 months of history it took 76.2 s. On PostgreSQL 16.2, one run each, the seed with history took 9.1 s, and the 5,000-employee mode took 133 s. Keep three limits in mind when you read these numbers. First, the load was a closed workload: each user waits before the next request, so throughput followed the number of users. We did not push the server to its limit. Second, the worker process was off, so we did not measure outbox delivery. Third, role matching is slow because of the Core HR and Talent adapters and not because of the scoring, which we already batch. We did not build a repeatable benchmark for it. No load task covers Modules 1 to 3 either.
-
-The benchmark also found a real defect: the first run had one failure, a request right after a successful sign-in that returned 401. FastAPI’s default dependency scope committed the database transaction after it sent the response, so the new session row was not yet visible. We fixed it with a function-scoped dependency and added a regression test. The later runs had no failures.
+The demo seed took 2.6 s for 240 employees and 62.8 s for 5,000 on SQLite. On PostgreSQL 16.2 the seed with history took 9.1 s, and the 5,000-employee mode 133 s (one run each, 28 November). The load was a closed workload, so throughput followed the number of users, and we did not push the server to its limit. The outbox worker was off in all runs. Run 4 also found a real defect: a request right after sign-in returned 401, because FastAPI committed the session row after it sent the response. A function-scoped dependency and a regression test fixed it.
 
 \needspace{6\baselineskip}\subsection{Features compared with commercial products}\label{s8-2}
-We took the capabilities in \autoref{t-vendors} from the public pages of five vendors. They cover the area of Module 4 only. We did not research vendors for Modules 1 to 3. We accessed all pages on 24 November 2026. They are vendor claims, and we did not verify them. Some announced features may still be rolling out. We left out Oracle Fusion Cloud HCM, because we did not research it, and we will not describe it from memory. The bracketed codes refer to the sources at the end of this section.
+\autoref{t-vendors} sets public claims of five vendors next to what the PeopleOS code does. We read the pages on 10 December 2026, and the Module 4 rows partly on 24 November. Every vendor cell is a claim of the vendor, which we did not verify. The SAP product pages returned HTTP 403 to our fetch tool, so the SAP column is the thinnest. We left out Oracle Fusion Cloud HCM, because we did not research it. A dash means that the pages we read do not mention the feature, not that the product lacks it.
 
-\begin{table}[!htbp]
-\centering\vendorfont
-\caption{Published capabilities of five products in the area of Module 4.}\label{t-vendors}
-\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1095\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1771\linewidth-2\tabcolsep\relax}}
+\needspace{14\baselineskip}\begingroup\vendorfont
+\setlength{\tabcolsep}{2.6pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.095\linewidth-2\tabcolsep\relax}*{5}{>{\raggedright\arraybackslash}p{\dimexpr0.141\linewidth-2\tabcolsep\relax}}>{\raggedright\arraybackslash}p{\dimexpr0.2\linewidth-2\tabcolsep\relax}}
+\caption{Vendor claims and PeopleOS by module. “n/v” means the page could not be read. Codes refer to the sources at the end of this section.}\label{t-vendors}\\
 \toprule
-\rowcolor{sunken} \textbf{Capability} & \textbf{Workday} & \textbf{SAP SuccessFactors} & \textbf{BambooHR} & \textbf{HiBob} & \textbf{Rippling} \\
+\rowcolor{sunken} \textbf{Area} & \textbf{Workday} & \textbf{SAP SuccessFactors} & \textbf{BambooHR} & \textbf{HiBob} & \textbf{Rippling} & \textbf{PeopleOS (code)} \\
 \midrule
-AI assistant & Sana orchestrates agents and “brings people in when review, approval, or judgment is needed” [W1] & Joule: navigational, transactional and informational (document Q\&A) patterns [S1][S2] & Bamboo AI (open beta). Ask BambooHR answers routine HR questions [B1][B2] & Bob Companion answers questions from live HR data [H1] & Rippling AI, with answers limited to what the user may already see [R1] \\
-\arrayrulecolor{linec}\hline
-AI permissions & Agents work “under the same Workday permissions, approvals, and audit trails” [W2] & Login through SAP IAS [S2] & Users must confirm AI output before decisions [B1] & Managers and HR remain responsible for decisions [H1] & AI inherits the permissions of the asking user. Proposed actions need explicit confirmation [R1][R2] \\
-\arrayrulecolor{linec}\hline
-Workflows and approvals & Agent actions are logged with the approver [W2] & Transactional tasks such as time off in chat [S2] & Configurable approval workflows (time off, promotions) with reminders [B3] & — (not researched) & Permission-governed automations triggered by schedule, data change or event [R2] \\
-\arrayrulecolor{linec}\hline
-Employee experience & Learning through Sana [W1] & Mobile Joule [S3] & eNPS with AI-grouped comment themes [B2] & Surveys with AI theme and sentiment analysis, anonymous option, heatmaps [H2] & — \\
-\arrayrulecolor{linec}\hline
-Decision support & Performance and talent agents (announced) [W2] & Performance and Goals agent for managers [S3] & — & AI-drafted review summaries [H1] & — \\
-\arrayrulecolor{linec}\hline
-Deployment & SaaS & SaaS & SaaS & SaaS & SaaS \\
-\bottomrule
-\end{tabular}
-\end{table}
-\autoref{t-compare} puts PeopleOS next to these claims. It separates the design idea from what the code does today.
-
-\begin{table}[!htbp]
-\centering\tablefont
-\caption{PeopleOS design and implementation status in the same areas.}\label{t-compare}
-\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1293\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4378\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.4279\linewidth-2\tabcolsep\relax}}
+\endfirsthead
 \toprule
-\rowcolor{sunken} \textbf{Area} & \textbf{Design} & \textbf{Status in the prototype} \\
+\rowcolor{sunken} \textbf{Area} & \textbf{Workday} & \textbf{SAP SuccessFactors} & \textbf{BambooHR} & \textbf{HiBob} & \textbf{Rippling} & \textbf{PeopleOS (code)} \\
 \midrule
-AI assistant & Copilot behind a provider port. The default provider is deterministic. Authorization comes before retrieval. Answers cite policy chunks. & Implemented. The optional model adapter is off by default and tested only with a fake transport. \\
-\arrayrulecolor{linec}\hline
-AI permissions & The assistant inherits the user’s permissions, as the vendors describe. We enforce it in plain code outside the model. & Implemented. \\
-\arrayrulecolor{linec}\hline
-Workflows & Data-defined state machine, outbox, idempotency and a pessimistic row lock. & Implemented. The concurrency test passed on PostgreSQL on 24 Nov, 27 Nov and in the full run of 28 Nov. \\
-\arrayrulecolor{linec}\hline
-Engagement & Anonymous responses with no user link. Results for groups under 5 are hidden. & Implemented. \\
-\arrayrulecolor{linec}\hline
-Decision support & Simple, explainable weighted scoring. A human reviews every recommendation. & Implemented, with limits. Recommendations stay proposals. \\
-\arrayrulecolor{linec}\hline
-Modules 1 to 3 & Payroll, recruiting, reviews, learning, careers, analytics and an attrition model in one platform, with the same permission and audit rules. & Implemented on fictional data. No vendor comparison: we did not research these areas. \\
-\arrayrulecolor{linec}\hline
-Deployment & Self-hostable with Compose or Kubernetes, as well as SaaS. & The Compose file exists. We did not run it. Kubernetes is a design only. \\
+\endhead
+\rl
+\endfoot
 \bottomrule
-\end{tabular}
-\end{table}
-PeopleOS covers the same areas on a much smaller scale, for example assistants, approval flows and engagement surveys. We see three differences, and none of them claims that we are better:
+\endlastfoot
+\multicolumn{7}{@{}l}{\textbf{Module 1, Core HR}}\\*
+HRIS, org & Core HR, org management [W3][W4] & Employee Central structures [S4] & Records, documents, org chart [B12] & People data, org structure [H4] & One employee database, org chart [R5][R6] & Records with job history, department tree, positions; org chart per person \\
+\rl
+Time, leave & Time tracking, time off with approvals [W5] & Time off; mobile clock-in [S10] & PTO, time tracking with overtime [B5] & Leave in Core; time is an add-on [H14] & Clock-in, overtime alerts [R7] & Clock, timesheets, leave ledger; approval in Module 4 \\
+\rl
+Payroll, benefits & “180+ countries”, native and partners [W6] & In the suite [S4][S13]; countries n/v & US payroll; UK, AU, NZ by integration [B6][B14] & UK and US payroll [H6][H15] & Payroll with tax filing [R8][R9] & One fictional country, ten steps, four eyes, overtime and part months \\
+\rl
+Self-service, mobile & Self-service, mobile app [W4][W17] & Self-service [S4]; app n/v & Self-update, mobile app [B12][B5] & Mobile-first, app [H4][H3] & Pay stubs, PTO, mobile clock [R5][R7] & My HR, HR-approved changes; installable web app, no native app \\
+\rl
+\multicolumn{7}{@{}l}{\textbf{Module 2, Talent}}\\*
+Recruiting & AI recommendations, interview scheduling [W7] & A suite pillar [S13]; detail n/v & Job boards, e-signed offers [B7] & AI CV matching “with evidence” [H7] & Job boards, AI review [R10] & Keyword screening with the terms shown; manual erasure \\
+\rl
+On- and offboarding & Onboarding plans [W11] & Pre-day-one to rehire [S5] & Checklists, offboarding [B8] & Workflows, access removal [H5][H16] & Offer to device shipping, access cut [R5][R16] & Cases with four eyes; access grants are records \\
+\rl
+Performance & Sana Coach drafts reviews [W9] & A pillar; AI for 360 [S13][S8] & Cycles, goals, 360 [B9] & OKRs, 360, 9-box [H12] & 360, 9-box calibration [R11] & Cycles, goal tree, anonymous 360, calibration; no 9-box \\
+\rl
+Learning & AI learning paths [W10] & AI recommendations [S11] & Compliance library [B13] & Courses, SCORM, paths [H13] & “80,000+” partner courses [R12] & Catalogue entries without content, certifications \\
+\rl
+Career, succession & Succession, skills mobility [W8][W9] & Career worksheet, succession [S8][S14] & — [B4][B9] & AI-suggested successors [H12] & Succession not named [R11] & Paths, readiness, openings, succession; HR applies moves \\
+\rl
+\multicolumn{7}{@{}l}{\textbf{Module 3, People analytics}}\\*
+Dashboard & Reports, dashboards, alerts [W13][W18] & Story reports [S7] & Reports, AI benchmarks [B10][B11] & Dashboards, InsightsIQ [H10] & AI builds reports [R14] & 12 indicators, groups under 5 hidden \\
+\rl
+Planning, forecast & Driver-based headcount plans [W16] & n/v [S13] & — [B10] & Cost and structure forecasts [H9] & Headcount plans with approvals [R13] & Two methods with holdout error and a range \\
+\rl
+Attrition & Turnover risk, model not described [W15] & Attrition risk named [S12] & Turnover risk flags [B11] & Rule-based indicator [H17] & — [R14][R17] & Logistic regression on synthetic data, AUC floor, group check, human review \\
+\rl
+Skills & Skills Cloud, gap and match [W12] & Talent intelligence hub [S6][S9] & — [B11] & Skills gap detection [H11] & — [R3][R17] & Supply, gaps, role coverage; no inference \\
+\rl
+Scenarios & Scenarios, org sandbox [W13][W14][W16] & n/v [S12] & — [B10][B11] & Side-by-side scenarios [H9] & — [R13] & 12-month levers, compare 2 to 4 \\
+\rl
+\multicolumn{7}{@{}l}{\textbf{Module 4, AI-powered experience}}\\*
+AI assistant & Sana agents, people review [W1] & Joule [S1][S2] & Ask BambooHR, beta [B1][B2] & Bob Companion [H1] & Rippling AI [R1] & Rule-based Copilot with sources; optional model never called \\
+\rl
+AI permissions & Same permissions and audit [W2] & Login through SAP IAS [S2] & User confirms AI output [B1] & People stay responsible [H1] & Inherits user permissions [R1][R2] & Scope check in code before retrieval \\
+\rl
+Workflows & Agent actions logged [W2] & Time off in chat [S2] & Configurable approvals [B3] & Multi-step, branching [H5] & Event-triggered automations [R2] & State machine as data, row lock, department queues, text documents \\
+\rl
+Engagement & Peakon sentiment [W15] & Mobile Joule [S3] & eNPS, AI themes [B2] & Surveys, sentiment, heatmaps [H2] & Anonymous pulses, sentiment [R4] & Anonymous surveys, groups of 5, word-list sentiment \\
+\rl
+Decision support & Talent agents, announced [W2] & Performance and Goals agent [S3] & Risk flags with next steps [B11] & AI review summaries [H1] & — [R17] & Role match, shortlist, allocation; a second person reviews \\
+\end{longtable}
+\endgroup
 
+PeopleOS covers the same feature families on a much smaller scale, and we do not claim that it is better. \textbf{Relatively strong:} one permission model, one audit log and one data-ownership rule cover every assignment item. Scores show their parts and a person decides, as vendors also ask [B1][H1][R1]. Groups under 5 people are hidden in code. The customer can host it and switch the model off.
+
+\textbf{Weak or behind:} data and models are synthetic. Payroll covers one fictional country with no tax filing, while vendors describe many countries or partners [W6][R8][B6]. There are no job boards, offer letters, e-signature, learning content, PDF CVs, holiday calendars, 9-box grid or integrations [B7][H7][R10][R12][H12]. There is no native mobile app [W17][B5][H4][R7], and the assistant is rule-based, while vendor assistants are generative [W1][S1][B1][H1][R1]. We hold no certifications and have no skills inference or planning sandbox [W12][W14][W16].
+
+\subsubsection*{Sources} {\scriptsize Accessed on 10 December 2026; a star marks a page read on 24 November and not again. Paths follow the address in the group heading.\par}
+\begin{multicols}{2}\fontsize{6.5}{7.6}\selectfont\raggedright
+\setlist{nosep,leftmargin=0pt,labelwidth=0pt,itemindent=0pt,label={}}
+\noindent\begin{minipage}{\linewidth}\textbf{Workday}, \url{https://www.workday.com/en-us/}
 \begin{itemize}
-\item PeopleOS can be self-hosted, and the customer chooses or disables the language model.
-\item Auditors can verify the tamper-evident audit chain from the interface.
-\item Module boundaries are clear and tests enforce them.
-\end{itemize}
-
-The commercial products are far ahead in other areas. They offer payroll in many countries, applicant tracking, learning and analytics. They also bring certifications, scale, mobile apps, integrations and AI features that run in production. Our assistant is rule-based by default, all demo data and the payroll rates are made up, and we have no integrations. Our attrition model learns from synthetic data and claims no accuracy.
-
-\subsubsection*{Sources, accessed on 2026-11-24}
-{\footnotesize
+\item {}[W1]* \nolinkurl{ai-agents/sana.html}
+\end{itemize}\end{minipage}
 \begin{itemize}
-\item {}[W1] Workday, Sana: \url{https://www.workday.com/en-us/ai-agents/sana.html}
-\item {}[W2] Workday newsroom, “Workday’s Trusted Agent Platform...” (2026-10-13): \url{https://newsroom.workday.com/2026-10-13-Workdays-Trusted-Agent-Platform-Now-Delivers-Headless-Access-to-HR-and-Finance,-Letting-Customers-Build-and-Run-Lawful-AI-Agents}. Also “Workday Launches Autopilot Agents...” (2026-10-13): \url{https://newsroom.workday.com/2026-10-13-Workday-Launches-Autopilot-Agents-That-Get-Real-Work-Done-Across-HR,-Finance,-and-IT}
-\item {}[S1] SAP, SuccessFactors solutions, Joule: \url{https://www.sap.com/products/hcm/successfactors-solutions-joule.html}
-\item {}[S2] SAP Learning, Utilizing Joule in SAP SuccessFactors: \url{https://learning.sap.com/courses/sap-successfactors-employee-central-core-administration/utilizing-joule-in-sap-successfactors}
-\item {}[S3] SAP Community, What’s new with Joule and Joule Agents, 2H 2025: \url{https://community.sap.com/t5/human-capital-management-blog-posts-by-sap/what-s-new-with-sap-business-ai-joule-and-joule-agents-in-the-sap/ba-p/14257508}
-\item {}[B1] BambooHR Help, Bamboo AI features: \url{https://help.bamboohr.com/s/article/1814975}
-\item {}[B2] BambooHR Help, AI Security and Compliance FAQ: \url{https://help.bamboohr.com/s/article/1881521}
-\item {}[B3] BambooHR, Employee experience: \url{https://www.bamboohr.com/platform/employee-experience/}
-\item {}[H1] HiBob, Practical AI software for HR: \url{https://www.hibob.com/platform/core/ai/}
-\item {}[H2] HiBob, Driving team change with Bob’s surveys: \url{https://www.hibob.com/blog/surveys-driving-team-change/}
-\item {}[R1] Rippling, Rippling AI: \url{https://www.rippling.com/platform/ai}
-\item {}[R2] Rippling, Permissions: \url{https://www.rippling.com/platform/permissions}. Automations: \url{https://www.rippling.com/en-IE/platform/automations}
+\item {}[W2]* \url{https://newsroom.workday.com/2026-10-13-Workdays-Trusted-Agent-Platform-Now-Delivers-Headless-Access-to-HR-and-Finance,-Letting-Customers-Build-and-Run-Lawful-AI-Agents} and \url{https://newsroom.workday.com/2026-10-13-Workday-Launches-Autopilot-Agents-That-Get-Real-Work-Done-Across-HR,-Finance,-and-IT}
+\item {}[W3] \nolinkurl{products/human-capital-management.html}
+\item {}[W4] \nolinkurl{products/human-resource-management.html}
+\item {}[W5] \nolinkurl{products/workforce-management.html}
+\item {}[W6] \nolinkurl{products/payroll.html}
+\item {}[W7] \nolinkurl{products/talent-management/talent-acquisition.html}
+\item {}[W8] \nolinkurl{products/talent-management.html}
+\item {}[W9] \nolinkurl{products/talent-management/talent-optimization.html}
+\item {}[W10] \nolinkurl{products/talent-management/learning.html}
+\item {}[W11] \nolinkurl{products/talent-management/onboarding.html}
+\item {}[W12] \nolinkurl{products/human-resource-management/skills-cloud.html}
+\item {}[W13] \nolinkurl{ai-platform/analytics-reporting.html}
+\item {}[W14] \nolinkurl{ai-agents/hr/organizational-development.html}
+\item {}[W15] \nolinkurl{products/employee-voice/employee-retention.html}
+\item {}[W16] \nolinkurl{products/adaptive-planning/workforce-planning/overview.html}
+\item {}[W17] \nolinkurl{products/platform-product-extensions/workday-mobile.html}
+\item {}[W18] \nolinkurl{ai-platform/augmented-analytics-software.html}
 \end{itemize}
-}
-
+\noindent\begin{minipage}{\linewidth}\textbf{SAP SuccessFactors}, \url{https://learning.sap.com/courses/} for S2, S4 to S7, S13 and S14, \url{https://news.sap.com/} for S8 to S12
+\begin{itemize}
+\item {}[S1]* \url{https://www.sap.com/products/hcm/successfactors-solutions-joule.html} (HTTP 403 on 10 Dec)
+\end{itemize}\end{minipage}
+\begin{itemize}
+\item {}[S2] \nolinkurl{sap-successfactors-employee-central-core-administration/utilizing-joule-in-sap-successfactors}
+\item {}[S3]* \url{https://community.sap.com/t5/human-capital-management-blog-posts-by-sap/what-s-new-with-sap-business-ai-joule-and-joule-agents-in-the-sap/ba-p/14257508} (HTTP 403 on 10 Dec)
+\item {}[S4] \nolinkurl{navigating-the-employee-lifecycle-through-sap-successfactors/overview-of-sap-successfactors-employee-central}
+\item {}[S5] \nolinkurl{navigating-the-employee-lifecycle-through-sap-successfactors/overview-of-sap-successfactors-onboarding}
+\item {}[S6] \nolinkurl{sap-successfactors-platform-administration/understanding-talent-intelligence-hub_c2203f9f-21e0-4bbc-a53d-f9fa4b78a470}
+\item {}[S7] \nolinkurl{explore-sap-successfactors-solutions/understanding-sap-successfactors-people-analytics_b7729e22-2b27-41fa-93c7-d59421de6575}
+\item {}[S8] \nolinkurl{2024/11/sap-successfactors-delivers-ai-hr-innovations-successconnect/}
+\item {}[S9] \nolinkurl{2024/09/skills-approach-in-your-organization/}
+\item {}[S10] \nolinkurl{2022/09/sap-industry-leading-time-management-suite/}
+\item {}[S11] \nolinkurl{2023/10/new-ai-sap-successfactors-capabilities-ignite-potential/}
+\item {}[S12] \nolinkurl{2025/09/future-proofing-your-business-with-people-intelligence/}
+\item {}[S13] \nolinkurl{sap-successfactors-platform-introduction-academy/summarizing-the-sap-successfactors-history-and-modules_e11f8449-433a-4934-84f3-b6333a765e57}
+\item {}[S14] \nolinkurl{sap-successfactors-career-development-planning-and-mentoring-administration/managing-job-architecture-in-sap-successfactors-1}
+\end{itemize}
+\noindent\begin{minipage}{\linewidth}\textbf{HiBob}, \url{https://www.hibob.com/}
+\begin{itemize}
+\item {}[H1]* \nolinkurl{platform/core/ai/}
+\end{itemize}\end{minipage}
+\begin{itemize}
+\item {}[H2]* \nolinkurl{blog/surveys-driving-team-change/}
+\item {}[H3] \nolinkurl{platform/}
+\item {}[H4] \nolinkurl{platform/core/}
+\item {}[H5] \nolinkurl{platform/core/automation/}
+\item {}[H6] \nolinkurl{platform/payroll/uk/}
+\item {}[H7] \nolinkurl{platform/talent/hiring/}
+\item {}[H8] \nolinkurl{platform/talent/}
+\item {}[H9] \nolinkurl{platform/planning/workforce-planning/}
+\item {}[H10] \nolinkurl{platform/core/analytics/}
+\item {}[H11] \nolinkurl{platform/talent/skills/}
+\item {}[H12] \nolinkurl{platform/talent/performance-management/}
+\item {}[H13] \nolinkurl{platform/talent/learning-management/}
+\item {}[H14] \nolinkurl{platform/payroll/time-and-attendance/}
+\item {}[H15] \nolinkurl{platform/payroll/benefits-administration/}
+\item {}[H16] \nolinkurl{platform/core/offboarding/}
+\item {}[H17] \nolinkurl{blog/attrition-indicator/}
+\end{itemize}
+\noindent\begin{minipage}{\linewidth}\textbf{BambooHR}, \url{https://www.bamboohr.com/platform/}
+\begin{itemize}
+\item {}[B1]* \url{https://help.bamboohr.com/s/article/1814975}
+\end{itemize}\end{minipage}
+\begin{itemize}
+\item {}[B2]* \url{https://help.bamboohr.com/s/article/1881521}
+\item {}[B3]* \nolinkurl{employee-experience/}
+\item {}[B4] (the platform page itself)
+\item {}[B5] \nolinkurl{time-and-attendance/}
+\item {}[B6] \nolinkurl{payroll/}
+\item {}[B7] \nolinkurl{applicant-tracking-system/}
+\item {}[B8] \nolinkurl{onboarding/}
+\item {}[B9] \nolinkurl{performance-management/}
+\item {}[B10] \nolinkurl{hr-data-and-reporting/}
+\item {}[B11] \nolinkurl{ai}
+\item {}[B12] \nolinkurl{hr-data-and-reporting/employee-records}
+\item {}[B13] \nolinkurl{compliance/compliance-training}
+\item {}[B14] \nolinkurl{benefits-administration/}
+\end{itemize}
+\noindent\begin{minipage}{\linewidth}\textbf{Rippling}, \url{https://www.rippling.com/}
+\begin{itemize}
+\item {}[R1]* \nolinkurl{platform/ai} (read again on 10 Dec as [R17])
+\end{itemize}\end{minipage}
+\begin{itemize}
+\item {}[R2]* \nolinkurl{platform/permissions} and en-IE/platform/automations
+\item {}[R3] \nolinkurl{products}
+\item {}[R4] \nolinkurl{products/hr/surveys}
+\item {}[R5] \nolinkurl{products/hr/hris}
+\item {}[R6] \nolinkurl{products/global/global-hris}
+\item {}[R7] \nolinkurl{products/hr/time-and-attendance}
+\item {}[R8] \nolinkurl{payroll}
+\item {}[R9] \nolinkurl{products/hr/benefits}
+\item {}[R10] \nolinkurl{products/hr/recruiting}
+\item {}[R11] \nolinkurl{products/hr/performance-management}
+\item {}[R12] \nolinkurl{products/hr/lms}
+\item {}[R13] \nolinkurl{products/hr/headcount-planning}
+\item {}[R14] \nolinkurl{platform/analytics}
+\item {}[R16] \url{https://www.rippling.com/blog/how-rippling-runs-it-ensuring-smooth-offboarding}
+\item {}[R17] \nolinkurl{platform/ai}
+\end{itemize}
+\end{multicols}

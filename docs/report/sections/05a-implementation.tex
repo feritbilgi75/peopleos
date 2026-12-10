@@ -1,5 +1,5 @@
-\needspace{16\baselineskip}\section{Implementation}\label{s5}
-\needspace{6\baselineskip}\subsection{Technology and code layout}\label{s5-1}
+\needspace{9\baselineskip}\section{Implementation}\label{s5}
+\subsection{Technology and code layout}\label{s5-1}
 The backend is written in Python 3.12 with FastAPI, SQLAlchemy 2, Alembic and PostgreSQL 16. The browser client uses React and TypeScript. The assignment asks for Python or Go. We treat the TypeScript client as presentation code, and we logged this reading as RC-002. The test suite also runs on SQLite, which is fast. Only PostgreSQL gives meaningful results for the concurrency tests.
 
 The code follows the module views of section~\ref{s4}. The kernel is in \code{backend/\allowbreak{}app/\allowbreak{}core} and the platform services are in \code{backend/\allowbreak{}app/\allowbreak{}platform}. The four modules are in \code{backend/\allowbreak{}app/\allowbreak{}modules}: \code{core\_\allowbreak{}hr}, \code{talent}, \code{analytics} and \code{experience}. Each sub-feature has its own package with \code{api.\allowbreak{}py}, \code{service.\allowbreak{}py}, domain files and a repository. The browser code is in \code{frontend/\allowbreak{}src} and has one screen group for each module. All colors, sizes and fonts come from design tokens. The interface uses one variable font, sentence case and status pills that always carry text. This report uses the same colors.
@@ -16,18 +16,18 @@ Project \#1 was a governance layer for Argo CD built with Flask. Its login used 
 The server stores only the scrypt hash with its parameters (N = 2\textsuperscript{14}, r = 8, p = 1). After five wrong passwords it locks the account for 15 minutes. It counts failures under a row lock, so parallel attempts cannot skip the count. For an unknown e-mail it still computes a dummy hash, so the response time does not reveal which e-mails exist. A session is a random 256-bit token in an HttpOnly cookie with SameSite=Strict. The database keeps only its SHA-256 hash.
 
 \needspace{6\baselineskip}\subsection{Shared platform}\label{s5-3}
-Two platform screens carry requirements that every module depends on. The module page shows the real status of each module and sub-feature, read from the module catalogue. It lists 19 sub-features: 17 implemented and two partial, each with a note. The audit log lists security events, and a button verifies the hash chain. Each audit entry stores the hash of the previous entry, so a changed or deleted row breaks the chain. Every denial in every module writes an \code{access.\allowbreak{}denied} event and commits it before the 403 leaves. The role matrix has 52 permissions, and a test compares them with the code.
+Two platform screens carry requirements that every module depends on. The module page shows the real status of each module and sub-feature, read from the module catalogue. All 19 sub-features are implemented, and a note names each known limit. The audit log lists security events, and a button verifies the hash chain. Each audit entry stores the hash of the previous entry, so a changed or deleted row breaks the chain. Every denial in every module writes an \code{access.\allowbreak{}denied} event and commits it before the 403 leaves. The role matrix has \var{PERMS} permissions, and a test compares them with the code.
 
 \needspace{6\baselineskip}\subsection{Module 1: Core HR and workforce administration}\label{s5-core}
 \textbf{Employee records (1.2.1).} HR hires a person in one step: the server creates the employee, an active contract and a job history row together. Each change of a job field writes one history row. A new contract ends the old one, and the database allows one active contract for each person. Contracts and personnel documents are open to the owner and HR only. A file type comes from the first bytes of the file, and an employee keeps at most 25 files and 25 MB. HR cannot edit their own record.
 
 \textbf{Organisation (1.2.2).} The department tree, the positions with a budgeted full-time equivalent (FTE), the reporting lines and the headcount live here. One rule counts people everywhere: a full-time person is 1.0, a part-time person 0.5 and a contractor 1.0. Module 4 follows a changed reporting line when it routes approvals.
 
-\textbf{Time, attendance and leave (1.2.3).} People clock in or add hours by hand, and the week goes to the manager as a timesheet with overtime. Absences and flexible work have their own records. Leave days live in an append-only ledger: every change is a line, and the lines add up to the balance. Leave requests and their approval stay in Module 4 on purpose. An approved request books the ledger through the \code{LeaveLedger} port.
+\textbf{Time, attendance and leave (1.2.3).} People clock in or add hours by hand, and the week goes to the manager as a timesheet with overtime. Absences and flexible work have their own records. Leave days live in an append-only ledger: every change is a line, and the lines add up to the balance. An employee starts a leave request on the Module 1 leave screen. The screen calls the Module 4 endpoint, so the request, its approval and the balance check stay in Module 4 (FR-TIME-009, partial). An approved request books the ledger through the \code{LeaveLedger} port. An approved flexible arrangement can be ended early.
 
-\textbf{Payroll and benefits (1.2.4).} HR records pay changes, bonuses, deductions and benefit plans. A monthly run follows ten fixed steps, and a second person must approve it. Approved runs create payslips and a statutory report. Rates and tax brackets are fictional constants, so this is not a legal payroll engine. \autoref{c-payroll} shows two rules in code.
+\textbf{Payroll and benefits (1.2.4).} HR records pay changes, bonuses, deductions and benefit plans. A monthly run follows ten fixed steps, and a second person must approve it. Approved runs create payslips and a statutory report. The run also reads approved timesheets and unpaid absences (FR-PAY-009). Hours above 45 a week are paid at monthly base / 225 \texttimes{} 1.5, in the month of the week’s Thursday, so each week is paid once. A part month pays the employed share of the calendar days, and each unpaid working day removes one day’s share. Rates and tax brackets are fictional constants, so this is not a legal payroll engine. \autoref{c-payroll} shows two rules in code.
 
-\textbf{Self-service (1.2.5).} The “My HR” page (\autoref{f-m1}) shows the job, leave, hours and payslips of the signed-in person. Employees upload documents and ask HR to change their bank account, and HR approves the change. Managers get a team view.
+\textbf{Self-service (1.2.5).} The “My HR” page (\autoref{f-m1}) shows the job, leave, hours and payslips of the signed-in person. Employees upload documents and ask HR to change their bank account, name or work e-mail (FR-ESS-009). Nothing changes before HR approves, and nobody decides their own request. An approved change updates the HR record only. The sign-in e-mail stays, because identity offers no port to write it. The web app can be installed from the browser through a manifest, with no service worker and no offline mode (FR-ESS-008, partial). Managers get a team view.
 
 \begin{figure}[!htb]
 \centering
@@ -41,21 +41,21 @@ Two platform screens carry requirements that every module depends on. The module
 \caption{Module 1. Top left: the pay tab of an employee file (file \code{28-\allowbreak{}employee-\allowbreak{}file-\allowbreak{}pay.\allowbreak{}png}). Bottom left: leave balances and the ledger lines behind them (\code{33-\allowbreak{}leave-\allowbreak{}ledger.\allowbreak{}png}). Right, at 390 px: “My time” with the clock and the week, and “My HR” with notifications (\code{34-\allowbreak{}time-\allowbreak{}390.\allowbreak{}png}, \code{36-\allowbreak{}ess-\allowbreak{}my-\allowbreak{}hr-\allowbreak{}390.\allowbreak{}png}).\newline \textit{Links to:} FR-PAY-001, FR-TIME-005, FR-ESS-001, FR-ESS-008.}\label{f-m1}
 \end{figure}
 
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}core\_\allowbreak{}hr/\allowbreak{}payroll/\allowbreak{}service.\allowbreak{}py}, lines 175--183, and \code{payroll/\allowbreak{}domain.\allowbreak{}py}, lines 109--113. A pay change that reaches an approved month is refused. The person who calculated a run cannot approve it.\newline \textit{Links to:} QA-SEC-011, FR-PAY-005. Threats: T47, T30. Pattern: four eyes.},label={c-payroll}]
-(*@\lnum{175}@*)        if effective_from < emp.hire_date:
-(*@\lnum{176}@*)            raise Unprocessable("The change cannot start before the hire date.", code="before_hire")
-(*@\lnum{177}@*)        # A change that starts in, or before, an approved period would make the pay history
-(*@\lnum{178}@*)        # disagree with payslips that are already locked.
-(*@\lnum{179}@*)        if self._repo.approved_period_from(domain.period_of(effective_from)):
-(*@\lnum{180}@*)            raise Conflict(
-(*@\lnum{181}@*)                "The change reaches a period whose payroll run is approved and locked.",
-(*@\lnum{182}@*)                code="period_locked",
-(*@\lnum{183}@*)            )
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}core\_\allowbreak{}hr/\allowbreak{}payroll/\allowbreak{}service.\allowbreak{}py}, lines 176--184, and \code{payroll/\allowbreak{}domain.\allowbreak{}py}, lines 137--141. A pay change that reaches an approved month is refused. The person who calculated a run cannot approve it.\newline \textit{Links to:} QA-SEC-011, FR-PAY-005. Threats: T47, T30. Pattern: four eyes.},label={c-payroll}]
+(*@\lnum{176}@*)        if effective_from < emp.hire_date:
+(*@\lnum{177}@*)            raise Unprocessable("The change cannot start before the hire date.", code="before_hire")
+(*@\lnum{178}@*)        # A change that starts in, or before, an approved period would make the pay history
+(*@\lnum{179}@*)        # disagree with payslips that are already locked.
+(*@\lnum{180}@*)        if self._repo.approved_period_from(domain.period_of(effective_from)):
+(*@\lnum{181}@*)            raise Conflict(
+(*@\lnum{182}@*)                "The change reaches a period whose payroll run is approved and locked.",
+(*@\lnum{183}@*)                code="period_locked",
+(*@\lnum{184}@*)            )
 (*@\lgap@*)
-(*@\lnum{109}@*)def approval_block(approver_user_id: int, calculated_by_user_id: int | None) -> str | None:
-(*@\lnum{110}@*)    """Four eyes: whoever last calculated the run may not approve it."""
-(*@\lnum{111}@*)    if calculated_by_user_id is None or approver_user_id == calculated_by_user_id:
-(*@\lnum{112}@*)        return "self_approval"
-(*@\lnum{113}@*)    return None
+(*@\lnum{137}@*)def approval_block(approver_user_id: int, calculated_by_user_id: int | None) -> str | None:
+(*@\lnum{138}@*)    """Four eyes: whoever last calculated the run may not approve it."""
+(*@\lnum{139}@*)    if calculated_by_user_id is None or approver_user_id == calculated_by_user_id:
+(*@\lnum{140}@*)        return "self_approval"
+(*@\lnum{141}@*)    return None
 \end{lstlisting}\end{minipage}
 

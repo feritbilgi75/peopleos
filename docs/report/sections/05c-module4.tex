@@ -1,5 +1,5 @@
 \subsection{Module 4: AI-powered HR experience and process automation}\label{s5-m4}
-Module 4 was built first. It reads Modules 1 and 2 through ports. Since 28 November it reads real data: skills come from Module 2, and approved leave books the ledger of Module 1.
+Module 4 was built first. It reads Modules 1, 2 and 3 through ports. Skills and CV scores come from Module 2 and skill targets from Module 3. Approved leave books the ledger of Module 1.
 
 \subsubsection*{HR Copilot (4.2.1)}\label{s5-copilot}
 The HR Copilot answers questions about policy, pay, leave and benefits in plain language. In the demo it works without any language model. A rule-based composer builds each answer from the asker’s own record and from a versioned policy handbook, and the answer lists its sources. An optional adapter can call an OpenAI-compatible model instead. We tested that adapter only with a fake transport, because we have not chosen a provider. For leave the Copilot reads the balances of the asker. For benefits it answers from the policy text only. It cannot book leave or enrol anyone.
@@ -35,6 +35,8 @@ Employees send requests, and managers or the People team approve them. The emplo
 \item \textbf{Concurrent decisions are serialized.} A row lock makes the second approver wait and then fail with 409 (\autoref{c-lock}). Two managers who approve the same leave in the same moment book it once.
 \end{enumerate}
 
+Two features came on 10 December. A requester can attach a .txt or .csv file to an open request (FR-WORKFLOW-012). Keyword rules suggest a kind, such as medical report or invoice, and regular expressions suggest dates, amounts and reference numbers. The reading is labelled “Suggested, not verified” until an approver or HR confirms or corrects it. PDF files, images, scripts and CSV formulas get 422, and there is no OCR (threats T51, T53). A builder step can also go to a department queue (FR-WORKFLOW-013). The seed example “Equipment purchase” goes to the line manager, then IT and security, then finance. With demo activity the seed creates two fictional approver accounts for these queues.
+
 \begin{figure}[!htb]
 \centering
 \shotcell{0.485}{270bp 325bp 20bp 130bp}{../screenshots/16-new-request-form.png}\hfill\shotcell{0.485}{270bp 525bp 20bp 90bp}{../screenshots/15-approvals-inbox.png}\\[1.2mm]
@@ -57,35 +59,35 @@ Employees send requests, and managers or the People team approve them. The emplo
 (*@\lnum{60}@*))
 \end{lstlisting}\end{minipage}
 
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}workflows/\allowbreak{}service.\allowbreak{}py}, lines 511--522. The start of a decision. The first line locks the request row with SELECT ... FOR UPDATE. A concurrent decision waits here, then finds the task already decided and gets 409.\newline \textit{Links to:} FR-WORKFLOW-003, FR-WORKFLOW-004, QA-REL-003. Pattern: pessimistic row lock.},label={c-lock}]
-(*@\lnum{511}@*)        inst = self._repo.instance(probe.instance_id, for_update=True)
-(*@\lnum{512}@*)        assert inst is not None
-(*@\lnum{513}@*)        task = self._repo.task(task_id)
-(*@\lnum{514}@*)        assert task is not None
-(*@\lnum{515}@*)        self._repo.db.refresh(task)
-(*@\lnum{516}@*)
-(*@\lnum{517}@*)        ref = policy.TaskRef(task.status, task.assignee_employee_id, task.assignee_group)
-(*@\lnum{518}@*)        allowed, reason = policy.can_act(p, ref, inst.requester_user_id)
-(*@\lnum{519}@*)        if not allowed:
-(*@\lnum{520}@*)            raise deny(self._audit, self._meta, p, f"workflow_task:{task.id}", reason)
-(*@\lnum{521}@*)        if task.status != "pending":
-(*@\lnum{522}@*)            raise Conflict("This step has already been decided.", code="already_decided")
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}workflows/\allowbreak{}service.\allowbreak{}py}, lines 638--649. The start of a decision. The first line locks the request row with SELECT ... FOR UPDATE. A concurrent decision waits here, then finds the task already decided and gets 409.\newline \textit{Links to:} FR-WORKFLOW-003, FR-WORKFLOW-004, QA-REL-003. Pattern: pessimistic row lock.},label={c-lock}]
+(*@\lnum{638}@*)        inst = self._repo.instance(probe.instance_id, for_update=True)
+(*@\lnum{639}@*)        assert inst is not None
+(*@\lnum{640}@*)        task = self._repo.task(task_id)
+(*@\lnum{641}@*)        assert task is not None
+(*@\lnum{642}@*)        self._repo.db.refresh(task)
+(*@\lnum{643}@*)
+(*@\lnum{644}@*)        ref = policy.TaskRef(task.status, task.assignee_employee_id, task.assignee_group)
+(*@\lnum{645}@*)        allowed, reason = policy.can_act(p, ref, inst.requester_user_id, self._team_of(p))
+(*@\lnum{646}@*)        if not allowed:
+(*@\lnum{647}@*)            raise deny(self._audit, self._meta, p, f"workflow_task:{task.id}", reason)
+(*@\lnum{648}@*)        if task.status != "pending":
+(*@\lnum{649}@*)            raise Conflict("This step has already been decided.", code="already_decided")
 \end{lstlisting}\end{minipage}
 
 Notifications use the transactional outbox. A decision writes its history row, its audit row and an outbox row in one transaction. The worker process delivers the outbox rows to the in-app inbox, which the bell icon opens. A crash before the commit rolls everything back. A crash after delivery but before the “published” mark causes a second delivery, and the unique key on (event, recipient) turns it into one notification.
 
 \subsubsection*{Decision support (4.2.3) and engagement (4.2.4)}
-Decision support compares the skill levels of an employee with the profile of a role. Each skill has a required level from 1 to 5 and a weight. The score is out of 100. The screen shows the points per skill, the gaps and a suggested course for each gap. The method is plain weighted arithmetic. A manager can check every number, and no personal attribute can enter the score. Every recommendation is a proposal. A person must accept or dismiss it, and a dismissal needs a note. The person who created it cannot review it (403 and an audit event). Module 4 makes no recommendation for candidates and none for workforce allocation. These two items stay open.
+Decision support compares the skill levels of an employee with the profile of a role. Each skill has a required level from 1 to 5 and a weight. The score is out of 100. The screen shows the points per skill, the gaps and a suggested course for each gap. The method is plain weighted arithmetic. A manager can check every number, and no personal attribute can enter the score. Every recommendation is a proposal. A person must accept or dismiss it, and a dismissal needs a note. The person who created it cannot review it (403 and an audit event). Two more kinds came on 10 December. The hiring shortlist ranks the open applications of a requisition by the CV score of Module 2, read through the \code{RecruitmentShortlist} port (FR-DECISION-007). The port carries no name, e-mail or personal attribute, so these cannot change the rank. Team allocation reads skill targets and supply of Module 3 through the \code{StaffingSignals} port (FR-DECISION-008). It names teams short of a skill and teams with spare people at that level. It shows counts, never names or pay, and leaves out teams under 5 people. A second person reviews both. Accepting one records a decision only: no application moves and nobody changes team.
 
 Engagement lets HR open surveys and employees answer them, optionally without a name. HR reads aggregated results and a feedback inbox of written answers (\autoref{f-engage}). A word list estimates the sentiment of written text, and the screen labels it as an estimate. Anonymity needs more than leaving out the name. If HR sees the total and every department, a small department can be found by subtraction. A group needs at least 5 answers. Smaller departments are pooled in “Other departments”, and the smallest visible department joins the pool when the pool is still too small. A manager sees results only after the survey closes, a draft returns 404 for managers, and an anonymous answer writes no audit event.
 
 \begin{figure}[!htb]
 \centering
-\shotframe{\includegraphics[trim=284bp 435bp 36bp 230bp,clip,width=0.8\linewidth]{../screenshots/17-survey-results.png}}\\[1.2mm]
-\shotframe{\includegraphics[trim=284bp 42bp 36bp 706bp,clip,width=0.8\linewidth]{../screenshots/26-survey-results-closed.png}}
+\shotframe{\includegraphics[trim=284bp 435bp 36bp 230bp,clip,width=0.72\linewidth]{../screenshots/17-survey-results.png}}\\[1.2mm]
+\shotframe{\includegraphics[trim=284bp 42bp 36bp 706bp,clip,width=0.72\linewidth]{../screenshots/26-survey-results-closed.png}}
 \caption{Top: survey results for everyone (60 responses), with the average of each question and a sentiment count of the written answers. Bottom: one department of the same page, Engineering with 9 responses. These crops do not show the pooled group of departments with fewer than 5 responses. The text above describes that rule.\newline \textit{Links to:} FR-ENGAGE-006, FR-ENGAGE-007, QA-PRIV-003.}\label{f-engage}
 \end{figure}
 
 \needspace{6\baselineskip}\subsection{How the modules work together}\label{s5-flows}
-The modules meet only at ports. Five tests follow one business event through the real adapters, with no fakes. A hire decision in Module 2 opens an onboarding case, and its approval creates the employee in Module 1. The person then shows up in the directory, the organisation data and Module 3. An approved offboarding case ends the job, removes the person from search and moves turnover. A sick leave request approved in Module 4 books the ledger and the balance and reaches the absence data of Module 3. A pay change and an approved pay run move labour cost in Module 3. A released review cycle moves the rating indicator. The leave flow found a real defect, described in section~\ref{s7}.
+The modules meet only at ports. \var{FLOWS}{} tests follow one business event through the real adapters, with no fakes. A hire decision in Module 2 opens an onboarding case, and its approval creates the employee in Module 1. The person then shows up in the directory, the organisation data and Module 3. An approved offboarding case ends the job, removes the person from search and moves turnover. A sick leave request approved in Module 4 books the ledger and the balance and reaches the absence data of Module 3. A pay change and an approved pay run move labour cost in Module 3. A released review cycle moves the rating indicator. An internal promotion reaches the job history of Module 1 once. The leave flow found a real defect, described in section~\ref{s7}.
 
