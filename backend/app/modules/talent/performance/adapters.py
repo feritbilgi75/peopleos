@@ -68,7 +68,7 @@ class SqlPerformanceFacts:
         rows = self._db.execute(
             select(*_NODE_COLUMNS).where(TaGoal.cycle_id == cycle_id).order_by(TaGoal.id)
         )
-        return _person_progress([goal_rules.GoalNode(*row) for row in rows])
+        return _person_progress([goal_rules.GoalNode(*list(row)) for row in rows])
 
     def ratings(self, cycle_id: int) -> list[RatingDTO]:
         """The final rating of every employee in one released cycle."""
