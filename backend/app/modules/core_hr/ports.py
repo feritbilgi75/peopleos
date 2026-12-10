@@ -8,9 +8,11 @@ from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Protocol
+
+from app.platform.identity.permissions import Principal
 
 
 @dataclass(frozen=True)
@@ -107,6 +109,75 @@ class LeaveLedger(Protocol):
         start_date: date | None = None,
         end_date: date | None = None,
     ) -> LeaveBalanceDTO: ...
+
+
+# --- Leave requests (FR-TIME-009): Module 1 owns the contract, Module 4 fills it ---
+# Module 1 gives employees and managers their own leave-request endpoints, but the request
+# record, the approval routing, the balance check and the ledger booking stay in Module 4's
+# workflow engine, so there is one approval engine and one booking path. Module 1 may not
+# import Module 4, so the contract lives here and the adapter lives in
+# ``experience/workflows/adapters.py`` (dependency inversion, ADR-012; wired in container.py).
+#
+# Module 1 applies its own rule first (own request, team scope, HR, no self-approval). The
+# engine then applies its rules as well (assignee of the open step, balance, transitions),
+# and its errors (404, 409, 422, audited 403) pass through unchanged.
+
+
+@dataclass(frozen=True)
+class LeaveRequestDTO:
+    id: int
+    requester_user_id: int
+    requester_employee_id: int | None
+    requester_name: str
+    leave_type: str
+    start_date: date
+    end_date: date
+    days: Decimal  # working days the request books when approved
+    note: str | None
+    state: str  # submitted | pending_approval | approved | rejected | cancelled | ...
+    created_at: datetime
+    updated_at: datetime
+    waiting_on: str | None  # name of the open approval step
+    decision_note: str | None  # comment of the latest decided step
+    can_decide: bool  # the engine would let the actor decide the open step now
+
+
+class LeaveRequests(Protocol):
+    def create_request(
+        self,
+        actor: Principal,
+        *,
+        leave_type: str,
+        start_date: date,
+        end_date: date,
+        note: str | None,
+        idempotency_key: str,
+    ) -> tuple[LeaveRequestDTO, bool]:
+        """(request, created). A repeated key with the same body returns the first request."""
+        ...
+
+    def by_idempotency_key(self, actor: Principal, key: str) -> LeaveRequestDTO | None:
+        """The actor's leave request created earlier with this key, if any."""
+        ...
+
+    def list_own(self, actor: Principal) -> list[LeaveRequestDTO]: ...
+
+    def get(self, actor: Principal, request_id: int) -> LeaveRequestDTO | None:
+        """Any leave request by id (no access check: the caller applies its own policy)."""
+        ...
+
+    def cancel(self, actor: Principal, request_id: int, reason: str | None) -> LeaveRequestDTO: ...
+
+    def list_for_approver(
+        self, actor: Principal, requester_employee_ids: frozenset[int] | None
+    ) -> list[LeaveRequestDTO]:
+        """Requests waiting for a decision, from these employees (None: everyone), never
+        the actor's own."""
+        ...
+
+    def decide(
+        self, actor: Principal, request_id: int, *, approve: bool, note: str | None
+    ) -> LeaveRequestDTO: ...
 
 
 # --- Module 1 ports offered to other modules (MODULE1_PLAN.md section 8) ---

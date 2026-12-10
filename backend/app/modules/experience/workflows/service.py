@@ -622,6 +622,16 @@ class WorkflowService:
             ),
         )
 
+    def actionable_task(self, p: Principal, inst: XpWorkflowInstance) -> int | None:
+        """The open step of ``inst`` that ``p`` may decide now, if any. Read-only: the same
+        ``policy.can_act`` check as ``decide``, used by the Module 1 leave adapter."""
+        team = self._team_of(p)
+        for t in self._repo.tasks(inst.id):
+            ref = policy.TaskRef(t.status, t.assignee_employee_id, t.assignee_group)
+            if t.status == "pending" and policy.can_act(p, ref, inst.requester_user_id, team)[0]:
+                return t.id
+        return None
+
     # --- Deciding -----------------------------------------------------------------------
 
     def decide(

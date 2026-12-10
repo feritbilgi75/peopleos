@@ -36,6 +36,7 @@ from app.modules.core_hr.ports import (
     EmploymentHistory,
     JobMoves,
     LeaveLedger,
+    LeaveRequests,
     OrgDirectory,
     PayrollAggregates,
     PayrollTotals,
@@ -46,6 +47,7 @@ from app.modules.core_hr.ports import (
 from app.modules.experience.decision.adapters import SqlRoleMatcher
 from app.modules.experience.ports import LLMProvider, RoleMatcher, StaffingSignals
 from app.modules.experience.providers.factory import build_llm_provider
+from app.modules.experience.workflows.adapters import WorkflowLeaveRequests
 from app.modules.talent.adapters import SqlSkillsDirectory
 from app.modules.talent.career.adapters import SqlCareerFacts
 from app.modules.talent.hooks import HireListener, LifecycleHireListener
@@ -63,7 +65,13 @@ from app.modules.talent.ports import (
 )
 from app.modules.talent.recruiting.adapters import SqlRecruitingFacts, SqlRecruitingPipeline
 from app.modules.talent.recruiting.decision_adapters import SqlRecruitmentShortlist
+from app.platform.audit.service import RequestMeta
 from app.platform.identity.passwords import PasswordHasher
+
+
+def _leave_requests(db: Session, clock: Clock, meta: RequestMeta) -> LeaveRequests:
+    """Module 1 leave requests run on Module 4's workflow engine (FR-TIME-009)."""
+    return WorkflowLeaveRequests(db, SqlCoreHRDirectory(db), SqlLeaveLedger(db), clock, meta)
 
 
 @dataclass
@@ -104,6 +112,9 @@ class Ports:
     staffing_signals: Callable[[Session], StaffingSignals] = lambda db: SqlStaffingSignals(
         db, SqlCoreHRDirectory(db), SqlSkillsDirectory(db)
     )
+    # Module 1 leave requests (FR-TIME-009): contract in core_hr, adapter in Module 4's engine.
+    # Request-scoped clock and meta, because the engine writes audit rows and notifications.
+    leave_requests: Callable[[Session, Clock, RequestMeta], LeaveRequests] = _leave_requests
 
 
 @dataclass

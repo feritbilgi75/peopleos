@@ -22,6 +22,8 @@ export type FlexArrangement = Schemas["FlexArrangementView"];
 export type FlexInput = Schemas["FlexIn"];
 export type AbsenceInput = Schemas["AbsenceIn"];
 export type AdjustmentInput = Schemas["AdjustmentIn"];
+export type LeaveRequest = Schemas["LeaveRequestView"];
+export type LeaveRequestInput = Schemas["LeaveRequestIn"];
 export type Decision = "approve" | "reject";
 
 export const timeApi = {
@@ -50,6 +52,21 @@ export const timeApi = {
   adjust: (body: AdjustmentInput) => request<LeaveBalanceRow>("POST", `${TIME_BASE}/leave/adjustments`, { body }),
   runEntitlements: (year: number) =>
     request<EntitlementResult>("POST", `${TIME_BASE}/leave/entitlements/run`, { body: { year } }),
+
+  // Leave requests (FR-TIME-009): Module 1 endpoints; Module 4's workflow engine runs them.
+  leaveRequests: () => request<LeaveRequest[]>("GET", `${TIME_BASE}/leave/requests`),
+  requestLeave: (body: LeaveRequestInput, idempotencyKey: string) =>
+    request<LeaveRequest>("POST", `${TIME_BASE}/leave/requests`, {
+      body,
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
+  cancelLeave: (id: number, reason?: string) =>
+    request<LeaveRequest>("POST", `${TIME_BASE}/leave/requests/${id}/cancel`, { body: { reason: reason || null } }),
+  leaveApprovals: () => request<LeaveRequest[]>("GET", `${TIME_BASE}/leave/approvals`),
+  decideLeave: (id: number, decision: Decision, note?: string) =>
+    request<LeaveRequest>("POST", `${TIME_BASE}/leave/requests/${id}/decide`, {
+      body: { decision, note: note || null },
+    }),
 
   flex: (query: { employee_id?: number; scope?: "mine" | "team"; status?: "requested" | "approved" | "rejected" }) =>
     request<FlexArrangement[]>("GET", `${TIME_BASE}/flex`, { query }),
