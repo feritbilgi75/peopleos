@@ -129,6 +129,59 @@
     }
    }
   },
+  "/api/v1/accounts/by-employee/{employee_id}/deactivate": {
+   "post": {
+    "tags": [
+     "identity"
+    ],
+    "summary": "Deactivate Account",
+    "description": "Close a person's PeopleOS sign-in now and revoke their sessions (HR admin).\n\nFor a leaver whose last day is still ahead. Ending the job in Module 1 closes the sign-in\non its own. Repeating the call changes nothing (200, ``changed`` false). There is no\nreopen route: a returning person is hired again in Module 1.",
+    "operationId": "deactivate_account_api_v1_accounts_by_employee__employee_id__deactivate_post",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AccountStatusOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Own sign-in, or missing employee:terminate"
+     },
+     "404": {
+      "description": "The employee has no PeopleOS sign-in"
+     },
+     "409": {
+      "description": "last_admin: the last active administrator sign-in"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/modules": {
    "get": {
     "tags": [
@@ -12714,6 +12767,39 @@
     ],
     "title": "AbsenceRecordView"
    },
+   "AccountStatusOut": {
+    "properties": {
+     "user_id": {
+      "type": "integer",
+      "title": "User Id"
+     },
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "is_active": {
+      "type": "boolean",
+      "title": "Is Active"
+     },
+     "changed": {
+      "type": "boolean",
+      "title": "Changed"
+     },
+     "sessions_revoked": {
+      "type": "integer",
+      "title": "Sessions Revoked"
+     }
+    },
+    "type": "object",
+    "required": [
+     "user_id",
+     "employee_id",
+     "is_active",
+     "changed",
+     "sessions_revoked"
+    ],
+    "title": "AccountStatusOut"
+   },
    "AdjustmentIn": {
     "properties": {
      "employee_id": {
@@ -23622,6 +23708,11 @@
        }
       ],
       "title": "Revoked At"
+     },
+     "automatic": {
+      "type": "boolean",
+      "title": "Automatic",
+      "default": false
      }
     },
     "type": "object",

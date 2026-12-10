@@ -376,13 +376,22 @@ export function LifecycleCasePage() {
           <div>
             <h2 id="access" className="t-heading">Access</h2>
             <p className="t-small text-muted measure">
-              Each line follows a task. PeopleOS records who confirmed the change; it does not change the real system.
+              Each line follows a task. For these systems PeopleOS records who confirmed the change; it does not change the real system.
+              The PeopleOS sign-in is different: it closes by itself, with every open session, when the job ends.
             </p>
           </div>
           <ul className="flex flex-col divide-y divide-line rounded-md border border-line bg-surface px-4">
             {c.access.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <span className="font-[550]">{a.system_name}</span>
+                {a.automatic ? (
+                  <span className="inline-flex items-center gap-3">
+                    <span className="t-small text-muted">Revoked automatically {formatDate(a.revoked_at)}</span>
+                    <StatusPill tone={a.status === "revoked" ? "success" : "warning"}>
+                      {a.status === "revoked" ? "PeopleOS access revoked" : "PeopleOS access active"}
+                    </StatusPill>
+                  </span>
+                ) : (
                 <span className="inline-flex items-center gap-3">
                   <span className="t-small text-muted">
                     {a.status === "revoked"
@@ -397,6 +406,7 @@ export function LifecycleCasePage() {
                     {a.status === "active" ? "Access active" : a.status === "revoked" ? "Access removed" : "Requested"}
                   </StatusPill>
                 </span>
+                )}
               </li>
             ))}
           </ul>
