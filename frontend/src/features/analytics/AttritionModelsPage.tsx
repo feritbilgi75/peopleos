@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
-import { analyticsApi, type FairnessDimension, type ModelRun } from "@/services/analytics/analytics";
+import { analyticsApi, type AgeAudit, type FairnessDimension, type ModelRun } from "@/services/analytics/analytics";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { PageHeader, Panel } from "@/components/ui/Page";
@@ -73,13 +73,36 @@ function FairnessTable({ d, maxGap }: { d: FairnessDimension; maxGap: number }) 
   );
 }
 
+/**
+ * The protected-group audit (FR-ATTR-009). Age is never a model input: the server reads the age band
+ * only to measure whether the model treats age groups alike, and says so here. Read-only, HR admin only.
+ */
+function AgeAuditSection({ audit, maxGap }: { audit: AgeAudit; maxGap: number }) {
+  const left = audit.dimensions.reduce((n, d) => n + d.left_out_people, 0);
+  return (
+    <section aria-labelledby="age-audit-title" className="enter flex flex-col gap-3 border-t border-line pt-5">
+      <h3 id="age-audit-title" className="t-heading">Audit by age band</h3>
+      <p className="t-small text-muted measure">{audit.notice}</p>
+      {audit.review_needed && (
+        <p role="status" className="t-body measure">
+          <StatusPill tone="warning" className="mr-2">Review needed</StatusPill>
+          The age bands differ by more than {points(maxGap)}. This is a prompt for a person to look closer, and it changes nothing by itself.
+        </p>
+      )}
+      {audit.dimensions.map((d) => <FairnessTable key={d.key} d={d} maxGap={maxGap} />)}
+      {left > 0 && <p className="t-small text-muted measure">{left} {left === 1 ? "person has" : "people have"} no usable birth date and {left === 1 ? "is" : "are"} left out of this audit.</p>}
+      {audit.unavailable.map((line) => <p key={line} className="t-small text-muted measure">{line}</p>)}
+    </section>
+  );
+}
+
 /** Read-only group check of one model (FR-ANALYTICS-303). It warns a human. It never acts. */
 function FairnessBlock({ run }: { run: ModelRun }) {
   const q = useQuery({ queryKey: ["analytics", "attrition", "models", run.id, "fairness"], queryFn: () => analyticsApi.modelDetail(run.id) });
   const f = q.data?.fairness;
   return (
     <Panel className="enter" title={`Group check for model ${run.id}`}
-      description="How the model's flags fall across departments and time in the company, on rows it had not seen.">
+      description="How the model's flags fall across departments, time in the company and, as a separate audit, age band, on rows it had not seen.">
       <div className="flex flex-col gap-4">
         {q.isPending && <Skeleton className="h-32 w-full" />}
         {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
@@ -94,6 +117,7 @@ function FairnessBlock({ run }: { run: ModelRun }) {
               </p>
             )}
             {f.dimensions.map((d) => <FairnessTable key={d.key} d={d} maxGap={f.max_gap} />)}
+            <AgeAuditSection audit={f.age_audit} maxGap={f.max_gap} />
           </>
         )}
       </div>

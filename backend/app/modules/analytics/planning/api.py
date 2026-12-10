@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from fastapi import APIRouter, Depends, Path, Query, Response
+from fastapi import APIRouter, Depends, Header, Path, Query, Response
 from sqlalchemy.orm import Session
 
 from app.container import Container
@@ -75,6 +75,7 @@ def _saved(s: SavedForecast) -> SavedForecastOut:
         name=s.name,
         created_at=s.created_at,
         created_by_user_id=s.created_by_user_id,
+        already_saved=s.already_saved,
     )
 
 
@@ -103,12 +104,22 @@ def preview_forecast(
 )
 def save_forecast(
     body: ForecastSaveIn,
+    response: Response,
+    idempotency_key: str | None = Header(
+        None, alias="Idempotency-Key", min_length=8, max_length=64
+    ),
     p: Principal = Depends(_plan),
     _r: Principal = Depends(_read_all),
     svc: PlanningService = Depends(get_planning),
     db: Session = DB,
 ) -> SavedForecastOut:
-    return _saved(committing_denials(db, lambda: svc.save_forecast(p, body.name, body.params())))
+    """201 for a new run. 200 with ``already_saved`` when the same forecast was saved before."""
+    saved = committing_denials(
+        db, lambda: svc.save_forecast(p, body.name, body.params(), idempotency_key)
+    )
+    if saved.already_saved:
+        response.status_code = 200
+    return _saved(saved)
 
 
 @router.get("/forecasts", response_model=list[ForecastListItemOut])

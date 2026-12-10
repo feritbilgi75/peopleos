@@ -31,6 +31,7 @@ from app.modules.analytics.planning.service import (
     NotEnoughHistory,
     PlanningEngine,
     PlanningSources,
+    forecast_digest,
     levers_json,
     outcome_parts,
 )
@@ -89,6 +90,9 @@ def seed_planning(
         data_label=SYNTHETIC,
         created_at=now,
         created_by_user_id=owner,
+        content_hash=forecast_digest(
+            "headcount", None, outcome.result.method, 12, params, mape, points
+        ),
     )
     for name, levers in plans.items():
         scenarios.add(

@@ -121,6 +121,9 @@ class SavedForecastOut(ForecastOut):
     name: str
     created_at: datetime
     created_by_user_id: int
+    already_saved: bool = Field(
+        False, description="True when the same forecast was saved before; no new run was added"
+    )
 
 
 class ForecastListItemOut(BaseModel):

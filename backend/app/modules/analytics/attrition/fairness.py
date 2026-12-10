@@ -4,9 +4,13 @@ A read-only report on how the model's scores fall across groups. It compares, pe
 the share of people the model flags (selection rate) and the share of real leavers it
 catches (recall).
 
-Groups come from non-protected data: the department and a tenure band. Protected data
-(age, gender and so on) is never read here, and it is not a model feature either
-(``features.guard_features``). Tenure can still relate to age; the model card says so.
+Groups come from non-protected data: the department and a tenure band. Those are the
+main check. A second, separate block, the protected-group audit, repeats the same two numbers
+by age band. That is the only place a protected attribute is read. The reason is plain:
+a gap between age groups cannot be measured without knowing the age group. The attribute is
+used for this report alone. It is never a model feature (``features.guard_features`` rejects
+it at import and before each training) and it never enters a score. Gender is not in the
+HR data, so it is not audited. Tenure can still relate to age; the model card says so.
 
 Rules kept here:
 
@@ -21,7 +25,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 MIN_GROUP_SIZE = 5
 MAX_GAP = 0.20  # absolute difference between the highest and the lowest group rate
@@ -74,6 +78,7 @@ class DimensionReport:
     selection_gap: float | None  # highest minus lowest, shown groups only
     recall_gap: float | None
     review_needed: bool
+    left_out_people: int = 0  # different people with no usable value, not in any group
 
 
 @dataclass(frozen=True)
@@ -84,6 +89,7 @@ class FairnessReport:
     max_gap: float
     dimensions: list[DimensionReport]
     review_needed: bool
+    audit: list[DimensionReport] = field(default_factory=list)  # protected-group audit
 
 
 def _gap(values: Sequence[float]) -> float | None:
@@ -99,6 +105,7 @@ def dimension_report(
     order: Sequence[str] = (),
     min_group_size: int = MIN_GROUP_SIZE,
     max_gap: float = MAX_GAP,
+    left_out_people: int = 0,
 ) -> DimensionReport:
     """Selection rate and recall per group of one dimension.
 
@@ -135,7 +142,7 @@ def dimension_report(
     sel_gap = _gap([g.selection_rate for g in stats if g.selection_rate is not None])
     rec_gap = _gap([g.recall for g in stats if g.recall is not None])
     needed = any(v is not None and v > max_gap for v in (sel_gap, rec_gap))
-    return DimensionReport(key, label, stats, sel_gap, rec_gap, needed)
+    return DimensionReport(key, label, stats, sel_gap, rec_gap, needed, left_out_people)
 
 
 def fairness_report(
@@ -144,8 +151,14 @@ def fairness_report(
     *,
     min_group_size: int = MIN_GROUP_SIZE,
     max_gap: float = MAX_GAP,
+    audit: Sequence[tuple[str, str, Sequence[Case], Sequence[str], int]] = (),
 ) -> FairnessReport:
-    """``dimensions`` holds ``(key, label, cases, display order)`` per grouping."""
+    """``dimensions`` holds ``(key, label, cases, display order)`` per grouping.
+
+    ``audit`` holds ``(key, label, cases, display order, people left out)`` per protected
+    attribute. It follows the same rules, but its warning does not feed ``review_needed``
+    of the main check; each audited dimension carries its own.
+    """
     reports = [
         dimension_report(
             key,
@@ -158,7 +171,26 @@ def fairness_report(
         )
         for key, label, cases, order in dimensions
     ]
+    audited = [
+        dimension_report(
+            key,
+            label,
+            cases,
+            threshold,
+            order=order,
+            min_group_size=min_group_size,
+            max_gap=max_gap,
+            left_out_people=left_out,
+        )
+        for key, label, cases, order, left_out in audit
+    ]
     rows = max((len(cases) for _, _, cases, _ in dimensions), default=0)
     return FairnessReport(
-        rows, threshold, min_group_size, max_gap, reports, any(r.review_needed for r in reports)
+        rows,
+        threshold,
+        min_group_size,
+        max_gap,
+        reports,
+        any(r.review_needed for r in reports),
+        audited,
     )

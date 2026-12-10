@@ -14,8 +14,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.container import Container
-from app.modules.analytics.attrition.fairness import FairnessReport
+from app.modules.analytics.attrition.fairness import DimensionReport, FairnessReport
 from app.modules.analytics.attrition.service import (
+    AGE_AUDIT_NOTICE,
+    AGE_AUDIT_UNAVAILABLE,
     FAIRNESS_CHECK_NOTICE,
     FAIRNESS_NOTE,
     HUMAN_DECISION_NOTICE,
@@ -118,6 +120,20 @@ class FairnessDimensionOut(BaseModel):
     selection_gap: float | None
     recall_gap: float | None
     review_needed: bool
+    left_out_people: int = 0  # different people with no usable value, in no group
+
+
+class AgeAuditOut(BaseModel):
+    """The protected-group audit: age band only (gender is not held in the HR data).
+
+    Read-only and for HR admins. The attribute is never a model feature; it is read here to
+    measure whether the model treats age groups alike.
+    """
+
+    dimensions: list[FairnessDimensionOut]
+    review_needed: bool
+    unavailable: list[str]
+    notice: str
 
 
 class AttritionFairnessOut(BaseModel):
@@ -130,6 +146,7 @@ class AttritionFairnessOut(BaseModel):
     dimensions: list[FairnessDimensionOut]
     review_needed: bool
     notice: str
+    age_audit: AgeAuditOut
 
 
 class AttritionModelDetailOut(AttritionModelRunOut):
@@ -234,6 +251,18 @@ def _run(r: PaModelRun) -> AttritionModelRunOut:
     )
 
 
+def _dimension(d: DimensionReport) -> FairnessDimensionOut:
+    return FairnessDimensionOut(
+        key=d.key,
+        label=d.label,
+        groups=[FairnessGroupOut(**g.__dict__) for g in d.groups],
+        selection_gap=d.selection_gap,
+        recall_gap=d.recall_gap,
+        review_needed=d.review_needed,
+        left_out_people=d.left_out_people,
+    )
+
+
 def _fairness(f: FairnessReport | None) -> AttritionFairnessOut | None:
     if f is None:
         return None
@@ -242,19 +271,15 @@ def _fairness(f: FairnessReport | None) -> AttritionFairnessOut | None:
         threshold=round(f.threshold, 4),
         min_group_size=f.min_group_size,
         max_gap=f.max_gap,
-        dimensions=[
-            FairnessDimensionOut(
-                key=d.key,
-                label=d.label,
-                groups=[FairnessGroupOut(**g.__dict__) for g in d.groups],
-                selection_gap=d.selection_gap,
-                recall_gap=d.recall_gap,
-                review_needed=d.review_needed,
-            )
-            for d in f.dimensions
-        ],
+        dimensions=[_dimension(d) for d in f.dimensions],
         review_needed=f.review_needed,
         notice=FAIRNESS_CHECK_NOTICE.format(k=f.min_group_size),
+        age_audit=AgeAuditOut(
+            dimensions=[_dimension(d) for d in f.audit],
+            review_needed=any(d.review_needed for d in f.audit),
+            unavailable=list(AGE_AUDIT_UNAVAILABLE),
+            notice=AGE_AUDIT_NOTICE.format(k=f.min_group_size, gap=round(f.max_gap * 100)),
+        ),
     )
 
 

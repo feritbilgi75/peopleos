@@ -11739,7 +11739,28 @@
      "analytics-planning"
     ],
     "summary": "Save Forecast",
+    "description": "201 for a new run. 200 with ``already_saved`` when the same forecast was saved before.",
     "operationId": "save_forecast_api_v1_analytics_forecasts_post",
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "minLength": 8,
+         "maxLength": 64
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
     "requestBody": {
      "required": true,
      "content": {
@@ -12973,6 +12994,41 @@
     ],
     "title": "AdjustmentIn"
    },
+   "AgeAuditOut": {
+    "properties": {
+     "dimensions": {
+      "items": {
+       "$ref": "#/components/schemas/FairnessDimensionOut"
+      },
+      "type": "array",
+      "title": "Dimensions"
+     },
+     "review_needed": {
+      "type": "boolean",
+      "title": "Review Needed"
+     },
+     "unavailable": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Unavailable"
+     },
+     "notice": {
+      "type": "string",
+      "title": "Notice"
+     }
+    },
+    "type": "object",
+    "required": [
+     "dimensions",
+     "review_needed",
+     "unavailable",
+     "notice"
+    ],
+    "title": "AgeAuditOut",
+    "description": "The protected-group audit: age band only (gender is not held in the HR data).\n\nRead-only and for HR admins. The attribute is never a model feature; it is read here to\nmeasure whether the model treats age groups alike."
+   },
    "AllocationOut": {
     "properties": {
      "department_id": {
@@ -13715,6 +13771,9 @@
      "notice": {
       "type": "string",
       "title": "Notice"
+     },
+     "age_audit": {
+      "$ref": "#/components/schemas/AgeAuditOut"
      }
     },
     "type": "object",
@@ -13725,7 +13784,8 @@
      "max_gap",
      "dimensions",
      "review_needed",
-     "notice"
+     "notice",
+     "age_audit"
     ],
     "title": "AttritionFairnessOut",
     "description": "Selection rate and recall per non-protected group, on the model's test split."
@@ -20968,6 +21028,11 @@
      "review_needed": {
       "type": "boolean",
       "title": "Review Needed"
+     },
+     "left_out_people": {
+      "type": "integer",
+      "title": "Left Out People",
+      "default": 0
      }
     },
     "type": "object",
@@ -29683,6 +29748,12 @@
      "created_by_user_id": {
       "type": "integer",
       "title": "Created By User Id"
+     },
+     "already_saved": {
+      "type": "boolean",
+      "title": "Already Saved",
+      "description": "True when the same forecast was saved before; no new run was added",
+      "default": false
      }
     },
     "type": "object",

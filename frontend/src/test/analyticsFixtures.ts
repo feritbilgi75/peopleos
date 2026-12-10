@@ -69,7 +69,7 @@ export function forecast(over: Partial<ForecastView> = {}): ForecastView {
 }
 
 export const savedForecast = (id: number, name: string, over: Partial<SavedForecast> = {}): SavedForecast => ({
-  ...forecast(), id, name, created_at: "2026-11-20T09:00:00Z", created_by_user_id: 1, ...over,
+  ...forecast(), id, name, created_at: "2026-11-20T09:00:00Z", created_by_user_id: 1, already_saved: false, ...over,
 });
 
 export function scenarioResult(over: Partial<ScenarioResult> = {}): ScenarioResult {

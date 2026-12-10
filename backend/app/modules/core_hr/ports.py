@@ -384,9 +384,23 @@ class EmploymentSpellDTO:
     pay_grade: str
 
 
+# Age bands for the attrition fairness audit (FR-ATTR-009). Only the band leaves Module 1:
+# the birth date itself never reaches Module 3.
+AGE_BANDS: tuple[str, ...] = ("Under 30", "30 to 44", "45 or older")
+
+
 class EmploymentHistory(Protocol):
     def spells(self, *, start: date, end: date) -> list[EmploymentSpellDTO]:
         """Every spell that overlaps [start, end], leavers included."""
+        ...
+
+    def age_bands(self, *, as_of: date) -> dict[int, str]:
+        """Age band (one of ``AGE_BANDS``) of each person, as a protected-group audit input.
+
+        Age is taken on ``as_of``, or on the last day of employment for someone who left
+        earlier. A person whose birth date is missing, a placeholder or implausible is left
+        out, so no band is ever invented. For the fairness audit only: never a model feature.
+        """
         ...
 
 
