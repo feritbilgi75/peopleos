@@ -235,14 +235,14 @@ test.describe("FR-ESS-008: employee self-service on a phone (390 x 844)", () => 
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
     expect(await smallControls(page, '[role="dialog"][aria-label="Navigation"] nav')).toEqual([]);
-    await drawer.getByRole("button", { name: "Close navigation" }).first().tap();
+    await drawer.getByRole("button", { name: "Close navigation" }).last().tap();
     await expect(drawer).toHaveCount(0);
 
     // keyboard: Enter opens it and puts focus inside, Escape shuts it, focus is not lost
     await opener.focus();
     await page.keyboard.press("Enter");
     await expect(drawer).toBeVisible();
-    await expect(drawer.getByRole("button", { name: "Close navigation" }).first()).toBeFocused();
+    await expect(drawer.getByRole("button", { name: "Close navigation" }).last()).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(drawer.locator(":focus")).toHaveCount(1); // focus stays inside the open drawer
     await page.keyboard.press("Escape");
@@ -256,10 +256,10 @@ test.describe("FR-ESS-008: employee self-service on a phone (390 x 844)", () => 
 
     // a menu link takes you to the page and shuts the drawer
     await opener.tap();
-    await drawer.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My profile", exact: true }).tap();
-    await expect(page).toHaveURL(/\/me\/profile$/);
+    await drawer.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My time", exact: true }).tap();
+    await expect(page).toHaveURL(/\/time$/);
     await expect(drawer).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "My profile", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "My time", level: 1 })).toBeVisible();
   });
 
   test("the account menu and the notifications panel fit the screen", async ({ page }) => {
