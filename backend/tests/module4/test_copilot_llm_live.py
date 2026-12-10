@@ -247,6 +247,18 @@ def test_hallucinated_or_missing_citation_does_not_survive(live: Live) -> None:
     assert {c["ref"] for c in m["citations"]} <= {1, 2, 3}
 
 
+def test_uncited_model_answer_falls_back_to_template(live: Live) -> None:
+    """Excerpts were retrieved but the model cites none: the answer is rejected and the
+    template (which always cites) is returned, labelled as a fallback."""
+    live.rec.override = lambda *_: {
+        "choices": [{"message": {"content": "You have plenty of days, enjoy."}}]
+    }
+    m = live.ask("Do I need a medical certificate when I am sick?")
+    assert m["provider"] == "deterministic" and m["fallback"] is True
+    assert m["citations"], "the template answer carries its sources"
+    assert "enjoy" not in m["content"]
+
+
 def test_unreachable_model_degrades_to_template(live: Live) -> None:
     def down(*_: object) -> dict[str, Any]:
         raise ConnectionRefusedError("no server")
