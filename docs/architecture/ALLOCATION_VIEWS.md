@@ -20,7 +20,7 @@ Allocation views map software elements to non-software environments: hardware/ex
 
 ![Deployment prototype](../diagrams/rendered/deployment-prototype.svg)
 
-`docker compose up --build` starts these services. `db` is PostgreSQL. `migrate` and `seed` are one-shot jobs. `backend` is uvicorn with 2 workers. `worker` runs the outbox relay and three scheduled jobs, on the data network only. `web` is nginx. The `seed` job runs `python -m app.seed --employees 240`. It does not pass `--history`, so the attrition model is not trained in the Compose stack. The `data` network is `internal: true` — PostgreSQL has no published port. Only `web:8080` is published. For local development without Docker, PostgreSQL 16 runs natively and the Vite dev server proxies `/api` (see README).
+`docker compose up --build` starts these services. `db` is PostgreSQL. `migrate` and `seed` are one-shot jobs. `backend` is uvicorn with 2 workers. `worker` runs the outbox relay and three scheduled jobs, on the data network only. `web` is nginx. The `seed` job runs `python -m app.seed --employees 240 --history`, so the attrition model is trained in the Compose stack. The `data` network is `internal: true` — PostgreSQL has no published port. Only `web:8080` is published. For local development without Docker, PostgreSQL 16 runs natively and the Vite dev server proxies `/api` (see README).
 
 | Aspect | Prototype | Production (proposed) |
 |---|---|---|
@@ -47,19 +47,25 @@ Dependencies are pinned: `backend/uv.lock`, `frontend/package-lock.json` (exact 
 
 ## 3. Work assignment style
 
-The team members are named. We split the eight units evenly: each of the four members owns two units and reviews two others. The split was drawn at random with `docs/report/assign_work.py` (seed 20261127), which also prints it. The table shows first names. Each row is an architectural unit with clear interfaces, so ownership can be split along it.
+This is a plan of ownership, not a record of who wrote which part. The team members are named in the report cover: Mert Okhan İbrahimağaoğlu, Hüseyin Deniz Kurtulan, Burakhan Kaldırım and Ferit Bilgi. We split 12 architectural units evenly: each member owns three units and reviews three others, and nobody reviews their own unit. The split was drawn at random with `python -I docs/report/assign_work.py` (fixed seed 20261127, the same result on every run). The table is exactly the output of that script; it is the same as Table 9 of the report. The table shows first names. Each row is an architectural unit with clear interfaces, so ownership can follow it. The "Interfaces" column names the code of each unit; it is not a statement about who wrote it.
 
-| Architectural unit | Interfaces owned | Owner | Reviewer |
+| Architectural unit | Interfaces | Owner (plan) | Reviewer (plan) |
 |---|---|---|---|
-| Kernel + deployment (Compose, CI) | `app/core`, Dockerfiles, `.github/workflows` | Ferit | Deniz |
+| Kernel, deployment and CI | `app/core`, Dockerfiles, `.github/workflows` | Ferit | Burakhan |
 | Identity, audit and security tests | `/auth/*`, `/me`, `Principal`, `require()`, `/audit/*`, `AuditService` | Deniz | Mert |
-| Core HR directory adapter + directory UI | `CoreHRDirectory` port, `/directory/*` | Burakhan | Ferit |
-| Web client shell + design system | `frontend/src/layouts`, `components/ui`, tokens | Mert | Deniz |
-| Module 4 — Copilot | `LLMProvider`, `/copilot/*` | Ferit | Burakhan |
-| Module 4 — Workflow engine | state machine, outbox, `/workflows/*` | Deniz | Mert |
-| Module 4 — Decision support & engagement | `/decision/*`, `/engagement/*` | Burakhan | Ferit |
-| Architecture documentation, report, benchmark | `docs/` | Mert | Burakhan |
+| Web client shell and design system | `frontend/src/layouts`, `components/ui`, tokens | Burakhan | Deniz |
+| Architecture documents, report, benchmark | `docs/` | Mert | Ferit |
+| Module 1: HRIS, organisation and directory | `/hr/*` (HRIS, organisation), `/directory/*`, `CoreHRDirectory` | Ferit | Burakhan |
+| Module 1: time and leave, payroll, self-service | `/hr/*` (time, payroll, self-service), `LeaveLedger` | Deniz | Mert |
+| Module 2: recruiting, onboarding and offboarding | `/talent/*` (recruiting, lifecycle) | Burakhan | Ferit |
+| Module 2: performance, learning, careers | `/talent/*` (performance, learning, career), `SkillsDirectory` | Mert | Deniz |
+| Module 3: dashboard, forecasts, scenarios | `/analytics/*` (dashboard, planning) | Ferit | Deniz |
+| Module 3: attrition and skills | `/analytics/*` (attrition, skills) | Deniz | Ferit |
+| Module 4: HR Copilot and decision support | `LLMProvider`, `/copilot/*`, `/decision/*` | Burakhan | Mert |
+| Module 4: workflow engine and engagement | state machine, outbox, `/workflows/*`, `/engagement/*` | Mert | Burakhan |
 
-Modules 1, 2 and 3 were built on 28 Nov 2026 in 15 work packages (WP-1a to WP-3e). The file ownership of each package is in [`plans/OWNERSHIP.md`](plans/OWNERSHIP.md). The table above has no team owner for these units yet. The team has not recorded who owns and who reviews each slice.
+Reading it: each member owns 3 units and reviews 3 units. The student numbers of the members are on the report cover; the team still has to confirm that they are right (see STAKEHOLDERS.md §3).
 
-The Docker smoke test of the CI workflow (job "Docker compose smoke test") passed on 27 Nov 2026 in run 46065953231. It ran before Modules 1–3 existed. Nobody has run `docker compose up --build` on the development machine.
+Modules 1, 2 and 3 were built on 28 Nov 2026 in 15 work packages (WP-1a to WP-3e). The file ownership of each work package during the build is in [`plans/OWNERSHIP.md`](plans/OWNERSHIP.md). It is a different thing from the plan above: the plan assigns ownership of the 12 units for the report; `OWNERSHIP.md` says which build agent could edit which files.
+
+The Compose files and a CI job "Docker compose smoke test" exist. This development machine has no Docker, so `docker compose up --build` was never run here. An earlier project note records one passing run of that CI job on 27 Nov 2026 (run 46065953231). It ran before Modules 1–3 existed, and we could not re-check it on 10 Dec 2026. No CI run covers Modules 1–3 yet.

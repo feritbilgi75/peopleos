@@ -11,14 +11,14 @@ C&C views show elements that exist at runtime: processes, data stores and client
 | Component | Type | Multiplicity | Ports / interfaces | Notes |
 |---|---|---|---|---|
 | Web client (SPA) | Client | N | HTTPS JSON REST (out) | React; holds no secrets; session cookie is HttpOnly |
-| Mobile ESS client | Client | N | HTTPS REST | Future |
+| Mobile ESS client | Client | N | HTTPS REST | Prototype: the same web client as an installable web app (manifest, no service worker, no offline mode). No native mobile app. |
 | Reverse proxy / TLS terminator | Connector-hosting component | 1–2 | HTTPS in, HTTP out | WAF, TLS 1.3, static assets |
 | API server | Server process (modular monolith) | 2..n stateless replicas | REST `/api/v1`, SQL client, RESP client, HTTPS client | All modules run in-process |
 | Worker | Process | 1..n | Outbox poller, bus subscriber, SQL, HTTPS | Design: notification sender, analytics projector, LLM calls. **Prototype: it runs the outbox relay and three scheduled jobs** (`app/worker.py`): `certification_expiry` and `lifecycle_overdue` once a day, `career_sync` once an hour. The workflow engine does not run here. It runs inside the API process, in the request transaction. |
 | PostgreSQL | Shared-data repository | 1 primary + standby | SQL/TCP (TLS) | Module-owned tables |
 | Event bus (Redis Streams) | Pub-sub connector | 1 | publish / consumer groups | At-least-once delivery |
 | Redis | Data store | 1 | RESP | Rate limits, short-lived cache |
-| Object storage | Data store | 1 | S3 API | Personnel documents (design). **Prototype: the bytes of a document sit in the column `hr_document.content` of PostgreSQL, with a 2 MB limit.** |
+| Object storage | Data store | 1 | S3 API | Personnel documents (design). **Prototype: the bytes of a personnel document sit in the column `hr_document.content` of PostgreSQL, with a 2 MB limit. Files attached to workflow requests sit in `xp_workflow_document.content`, also 2 MB each.** |
 | LLM provider | External component (untrusted) | 0..1 | HTTPS | Optional; local or deterministic provider otherwise |
 | External systems | External | n | SMTP, webhook, SAML/OIDC, batch files | Payroll, IdP, e-mail |
 
@@ -49,18 +49,18 @@ C&C views show elements that exist at runtime: processes, data stores and client
 | Proxy | Vite dev proxy (`frontend/vite.config.ts`) or nginx (`frontend/nginx.conf`) |
 | API process | Uvicorn + FastAPI (`backend/app/main.py`), 2 workers in Compose |
 | Middleware | `RequestContextMiddleware` (`backend/app/core/middleware.py`) |
-| Services | Platform: `AuthService`, `DirectoryService`, `AuditService`, `NotificationService`. Module 1: `HrisService`, `OrgService`, `TimeService`, `PayrollService`, `EssService`. Module 2: `RecruitingService`, `LifecycleService`, `PerformanceService`, `FeedbackService`, `LearningService`, `CareerService`. Module 3: `DashboardService`, `PlanningService`, `AttritionService`, `SkillsService`. Module 4: `WorkflowService`, `CopilotService`, `DecisionService`, `EngagementService`. |
+| Services | Platform: `AuthService`, `DirectoryService`, `AuditService`, `NotificationService`. Module 1: `HrisService`, `OrgService`, `TimeService`, `PayrollService`, `EssService`. Module 2: `RecruitingService`, `LifecycleService`, `PerformanceService`, `FeedbackService`, `LearningService`, `CareerService`. Module 3: `DashboardService`, `PlanningService`, `AttritionService`, `SkillsService`. Module 4: `WorkflowService`, `CopilotService`, `DecisionService`, `StaffingDecisionService`, `EngagementService`. |
 | Outbox | `EventPublisher` writes `ntf_outbox_event` in the caller's transaction |
 | Worker process | `python -m app.worker` → `OutboxRelay` (`backend/app/platform/notifications/relay.py`) and the scheduler `JobRunner` with three jobs (`backend/app/worker.py`). A failing job is logged and retried later. It does not stop the other jobs. |
 | LLM connector | `LLMProvider` port; `DeterministicProvider` by default, `OpenAICompatibleProvider` optional (called synchronously from the API with an 8 s timeout and template fallback) |
-| Adapters | 19 SQL adapters, one for each cross-module port, wired in `app/container.py: Ports`. Examples: `SqlCoreHRDirectory`, `SqlLeaveLedger`, `SqlSkillsDirectory`, `SqlOrgDirectory`, `SqlEmployeeLifecycle`, `SqlPayrollAggregates`, `SqlPerformanceRecords`, `SqlRoleMatcher`. The full list is in [`MODULE_CATALOGUE.md`](MODULE_CATALOGUE.md#ports-between-modules-implemented). |
+| Adapters | 22 SQL adapters, one for each cross-module port, wired in `app/container.py: Ports`. Examples: `SqlCoreHRDirectory`, `SqlLeaveLedger`, `SqlSkillsDirectory`, `SqlOrgDirectory`, `SqlEmployeeLifecycle`, `SqlJobMoves`, `SqlPayrollAggregates`, `SqlPerformanceRecords`, `SqlRoleMatcher`, `SqlRecruitmentShortlist`, `SqlStaffingSignals`. The full list is in [`MODULE_CATALOGUE.md`](MODULE_CATALOGUE.md#ports-between-modules-implemented). |
 | Database | PostgreSQL 16 (SQLite only for fast unit tests) |
 
 Not present in the prototype:
 
 - An event bus or broker. The outbox table is the only queue, and the relay is its only consumer.
 - Redis.
-- Object storage. Personnel documents are stored in the database.
+- Object storage. Personnel documents and request attachments are stored in the database.
 - An analytics projector. Module 3 reads the other modules through their ports, in bulk, inside the API process at request time (ADR-012).
 - Any real LLM endpoint.
 

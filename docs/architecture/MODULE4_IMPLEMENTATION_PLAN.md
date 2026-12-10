@@ -48,7 +48,7 @@ The boundary tests extend automatically. `experience` imports `core_hr.ports`, `
 
 On 2026-11-27 the code got more fixes: approver routing, leave-form validation, idempotency-key reuse, no self-review of recommendations, survey privacy and the Copilot scope guard. They are listed in `PROJECT_STATUS.md` and `REQUIREMENTS.md`.
 
-Four PDF items were not built: document processing and cross-departmental processes (§4.2.2), and recruitment and workforce-allocation recommendations (§4.2.3). `REQUIREMENTS.md` explains each one.
+Four PDF items were not built when this plan was written: document processing and cross-departmental processes (§4.2.2), and recruitment and workforce-allocation recommendations (§4.2.3). They were built on 2026-12-10 (FR-WORKFLOW-012/013, FR-DECISION-007/008); `REQUIREMENTS.md` has the rows.
 
 The `failed` state of the draft below was not implemented. The only side effect that can fail after approval is leave booking. It is checked in the same transaction, so a failure returns 409 and nothing changes.
 

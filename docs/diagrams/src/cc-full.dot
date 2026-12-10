@@ -1,8 +1,9 @@
 // Component & Connector view — full PeopleOS architecture (production design).
 // Green = built in the prototype (all four modules, outbox relay, three scheduled jobs). Grey = designed, not built.
+// Updated by hand on 10 Dec 2026: in-process port calls JobMoves, RecruitmentShortlist and StaffingSignals (app/container.py: Ports).
 digraph cc_full {
   graph [rankdir=LR, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.35, ranksep=0.7,
-         label=<<B>PeopleOS — Component &amp; Connector view (full architecture)</B><BR ALIGN="LEFT"/>Purpose: runtime components and the connectors between them. Styles combined: Client-Server (REST), Shared Data (PostgreSQL), Publish-Subscribe (event bus), Communicating Processes (API + workers).<BR ALIGN="LEFT"/>Edge label = connector type / protocol. Multiplicity in brackets. Green = built in the prototype; grey (dashed edges) = designed, not built.<BR ALIGN="LEFT"/>>];
+         label=<<B>PeopleOS — Component &amp; Connector view (full architecture)</B><BR ALIGN="LEFT"/>Purpose: runtime components and the connectors between them. Styles combined: Client-Server (REST), Shared Data (PostgreSQL), Publish-Subscribe (event bus), Communicating Processes (API + workers).<BR ALIGN="LEFT"/>Edge label = connector type / protocol. Multiplicity in brackets. Green = built in the prototype; grey (dashed edges) = designed, not built.<BR ALIGN="LEFT"/>Bold edges = port calls between modules added on 10 Dec 2026 (in-process; the other port calls are in the uses view and MODULE_CATALOGUE.md).<BR ALIGN="LEFT"/>>];
   node [fontname="Helvetica", fontsize=10, style="rounded,filled", shape=box, fillcolor="#E5F3EC", color="#1F7A4D"];
   edge [fontname="Helvetica", fontsize=9, color="#4D5869"];
 
@@ -20,6 +21,9 @@ digraph cc_full {
     m4c [label="4. HR Experience\n& Automation\n(workflow engine\nin-process)"];
     gw -> {idc m1c m2c m3c m4c} [label="in-process call", arrowhead=vee];
     gw -> auc [style=invis];
+    m2c -> m1c [xlabel="JobMoves port\n(write: internal move\nto job history)", penwidth=2.2, arrowhead=vee, constraint=false];
+    m4c -> m2c [xlabel="RecruitmentShortlist port\n(read-only)", penwidth=2.2, arrowhead=vee, constraint=false];
+    m4c -> m3c [xlabel="StaffingSignals port\n(adapter in Analytics)", penwidth=2.2, arrowhead=vee, constraint=false];
   }
 
   subgraph cluster_workers { label="Worker process: python -m app.worker [1..n]"; style="rounded,dashed"; color="#5A6576"; fontsize=10;

@@ -1,4 +1,4 @@
-// Report copy of src/cc-full.dot (state 28 Nov 2026): same components and connectors.
+// Report copy of src/cc-full.dot (state 10 Dec 2026): same components and connectors.
 // Changes for A4 print only: top-to-bottom layout, larger text, shorter lines, the repeated
 // "in-process call" label written once in the cluster title, no title and no legend (in the caption).
 digraph cc_full_report {
@@ -20,6 +20,9 @@ digraph cc_full_report {
     m4c [label="4. HR\nExperience &\nAutomation\n(workflow\nengine\nin-process)"];
     gw -> {idc m1c m2c m3c m4c} [arrowhead=vee];
     gw -> auc [style=invis];
+    m2c -> m1c [label="JobMoves\n(write)", penwidth=2.2, arrowhead=vee, constraint=false];
+    m4c -> m2c [label="Recruitment-\nShortlist", penwidth=2.2, arrowhead=vee, constraint=false];
+    m4c -> m3c [label="Staffing-\nSignals", penwidth=2.2, arrowhead=vee, constraint=false];
   }
 
   subgraph cluster_workers { label="Worker process:\lpython -m app.worker [1..n]\l"; labeljust=l; style="rounded,dashed"; color="#5A6576"; fontsize=15;
