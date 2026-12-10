@@ -364,8 +364,10 @@ def test_saved_forecast_round_trips_and_is_audited(ctx: Ctx, fp: FakePorts) -> N
 def test_saved_forecasts_are_listed_newest_first(ctx: Ctx, fp: FakePorts) -> None:
     hr = ctx.as_role("hr_specialist")
     names = ("first", "second", "third")
-    for name in names:
-        assert ctx.post(hr, SAVE, {"target": "fte", "name": name}).status_code == 201
+    for horizon, name in enumerate(names, start=3):
+        # a different horizon each time: the same forecast saved again is not a new run
+        body = {"target": "fte", "name": name, "horizon": horizon}
+        assert ctx.post(hr, SAVE, body).status_code == 201
         ctx.clock.advance(timedelta(seconds=5))
     # demo runs from the seed may sit in the list too: order is checked among this test's runs
     listed = [i["name"] for i in hr.get(SAVE).json() if i["name"] in names]

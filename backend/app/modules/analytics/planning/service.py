@@ -14,16 +14,18 @@ numbers the dashboard shows. Privacy gates:
 
 from __future__ import annotations
 
+import hashlib
+import json
 import statistics
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
 from sqlalchemy.orm import Session
 
 from app.core.clock import Clock, as_utc
-from app.core.exceptions import AppError, NotFound
+from app.core.exceptions import AppError, Conflict, NotFound
 from app.modules.analytics.dashboard.metrics import (
     Facts,
     absenteeism_rate,
@@ -95,6 +97,13 @@ class GroupTooSmall(AppError):
     code = "group_too_small"
 
 
+class IdempotencyKeyReused(AppError):
+    """Same ``Idempotency-Key``, different request (same rule as the workflow module)."""
+
+    status_code = 422
+    code = "idempotency_key_reused"
+
+
 @dataclass(frozen=True)
 class PlanningSources:
     """The ports planning reads. Built per request from ``container.Ports``."""
@@ -124,6 +133,12 @@ class ForecastParams:
     raise_pct: float
     raise_month: int
 
+    def __post_init__(self) -> None:
+        # An omitted field keeps its int default and an explicit 0 arrives as 0.0. Both are
+        # the same request, so they must hash alike (FR-FORECAST-009).
+        object.__setattr__(self, "growth_pct", float(self.growth_pct))
+        object.__setattr__(self, "raise_pct", float(self.raise_pct))
+
 
 @dataclass(frozen=True)
 class ForecastOutcome:
@@ -144,6 +159,7 @@ class SavedForecast:
     created_at: Any
     created_by_user_id: int
     body: dict[str, Any]
+    already_saved: bool = False  # True when this is a run saved earlier (FR-FORECAST-009)
 
 
 @dataclass(frozen=True)
@@ -552,6 +568,45 @@ def parts_body(
     }
 
 
+def _sha256(body: Mapping[str, Any]) -> str:
+    text = json.dumps(body, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def forecast_digest(
+    target: str,
+    department_id: int | None,
+    method: str,
+    horizon: int,
+    params: Mapping[str, Any],
+    mape: Mapping[str, Any],
+    points: Sequence[Any],
+) -> str:
+    """Identity of a forecast's content (FR-FORECAST-009), independent of its name and owner.
+
+    It covers the scope (target, department), the method that was actually used, the
+    parameters, and the numbers the result was computed from and to (``points`` holds the
+    history, so a newer data version gives a new digest). Two saves with the same digest
+    are the same run.
+    """
+    return _sha256(
+        {
+            "target": target,
+            "department_id": department_id,
+            "method": method,
+            "horizon": horizon,
+            "params": params,
+            "mape": mape,
+            "points": points,
+        }
+    )
+
+
+def request_digest(name: str, params: ForecastParams) -> str:
+    """Identity of a save request, for the ``Idempotency-Key`` reuse check."""
+    return _sha256({"name": name, **asdict(params)})
+
+
 def levers_json(levers: sc.Levers) -> dict[str, Any]:
     return {
         "hiring": [
@@ -661,12 +716,38 @@ class PlanningService:
             cost_allowed=policy.can_read_cost(p.permissions),
         )
 
-    def save_forecast(self, p: Principal, name: str, params: ForecastParams) -> SavedForecast:
+    def save_forecast(
+        self,
+        p: Principal,
+        name: str,
+        params: ForecastParams,
+        idempotency_key: str | None = None,
+    ) -> SavedForecast:
+        """Save a forecast run once (FR-FORECAST-009).
+
+        A second save of the same content returns the run that already exists, with
+        ``already_saved`` set; nothing is added and no ``forecast.saved`` event is written.
+        With an ``Idempotency-Key`` the same key and request replay the same run; the same key
+        with another request is 422 ``idempotency_key_reused``. Two saves racing each other are
+        stopped by the unique constraints, and the loser returns the winner's row.
+        """
         if not policy.can_save_forecast(p.permissions):
             raise self._denied(p, "analytics:forecast", "missing_permission")
+        req = request_digest(name, params)
+        if idempotency_key:
+            known = self._forecasts.by_idempotency_key(p.user_id, idempotency_key)
+            if known is not None:
+                return self._replay(p, known, req)
         o = self._forecast(p, params)
         run_params, mape, points = outcome_parts(o)
-        row = self._forecasts.add(
+        digest = forecast_digest(
+            params.target, params.department_id, o.result.method, params.horizon,
+            run_params, mape, points,
+        )  # fmt: skip
+        same = self._forecasts.by_content_hash(digest)
+        if same is not None:
+            return self._saved(same, cost_allowed=policy.can_read_cost(p.permissions), again=True)
+        row = self._forecasts.try_add(
             name=name,
             target=params.target,
             department_id=params.department_id,
@@ -678,7 +759,21 @@ class PlanningService:
             data_label=SYNTHETIC,
             created_at=self._clock.now(),
             created_by_user_id=p.user_id,
+            content_hash=digest,
+            idempotency_key=idempotency_key,
+            request_hash=req if idempotency_key else None,
         )
+        if row is None:
+            # A concurrent save won the race. Return its row, whichever constraint it hit.
+            winner = None
+            if idempotency_key:
+                winner = self._forecasts.by_idempotency_key(p.user_id, idempotency_key)
+            if winner is not None:
+                return self._replay(p, winner, req)
+            winner = self._forecasts.by_content_hash(digest)
+            if winner is None:  # pragma: no cover - only if the winner rolled back
+                raise Conflict("The forecast could not be saved. Try again.")
+            return self._saved(winner, cost_allowed=policy.can_read_cost(p.permissions), again=True)
         record(
             self._audit,
             self._meta,
@@ -689,7 +784,19 @@ class PlanningService:
         )
         return self._saved(row, cost_allowed=policy.can_read_cost(p.permissions))
 
-    def _saved(self, row: PaForecastRun, *, cost_allowed: bool) -> SavedForecast:
+    def _replay(self, p: Principal, row: PaForecastRun, req: str) -> SavedForecast:
+        # Rows saved before hashes were stored (request_hash NULL) keep the plain replay.
+        if row.request_hash is not None and row.request_hash != req:
+            raise IdempotencyKeyReused(
+                "This Idempotency-Key was already used for a different request."
+            )
+        if not policy.can_forecast_target(p.permissions, row.target):
+            raise self._denied(p, f"analytics:forecast:{row.id}", "missing_cost_permission")
+        return self._saved(row, cost_allowed=policy.can_read_cost(p.permissions), again=True)
+
+    def _saved(
+        self, row: PaForecastRun, *, cost_allowed: bool, again: bool = False
+    ) -> SavedForecast:
         body = parts_body(
             row.target,
             row.department_id,
@@ -701,7 +808,9 @@ class PlanningService:
             row.data_label,
             cost_allowed=cost_allowed,
         )
-        return SavedForecast(row.id, row.name, as_utc(row.created_at), row.created_by_user_id, body)
+        return SavedForecast(
+            row.id, row.name, as_utc(row.created_at), row.created_by_user_id, body, again
+        )
 
     def list_forecasts(self, p: Principal, limit: int) -> list[ForecastListItem]:
         if not policy.can_forecast(p.permissions):
