@@ -147,12 +147,15 @@ def test_overtime_counts_only_approved_weeks_of_the_period(
     ctx: Ctx, hr_specialist: TestClient
 ) -> None:
     ayla = clean_slate(ctx, hr_specialist)
-    add_week(ctx, ayla, 44, 60)  # Thursday 29 Oct: paid in October, not here
+    # Thursday 29 Oct: an October week. October is already locked, so it is not November's
+    # own overtime; it comes only as a brought-forward line (test_payroll_overtime_carry).
+    add_week(ctx, ayla, 44, 60)
     add_week(ctx, ayla, 49, 60)  # Thursday 3 Dec: paid in December
     add_week(ctx, ayla, 45, 120, status="submitted")  # not approved yet
     add_week(ctx, ayla, 47, 90, status="rejected")
     run = run_nov(ctx, hr_specialist)
-    assert [c for c, _, _ in earnings(slip_of(ctx, hr_specialist, run["id"], ayla))] == ["BASE"]
+    codes = [c for c, _, _ in earnings(slip_of(ctx, hr_specialist, run["id"], ayla))]
+    assert codes == ["BASE", "OVERTIME_BF"]
     # Two approved weeks of November add up.
     add_week(ctx, ayla, 46, 45)
     add_week(ctx, ayla, 48, 30)
