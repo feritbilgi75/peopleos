@@ -27,7 +27,7 @@ The strong elements are the dark navigation rail and the login reporting-tree pa
 | `--color-surface-sunken` | `#EEF0EC` | Table header, input hover | — |
 | `--color-ink` | `#172033` | Primary text | 15.3:1 on paper |
 | `--color-ink-muted` | `#4D5869` | Secondary text | 7.0:1 on paper (AA, AAA large) |
-| `--color-ink-subtle` | `#6B7584` | Placeholder, meta only (≥ 14 px) | 4.6:1 on white (AA) |
+| `--color-ink-subtle` | `#5F6A79` | Placeholder, meta only | 5.5:1 on white, 4.8:1 on the sunken surface (AA); darkened from #6B7584, which was 4.1:1 on the sunken surface (axe, QA-USE-001) |
 | `--color-line` | `#DCE0E4` | Borders, dividers | — |
 | `--color-line-strong` | `#C4CAD1` | Input borders | 3:1 non-text vs white |
 | `--color-rail` | `#111A2B` | Navigation rail ("night ledger") | — |

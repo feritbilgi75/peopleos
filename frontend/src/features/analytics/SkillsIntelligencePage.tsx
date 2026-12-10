@@ -32,7 +32,7 @@ function status(g: SkillGap): { label: string; tone: "danger" | "warning" | "suc
 function SupplyGrid({ supply, gaps }: { supply: SkillSupply; gaps: SkillGaps | undefined }) {
   const byCell = new Map((gaps?.gaps ?? []).map((g) => [gapKey(g.department_id, g.skill_key), g]));
   return (
-    <div className="overflow-x-auto rounded-md border border-line">
+    <div tabIndex={0} role="region" aria-label="Skill supply by department" className="overflow-x-auto rounded-md border border-line">
       <table className="w-full border-collapse text-left">
         <caption className="sr-only">Share of people at level {supply.level} or higher, by department and skill, with the target where one is set</caption>
         <thead>
@@ -88,7 +88,7 @@ function GapList({ gaps }: { gaps: SkillGaps }) {
             format={share} data={chart.map((g) => ({ id: gapKey(g.department_id, g.skill_key), label: `${g.department_name}: ${g.skill_name}`, value: g.actual_share, target: g.target_share, tone: g.critical ? "danger" as const : (g.gap_pp ?? 0) > 0 ? "warning" as const : "success" as const }))} />
         </ChartFigure>
       </section>
-      <div className="overflow-x-auto rounded-md border border-line bg-surface">
+      <div tabIndex={0} role="region" aria-label="Skill gaps" className="overflow-x-auto rounded-md border border-line bg-surface">
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">Skill gaps, largest number of people short first</caption>
           <thead>

@@ -19,7 +19,7 @@ import { signIn, USERS, PASSWORD } from "./helpers";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
 const SUMMARY = "test-results/a11y-summary.jsonl";
 
-type Target = { name: string; path: string } | { name: string; from: string; link: RegExp };
+type Target = { name: string; path: string } | { name: string; from: string; link: RegExp } | { name: string; resolve: (page: Page) => Promise<string> };
 
 /** Waits until the page has loaded its data and the entrance animations have ended. */
 async function settle(page: Page) {
@@ -64,15 +64,22 @@ async function scan(page: Page, role: string, name: string) {
     .toEqual([]);
 }
 
+/** The first link on the page whose address matches. */
+async function hrefOn(page: Page, link: RegExp): Promise<string> {
+  const href = await page.locator("a[href]").evaluateAll((as, src) => as.map((a) => a.getAttribute("href") ?? "").find((h) => new RegExp(src).test(h)), link.source);
+  expect(href, `no link matching ${link} on ${page.url()}`).toBeTruthy();
+  return href!;
+}
+
 async function open(page: Page, role: string, t: Target) {
   if ("path" in t) {
     await page.goto(t.path);
+  } else if ("resolve" in t) {
+    await page.goto(await t.resolve(page));
   } else {
     await page.goto(t.from);
     await settle(page);
-    const href = await page.locator("a[href]").evaluateAll((as, src) => as.map((a) => a.getAttribute("href") ?? "").find((h) => new RegExp(src).test(h)), t.link.source);
-    expect(href, `${role}: ${t.name}: no link matching ${t.link} on ${t.from}`).toBeTruthy();
-    await page.goto(href!);
+    await page.goto(await hrefOn(page, t.link));
   }
   await settle(page);
   // A page the role cannot open would be scanned as an error page: say so instead of passing quietly.
@@ -89,7 +96,7 @@ async function scanAll(page: Page, role: string, targets: Target[]) {
 }
 
 test.describe("axe-core scan (WCAG 2.1 A and AA): zero critical or serious findings", () => {
-  test.slow();
+  test.setTimeout(420_000); // the HR block scans about forty pages
 
   test("sign-in page", async ({ page }) => {
     await page.goto("/login");
@@ -159,7 +166,14 @@ test.describe("axe-core scan (WCAG 2.1 A and AA): zero critical or serious findi
     await scanAll(page, "HR admin", [
       { name: "Overview", path: "/" },
       { name: "People directory", path: "/directory" },
-      { name: "Employee file", from: "/directory", link: /^\/people\/\d+$/ },
+      {
+        name: "Employee file",
+        resolve: async (p) => {
+          const res = await p.request.get("/api/v1/directory/employees?limit=1");
+          expect(res.ok()).toBeTruthy();
+          return `/people/${((await res.json()) as { items: { id: number }[] }).items[0]!.id}`;
+        },
+      },
       { name: "Hire someone", path: "/people/new" },
       { name: "Positions", path: "/org/positions" },
       { name: "Headcount", path: "/org/headcount" },
@@ -172,7 +186,17 @@ test.describe("axe-core scan (WCAG 2.1 A and AA): zero critical or serious findi
       { name: "Name and email changes", path: "/hr/profile-changes" },
       { name: "Hiring", path: "/recruiting" },
       { name: "Requisition", from: "/recruiting", link: /^\/recruiting\/requisitions\/\d+$/ },
-      { name: "Application", from: "/recruiting/candidates", link: /^\/recruiting\/applications\/\d+$/ },
+      {
+        name: "Application",
+        resolve: async (p) => {
+          await p.goto("/recruiting");
+          await settle(p);
+          const req = await hrefOn(p, /^\/recruiting\/requisitions\/\d+$/);
+          await p.goto(req);
+          await settle(p);
+          return hrefOn(p, /^\/recruiting\/applications\/\d+$/);
+        },
+      },
       { name: "Candidates", path: "/recruiting/candidates" },
       { name: "Joiners and leavers", path: "/lifecycle" },
       { name: "Lifecycle case", from: "/lifecycle", link: /^\/lifecycle\/\d+$/ },
