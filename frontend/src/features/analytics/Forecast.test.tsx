@@ -101,6 +101,16 @@ describe("forecast page", () => {
     expect(bodies().find((b) => b.url === "/api/v1/analytics/forecasts")!.body).toMatchObject({ name: "Q1 plan", target: "headcount", horizon: 12 });
   });
 
+  it("says so when the same forecast was already saved, and names the run that exists", async () => {
+    open(PLANNER, { save: savedForecast(9, "Q1 plan", { already_saved: true }) });
+    await screen.findByTestId("mape-line");
+    await userEvent.type(screen.getByLabelText("Name"), "Another title");
+    await userEvent.click(screen.getByRole("button", { name: "Save forecast" }));
+    expect(await screen.findByText("Already saved")).toBeInTheDocument();
+    expect(screen.getByText('This forecast is already saved as "Q1 plan".')).toBeInTheDocument();
+    expect(screen.queryByText("Forecast saved")).toBeNull();
+  });
+
   it("offers no save form without the planning permission", async () => {
     open(["analytics:read:all"]);
     await screen.findByTestId("mape-line");

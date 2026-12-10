@@ -221,7 +221,10 @@ function Forecast() {
     mutationFn: ({ input, name }: { input: ForecastInput; name: string }) => analyticsApi.saveForecast({ ...input, name }),
     onSuccess: (saved) => {
       qc.invalidateQueries({ queryKey: ["analytics", "forecasts"] });
-      toast({ tone: "success", title: "Forecast saved", body: saved.name });
+      // The same forecast saved twice is one run (FR-FORECAST-009): say which one it is.
+      toast(saved.already_saved
+        ? { tone: "success", title: "Already saved", body: `This forecast is already saved as "${saved.name}".` }
+        : { tone: "success", title: "Forecast saved", body: saved.name });
       setName("");
     },
     onError: (e) => toast({ tone: "error", title: "Not saved", body: message(e, "The forecast was not saved.") }),

@@ -7,7 +7,10 @@ are hidden, a big gap only raises a warning, and no protected data is read.
 from __future__ import annotations
 
 import itertools
+import re
 from collections.abc import Iterator
+from datetime import date
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -24,6 +27,8 @@ from app.modules.analytics.attrition.fairness import (
 from app.modules.analytics.attrition.fairness import (
     Case as _Case,
 )
+from app.modules.analytics.attrition.features import FEATURES
+from app.modules.core_hr.ports import AGE_BANDS
 from tests.analytics.fakes import FakePorts
 from tests.analytics.test_attrition_api import API, _events, fp  # noqa: F401 - fixture
 from tests.conftest import Ctx
@@ -222,3 +227,193 @@ def test_fairness_is_for_model_managers_only(
     before = len(_events(ctx, "access.denied"))
     assert ctx.as_role(role).get(f"{API}/models/{run['id']}").status_code == 403
     assert len(_events(ctx, "access.denied")) == before + 1
+
+
+# --- Protected-group audit by age band (FR-ATTR-009) ----------------------------------
+
+
+def test_the_audit_is_a_separate_block_and_does_not_change_the_main_warning() -> None:
+    quiet = _cases("X", 5, 15) + _cases("Y", 5, 15)
+    loud = _cases("Young", 15, 5) + _cases("Old", 1, 19)
+    rep = fairness_report(
+        [("department", "Department", quiet, ())],
+        THRESHOLD,
+        audit=[("age_band", "Age band", loud, ("Young", "Old"), 3)],
+    )
+    assert [d.key for d in rep.dimensions] == ["department"]
+    assert [d.key for d in rep.audit] == ["age_band"]
+    assert rep.audit[0].review_needed and rep.audit[0].left_out_people == 3
+    assert [g.label for g in rep.audit[0].groups] == ["Young", "Old"]  # the given order
+    assert not rep.review_needed  # the main check has its own, unchanged warning
+
+
+def test_an_age_band_below_five_people_is_hidden_and_leaves_no_gap() -> None:
+    cases = _cases("Under 30", 4, 0, leavers_flagged=4) + _cases("30 to 44", 5, 15)
+    rep = fairness_report(
+        [], THRESHOLD, audit=[("age_band", "Age band", cases, ("Under 30", "30 to 44"), 0)]
+    )
+    young, mid = rep.audit[0].groups
+    assert young.suppressed and young.n is None and young.selection_rate is None
+    assert young.recall is None and young.leavers is None
+    assert not mid.suppressed and mid.n == 20
+    assert rep.audit[0].selection_gap is None and not rep.audit[0].review_needed
+
+
+def test_age_gap_of_more_than_twenty_points_warns_and_only_warns() -> None:
+    cases = _cases("Under 30", 10, 10) + _cases("45 or older", 2, 18)  # 0.50 against 0.10
+    (d,) = fairness_report([], THRESHOLD, audit=[("age_band", "Age band", cases, (), 0)]).audit
+    assert d.selection_gap == pytest.approx(0.40) and d.review_needed
+    assert MAX_GAP == 0.20
+    assert not hasattr(d, "action") and not hasattr(d, "decision")
+
+
+def _audit(admin: TestClient, run: dict[str, Any]) -> dict[str, Any]:
+    r = admin.get(f"{API}/models/{run['id']}")
+    assert r.status_code == 200, r.text
+    return r.json()["fairness"]["age_audit"]
+
+
+def test_model_detail_has_an_age_audit_by_band(
+    trained: tuple[TestClient, dict[str, Any]],
+) -> None:
+    admin, run = trained
+    audit = _audit(admin, run)
+    (dim,) = audit["dimensions"]
+    assert dim["key"] == "age_band"
+    labels = [g["label"] for g in dim["groups"]]
+    assert labels == sorted(labels, key=AGE_BANDS.index) and set(labels) <= set(AGE_BANDS)
+    shown = [g for g in dim["groups"] if not g["suppressed"]]
+    assert shown, "a 240-person company has age bands of five or more"
+    for g in shown:
+        assert g["n"] >= 5 and 0.0 <= g["selection_rate"] <= 1.0
+    for g in dim["groups"]:
+        if g["suppressed"]:
+            assert g["n"] is None and g["selection_rate"] is None and g["recall"] is None
+    assert audit["review_needed"] == dim["review_needed"]
+    # The reason for reading age at all is written out, and gender is named as unavailable.
+    assert "cannot be measured without knowing" in audit["notice"]
+    assert "never uses age" in audit["notice"] and "20 points" in audit["notice"]
+    assert any("Gender" in line for line in audit["unavailable"])
+
+
+def test_main_dimensions_stay_non_protected_and_the_audit_is_the_only_age_use(
+    trained: tuple[TestClient, dict[str, Any]],
+) -> None:
+    admin, run = trained
+    f = admin.get(f"{API}/models/{run['id']}").json()["fairness"]
+    assert [d["key"] for d in f["dimensions"]] == ["department", "tenure_band"]
+    assert "age" not in {d["key"] for d in f["dimensions"]}
+    assert f["age_audit"]["dimensions"][0]["key"] == "age_band"
+
+
+def test_people_without_a_usable_birth_date_are_left_out_and_counted(
+    ctx: Ctx,
+    fp: FakePorts,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    admin = ctx.as_role("hr_admin")
+    run = ctx.post(admin, f"{API}/models").json()
+    monkeypatch.setattr(fp.employment_history, "age_bands", lambda *, as_of: {})
+    (dim,) = _audit(admin, run)["dimensions"]
+    assert dim["groups"] == [] and dim["selection_gap"] is None and not dim["review_needed"]
+    assert dim["left_out_people"] >= 40  # everyone in the test split
+
+
+def test_a_gap_between_age_bands_raises_the_audit_warning_only(
+    ctx: Ctx,
+    fp: FakePorts,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Newcomers are the model's high-risk people. Calling them the young band makes the
+    selection rates differ a lot: the audit warns, and nothing else changes."""
+    admin = ctx.as_role("hr_admin")
+    run = ctx.post(admin, f"{API}/models").json()
+    before = admin.get(f"{API}/models/{run['id']}").json()
+    wf = fp.workforce
+
+    def skewed(*, as_of: date) -> dict[int, str]:
+        recent = date(as_of.year - 1, as_of.month, 1)
+        return {
+            pid: AGE_BANDS[0] if p.hire_date >= recent else AGE_BANDS[2]
+            for pid, p in wf.people.items()
+        }
+
+    monkeypatch.setattr(fp.employment_history, "age_bands", skewed)
+    after = admin.get(f"{API}/models/{run['id']}").json()
+    audit = after["fairness"]["age_audit"]
+    assert audit["review_needed"] is True
+    assert audit["dimensions"][0]["selection_gap"] > MAX_GAP
+    # Scores, coefficients and the main check do not move when the audit input changes.
+    for key in ("coefficients", "intercept", "threshold", "metrics", "features"):
+        assert after[key] == before[key], key
+    assert after["fairness"]["dimensions"] == before["fairness"]["dimensions"]
+    assert after["fairness"]["review_needed"] == before["fairness"]["review_needed"]
+
+
+def test_the_model_never_reads_age_training_activation_and_scoring(
+    ctx: Ctx,
+    fp: FakePorts,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Age is not a model input: the whole model path works while the age port is broken,
+    and the age port is read only by the audit view."""
+
+    def forbidden(*, as_of: date) -> dict[int, str]:
+        raise AssertionError("the model path must not read age")
+
+    monkeypatch.setattr(fp.employment_history, "age_bands", forbidden)
+    admin = ctx.as_role("hr_admin")
+    run = ctx.post(admin, f"{API}/models").json()
+    assert ctx.post(admin, f"{API}/models/{run['id']}/activate").status_code == 200
+    assert admin.get(f"{API}/scores").status_code == 200
+    assert admin.get(f"{API}/summary").status_code == 200
+    assert fp.employment_history.calls["age_bands"] == 0
+    assert not {"age", "age_band", "birth_date"} & set(run["features"])
+    assert all("age" not in f.split("_") for f in FEATURES)
+    monkeypatch.undo()
+    assert admin.get(f"{API}/models/{run['id']}").status_code == 200
+    assert fp.employment_history.calls["age_bands"] == 1  # only the audit view reads it
+
+
+def test_the_age_audit_is_audited_without_any_personal_value(
+    trained: tuple[TestClient, dict[str, Any]], ctx: Ctx
+) -> None:
+    admin, run = trained
+    before = len(_events(ctx, "attrition.fairness_audited"))
+    _audit(admin, run)
+    events = _events(ctx, "attrition.fairness_audited")[before:]
+    assert len(events) == 1
+    (event,) = events
+    assert event.target == f"attrition:model:{run['id']}"
+    assert event.details == {
+        "model_run_id": run["id"],
+        "attribute": "age_band",
+        "purpose": "fairness_audit",
+    }
+    text = repr(event.details) + event.target
+    assert not any(band in text for band in AGE_BANDS)
+
+
+@pytest.mark.parametrize("role", ["employee", "manager", "hr_specialist", "auditor"])
+def test_a_refused_role_never_reaches_the_age_port(
+    ctx: Ctx,
+    fp: FakePorts,  # noqa: F811
+    role: str,
+) -> None:
+    run = ctx.post(ctx.as_role("hr_admin"), f"{API}/models").json()
+    events = len(_events(ctx, "attrition.fairness_audited"))
+    assert ctx.as_role(role).get(f"{API}/models/{run['id']}").status_code == 403
+    assert fp.employment_history.calls["age_bands"] == 0
+    assert len(_events(ctx, "attrition.fairness_audited")) == events
+
+
+def test_analytics_code_never_names_a_birth_date() -> None:
+    """Only the band crosses the port: no analytics source touches a birth date."""
+    root = Path(__file__).resolve().parents[2] / "app" / "modules" / "analytics"
+    offenders = [
+        str(p.relative_to(root))
+        for p in root.rglob("*.py")
+        if re.search(r"birth_?date|date_of_birth|\.dob\b", p.read_text(encoding="utf-8"))
+        and p.name != "domain.py"  # the protected-name list itself
+    ]
+    assert offenders == []

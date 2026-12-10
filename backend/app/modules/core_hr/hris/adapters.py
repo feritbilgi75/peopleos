@@ -21,6 +21,7 @@ from app.modules.core_hr.hris.repository import HrisRepository
 from app.modules.core_hr.hris.service import Actor, HireInput, HrisService
 from app.modules.core_hr.models import HrCompensation, HrEmployee
 from app.modules.core_hr.ports import (
+    AGE_BANDS,
     EmployeeDTO,
     EmployeeFactDTO,
     EmploymentSpellDTO,
@@ -178,6 +179,23 @@ class SqlWorkforceFacts:
         ]
 
 
+MAX_PLAUSIBLE_AGE = 100
+
+
+def age_band(born: date | None, on: date) -> str | None:
+    """The band of a person born on ``born``, as of ``on``. ``None`` when there is no usable
+    birth date: missing, the 1900-01-01 placeholder a hire from Module 2 starts with, in the
+    future, or older than 100."""
+    if born is None or born == rules.PLACEHOLDER_BIRTH_DATE or born > on:
+        return None
+    years = on.year - born.year - ((on.month, on.day) < (born.month, born.day))
+    if years > MAX_PLAUSIBLE_AGE:
+        return None
+    if years < 30:
+        return AGE_BANDS[0]
+    return AGE_BANDS[1] if years < 45 else AGE_BANDS[2]
+
+
 class SqlEmploymentHistory:
     """One spell per employment. A transfer does not split it (plan: "one spell is fine")."""
 
@@ -224,6 +242,16 @@ class SqlEmploymentHistory:
                 )
             )
         return spells
+
+    def age_bands(self, *, as_of: date) -> dict[int, str]:
+        out: dict[int, str] = {}
+        for employee_id, born, left in self._db.execute(
+            select(HrEmployee.id, HrEmployee.birth_date, HrEmployee.termination_date)
+        ):
+            band = age_band(born, min(as_of, left) if left is not None else as_of)
+            if band is not None:
+                out[employee_id] = band
+        return out
 
 
 class SqlJobChangeRecorder:

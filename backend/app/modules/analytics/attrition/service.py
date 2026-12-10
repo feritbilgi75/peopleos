@@ -69,6 +69,7 @@ from app.modules.analytics.domain import SYNTHETIC, add_months, suppress_cells
 from app.modules.analytics.models import PaModelRun, PaRiskReview, PaRiskScore
 from app.modules.analytics.support import deny, record
 from app.modules.core_hr.ports import (
+    AGE_BANDS,
     AbsenceRecords,
     CoreHRDirectory,
     EmploymentHistory,
@@ -86,6 +87,7 @@ if TYPE_CHECKING:
 
 MODEL_TRAINED = "attrition.model_trained"
 MODEL_ACTIVATED = "attrition.model_activated"
+FAIRNESS_AUDITED = "attrition.fairness_audited"
 MODEL_DEACTIVATED = "attrition.model_deactivated"
 SCORES_LISTED = "attrition.scores_listed"
 SCORE_VIEWED = "attrition.score_viewed"
@@ -105,11 +107,26 @@ FAIRNESS_NOTE = (
     "Do not treat anyone differently because of a score."
 )
 FAIRNESS_CHECK_NOTICE = (
-    "Groups use the department and time in the company only. The model does not use age, gender "
-    "or other protected data, and this check does not read them. Groups with fewer than {k} "
-    "people are hidden. A large gap is a reason to look closer, not a verdict, and nothing "
-    "acts on it automatically."
+    "The main check groups people by department and by time in the company. The model does "
+    "not use age, gender or other protected data. Groups with fewer than {k} people are "
+    "hidden. A large gap is a reason to look closer, not a verdict, and nothing acts on it "
+    "automatically."
 )
+AGE_AUDIT_NOTICE = (
+    "Audit by age band. The model never uses age: it is not a model feature and it does not "
+    "enter any score. Age is read here only to audit the model, because a gap between age "
+    "groups cannot be measured without knowing each person's age group. The block is "
+    "read-only, shown to HR admins only, and every view is written to the audit log without "
+    "any personal value. Only the band reaches this report, never a birth date. The band is "
+    "the age on the audit date, or on the last day at work for someone who left. Groups with "
+    "fewer than {k} people are hidden. A gap of more than {gap} points is a reason to look "
+    "closer, not a verdict, and nothing acts on it automatically."
+)
+AGE_AUDIT_UNAVAILABLE = (
+    "Gender is not held in the HR data, so it cannot be audited. People without a usable "
+    "birth date are left out and counted.",
+)
+AGE_AUDIT_KEY = "age_band"
 EXCLUDED_DATA = (
     "age and birth date",
     "gender",
@@ -317,6 +334,8 @@ def model_card(run: PaModelRun) -> dict[str, Any]:
         "limits": [
             SYNTHETIC_NOTICE,
             "Tenure can correlate with age; absence can correlate with health or caring duties.",
+            "Age is read only by the fairness audit, as a band, to check the model. "
+            "It is never a model input.",
             "Scores are not shown to managers or employees and are never exported.",
             f"Activation needs a test AUC of at least {AUC_FLOOR:.2f}.",
         ],
@@ -430,9 +449,11 @@ class AttritionService:
         """Read-only group check of ``run`` on its held-out test split.
 
         Rows are rebuilt from today's data with the run's own seed, so the split matches
-        training as long as the workforce data has not changed since. Groups are the
-        department and a tenure band. Protected data is not read. ``None`` when there are
-        no test rows.
+        training as long as the workforce data has not changed since. The main groups are the
+        department and a tenure band. The protected-group audit adds the age band: it is read
+        through the ``EmploymentHistory`` port as a band only, used for this report and
+        nothing else, and the view is audited without any value. ``None`` when there are no
+        test rows.
         """
         self._need(p, Permission.ATTRITION_MODEL_MANAGE, f"attrition:model:{run.id}")
         model = self._model(run)
@@ -452,8 +473,11 @@ class AttritionService:
         }
         names = {d.id: d.name for d in self._src.directory.departments()}
         tenure_at = FEATURES.index("tenure_months")
+        age_of = self._src.history.age_bands(as_of=today)
         by_dept: list[Case] = []
         by_tenure: list[Case] = []
+        by_age: list[Case] = []
+        no_age: set[int] = set()
         for r in rows:
             score = model.probability(r.values)
             label = r.label or 0
@@ -465,14 +489,30 @@ class AttritionService:
             band = tenure_band(r.values[tenure_at])
             if band is not None:
                 by_tenure.append(Case(band, score, label, r.employee_id))
-        return fairness_report(
+            age = age_of.get(r.employee_id)
+            if age is None:
+                no_age.add(r.employee_id)
+            else:
+                by_age.append(Case(age, score, label, r.employee_id))
+        report = fairness_report(
             [
                 ("department", "Department", by_dept, ()),
                 ("tenure_band", "Time in the company", by_tenure, [b for b, _ in TENURE_BANDS]),
             ],
             run.threshold,
             min_group_size=self._k,
+            audit=[(AGE_AUDIT_KEY, "Age band", by_age, AGE_BANDS, len(no_age))],
         )
+        record(
+            self._audit,
+            self._meta,
+            p,
+            FAIRNESS_AUDITED,
+            f"attrition:model:{run.id}",
+            # The attribute's name and the model id only: no band, no count, no person.
+            {"model_run_id": run.id, "attribute": AGE_AUDIT_KEY, "purpose": "fairness_audit"},
+        )
+        return report
 
     def activate(self, p: Principal, run_id: int) -> tuple[PaModelRun, int]:
         """Make ``run_id`` the one active model and score everyone employed today."""

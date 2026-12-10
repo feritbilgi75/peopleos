@@ -1,3 +1,4 @@
+# ruff: noqa: F811  # fixtures imported from test_forecast_api are used as test arguments
 """FR-FORECAST-009: saving the same forecast twice does not create a second run.
 
 Runs on the port fakes like ``test_forecast_api.py`` (the module name keeps the ``pa_`` tables
