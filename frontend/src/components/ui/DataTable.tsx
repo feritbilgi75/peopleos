@@ -15,7 +15,7 @@ export interface Column<T> {
 }
 
 export function DataTable<T>({
-  columns, rows, rowKey, loading, onRowClick, sort, onSortChange, caption, emptyText = "No records match.",
+  columns, rows, rowKey, loading, onRowClick, sort, onSortChange, caption, emptyText = "No records match.", scroll = true,
 }: {
   columns: Column<T>[];
   rows: T[] | undefined;
@@ -27,9 +27,11 @@ export function DataTable<T>({
   onSortChange?: (key: string) => void;
   caption: string;
   emptyText?: string;
+  /** Wrap in a sideways scroller. Off for a table that is only for screen readers: a clipped scroller there has no focusable content (axe scrollable-region-focusable). */
+  scroll?: boolean;
 }) {
   return (
-    <div className="overflow-x-auto rounded-md border border-line bg-surface">
+    <div className={cn("rounded-md border border-line bg-surface", scroll && "overflow-x-auto")}>
       <table className="w-full border-collapse text-left">
         <caption className="sr-only">{caption}</caption>
         <thead>

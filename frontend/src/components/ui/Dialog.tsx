@@ -21,6 +21,9 @@ export function Dialog({
   side?: boolean;
 }) {
   const content = useRef<HTMLDivElement>(null);
+  // Most dialogs here open from state, not from a Radix trigger, and Radix only returns focus to a
+  // trigger it knows. So remember what had focus when the dialog opened and give it back on close.
+  const opener = useRef<HTMLElement | null>(null);
   useEscapeBelowToast(open, () => onOpenChange(false), content);
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
@@ -28,6 +31,17 @@ export function Dialog({
         <RD.Overlay className={overlay} />
         <RD.Content
           ref={content}
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          }}
+          onCloseAutoFocus={(e) => {
+            const back = opener.current;
+            opener.current = null;
+            if (back?.isConnected && back !== document.body) {
+              e.preventDefault();
+              back.focus();
+            }
+          }}
           className={cn(
             "fixed z-50 flex flex-col bg-surface shadow-pop focus:outline-none",
             side

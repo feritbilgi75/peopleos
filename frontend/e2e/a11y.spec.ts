@@ -249,7 +249,8 @@ test.describe("axe-core scan (WCAG 2.1 A and AA): zero critical or serious findi
     await page.waitForTimeout(400);
     await scan(page, "HR admin", "Notifications menu open");
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: /^[A-Z][a-zé]+ [A-ZÇŞĞÜÖİ]/ }).first().click();
+    await page.getByPlaceholder("Search by name or job title").fill("ayla demir");
+    await page.getByRole("button", { name: "Ayla Demir" }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.waitForTimeout(500);
     await scan(page, "HR admin", "Employee sheet (dialog) open");
@@ -379,6 +380,7 @@ test.describe("keyboard only (QA-USE-001)", () => {
     await signIn(page, "manager");
     await page.goto("/directory");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.getByPlaceholder("Search by name or job title").fill("ayla demir");
     const trigger = page.getByRole("button", { name: "Ayla Demir" }).first();
     await expect(trigger).toBeVisible();
     await trigger.focus();
@@ -472,6 +474,7 @@ test.describe("reduced motion (QA-USE-001)", () => {
     const sheetDuration = async () => {
       await page.goto("/directory");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      await page.getByPlaceholder("Search by name or job title").fill("ayla demir");
       await page.getByRole("button", { name: "Ayla Demir" }).first().click();
       const dialog = page.getByRole("dialog");
       await expect(dialog).toBeVisible();

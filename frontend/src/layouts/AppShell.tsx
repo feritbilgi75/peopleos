@@ -44,10 +44,11 @@ function Notifications() {
         <div className="w-80">
           <div className="flex items-center justify-between px-2.5 py-2">
             <p className="t-body font-[560]">Notifications</p>
-            {unread > 0 && (
-              <button className="t-small text-accent hover:underline" onClick={() => read.mutate(undefined)}>Mark all as read</button>
-            )}
           </div>
+          {unread > 0 && (
+            // A menu may hold only menu items: the action is an item, not a loose button.
+            <MenuItem className="h-8 t-small text-accent" onSelect={() => read.mutate(undefined)}>Mark all as read</MenuItem>
+          )}
           {q.isError && <div className="p-2"><ErrorState error={q.error} onRetry={() => q.refetch()} /></div>}
           {q.data?.items.length === 0 &&<p className="px-2.5 pb-2 t-small text-muted">Nothing yet. Decisions on your requests and new tasks appear here.</p>}
           <div className="max-h-96 overflow-y-auto">

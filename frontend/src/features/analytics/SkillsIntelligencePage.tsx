@@ -136,7 +136,7 @@ function RoleCoverage() {
   return (
     <section className="enter rounded-md border border-line bg-surface p-5" aria-label="Role coverage">
       <ChartFigure caption="How many people are ready for each role" loading={q.isPending} error={q.error} onRetry={() => q.refetch()} summary={summary}
-        note={d && <>Ready means a match of {d.ready_from} or more. Ready with development means {d.development_from} to {d.ready_from - 1}. It is the same match score as on <Link to="/talent" className="text-accent hover:underline">Talent decisions</Link>. Counts under {d.min_group_size} are hidden.</>}>
+        note={d && <>Ready means a match of {d.ready_from} or more. Ready with development means {d.development_from} to {d.ready_from - 1}. It is the same match score as on <Link to="/talent" className="text-accent underline underline-offset-2">Talent decisions</Link>. Counts under {d.min_group_size} are hidden.</>}>
         {d && (
           <StackedBar title="People ready for each role" summary={summary} categoryHeader="Role" hiddenText={HIDDEN_TEXT} normalize={false} format={fmtInt}
             segments={[{ id: "ready", label: "Ready" }, { id: "development", label: "Ready with development" }, { id: "rest", label: "Not yet" }]}

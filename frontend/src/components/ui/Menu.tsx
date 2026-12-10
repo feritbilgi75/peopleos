@@ -3,7 +3,14 @@ import * as TT from "@radix-ui/react-tooltip";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export const MenuRoot = DM.Root;
+/**
+ * Not modal: a modal Radix menu marks the whole page aria-hidden while the page behind it still has
+ * focusable controls, which axe reports as aria-hidden-focus (serious). The menu still closes on
+ * Escape or an outside press and keeps focus on its items while open.
+ */
+export function MenuRoot(props: DM.DropdownMenuProps) {
+  return <DM.Root modal={false} {...props} />;
+}
 export const MenuTrigger = DM.Trigger;
 
 export function MenuContent({ children, align = "end" }: { children: ReactNode; align?: "start" | "end" }) {
