@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
-from typing import cast
+from typing import Any
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
@@ -21,24 +21,6 @@ from app.modules.core_hr.ports import (
     LeaveBalanceDTO,
 )
 
-# The ``hr_employee`` columns ``SqlCoreHRDirectory._to_dto`` reads (keep the two in step).
-_DTO_COLUMNS = (
-    HrEmployee.id,
-    HrEmployee.employee_number,
-    HrEmployee.first_name,
-    HrEmployee.last_name,
-    HrEmployee.work_email,
-    HrEmployee.job_title,
-    HrEmployee.department_id,
-    HrEmployee.manager_id,
-    HrEmployee.location,
-    HrEmployee.hire_date,
-    HrEmployee.employment_type,
-    HrEmployee.birth_date,
-    HrEmployee.phone,
-    HrEmployee.home_city,
-)
-
 
 def _escape_like(term: str) -> str:
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -52,6 +34,27 @@ class SqlCoreHRDirectory:
         return select(HrEmployee, HrDepartment.name).join(
             HrDepartment, HrDepartment.id == HrEmployee.department_id
         )
+
+    @staticmethod
+    def _columns() -> Select[*tuple[Any, ...]]:
+        """The ``EmployeeDTO`` fields as plain columns, in field order (no ORM objects)."""
+        return select(
+            HrEmployee.id,
+            HrEmployee.employee_number,
+            HrEmployee.first_name,
+            HrEmployee.last_name,
+            HrEmployee.work_email,
+            HrEmployee.job_title,
+            HrEmployee.department_id,
+            HrDepartment.name,
+            HrEmployee.manager_id,
+            HrEmployee.location,
+            HrEmployee.hire_date,
+            HrEmployee.employment_type,
+            HrEmployee.birth_date,
+            HrEmployee.phone,
+            HrEmployee.home_city,
+        ).join(HrDepartment, HrDepartment.id == HrEmployee.department_id)
 
     @staticmethod
     def _to_dto(e: HrEmployee, dept_name: str) -> EmployeeDTO:
@@ -77,13 +80,8 @@ class SqlCoreHRDirectory:
         self, *, query: str | None, department_id: int | None, limit: int, offset: int
     ) -> tuple[list[EmployeeDTO], int]:
         # Terminated employees drop out of search; get() still returns them (plan section 2.1).
-        # Columns, not ORM objects (QA-PERF-004): the rows carry the same attribute names, so
-        # ``_to_dto`` builds the same DTOs at less than half the cost for 5,000 people.
-        q = (
-            select(*_DTO_COLUMNS, HrDepartment.name.label("department_name"))
-            .join(HrDepartment, HrDepartment.id == HrEmployee.department_id)
-            .where(HrEmployee.status != "terminated")
-        )
+        # Plain columns: analytics reads every employee through here (QA-PERF-008).
+        q = self._columns().where(HrEmployee.status != "terminated")
         if query:
             like = f"%{_escape_like(query.strip().lower())}%"
             full_name = func.lower(HrEmployee.first_name + " " + HrEmployee.last_name)
@@ -101,24 +99,20 @@ class SqlCoreHRDirectory:
             .limit(limit)
             .offset(offset)
         ).all()
-        return [self._to_dto(cast(HrEmployee, r), r.department_name) for r in rows], int(total)
+        return [EmployeeDTO(*row) for row in rows], int(total)
 
     def get(self, employee_id: int) -> EmployeeDTO | None:
         row = self._db.execute(self._base().where(HrEmployee.id == employee_id)).first()
         return self._to_dto(row[0], row[1]) if row else None
 
     def get_many(self, employee_ids: Iterable[int]) -> list[EmployeeDTO]:
-        """``get`` for many ids in one read per 500: found people, in the order asked."""
+        """``get`` for many ids, one read per 500: the people found, in the order asked."""
         ids = list(dict.fromkeys(employee_ids))
         found: dict[int, EmployeeDTO] = {}
         for i in range(0, len(ids), 500):
-            q = (
-                select(*_DTO_COLUMNS, HrDepartment.name.label("department_name"))
-                .join(HrDepartment, HrDepartment.id == HrEmployee.department_id)
-                .where(HrEmployee.id.in_(ids[i : i + 500]))
-            )
-            for r in self._db.execute(q):
-                found[r.id] = self._to_dto(cast(HrEmployee, r), r.department_name)
+            rows = self._db.execute(self._columns().where(HrEmployee.id.in_(ids[i : i + 500])))
+            for row in rows:
+                found[row[0]] = EmployeeDTO(*row)
         return [found[i] for i in ids if i in found]
 
     def reports_of(self, manager_employee_id: int) -> frozenset[int]:

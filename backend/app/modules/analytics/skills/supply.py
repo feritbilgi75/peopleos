@@ -61,5 +61,20 @@ def skill_supply(
 def supply_by_skill(
     skill_keys: Iterable[str], members: Iterable[int], profiles: Mapping[int, Mapping[str, int]]
 ) -> dict[str, SkillSupply]:
+    """``skill_supply`` for every key, counted in one pass over the members (QA-PERF-008).
+
+    Same numbers as calling ``skill_supply`` per key: each member counts once, and a level
+    outside 1-5 counts as unassessed."""
     ids = list(dict.fromkeys(members))
-    return {key: skill_supply(key, ids, profiles) for key in skill_keys}
+    counts: dict[str, list[int]] = {key: [0, 0, 0, 0, 0] for key in skill_keys}
+    for member in ids:
+        for key, level in profiles.get(member, {}).items():
+            row = counts.get(key)
+            if row is None:
+                continue
+            value = int(level)
+            if 1 <= value <= 5:
+                row[value - 1] += 1
+    return {
+        key: SkillSupply(key, len(ids), (c[0], c[1], c[2], c[3], c[4])) for key, c in counts.items()
+    }
