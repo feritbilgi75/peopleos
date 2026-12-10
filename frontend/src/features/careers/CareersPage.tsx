@@ -102,7 +102,7 @@ function StepRow({ step, ready, onTarget }: { step: CareerStep; ready: CareerSte
         {isTarget ? (
           <StatusPill tone="info">Your target</StatusPill>
         ) : (
-          <Button size="sm" variant="secondary" aria-label={`Set ${step.title} as my target`} onClick={() => onTarget(step.id)}>Set as my target</Button>
+          <Button size="sm" variant="secondary" aria-label={`Set as my target: ${step.title}`} onClick={() => onTarget(step.id)}>Set as my target</Button>
         )}
       </div>
     </li>

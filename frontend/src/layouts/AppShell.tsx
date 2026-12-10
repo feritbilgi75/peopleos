@@ -147,12 +147,13 @@ function Rail({
 
 function Brand({ collapsed }: { collapsed: boolean }) {
   return (
-    <Link to="/" className="flex h-[var(--topbar-height)] shrink-0 items-center gap-2.5 border-b border-rail-line px-4" aria-label="PeopleOS home">
+    <Link to="/" className="flex h-[var(--topbar-height)] shrink-0 items-center gap-2.5 border-b border-rail-line px-4" aria-label={collapsed ? "PeopleOS home" : undefined}>
       <img src="/brand/peopleos-mark-dark.svg" alt="" className="size-7" />
       {!collapsed && (
         <span className="flex flex-col leading-tight">
           <span className="t-body font-[640] text-rail-strong [font-stretch:92%]">PeopleOS</span>
           <span className="t-micro font-normal text-rail-ink/75">Corvane Industries</span>
+          <span className="sr-only">, home</span>
         </span>
       )}
     </Link>
@@ -291,10 +292,12 @@ export function AppShell() {
 
             <MenuRoot>
               <MenuTrigger asChild>
-                <button aria-label={`Account: ${user.display_name}`} className="flex items-center gap-2 rounded-md p-1 hover:bg-sunken">
+                <button className="flex items-center gap-2 rounded-md p-1 hover:bg-sunken">
                   <span aria-hidden className="grid size-8 place-items-center rounded-full bg-rail t-micro text-rail-strong">
                     {initials(user.display_name)}
                   </span>
+                  {/* The name is real text, not an aria-label: the initials are the only visible text and are hidden from readers. */}
+                  <span className="sr-only">Account: {user.display_name}</span>
                 </button>
               </MenuTrigger>
               <MenuContent>
