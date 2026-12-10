@@ -11,11 +11,12 @@ from datetime import date, time
 from decimal import Decimal
 from typing import Literal, TypeVar
 
-from fastapi import APIRouter, Depends, Path, Query, Response
+from fastapi import APIRouter, Depends, Header, Path, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.container import Container
+from app.core.exceptions import PermissionDenied
 from app.modules.core_hr.attendance.repository import LeaveBalanceStore, TimeRepository
 from app.modules.core_hr.attendance.service import (
     AbsenceRecordPage,
@@ -24,6 +25,8 @@ from app.modules.core_hr.attendance.service import (
     LeaveBalanceView,
     LeaveEntitlementResult,
     LeaveLedgerView,
+    LeaveRequestService,
+    LeaveRequestView,
     TimeEntryView,
     TimeService,
     TimesheetWeekView,
@@ -266,6 +269,105 @@ def run_entitlements(
     svc: TimeService = Depends(get_time),
 ) -> LeaveEntitlementResult:
     return svc.run_entitlements(p, body.year)
+
+
+# --- Leave requests (FR-TIME-009) -------------------------------------------------------
+# Module 1 endpoints over the LeaveRequests port; Module 4's workflow engine does the work.
+
+
+def get_leave_requests(
+    db: Session = DB,
+    audit: AuditService = Depends(get_audit),
+    c: Container = Depends(get_container),
+    meta: RequestMeta = Depends(request_meta),
+) -> LeaveRequestService:
+    return LeaveRequestService(
+        c.ports.leave_requests(db, c.clock, meta),
+        TimeRepository(db),
+        c.ports.core_hr(db),
+        audit,
+        meta,
+    )
+
+
+def _committing_any_denial[T](db: Session, fn: Callable[[], T]) -> T:
+    """Like ``_committing_denials``, but also keeps the audit row of a denial raised by the
+    workflow engine behind the port (an audited 403 of its own kind)."""
+    try:
+        return fn()
+    except PermissionDenied:
+        db.commit()
+        raise
+
+
+class LeaveRequestIn(BaseModel):
+    leave_type: Literal["annual", "sick", "personal"]
+    start_date: date
+    end_date: date
+    note: str | None = Field(None, max_length=2000)
+
+
+class LeaveCancelIn(BaseModel):
+    reason: str | None = Field(None, max_length=500)
+
+
+@router.post("/leave/requests", response_model=LeaveRequestView, status_code=201, dependencies=CSRF)
+def create_leave_request(
+    body: LeaveRequestIn,
+    response: Response,
+    idempotency_key: str = Header(alias="Idempotency-Key", min_length=8, max_length=64),
+    p: Principal = Depends(require(Permission.TIME_RECORD)),
+    svc: LeaveRequestService = Depends(get_leave_requests),
+) -> LeaveRequestView:
+    view, created = svc.create(
+        p, body.leave_type, body.start_date, body.end_date, body.note, idempotency_key
+    )
+    if not created:
+        response.status_code = 200  # replay of an earlier request with the same key
+    return view
+
+
+@router.get("/leave/requests", response_model=list[LeaveRequestView])
+def my_leave_requests(
+    p: Principal = Depends(require(Permission.TIME_RECORD)),
+    svc: LeaveRequestService = Depends(get_leave_requests),
+) -> list[LeaveRequestView]:
+    return svc.list_own(p)
+
+
+@router.post(
+    "/leave/requests/{request_id}/cancel", response_model=LeaveRequestView, dependencies=CSRF
+)
+def cancel_leave_request(
+    body: LeaveCancelIn,
+    request_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.TIME_RECORD)),
+    svc: LeaveRequestService = Depends(get_leave_requests),
+    db: Session = DB,
+) -> LeaveRequestView:
+    return _committing_any_denial(db, lambda: svc.cancel(p, request_id, body.reason))
+
+
+@router.get("/leave/approvals", response_model=list[LeaveRequestView])
+def leave_approvals(
+    p: Principal = Depends(require(Permission.TIME_APPROVE)),
+    svc: LeaveRequestService = Depends(get_leave_requests),
+) -> list[LeaveRequestView]:
+    """Leave requests waiting for a decision: a manager's team, or everyone for HR."""
+    return svc.approvals(p)
+
+
+@router.post(
+    "/leave/requests/{request_id}/decide", response_model=LeaveRequestView, dependencies=CSRF
+)
+def decide_leave_request(
+    body: DecisionIn,
+    request_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.TIME_APPROVE)),
+    svc: LeaveRequestService = Depends(get_leave_requests),
+    db: Session = DB,
+) -> LeaveRequestView:
+    return _committing_any_denial(db, lambda: svc.decide(p, request_id, body.decision, body.note))
 
 
 # --- Flexible work ----------------------------------------------------------------------
