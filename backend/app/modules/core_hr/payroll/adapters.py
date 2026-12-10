@@ -14,7 +14,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.modules.core_hr.models import HrCompensation
+from app.modules.core_hr.models import HrCompensation, HrEmployee
 from app.modules.core_hr.payroll import calc, domain
 from app.modules.core_hr.payroll.models import HrPayChange, HrPayrollRun, HrPayslip
 from app.modules.core_hr.payroll.repository import PayrollRepository, latest_effective
@@ -116,28 +116,77 @@ class SqlPayrollAggregates:
         return None
 
     def monthly_cost(self, *, start: date, end: date) -> list[CostCellDTO]:
-        """Cost per month, department and grade: annual base / 12 * (1 + target %)."""
-        pay_rows = self._repo.all_pay_changes()
-        comps = self._repo.compensations()
-        employees = self._repo.all_employees()
-        out: list[CostCellDTO] = []
-        for period in _months(start, end):
-            first = domain.period_start(period)
-            cells: dict[int, dict[str, list[Decimal]]] = defaultdict(
-                lambda: defaultdict(lambda: [Decimal(0), Decimal(0)])
+        """Cost per month, department and grade: annual base / 12 * (1 + target %).
+
+        One pass over the employees (by id), months inside. Each cell still adds its
+        people in id order, so the Decimal sums are the same as a month-by-month loop.
+        Only the needed columns are read; no ORM objects are built (QA-PERF-008).
+        """
+        # (employee, (annual, pct, grade, effective_from)), oldest first, as all_pay_changes
+        pay_rows: dict[int, list[tuple[Decimal, Decimal, str, date]]] = defaultdict(list)
+        for emp_id, annual, pct, grade, since in self._db.execute(
+            select(
+                HrPayChange.employee_id,
+                HrPayChange.annual_base,
+                HrPayChange.bonus_target_pct,
+                HrPayChange.pay_grade,
+                HrPayChange.effective_from,
+            ).order_by(HrPayChange.effective_from, HrPayChange.id)
+        ):
+            pay_rows[emp_id].append((annual, pct, grade, since))
+        comps = {
+            emp_id: (annual, pct, grade, since)
+            for emp_id, annual, pct, grade, since in self._db.execute(
+                select(
+                    HrCompensation.employee_id,
+                    HrCompensation.annual_base,
+                    HrCompensation.bonus_target_pct,
+                    HrCompensation.pay_grade,
+                    HrCompensation.effective_from,
+                )
             )
-            for e in employees:
-                if not domain.is_paid_in(e.hire_date, e.termination_date, period):
+        }
+        employees = self._db.execute(
+            select(
+                HrEmployee.id,
+                HrEmployee.department_id,
+                HrEmployee.hire_date,
+                HrEmployee.termination_date,
+            ).order_by(HrEmployee.id)
+        ).all()
+        periods = [(domain.period_start(p), domain.period_end(p)) for p in _months(start, end)]
+        cells: list[dict[int, dict[str, list[Decimal]]]] = [
+            defaultdict(lambda: defaultdict(lambda: [Decimal(0), Decimal(0)])) for _ in periods
+        ]
+        for emp_id, dept, hired, left in employees:
+            rows = pay_rows.get(emp_id, [])
+            comp = comps.get(emp_id)
+            costs: dict[int, Decimal] = {}  # pay row index (-1: compensation) -> monthly cost
+            j = 0  # rows[:j] are effective on the current month's first day
+            for i, (first, last) in enumerate(periods):
+                if left is not None and left <= first:
+                    break  # domain.is_paid_in: later months start even later
+                while j < len(rows) and rows[j][3] <= first:
+                    j += 1
+                if hired > last:
                     continue
-                pay = self._pay_on(pay_rows.get(e.id, []), comps.get(e.id), first)
-                if pay is None:
+                if j:
+                    key, pay = j - 1, rows[j - 1]
+                elif comp is not None and not rows and comp[3] <= first:
+                    key, pay = -1, comp
+                else:
                     continue
                 annual, pct, grade, _ = pay
-                cell = cells[e.department_id][grade]
+                cost = costs.get(key)
+                if cost is None:
+                    cost = costs[key] = annual / 12 * (1 + pct / 100)
+                cell = cells[i][dept][grade]
                 cell[0] += 1
-                cell[1] += annual / 12 * (1 + pct / 100)
-            for dept in sorted(cells):
-                for grade, (n, cost) in sorted(_pool_small_cells(cells[dept]).items()):
+                cell[1] += cost
+        out: list[CostCellDTO] = []
+        for (first, _), by_dept in zip(periods, cells, strict=True):
+            for dept in sorted(by_dept):
+                for grade, (n, cost) in sorted(_pool_small_cells(by_dept[dept]).items()):
                     out.append(CostCellDTO(first, dept, grade, int(n), calc.money(cost)))
         return out
 

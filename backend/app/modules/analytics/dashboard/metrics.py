@@ -11,7 +11,7 @@ by the service; these functions never hide anything.
 from __future__ import annotations
 
 import statistics
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
@@ -190,16 +190,25 @@ def leavers(
 
 
 def turnover_rate(
-    spells: Sequence[EmploymentSpellDTO], period_end: date, *, voluntary_only: bool = False
+    spells: Sequence[EmploymentSpellDTO],
+    period_end: date,
+    *,
+    voluntary_only: bool = False,
+    count: Callable[[date], int] | None = None,
 ) -> MetricValue:
     """Leavers in the 12 months up to ``period_end`` ÷ average headcount × 100.
 
     The average is the mean of 13 headcounts: the month ends of the 12 months before the
-    period, plus ``period_end``. ``n`` is that average, rounded.
+    period, plus ``period_end``. ``n`` is that average, rounded. ``count`` gives the
+    headcount on a date (``Facts.headcount_on`` passes its memo); by default it is
+    ``headcount(spells, d).n``.
     """
     month = month_start(period_end)
     points = [month_end(add_months(month, -i)) for i in range(12, 0, -1)] + [period_end]
-    average = statistics.fmean(headcount(spells, d).n for d in points)
+    if count is None:
+        average = statistics.fmean(headcount(spells, d).n for d in points)
+    else:
+        average = statistics.fmean(count(d) for d in points)
     if average == 0:
         return MetricValue(None, 0)
     left = leavers(spells, add_months(month, -11), period_end, voluntary_only=voluntary_only)
@@ -219,6 +228,7 @@ def absenteeism_rate(
     """
     start = month_start(period_end)
     scheduled: dict[int, float] = {}
+    weekdays: dict[tuple[date, date], int] = {}  # most spells share (start, period_end)
     for s in spells:
         if s.fte <= 0:
             continue
@@ -226,7 +236,10 @@ def absenteeism_rate(
         last = period_end
         if s.termination_date is not None:
             last = min(last, s.termination_date - timedelta(days=1))
-        days = working_days(first, last) * float(s.fte)
+        count = weekdays.get((first, last))
+        if count is None:
+            count = weekdays[(first, last)] = working_days(first, last)
+        days = count * float(s.fte)
         if days > 0:
             scheduled[s.employee_id] = scheduled.get(s.employee_id, 0.0) + days
     total = sum(scheduled.values())
@@ -341,6 +354,18 @@ class Facts:
     goals: tuple[GoalOutcomeDTO, ...] = ()
     cycles: tuple[Cycle, ...] = ()
     ratings: Mapping[int, tuple[RatingDTO, ...]] = field(default_factory=dict)
+    # Per-request memo of headcount(spells, d): spells never change, so the value cannot
+    # go stale. Lives and dies with this Facts object (QA-PERF-008).
+    _headcounts: dict[date, MetricValue] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
+
+    def headcount_on(self, d: date) -> MetricValue:
+        """``headcount(self.spells, d)``, computed once per date."""
+        value = self._headcounts.get(d)
+        if value is None:
+            value = self._headcounts[d] = headcount(self.spells, d)
+        return value
 
     def _people(self, people: frozenset[int], spells: tuple[EmploymentSpellDTO, ...]) -> Facts:
         return Facts(
@@ -389,13 +414,17 @@ def compute(facts: Facts, key: str, period_end: date) -> MetricValue:
     """Value of indicator ``key`` for the month of ``period_end``."""
     start = month_start(period_end)
     if key == "headcount":
-        return headcount(facts.spells, period_end)
+        return facts.headcount_on(period_end)
     if key == "fte":
         return fte(facts.spells, period_end)
+
+    def count(d: date) -> int:
+        return facts.headcount_on(d).n
+
     if key == "turnover_rate":
-        return turnover_rate(facts.spells, period_end)
+        return turnover_rate(facts.spells, period_end, count=count)
     if key == "voluntary_turnover_rate":
-        return turnover_rate(facts.spells, period_end, voluntary_only=True)
+        return turnover_rate(facts.spells, period_end, voluntary_only=True, count=count)
     if key == "absenteeism_rate":
         return absenteeism_rate(facts.spells, facts.absences, period_end)
     if key == "time_to_fill_days":
