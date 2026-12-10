@@ -123,7 +123,7 @@ function Row({ r, onCancel, cancelling }: { r: LeaveRequest; onCancel: (r: Leave
   return (
     <li className="enter flex flex-wrap items-start justify-between gap-3 py-3">
       <div className="min-w-0">
-        <Link to={`/requests/${r.id}`} className="t-body font-[560] hover:text-accent">
+        <Link to={`/requests/${r.id}`} className="t-body flex font-[560] hover:text-accent pointer-coarse:min-h-[44px] pointer-coarse:items-center">
           {LEAVE_TYPE[r.leave_type] ?? r.leave_type}
         </Link>
         <p className="t-small text-muted tabular">{leaveSpan(r)}</p>

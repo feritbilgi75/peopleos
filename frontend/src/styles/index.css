@@ -68,6 +68,19 @@
   .measure { max-width: 68ch; }
 }
 
+/*
+ * FR-ESS-008: on a touch screen (coarse pointer) every button, field and menu entry is at least
+ * 44 px tall, and every button at least 44 px wide (WCAG 2.5.5 target size). A mouse keeps the
+ * compact desktop sizes. In @layer base, so a component can still ask for more.
+ */
+@layer base {
+  @media (pointer: coarse) {
+    button, [role="button"], [role="menuitem"], [role="tab"], select, textarea,
+    input:not([type="checkbox"], [type="radio"], [type="hidden"]) { min-height: 44px; }
+    button, [role="button"] { min-width: 44px; }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
