@@ -149,6 +149,11 @@ class WorkflowLeaveRequests:
         view, created = self._svc.submit(actor, d.key, payload, idempotency_key)
         return self._reload(actor, view.id), created
 
+    def by_idempotency_key(self, actor: Principal, key: str) -> LeaveRequestDTO | None:
+        found = self._repo.by_idempotency_key(actor.user_id, key)
+        inst = self._leave_instance(found.id) if found is not None else None
+        return self._dto(actor, inst) if inst is not None else None
+
     def list_own(self, actor: Principal) -> list[LeaveRequestDTO]:
         return self._dtos(
             actor, self._leave_rows(XpWorkflowInstance.requester_user_id == actor.user_id)

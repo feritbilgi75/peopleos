@@ -1026,6 +1026,11 @@ class LeaveRequestService:
     ) -> tuple[LeaveRequestView, bool]:
         if p.employee_id is None or self._repo.employee(p.employee_id) is None:
             raise NotFound("You have no employee record.", code="no_employee_record")
+        # A replay of an earlier Idempotency-Key goes straight to the engine (same body:
+        # the first request; different body: 422), so it is never refused as overlapping
+        # itself. A new request is checked before anything is written.
+        if self._requests.by_idempotency_key(p, idempotency_key) is None:
+            self._check_overlap(p, start, end)
         made, created = self._requests.create_request(
             p,
             leave_type=leave_type,
@@ -1034,26 +1039,22 @@ class LeaveRequestService:
             note=note,
             idempotency_key=idempotency_key,
         )
-        if created:
-            # Checked after the engine accepted the request, so a replay of the same
-            # Idempotency-Key is never refused as overlapping itself. Raising here rolls the
-            # whole transaction back: no request, audit row or notification remains.
-            self._check_overlap(p, made)
         return self._view(p, made), created
 
-    def _check_overlap(self, p: Principal, new: LeaveRequestDTO) -> None:
+    def _check_overlap(self, p: Principal, start: date, end: date) -> None:
         assert p.employee_id is not None
-        if self._repo.overlapping_absence(p.employee_id, new.start_date, new.end_date):
+        if end < start:
+            return  # the engine reports the date error
+        if self._repo.overlapping_absence(p.employee_id, start, end):
             raise Conflict(
                 "These days overlap an absence or leave already on record.",
                 code="leave_overlap",
             )
         for other in self._requests.list_own(p):
             if (
-                other.id != new.id
-                and other.state in BLOCKING_LEAVE_STATES
-                and other.start_date <= new.end_date
-                and other.end_date >= new.start_date
+                other.state in BLOCKING_LEAVE_STATES
+                and other.start_date <= end
+                and other.end_date >= start
             ):
                 raise Conflict(
                     "These days overlap another leave request of yours.", code="leave_overlap"

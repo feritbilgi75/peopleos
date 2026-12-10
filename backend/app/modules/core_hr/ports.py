@@ -156,6 +156,10 @@ class LeaveRequests(Protocol):
         """(request, created). A repeated key with the same body returns the first request."""
         ...
 
+    def by_idempotency_key(self, actor: Principal, key: str) -> LeaveRequestDTO | None:
+        """The actor's leave request created earlier with this key, if any."""
+        ...
+
     def list_own(self, actor: Principal) -> list[LeaveRequestDTO]: ...
 
     def get(self, actor: Principal, request_id: int) -> LeaveRequestDTO | None:
