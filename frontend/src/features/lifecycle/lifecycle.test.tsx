@@ -109,6 +109,7 @@ const detail = (over: Partial<CaseDetail> = {}): CaseDetail => ({
       case_id: 7,
       granted_at: "2025-01-05T09:00:00Z",
       revoked_at: null,
+      automatic: false,
     },
   ],
   planned: [],
