@@ -19,6 +19,8 @@
 #   BENCH_EMPLOYEES (default 1000)   fictional employees to seed
 #   BENCH_PORT      (default 8765)   server port
 #   BENCH_PGPORT    (default 54330)  PostgreSQL port (postgres backend)
+#   BENCH_MODULES   (default "1 2 3") modules to run, e.g. BENCH_MODULES=3
+#   BENCH_PREFIX    (default pg_) raw-file prefix of the postgres backend; "pg7_" = run 7
 #   BENCH_PGBIN                      directory with pg_ctl/initdb (default: pgserver in the uv cache)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -27,6 +29,7 @@ BACKEND="${BENCH_BACKEND:-sqlite}"
 EMPLOYEES="${BENCH_EMPLOYEES:-1000}"
 PORT="${BENCH_PORT:-8765}"
 PGPORT="${BENCH_PGPORT:-54330}"
+MODULES="${BENCH_MODULES:-1 2 3}"
 OUT="$ROOT/benchmarks/results"
 RAW="$OUT/raw"
 mkdir -p "$RAW"
@@ -46,7 +49,7 @@ case "$BACKEND" in
     WORKERS=1; PREFIX=""
     DB_URL="sqlite+pysqlite:///$WORK_URL/bench_m123.db" ;;
   postgres)
-    WORKERS=4; PREFIX="pg_"
+    WORKERS=4; PREFIX="${BENCH_PREFIX:-pg_}"
     PGBIN="${BENCH_PGBIN:-}"
     if [ -z "$PGBIN" ]; then
       CACHE="${UV_CACHE_DIR:-${LOCALAPPDATA:-$HOME/.cache}/uv/cache}"
@@ -80,12 +83,12 @@ cleanup() {
 trap cleanup EXIT
 
 if [ "$BACKEND" = postgres ]; then
-  "$PGBIN/initdb" -D "$WORK/pgdata" -U peopleos --auth=trust -E UTF8 --locale=C >"$RAW/pg_init.log" 2>&1
+  "$PGBIN/initdb" -D "$WORK/pgdata" -U peopleos --auth=trust -E UTF8 --locale=C >"$RAW/${PREFIX}init.log" 2>&1
   "$PGBIN/pg_ctl" start -D "$WORK/pgdata" -o "-p $PGPORT -c listen_addresses=127.0.0.1" \
-    -l "$RAW/pg_server.log" -w >/dev/null
+    -l "$RAW/${PREFIX}postgres.log" -w >/dev/null
   PGSTARTED=1
   "$PGBIN/createdb" -h 127.0.0.1 -p "$PGPORT" -U peopleos peopleos_bench
-  "$PGBIN/postgres" --version | tee "$RAW/pg_version.txt"
+  "$PGBIN/postgres" --version | tee "$RAW/${PREFIX}version.txt"
 fi
 
 cd "$ROOT/backend"
@@ -107,14 +110,14 @@ run() { # name users spawn_rate class tag
 # 1 user = unloaded baseline (not in the Module 4 run); 10/50/100 = the standard levels.
 for n in 1 10 50 100; do
   rate=$n; [ "$n" -gt 10 ] && rate=$((n / 2))
-  run "m1_$n" "$n" "$rate" Module1User m1
-  run "m2_$n" "$n" "$rate" Module2User m2
-  run "m3_$n" "$n" "$rate" Module3User m3
+  case " $MODULES " in *" 1 "*) run "m1_$n" "$n" "$rate" Module1User m1;; esac
+  case " $MODULES " in *" 2 "*) run "m2_$n" "$n" "$rate" Module2User m2;; esac
+  case " $MODULES " in *" 3 "*) run "m3_$n" "$n" "$rate" Module3User m3;; esac
 done
 # 100 users again, but signing in at 5 users/s instead of 50/s (a 20 s ramp instead of a 2 s burst),
 # because the burst can overload a single SQLite worker before any endpoint is measured.
-run "m1_100slow" 100 5 Module1User m1
-run "m2_100slow" 100 5 Module2User m2
-run "m3_100slow" 100 5 Module3User m3
+case " $MODULES " in *" 1 "*) run "m1_100slow" 100 5 Module1User m1;; esac
+case " $MODULES " in *" 2 "*) run "m2_100slow" 100 5 Module2User m2;; esac
+case " $MODULES " in *" 3 "*) run "m3_100slow" 100 5 Module3User m3;; esac
 
-"$PY" "$ROOT/benchmarks/summarize_m123.py" "$RAW" "$EMPLOYEES" "$DUR" "$OUT/SUMMARY.md" "$BACKEND"
+"$PY" "$ROOT/benchmarks/summarize_m123.py" "$RAW" "$EMPLOYEES" "$DUR" "$OUT/SUMMARY.md" "$BACKEND" "$PREFIX"
