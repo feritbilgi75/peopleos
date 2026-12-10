@@ -1,5 +1,5 @@
-\needspace{7\baselineskip}\section{Implementation}\label{s5}
-\needspace{6\baselineskip}\subsection{Technology and code layout}\label{s5-1}
+\needspace{9\baselineskip}\section{Implementation}\label{s5}
+\subsection{Technology and code layout}\label{s5-1}
 The backend is written in Python 3.12 with FastAPI, SQLAlchemy 2, Alembic and PostgreSQL 16. The browser client uses React and TypeScript. The assignment asks for Python or Go. We treat the TypeScript client as presentation code, and we logged this reading as RC-002. The test suite also runs on SQLite, which is fast. Only PostgreSQL gives meaningful results for the concurrency tests.
 
 The code follows the module views of section~\ref{s4}. The kernel is in \code{backend/\allowbreak{}app/\allowbreak{}core} and the platform services are in \code{backend/\allowbreak{}app/\allowbreak{}platform}. The four modules are in \code{backend/\allowbreak{}app/\allowbreak{}modules}: \code{core\_\allowbreak{}hr}, \code{talent}, \code{analytics} and \code{experience}. Each sub-feature has its own package with \code{api.\allowbreak{}py}, \code{service.\allowbreak{}py}, domain files and a repository. The browser code is in \code{frontend/\allowbreak{}src} and has one screen group for each module. All colors, sizes and fonts come from design tokens. The interface uses one variable font, sentence case and status pills that always carry text. This report uses the same colors.

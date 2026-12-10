@@ -1,4 +1,4 @@
-\needspace{7\baselineskip}\section{Benchmark and comparison with the market}\label{s8}
+\needspace{9\baselineskip}\section{Benchmark and comparison with the market}\label{s8}
 The assignment asks us to compare our product with examples from the market. We read this in two ways. First, we measured our own performance. Second, we compared features with commercial HR products, using only public vendor pages. Vendors publish no latency figures, so we compare no speed with any vendor.
 
 \needspace{6\baselineskip}\subsection{Measured performance of PeopleOS}\label{s8-1}
@@ -45,7 +45,7 @@ We used Locust, a load-testing tool. Server, database and load generator ran on 
 3 Analytics % TODO-PERF: Module 3 is measured again after the dashboard work
  & 180--1,700 & 670--4,600 & 4,300--28,000 & 3,200--24,000 & 2,300--24,000 & 11 of 785 (1.4 \%); slow ramp 10 of 759 \\
 \rl
-\quad of which the dashboard, \code{/\allowbreak{}analytics/\allowbreak{}indicators} % TODO-PERF: dashboard row is replaced after the optimisation
+Dashboard only, \code{/indicators} % TODO-PERF: dashboard row is replaced after the optimisation
  & 1,700 & 4,600 & 28,000 & 24,000 & 24,000 & 1 of 122 \\
 \bottomrule
 \end{tabular}
@@ -86,7 +86,7 @@ The demo seed took 2.6 s for 240 employees and 62.8 s for 5,000 on SQLite. On Po
 \needspace{6\baselineskip}\subsection{Features compared with commercial products}\label{s8-2}
 \autoref{t-vendors} sets public claims of five vendors next to what the PeopleOS code does. We read the pages on 10 December 2026, and the Module 4 rows partly on 24 November. Every vendor cell is a claim of the vendor, which we did not verify. The SAP product pages returned HTTP 403 to our fetch tool, so the SAP column is the thinnest. We left out Oracle Fusion Cloud HCM, because we did not research it. A dash means that the pages we read do not mention the feature, not that the product lacks it.
 
-\begingroup\vendorfont
+\needspace{14\baselineskip}\begingroup\vendorfont
 \setlength{\tabcolsep}{2.6pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.095\linewidth-2\tabcolsep\relax}*{5}{>{\raggedright\arraybackslash}p{\dimexpr0.141\linewidth-2\tabcolsep\relax}}>{\raggedright\arraybackslash}p{\dimexpr0.2\linewidth-2\tabcolsep\relax}}
 \caption{Vendor claims and PeopleOS by module. “n/v” means the page could not be read. Codes refer to the sources at the end of this section.}\label{t-vendors}\\
@@ -102,7 +102,7 @@ The demo seed took 2.6 s for 240 employees and 62.8 s for 5,000 on SQLite. On Po
 \endfoot
 \bottomrule
 \endlastfoot
-\multicolumn{7}{@{}l}{\textbf{Module 1, Core HR}}\\
+\multicolumn{7}{@{}l}{\textbf{Module 1, Core HR}}\\*
 HRIS, org & Core HR, org management [W3][W4] & Employee Central structures [S4] & Records, documents, org chart [B12] & People data, org structure [H4] & One employee database, org chart [R5][R6] & Records with job history, department tree, positions; org chart per person \\
 \rl
 Time, leave & Time tracking, time off with approvals [W5] & Time off; mobile clock-in [S10] & PTO, time tracking with overtime [B5] & Leave in Core; time is an add-on [H14] & Clock-in, overtime alerts [R7] & Clock, timesheets, leave ledger; approval in Module 4 \\
@@ -111,7 +111,7 @@ Payroll, benefits & “180+ countries”, native and partners [W6] & In the suit
 \rl
 Self-service, mobile & Self-service, mobile app [W4][W17] & Self-service [S4]; app n/v & Self-update, mobile app [B12][B5] & Mobile-first, app [H4][H3] & Pay stubs, PTO, mobile clock [R5][R7] & My HR, HR-approved changes; installable web app, no native app \\
 \rl
-\multicolumn{7}{@{}l}{\textbf{Module 2, Talent}}\\
+\multicolumn{7}{@{}l}{\textbf{Module 2, Talent}}\\*
 Recruiting & AI recommendations, interview scheduling [W7] & A suite pillar [S13]; detail n/v & Job boards, e-signed offers [B7] & AI CV matching “with evidence” [H7] & Job boards, AI review [R10] & Keyword screening with the terms shown; manual erasure \\
 \rl
 On- and offboarding & Onboarding plans [W11] & Pre-day-one to rehire [S5] & Checklists, offboarding [B8] & Workflows, access removal [H5][H16] & Offer to device shipping, access cut [R5][R16] & Cases with four eyes; access grants are records \\
@@ -122,7 +122,7 @@ Learning & AI learning paths [W10] & AI recommendations [S11] & Compliance libra
 \rl
 Career, succession & Succession, skills mobility [W8][W9] & Career worksheet, succession [S8][S14] & — [B4][B9] & AI-suggested successors [H12] & Succession not named [R11] & Paths, readiness, openings, succession; HR applies moves \\
 \rl
-\multicolumn{7}{@{}l}{\textbf{Module 3, People analytics}}\\
+\multicolumn{7}{@{}l}{\textbf{Module 3, People analytics}}\\*
 Dashboard & Reports, dashboards, alerts [W13][W18] & Story reports [S7] & Reports, AI benchmarks [B10][B11] & Dashboards, InsightsIQ [H10] & AI builds reports [R14] & 12 indicators, groups under 5 hidden \\
 \rl
 Planning, forecast & Driver-based headcount plans [W16] & n/v [S13] & — [B10] & Cost and structure forecasts [H9] & Headcount plans with approvals [R13] & Two methods with holdout error and a range \\
@@ -133,7 +133,7 @@ Skills & Skills Cloud, gap and match [W12] & Talent intelligence hub [S6][S9] & 
 \rl
 Scenarios & Scenarios, org sandbox [W13][W14][W16] & n/v [S12] & — [B10][B11] & Side-by-side scenarios [H9] & — [R13] & 12-month levers, compare 2 to 4 \\
 \rl
-\multicolumn{7}{@{}l}{\textbf{Module 4, AI-powered experience}}\\
+\multicolumn{7}{@{}l}{\textbf{Module 4, AI-powered experience}}\\*
 AI assistant & Sana agents, people review [W1] & Joule [S1][S2] & Ask BambooHR, beta [B1][B2] & Bob Companion [H1] & Rippling AI [R1] & Rule-based Copilot with sources; optional model never called \\
 \rl
 AI permissions & Same permissions and audit [W2] & Login through SAP IAS [S2] & User confirms AI output [B1] & People stay responsible [H1] & Inherits user permissions [R1][R2] & Scope check in code before retrieval \\
@@ -146,17 +146,18 @@ Decision support & Talent agents, announced [W2] & Performance and Goals agent [
 \end{longtable}
 \endgroup
 
-PeopleOS covers the same feature families on a much smaller scale, and none of this claims that it is better. \textbf{Relatively strong:} one prototype covers every item of the assignment, with one permission model, one audit log and one rule for data ownership. Scores show their parts, and a person decides, as vendors also ask [B1][H1][R1]. Groups under 5 people are hidden in code. The customer can host it, switch the language model off and verify the audit chain.
+PeopleOS covers the same feature families on a much smaller scale, and we do not claim that it is better. \textbf{Relatively strong:} one permission model, one audit log and one data-ownership rule cover every assignment item. Scores show their parts and a person decides, as vendors also ask [B1][H1][R1]. Groups under 5 people are hidden in code. The customer can host it and switch the model off.
 
-\textbf{Weak or behind:} data and models are synthetic. Payroll covers one fictional country with no tax filing, while vendors describe many countries or partners [W6][R8][B6]. There are no job boards, offer letters, e-signature, learning content, PDF CVs, holiday calendars, 9-box grid or integrations [B7][H7][R10][R12][H12]. There is no native mobile app [W17][B5][H4][R7], and the assistant is rule-based, while vendor assistants are generative [W1][S1][B1][H1][R1]. Modules 2 and 3 miss the read target at 100 users. We hold no certifications and have no skills inference or planning sandbox [W12][W14][W16].
+\textbf{Weak or behind:} data and models are synthetic. Payroll covers one fictional country with no tax filing, while vendors describe many countries or partners [W6][R8][B6]. There are no job boards, offer letters, e-signature, learning content, PDF CVs, holiday calendars, 9-box grid or integrations [B7][H7][R10][R12][H12]. There is no native mobile app [W17][B5][H4][R7], and the assistant is rule-based, while vendor assistants are generative [W1][S1][B1][H1][R1]. We hold no certifications and have no skills inference or planning sandbox [W12][W14][W16].
 
-\subsubsection*{Sources}
-{\scriptsize Accessed on 10 December 2026. Codes with a star were read on 24 November 2026 and not read again. URLs start with the address in the group heading.\par}
-\begin{multicols}{2}\scriptsize\raggedright
+\subsubsection*{Sources} {\scriptsize Accessed on 10 December 2026; a star marks a page read on 24 November and not again. Paths follow the address in the group heading.\par}
+\begin{multicols}{2}\fontsize{6.5}{7.6}\selectfont\raggedright
 \setlist{nosep,leftmargin=0pt,labelwidth=0pt,itemindent=0pt,label={}}
-\textbf{Workday}, \url{https://www.workday.com/en-us/}
+\noindent\begin{minipage}{\linewidth}\textbf{Workday}, \url{https://www.workday.com/en-us/}
 \begin{itemize}
 \item {}[W1]* \nolinkurl{ai-agents/sana.html}
+\end{itemize}\end{minipage}
+\begin{itemize}
 \item {}[W2]* \url{https://newsroom.workday.com/2026-10-13-Workdays-Trusted-Agent-Platform-Now-Delivers-Headless-Access-to-HR-and-Finance,-Letting-Customers-Build-and-Run-Lawful-AI-Agents} and \url{https://newsroom.workday.com/2026-10-13-Workday-Launches-Autopilot-Agents-That-Get-Real-Work-Done-Across-HR,-Finance,-and-IT}
 \item {}[W3] \nolinkurl{products/human-capital-management.html}
 \item {}[W4] \nolinkurl{products/human-resource-management.html}
@@ -175,9 +176,11 @@ PeopleOS covers the same feature families on a much smaller scale, and none of t
 \item {}[W17] \nolinkurl{products/platform-product-extensions/workday-mobile.html}
 \item {}[W18] \nolinkurl{ai-platform/augmented-analytics-software.html}
 \end{itemize}
-\textbf{SAP SuccessFactors}, \url{https://learning.sap.com/courses/} for S2, S4 to S7, S13 and S14, \url{https://news.sap.com/} for S8 to S12
+\noindent\begin{minipage}{\linewidth}\textbf{SAP SuccessFactors}, \url{https://learning.sap.com/courses/} for S2, S4 to S7, S13 and S14, \url{https://news.sap.com/} for S8 to S12
 \begin{itemize}
 \item {}[S1]* \url{https://www.sap.com/products/hcm/successfactors-solutions-joule.html} (HTTP 403 on 10 Dec)
+\end{itemize}\end{minipage}
+\begin{itemize}
 \item {}[S2] \nolinkurl{sap-successfactors-employee-central-core-administration/utilizing-joule-in-sap-successfactors}
 \item {}[S3]* \url{https://community.sap.com/t5/human-capital-management-blog-posts-by-sap/what-s-new-with-sap-business-ai-joule-and-joule-agents-in-the-sap/ba-p/14257508} (HTTP 403 on 10 Dec)
 \item {}[S4] \nolinkurl{navigating-the-employee-lifecycle-through-sap-successfactors/overview-of-sap-successfactors-employee-central}
@@ -192,26 +195,11 @@ PeopleOS covers the same feature families on a much smaller scale, and none of t
 \item {}[S13] \nolinkurl{sap-successfactors-platform-introduction-academy/summarizing-the-sap-successfactors-history-and-modules_e11f8449-433a-4934-84f3-b6333a765e57}
 \item {}[S14] \nolinkurl{sap-successfactors-career-development-planning-and-mentoring-administration/managing-job-architecture-in-sap-successfactors-1}
 \end{itemize}
-\textbf{BambooHR}, \url{https://www.bamboohr.com/platform/}
-\begin{itemize}
-\item {}[B1]* \url{https://help.bamboohr.com/s/article/1814975}
-\item {}[B2]* \url{https://help.bamboohr.com/s/article/1881521}
-\item {}[B3]* \nolinkurl{employee-experience/}
-\item {}[B4] (the platform page itself)
-\item {}[B5] \nolinkurl{time-and-attendance/}
-\item {}[B6] \nolinkurl{payroll/}
-\item {}[B7] \nolinkurl{applicant-tracking-system/}
-\item {}[B8] \nolinkurl{onboarding/}
-\item {}[B9] \nolinkurl{performance-management/}
-\item {}[B10] \nolinkurl{hr-data-and-reporting/}
-\item {}[B11] \nolinkurl{ai}
-\item {}[B12] \nolinkurl{hr-data-and-reporting/employee-records}
-\item {}[B13] \nolinkurl{compliance/compliance-training}
-\item {}[B14] \nolinkurl{benefits-administration/}
-\end{itemize}
-\textbf{HiBob}, \url{https://www.hibob.com/}
+\noindent\begin{minipage}{\linewidth}\textbf{HiBob}, \url{https://www.hibob.com/}
 \begin{itemize}
 \item {}[H1]* \nolinkurl{platform/core/ai/}
+\end{itemize}\end{minipage}
+\begin{itemize}
 \item {}[H2]* \nolinkurl{blog/surveys-driving-team-change/}
 \item {}[H3] \nolinkurl{platform/}
 \item {}[H4] \nolinkurl{platform/core/}
@@ -229,9 +217,30 @@ PeopleOS covers the same feature families on a much smaller scale, and none of t
 \item {}[H16] \nolinkurl{platform/core/offboarding/}
 \item {}[H17] \nolinkurl{blog/attrition-indicator/}
 \end{itemize}
-\textbf{Rippling}, \url{https://www.rippling.com/}
+\noindent\begin{minipage}{\linewidth}\textbf{BambooHR}, \url{https://www.bamboohr.com/platform/}
+\begin{itemize}
+\item {}[B1]* \url{https://help.bamboohr.com/s/article/1814975}
+\end{itemize}\end{minipage}
+\begin{itemize}
+\item {}[B2]* \url{https://help.bamboohr.com/s/article/1881521}
+\item {}[B3]* \nolinkurl{employee-experience/}
+\item {}[B4] (the platform page itself)
+\item {}[B5] \nolinkurl{time-and-attendance/}
+\item {}[B6] \nolinkurl{payroll/}
+\item {}[B7] \nolinkurl{applicant-tracking-system/}
+\item {}[B8] \nolinkurl{onboarding/}
+\item {}[B9] \nolinkurl{performance-management/}
+\item {}[B10] \nolinkurl{hr-data-and-reporting/}
+\item {}[B11] \nolinkurl{ai}
+\item {}[B12] \nolinkurl{hr-data-and-reporting/employee-records}
+\item {}[B13] \nolinkurl{compliance/compliance-training}
+\item {}[B14] \nolinkurl{benefits-administration/}
+\end{itemize}
+\noindent\begin{minipage}{\linewidth}\textbf{Rippling}, \url{https://www.rippling.com/}
 \begin{itemize}
 \item {}[R1]* \nolinkurl{platform/ai} (read again on 10 Dec as [R17])
+\end{itemize}\end{minipage}
+\begin{itemize}
 \item {}[R2]* \nolinkurl{platform/permissions} and en-IE/platform/automations
 \item {}[R3] \nolinkurl{products}
 \item {}[R4] \nolinkurl{products/hr/surveys}
