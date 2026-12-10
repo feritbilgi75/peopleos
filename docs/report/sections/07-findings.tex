@@ -36,6 +36,8 @@ F12 & The pay date used the format \code{\%-\allowbreak{}d}, which fails on Wind
 \end{table}
 F1 to F8 come from the security audit of 28 November. We did not break these fixes on purpose, so they have no mutation check (section~\ref{s6-3}). F9 and F11 came from the dashboard slice and from a cross-module flow. F10 and F12 came from running the code on PostgreSQL and on Windows. Three groups of tests were committed red before their fixes: workflow routing, survey anonymity and the 360 attack. For the other fixes the red state was not recorded.
 
+The first full backend run of 10 December failed 7 tests. Four came from one code defect: after FR-PAY-009, \code{seed --history} stopped with a negative net pay. The seed now gives salary advances only for full months, with three regression tests. Two seed digests changed with the new example request type, and one failure was a Windows DLL error. The final run had 0 failures.
+
 \needspace{8\baselineskip}\autoref{t-find2} lists the main findings in the platform and Module 4, found between 24 and 27 November.
 
 \begin{table}[!htbp]
