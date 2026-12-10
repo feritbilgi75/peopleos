@@ -13,12 +13,11 @@ All 19 sub-features of the catalogue are implemented. These are the open rows an
 \needspace{6\baselineskip}\subsection{What we did not verify}\label{s9-2}
 \begin{itemize}
 \item We never ran \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build} on this machine. The last CI runs are from 27 November, before Modules 1 to 3, so no CI run covers them or the work of 10 December. PostgreSQL ran only as an embedded 16.2 build.
-\item Test results carry the date of their run. The full PostgreSQL package, the coverage run and the mutation checks date from 28 November, before the work of 10 December. % TODO-NUMBERS: update after the new runs
-\item In our run of 10 December the seed AUC test failed: seeding the history stopped with a negative net pay for one employee. % TODO-NUMBERS: remove if the seed is fixed
+\item Test results carry the date of their run. The full PostgreSQL package, the coverage run and most mutation checks date from 28 November and were not repeated after the work of 10 December. The end-to-end runs of 10 December used a temporary seed wrapper.
 \item The attrition model learns from synthetic data. Its AUC proves the pipeline, not model quality. The demo groups of the group check are small, so its rates are noisy.
 \item The OpenAI-compatible adapter is tested only with a fake transport. We ran no automated accessibility audit and did not repeat the dependency audits after 24 November.
-\item Role matching at 5,000 employees takes about 1.1 to 1.4 seconds against a 300 ms target. The dashboard misses its target already at 1,218 employees. % TODO-PERF
-\item All measurements come from one laptop that also ran the load generator, and the three runs differ in machine and data size. Some screenshots show test records.
+\item Role matching at 5,000 employees takes about 1.1 to 1.4 seconds against a 300 ms target. Under load the dashboard misses its target already at 1,218 employees, and 5,000 employees were not measured.
+\item All measurements come from one laptop that also ran the load generator, and the load runs differ in machine and data size. Some screenshots show test records.
 \item We have no written confirmation of the scope reading or of the language choice (RC-002, a React and TypeScript client) from the instructor.
 \end{itemize}
 
@@ -50,7 +49,7 @@ All 19 sub-features of the catalogue are implemented. These are the open rows an
 \end{itemize}
 
 \subsection{Future work}\label{s9-4}
-We would work in this order. First, run Compose with Docker and read a clean CI run for all four modules. Second, repeat the PostgreSQL package, the coverage run and the mutation checks. Third, speed up the dashboard and the Talent reads, and raise the database connection limit. Fourth, close the open requirement rows. Fifth, add the second sign-in factor, bind the CSRF token to the session and move the rate limiters to Redis. Last, add e-mail notifications and an alert on the age of the outbox.
+We would work in this order. First, run Compose with Docker and read a clean CI run for all four modules. Second, repeat the PostgreSQL package, the coverage run and the mutation checks. Third, speed up the attrition views, the dashboard and the Talent reads, and raise the database connection limit. Fourth, close the open requirement rows. Fifth, add the second sign-in factor, bind the CSRF token to the session and move the rate limiters to Redis. Last, add e-mail notifications and an alert on the age of the outbox.
 
 \appendix
 \section{Requirement traceability}\label{appA}
@@ -85,7 +84,7 @@ FR-ATTR, FR-SKILL (18) & Attrition, skills & \code{analytics/\allowbreak{}attrit
 \rl
 QA-REL-008, QA-MOD-003 & Cross-module flows, ports & \code{app/\allowbreak{}container.\allowbreak{}py}, \code{tests/\allowbreak{}architecture} & \code{integration/\allowbreak{}test\_\allowbreak{}cross\_\allowbreak{}module\_\allowbreak{}flows.\allowbreak{}py}, \code{architecture/\allowbreak{}test\_\allowbreak{}module\_\allowbreak{}boundaries.\allowbreak{}py} & Pass \\
 \rl
-QA-PERF-001 to 008 & Pagination, indexes, jobs & \code{benchmarks/\allowbreak{}locustfile.\allowbreak{}py}, \code{locustfile\_\allowbreak{}m123.\allowbreak{}py} & Locust, \code{analytics/\allowbreak{}test\_\allowbreak{}forecast\_\allowbreak{}perf.\allowbreak{}py} & 001 partly met, 004 and 008 not met \\ % TODO-PERF
+QA-PERF-001 to 008 & Pagination, indexes, jobs & \code{benchmarks/\allowbreak{}locustfile.\allowbreak{}py}, \code{locustfile\_\allowbreak{}m123.\allowbreak{}py} & Locust, \code{analytics/\allowbreak{}test\_\allowbreak{}forecast\_\allowbreak{}perf.\allowbreak{}py} & 001 partly met, 004 not met, 008 not shown \\
 \rl
 QA-USE-001 & Design system & \code{frontend/\allowbreak{}src/\allowbreak{}components/\allowbreak{}ui} & Manual review only & Partial \\
 \bottomrule

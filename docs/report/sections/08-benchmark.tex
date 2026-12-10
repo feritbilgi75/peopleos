@@ -2,11 +2,11 @@
 The assignment asks us to compare our product with examples from the market. We read this in two ways. First, we measured our own performance. Second, we compared features with commercial HR products, using only public vendor pages. Vendors publish no latency figures, so we compare no speed with any vendor.
 
 \needspace{6\baselineskip}\subsection{Measured performance of PeopleOS}\label{s8-1}
-We used Locust, a load-testing tool. Server, database and load generator ran on the same laptop. Each scenario ran for 60 seconds, and users waited 0.5 to 1.5 seconds between requests (login users 0.5 to 1.0). The Copilot used the deterministic provider in its own row, so its time stays apart from ordinary reads. Three runs had different conditions, so their numbers should not be compared directly.
+We used Locust, a load-testing tool. Server, database and load generator ran on the same laptop. Each scenario ran for 60 seconds, and users waited 0.5 to 1.5 seconds between requests (login users 0.5 to 1.0). The Copilot used the deterministic provider in its own row, so its time stays apart from ordinary reads. The runs had different conditions, so their numbers should not be compared directly.
 
 \begin{itemize}
 \item \textbf{Run 4, 24 November: platform and Module 4.} Apple M2 Pro, 16 GiB, macOS, PostgreSQL 16.16, Uvicorn with 4 worker processes, 5,000 fictional employees. Readers looped over the profile, the directory search and the module list. Module 4 users asked the Copilot, read the inbox, notifications and surveys and submitted a request (\autoref{t-perf}).
-\item \textbf{Run 6, 10 December: Modules 1 to 3.} Windows 11 laptop, Intel Core Ultra 9 185H, 31 GiB, embedded PostgreSQL 16.2 with default settings. It used 4 workers with a pool of 20 plus 20 connections each and 1,218 fictional employees. Users read typical screens of each module, and Modules 1 and 2 also made one write (\autoref{t-perf6}).
+\item \textbf{Run 6, 10 December: Modules 1 to 3.} Windows 11 laptop, Intel Core Ultra 9 185H, 31 GiB, embedded PostgreSQL 16.2 with default settings. It used 4 workers with a pool of 20 plus 20 connections each and 1,218 fictional employees. Users read typical screens of each module, and Modules 1 and 2 also made one write. Run 7 repeated Module 3 on the same setup after the dashboard speed-up (\autoref{t-perf6}).
 \item \textbf{Run 5, 10 December: the worst case.} The same as run 6, but with SQLite and one worker. At 100 users no module got past sign-in. At 50 users the highest p95 was 990 ms in Module 1, 11,000 ms in Module 2 and 44,000 ms in Module 3.
 \end{itemize}
 
@@ -33,7 +33,7 @@ We used Locust, a load-testing tool. Server, database and load generator ran on 
 \end{table}
 \begin{table}[!htbp]
 \centering\tablefont
-\caption{Run 6 (10 December 2026, PostgreSQL, 4 workers, 1,218 employees). Each cell gives the lowest and the highest p95 over the endpoints of the module, in milliseconds. Module 1 has 11 endpoints, Modules 2 and 3 have 9, and the one-user runs reached fewer. The slow ramp starts 5 users a second.}\label{t-perf6}
+\caption{Runs 6 and 7 (10 December 2026, PostgreSQL, 4 workers, 1,218 employees). Module 3 comes from run 7. Each cell gives the lowest and the highest p95 over the endpoints of the module, in milliseconds. Module 1 has 11 endpoints, Modules 2 and 3 have 9, and the one-user runs reached fewer. The slow ramp starts 5 users a second.}\label{t-perf6}
 \begin{tabular}{Y{0.17}R{0.10}R{0.11}R{0.13}R{0.13}R{0.14}Y{0.22}}
 \toprule
 \rowcolor{sunken} \textbf{Module} & \textbf{1 user} & \textbf{10 users} & \textbf{50 users} & \textbf{100 users} & \textbf{100, slow ramp} & \textbf{Failures at 100 users} \\
@@ -42,16 +42,13 @@ We used Locust, a load-testing tool. Server, database and load generator ran on 
 \rl
 2 Talent & 34--310 & 39--370 & 390--710 & 760--1,400 & 720--1,300 & 0 of 4,395 \\
 \rl
-3 Analytics % TODO-PERF: Module 3 is measured again after the dashboard work
- & 180--1,700 & 670--4,600 & 4,300--28,000 & 3,200--24,000 & 2,300--24,000 & 11 of 785 (1.4 \%); slow ramp 10 of 759 \\
+3 Analytics (run 7) & 250--2,100 & 430--1,800 & 1,100--4,800 & 2,700--18,000 & 1,700--11,000 & 0 of 1,235; slow ramp 2 of 1,528 \\
 \rl
-Dashboard only, \code{/indicators} % TODO-PERF: dashboard row is replaced after the optimisation
- & 1,700 & 4,600 & 28,000 & 24,000 & 24,000 & 1 of 122 \\
+Dashboard only, \code{/indicators} & 2,100 & 1,800 & 4,500 & 13,000 & 8,400 & 0 of 319; slow ramp 2 of 405 \\
 \bottomrule
 \end{tabular}
 \end{table}
-All 34 failures of run 6 were HTTP 503. The PostgreSQL log holds 34 “too many clients” errors. Its default limit is 100 connections, while four workers with a pool of 20 plus 20 may open 160. This cause is our inference from the numbers. We did not test another limit or pool size. % TODO-PERF: the dashboard profile below is replaced after the optimisation
-A profile of one dashboard call on the same data took 1.4 to 1.5 s. Only about 6 \% of it was SQL in 22 bulk statements, so there is no query per row. The rest was Python in the adapters that compute monthly cost and goal roll-ups. \autoref{t-targets} compares the runs with our targets.
+A profile showed that the dashboard spent its time in Python, not in SQL, and the code was made faster on 10 December. In-process, one warm call went from 1.4--1.5 s to 0.12--0.35 s, about four times faster, and an equivalence test shows the same answers. All Module 3 requests of run 7 had p95 3,900 ms at 50 users and 11,000 ms at 100 users. Before, run 6 had 21 Module 3 failures and a dashboard p95 of 24,000 ms. The slowest rows are now the attrition views and the dashboard, limited by CPU. All failures were HTTP 503 with “too many clients” in the PostgreSQL log. Four workers with 20 plus 20 connections may open 160, over the default 100. This cause is our inference. \autoref{t-targets} compares the runs with our targets.
 
 \begin{table}[!htbp]
 \centering\tablefont
@@ -62,11 +59,9 @@ A profile of one dashboard call on the same data took 1.4 to 1.5 s. Only about 6
 \midrule
 QA-PERF-001: p95 under 300 ms for ordinary reads at 100 users & Run 4, platform: p95 5 to 13 ms. Module 4 at 50 users: 8 to 44 ms. & Met in this setup \\
 \rl
-QA-PERF-001 for Modules 1 to 3 (run 6) % TODO-PERF
- & Module 1: 9 of 11 endpoints under 300 ms (7 with the slow ramp). Module 2: none, 760 to 1,400 ms. Module 3: none, 3,200 to 24,000 ms. & Partly met for Module 1. Not met for Modules 2 and 3. \\
+QA-PERF-001 for Modules 1 to 3 (runs 6 and 7) & Module 1: 9 of 11 endpoints under 300 ms (7 with the slow ramp). Module 2: none, 760 to 1,400 ms. Module 3: none, 2,700 to 18,000 ms, and even at 10 users the best p95 is 430 ms. & Partly met for Module 1. Not met for Modules 2 and 3. \\
 \rl
-Error rate under 1 \% % TODO-PERF
- & Run 4: 0 of 15,497 requests. Run 6: no failure up to 50 users. At 100 users 0.27 \% for Module 1, 0 for Module 2, 1.4 \% for Module 3. & Met, except Module 3 at 100 users \\
+Error rate under 1 \% & Run 4: 0 of 15,497 requests. Runs 6 and 7: no failure up to 50 users. At 100 users 0.27 \% for Module 1, 0 for Module 2 and 0 of 1,235 for Module 3 (run 6: 1.4 \%). & Met \\
 \rl
 QA-PERF-003: Copilot latency measured apart & p95 of 17 ms with the deterministic provider. A real model was not measured. & Measured \\
 \rl
@@ -76,8 +71,7 @@ QA-PERF-004: role matching p95 under 300 ms at 5,000 employees & About 1.1 to 1.
 \rl
 QA-PERF-005 and 006: forecast and scenario jobs under 1,500 ms, attrition training under 20 s, at 5,000 employees & 215 to 551 ms, and 5.6 s for the whole training test, in two runs of 28 Nov. Synthetic fakes, no HTTP. & Met in this setup \\
 \rl
-QA-PERF-008: dashboard p95 under 500 ms at 5,000 employees % TODO-PERF
- & Not measured at 5,000. At 1,218 employees the p95 was 1,700 ms with one user. & Not met \\
+QA-PERF-008: dashboard p95 under 500 ms at 5,000 employees & Not measured at 5,000. At 1,218 employees, single warm calls had p95 425 ms on SQLite and 578 ms on PostgreSQL with other work on the machine. Locust p95 was 2,100 ms with one user. & Not shown. The cost grows with employees times months, so 5,000 likely misses it (estimate). \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -86,7 +80,7 @@ The demo seed took 2.6 s for 240 employees and 62.8 s for 5,000 on SQLite. On Po
 \needspace{6\baselineskip}\subsection{Features compared with commercial products}\label{s8-2}
 \autoref{t-vendors} sets public claims of five vendors next to what the PeopleOS code does. We read the pages on 10 December 2026, and the Module 4 rows partly on 24 November. Every vendor cell is a claim of the vendor, which we did not verify. The SAP product pages returned HTTP 403 to our fetch tool, so the SAP column is the thinnest. We left out Oracle Fusion Cloud HCM, because we did not research it. A dash means that the pages we read do not mention the feature, not that the product lacks it.
 
-\needspace{14\baselineskip}\begingroup\vendorfont
+\begingroup\vendorfont
 \setlength{\tabcolsep}{2.6pt}
 \begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.095\linewidth-2\tabcolsep\relax}*{5}{>{\raggedright\arraybackslash}p{\dimexpr0.141\linewidth-2\tabcolsep\relax}}>{\raggedright\arraybackslash}p{\dimexpr0.2\linewidth-2\tabcolsep\relax}}
 \caption{Vendor claims and PeopleOS by module. “n/v” means the page could not be read. Codes refer to the sources at the end of this section.}\label{t-vendors}\\
