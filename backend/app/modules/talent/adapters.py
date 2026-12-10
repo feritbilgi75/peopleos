@@ -28,11 +28,14 @@ class SqlSkillsDirectory:
         out: dict[int, dict[str, int]] = defaultdict(dict)
         # Chunk to stay well below driver parameter limits for large organisations.
         for i in range(0, len(ids), 500):
+            # Three plain columns, not ORM objects (QA-PERF-008: thousands of rows per read).
             rows = self._db.execute(
-                select(TaEmployeeSkill).where(TaEmployeeSkill.employee_id.in_(ids[i : i + 500]))
-            ).scalars()
-            for r in rows:
-                out[r.employee_id][r.skill_key] = r.level
+                select(
+                    TaEmployeeSkill.employee_id, TaEmployeeSkill.skill_key, TaEmployeeSkill.level
+                ).where(TaEmployeeSkill.employee_id.in_(ids[i : i + 500]))
+            )
+            for employee_id, skill_key, level in rows:
+                out[employee_id][skill_key] = level
         return dict(out)
 
     def courses(self) -> list[CourseDTO]:

@@ -62,6 +62,34 @@ class AttritionRepository:
             ).scalars()
         )
 
+    def score_rows(self, run_id: int) -> list[tuple[int, float, str]]:
+        """``(employee_id, probability, band)`` in the order of ``scores``. Plain columns:
+        the lists and the summary need no contributions (QA-PERF-008)."""
+        return [
+            (employee_id, probability, band)
+            for employee_id, probability, band in self._db.execute(
+                select(PaRiskScore.employee_id, PaRiskScore.probability, PaRiskScore.band)
+                .where(PaRiskScore.model_run_id == run_id)
+                .order_by(PaRiskScore.probability.desc(), PaRiskScore.employee_id)
+            )
+        ]
+
+    def contributions_of(
+        self, run_id: int, employee_ids: Iterable[int]
+    ) -> dict[int, list[dict[str, Any]]]:
+        """Stored contributions of some people (one page of the score list)."""
+        ids = list(set(employee_ids))
+        if not ids:
+            return {}
+        return {
+            employee_id: contributions
+            for employee_id, contributions in self._db.execute(
+                select(PaRiskScore.employee_id, PaRiskScore.contributions).where(
+                    PaRiskScore.model_run_id == run_id, PaRiskScore.employee_id.in_(ids)
+                )
+            )
+        }
+
     def score(self, run_id: int, employee_id: int) -> PaRiskScore | None:
         return self._db.get(PaRiskScore, (run_id, employee_id))
 
