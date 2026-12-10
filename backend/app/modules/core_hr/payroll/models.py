@@ -174,6 +174,31 @@ class HrPayslip(Base):
     bank_last4: Mapped[str | None] = mapped_column(String(4), nullable=True)
 
 
+class HrOvertimePaidWeek(Base):
+    """Which run paid the overtime of an employee's ISO week (FR-PAY-009).
+
+    A calculation replaces the rows of its own run, so a draft run that is calculated again
+    gives the same rows. An approved run cannot be calculated again, so its rows stay. The
+    unique key is the guard against paying a week twice: a second run cannot claim it.
+    """
+
+    __tablename__ = "hr_overtime_paid_week"
+    __table_args__ = (
+        UniqueConstraint("employee_id", "week_start", name="uq_hr_overtime_paid_week"),
+        CheckConstraint("overtime_minutes > 0", name="positive_minutes"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    employee_id: Mapped[int] = mapped_column(ForeignKey("hr_employee.id"))
+    week_start: Mapped[date] = mapped_column(Date)  # Monday of the ISO week
+    iso_year: Mapped[int] = mapped_column(Integer)
+    iso_week: Mapped[int] = mapped_column(Integer)
+    run_id: Mapped[int] = mapped_column(ForeignKey("hr_payroll_run.id"), index=True)
+    overtime_minutes: Mapped[int] = mapped_column(Integer)
+    # True when the week belongs to an earlier, already approved period.
+    brought_forward: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
 class HrPayslipLine(Base):
     __tablename__ = "hr_payslip_line"
 

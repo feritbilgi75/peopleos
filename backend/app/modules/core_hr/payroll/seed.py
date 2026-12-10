@@ -247,8 +247,9 @@ def _approved_runs(db: Session, first: str, count: int) -> None:
         )
         db.add(run)
         db.flush()
-        slips, lines = compute_run(repo, period, run.id)
+        slips, lines, paid_weeks = compute_run(repo, period, run.id)
         repo.replace_payslips(run.id, slips, lines)
+        repo.replace_paid_weeks(run.id, paid_weeks)
         repo.link_bonuses(period, run.id)
         run.status = domain.APPROVED
         run.calculated_at = done

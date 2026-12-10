@@ -24,6 +24,7 @@ from app.modules.core_hr.payroll.models import (
     HrBenefitPlan,
     HrBonus,
     HrDeduction,
+    HrOvertimePaidWeek,
     HrPayChange,
     HrPayrollRun,
     HrPayslip,
@@ -191,22 +192,73 @@ class PayrollRepository:
 
     # --- time facts (read-only; attendance owns the tables) ----------------
 
-    def approved_overtime(self, weeks: Iterable[tuple[int, int]]) -> dict[int, int]:
-        """Overtime minutes per employee from approved timesheets of the given ISO weeks."""
+    def approved_overtime_weeks(
+        self, weeks: Iterable[tuple[int, int]]
+    ) -> list[tuple[int, int, int, int]]:
+        """(employee, ISO year, ISO week, overtime minutes) of approved timesheets of the
+        given weeks that have overtime, ordered by employee and week."""
         keys = list(weeks)
         if not keys:
-            return {}
+            return []
         rows = self.db.execute(
-            select(HrTimesheet.employee_id, HrTimesheet.overtime_minutes).where(
+            select(
+                HrTimesheet.employee_id,
+                HrTimesheet.iso_year,
+                HrTimesheet.iso_week,
+                HrTimesheet.overtime_minutes,
+            )
+            .where(
                 HrTimesheet.status == "approved",
                 HrTimesheet.overtime_minutes > 0,
                 or_(*(and_(HrTimesheet.iso_year == y, HrTimesheet.iso_week == w) for y, w in keys)),
             )
+            .order_by(HrTimesheet.employee_id, HrTimesheet.iso_year, HrTimesheet.iso_week)
         ).all()
-        totals: dict[int, int] = defaultdict(int)
-        for employee_id, minutes in rows:
-            totals[employee_id] += minutes
-        return dict(totals)
+        return [(e, y, w, m) for e, y, w, m in rows]
+
+    def unclaimed_overtime_weeks(self, run_id: int | None) -> list[tuple[int, int, int, int]]:
+        """Approved overtime weeks that no run has recorded as paid. Rows of ``run_id`` do
+        not count, because that run is about to replace them."""
+        claimed = select(HrOvertimePaidWeek.id).where(
+            HrOvertimePaidWeek.employee_id == HrTimesheet.employee_id,
+            HrOvertimePaidWeek.iso_year == HrTimesheet.iso_year,
+            HrOvertimePaidWeek.iso_week == HrTimesheet.iso_week,
+        )
+        if run_id is not None:
+            claimed = claimed.where(HrOvertimePaidWeek.run_id != run_id)
+        rows = self.db.execute(
+            select(
+                HrTimesheet.employee_id,
+                HrTimesheet.iso_year,
+                HrTimesheet.iso_week,
+                HrTimesheet.overtime_minutes,
+            )
+            .where(
+                HrTimesheet.status == "approved",
+                HrTimesheet.overtime_minutes > 0,
+                ~claimed.exists(),
+            )
+            .order_by(HrTimesheet.employee_id, HrTimesheet.iso_year, HrTimesheet.iso_week)
+        ).all()
+        return [(e, y, w, m) for e, y, w, m in rows]
+
+    def replace_paid_weeks(self, run_id: int, rows: list[dict[str, Any]]) -> None:
+        """The overtime weeks a run pays. A recalculation replaces the run's own rows; the
+        unique (employee, week) key refuses a week that another run already paid."""
+        self.db.execute(delete(HrOvertimePaidWeek).where(HrOvertimePaidWeek.run_id == run_id))
+        if rows:
+            self.db.execute(insert(HrOvertimePaidWeek), [{**r, "run_id": run_id} for r in rows])
+
+    def paid_weeks_of_run(self, run_id: int) -> Sequence[HrOvertimePaidWeek]:
+        return (
+            self.db.execute(
+                select(HrOvertimePaidWeek)
+                .where(HrOvertimePaidWeek.run_id == run_id)
+                .order_by(HrOvertimePaidWeek.employee_id, HrOvertimePaidWeek.week_start)
+            )
+            .scalars()
+            .all()
+        )
 
     def unpaid_absences(self, start: date, end: date) -> dict[int, list[tuple[date, date]]]:
         """``unpaid`` absence spans per employee that overlap ``[start, end]``."""
@@ -293,6 +345,13 @@ class PayrollRepository:
         return self.db.execute(
             select(HrPayrollRun).where(HrPayrollRun.period == period)
         ).scalar_one_or_none()
+
+    def approved_periods(self) -> set[str]:
+        return set(
+            self.db.execute(
+                select(HrPayrollRun.period).where(HrPayrollRun.status == "approved")
+            ).scalars()
+        )
 
     def approved_period_from(self, first_period: str, last_period: str | None = None) -> bool:
         """Is any run approved with ``first_period <= period <= last_period`` (open end)?"""

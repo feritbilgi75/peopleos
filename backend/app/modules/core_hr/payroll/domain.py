@@ -85,6 +85,32 @@ def weeks_of_period(period: str) -> list[tuple[int, int]]:
     return weeks
 
 
+def week_start(iso_year: int, iso_week: int) -> date:
+    return date.fromisocalendar(iso_year, iso_week, 1)
+
+
+# Late overtime (FR-PAY-009). A week approved after its month's run was approved is paid by
+# the next run that is still open, as a brought-forward line. Only weeks of the last
+# BROUGHT_FORWARD_MONTHS months are paid that way. Reason for the limit: it covers a full
+# year of late approvals (every month of one tax year, so a year-end correction is still
+# paid), and it stops a forgotten timesheet from changing pay years later without anyone
+# looking at it. Older weeks are listed on the run as "not paid: too old" for payroll staff
+# to settle by hand. The number is a fictional policy, not a legal limitation period.
+BROUGHT_FORWARD_MONTHS = 12
+PAY_LATE = "pay"
+TOO_OLD = "too_old"
+
+
+def late_week_status(week_period: str, run_period: str) -> str | None:
+    """For an unpaid approved week of a locked month: ``pay``, ``too_old``, or None when the
+    week is not from an earlier month (its own run pays it)."""
+    if week_period >= run_period:
+        return None
+    if week_period < add_months(run_period, -BROUGHT_FORWARD_MONTHS):
+        return TOO_OLD
+    return PAY_LATE
+
+
 def active_in(start_period: str, end_period: str | None, period: str) -> bool:
     """``YYYY-MM`` strings compare in calendar order."""
     return start_period <= period and (end_period is None or period <= end_period)
