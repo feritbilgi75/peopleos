@@ -1,13 +1,13 @@
 Language check
-  fragments and sentences checked : 1902 (13374 words)
+  fragments and sentences checked : 2061 (14391 words)
   average length, all fragments   : 7.0 words
-  average length, sentences of 6+ : 10.9 words (1017 sentences)
+  average length, sentences of 6+ : 11.1 words (1057 sentences)
   longest sentence                : 25 words
   sentences longer than 25 words : 0
   forbidden words and patterns    : none
   five longest:
-    25: The other four are part-month pay (FR-PAY-009), an HR-approved name change (FR-ESS-009), leave requests inside Module 1 (FR-TIME-009) and a ...
     25: The cycle test found a real cycle between identity and audit: the audit router needed the login code of identity, and identity wrote audit e...
-    25: It uses 3 or more API pods, 2 or more worker pods, TLS everywhere, Redis for rate limits and a managed database with a standby.
+    25: Hours above 45 a week are paid at monthly base / 225 1.5, in the month of the week's Thursday, so each week is paid once.
     25: These are headcount, full-time equivalent, turnover, voluntary turnover, absenteeism, time to fill, offer acceptance, open requisitions, rev...
     25: A crash after delivery but before the "published" mark causes a second delivery, and the unique key on (event, recipient) turns it into one ...
+    25: Run 4 also found a real defect: a request right after sign-in returned 401, because FastAPI committed the session row after it sent the resp...

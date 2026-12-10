@@ -1,4 +1,4 @@
-\needspace{16\baselineskip}\section{Benchmark and comparison with the market}\label{s8}
+\needspace{7\baselineskip}\section{Benchmark and comparison with the market}\label{s8}
 The assignment asks us to compare our product with examples from the market. We read this in two ways. First, we measured our own performance. Second, we compared features with commercial HR products, using only public vendor pages. Vendors publish no latency figures, so we compare no speed with any vendor.
 
 \needspace{6\baselineskip}\subsection{Measured performance of PeopleOS}\label{s8-1}
@@ -7,7 +7,7 @@ We used Locust, a load-testing tool. Server, database and load generator ran on 
 \begin{itemize}
 \item \textbf{Run 4, 24 November: platform and Module 4.} Apple M2 Pro, 16 GiB, macOS, PostgreSQL 16.16, Uvicorn with 4 worker processes, 5,000 fictional employees. Readers looped over the profile, the directory search and the module list. Module 4 users asked the Copilot, read the inbox, notifications and surveys and submitted a request (\autoref{t-perf}).
 \item \textbf{Run 6, 10 December: Modules 1 to 3.} Windows 11 laptop, Intel Core Ultra 9 185H, 31 GiB, embedded PostgreSQL 16.2 with default settings. It used 4 workers with a pool of 20 plus 20 connections each and 1,218 fictional employees. Users read typical screens of each module, and Modules 1 and 2 also made one write (\autoref{t-perf6}).
-\item \textbf{Run 5, 10 December: the worst case.} The same as run 6, but with SQLite and one worker. At 100 users no module got past sign-in. At 50 users the p95 was 150 to 990 ms for Module 1, 5,300 to 11,000 ms for Module 2 and up to 44,000 ms for Module 3.
+\item \textbf{Run 5, 10 December: the worst case.} The same as run 6, but with SQLite and one worker. At 100 users no module got past sign-in. At 50 users the highest p95 was 990 ms in Module 1, 11,000 ms in Module 2 and 44,000 ms in Module 3.
 \end{itemize}
 
 \begin{table}[!htbp]
@@ -146,21 +146,9 @@ Decision support & Talent agents, announced [W2] & Performance and Goals agent [
 \end{longtable}
 \endgroup
 
-PeopleOS covers the same feature families on a much smaller scale. Where it is relatively strong, and none of this claims that it is better:
+PeopleOS covers the same feature families on a much smaller scale, and none of this claims that it is better. \textbf{Relatively strong:} one prototype covers every item of the assignment, with one permission model, one audit log and one rule for data ownership. Scores show their parts, and a person decides, as vendors also ask [B1][H1][R1]. Groups under 5 people are hidden in code. The customer can host it, switch the language model off and verify the audit chain.
 
-\begin{itemize}
-\item One prototype covers every item of the assignment, with one permission model, one audit log and one rule for data ownership.
-\item Scores show their parts, and a person decides. Vendors also ask users to confirm AI output [B1][H1][R1].
-\item Privacy rules sit in code. Groups under 5 people are hidden in the dashboard, skill views, surveys, 360 summaries and allocation.
-\item The customer can host it and switch the language model off. Auditors verify the audit chain from the interface.
-\end{itemize}
-Where it is weak or behind:
-\begin{itemize}
-\item Data and models are synthetic, and the attrition model claims no accuracy. Payroll covers one fictional country with no tax filing, while vendors describe many countries or partners [W6][R8][B6].
-\item Each area is narrower. There are no job boards, offer letters, e-signature, learning content, PDF CVs, holiday calendars, 9-box grid or integrations [B7][H7][R10][R12][H12].
-\item There is no native mobile app [W17][B5][H4][R7]. The assistant is rule-based, while the vendor assistants are generative [W1][S1][B1][H1][R1].
-\item Modules 2 and 3 miss the read target at 100 users on one laptop. We hold no certifications, and there is no skills inference or planning sandbox [W12][W14][W16].
-\end{itemize}
+\textbf{Weak or behind:} data and models are synthetic. Payroll covers one fictional country with no tax filing, while vendors describe many countries or partners [W6][R8][B6]. There are no job boards, offer letters, e-signature, learning content, PDF CVs, holiday calendars, 9-box grid or integrations [B7][H7][R10][R12][H12]. There is no native mobile app [W17][B5][H4][R7], and the assistant is rule-based, while vendor assistants are generative [W1][S1][B1][H1][R1]. Modules 2 and 3 miss the read target at 100 users. We hold no certifications and have no skills inference or planning sandbox [W12][W14][W16].
 
 \subsubsection*{Sources}
 {\scriptsize Accessed on 10 December 2026. Codes with a star were read on 24 November 2026 and not read again. URLs start with the address in the group heading.\par}
@@ -257,7 +245,7 @@ Where it is weak or behind:
 \item {}[R12] \nolinkurl{products/hr/lms}
 \item {}[R13] \nolinkurl{products/hr/headcount-planning}
 \item {}[R14] \nolinkurl{platform/analytics}
-\item {}[R16] \nolinkurl{blog/how-rippling-runs-it-ensuring-smooth-offboarding}
+\item {}[R16] \url{https://www.rippling.com/blog/how-rippling-runs-it-ensuring-smooth-offboarding}
 \item {}[R17] \nolinkurl{platform/ai}
 \end{itemize}
 \end{multicols}

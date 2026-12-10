@@ -1,8 +1,8 @@
-\needspace{16\baselineskip}\section{Architecture}\label{s4}
+\needspace{7\baselineskip}\section{Architecture}\label{s4}
 \needspace{6\baselineskip}\subsection{Drivers, decision and rationale}\label{s4-1}
 Our drivers want different things. Security and reliability favor few moving parts. Modifiability favors strong boundaries between modules. A small team with one term favors one unit that is easy to build and run. We compared four styles against these drivers. \autoref{t-alt} shows the result.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\tablefont
 \caption{Four architecture styles compared. The chosen style is in the second column.}\label{t-alt}
 \begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1393\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.1990\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2388\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2089\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.2089\linewidth-2\tabcolsep\relax}}
@@ -27,13 +27,7 @@ Data ownership & Shared tables & \textbf{Table prefix per module. Access through
 \end{table}
 We chose the modular monolith: one program that we deploy as one unit. Inside, modules have explicit public interfaces and private data. At the edges we use ports and adapters. A port is an interface that the module owns, and an adapter is the code that connects the port to a real system. Background work runs in a second process of the same image.
 
-We rejected microservices for three reasons.
-
-\begin{itemize}
-\item Their main gain is independent scaling and deployment per team. We have one small team and low HR traffic, so the gain is small.
-\item Their costs work against our drivers. They add network failures, distributed transactions for approvals and logins between services.
-\item The boundary tests keep our modules apart anyway. If load or the organisation grows, a module can move into its own service later.
-\end{itemize}
+We rejected microservices. Their main gain is independent scaling and deployment per team, and we have one small team and low HR traffic. Their costs, network failures and distributed transactions for approvals, work against our drivers. The boundary tests keep our modules apart anyway, so a module can still move into its own service later.
 
 The repository holds \var{ADRS}{} architecture decision records (ADR). Each one names the alternatives and the cost. Here are their titles.
 
@@ -257,14 +251,14 @@ The schema grows through \var{REVISIONS} Alembic revisions. Four feature branche
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=1.0\linewidth]{../diagrams/rendered/report/erd-module1.pdf}
+\includegraphics[width=0.9\linewidth]{../diagrams/rendered/report/erd-module1.pdf}
 \caption{Data model of Module 1 (\var{TABLESHR} tables, prefix \code{hr\_\allowbreak{}}), grouped by sub-module. Solid edges are foreign keys. Dashed edges are ids stored by value.\newline \textit{Links to:} FR-HRIS-001, FR-ORG-001, FR-PAY-001, ADR-004.}\label{f-erd1}
 \end{figure}
 
 \begin{figure}[!htb]
 \centering
-\includegraphics[width=0.92\linewidth]{../diagrams/rendered/report/erd-module2.pdf}\\[2mm]
-\includegraphics[width=0.62\linewidth]{../diagrams/rendered/report/erd-module3.pdf}
+\includegraphics[width=0.84\linewidth]{../diagrams/rendered/report/erd-module2.pdf}\\[2mm]
+\includegraphics[width=0.56\linewidth]{../diagrams/rendered/report/erd-module3.pdf}
 \caption{Top: 22 key tables of Module 2 (\var{TABLESTA} tables, prefix \code{ta\_}) in its five sub-modules. All \var{TABLESTA} are in \code{erd-\allowbreak{}module2.\allowbreak{}svg}. Bottom: the seven tables of Module 3 (prefix \code{pa\_\allowbreak{}}). It stores only results and reads the other modules through ports.\newline \textit{Links to:} FR-ATS-001, FR-PERF-001, FR-ATTR-001, ADR-004, ADR-012.}\label{f-erd23}
 \end{figure}
 

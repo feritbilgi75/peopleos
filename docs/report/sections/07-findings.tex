@@ -1,4 +1,4 @@
-\needspace{14\baselineskip}\section{Findings: defects found and fixed}\label{s7}
+\needspace{7\baselineskip}\section{Findings: defects found and fixed}\label{s7}
 Tests, a security audit of the code, the cross-module flows and the PostgreSQL run found real defects while we built Modules 1 to 3. \autoref{t-find} lists the findings of 28 November 2026 with the fix and the regression test. Only F12 is older: it came from Module 4 and was fixed on 27 November. The last column names the threat in the threat model (\code{docs/\allowbreak{}security/\allowbreak{}THREAT\_\allowbreak{}MODEL.\allowbreak{}md}). The threat model has \var{THREATS} threats. T45 to T50 and the change to T12 come from the audit of 28 November. T51 to T53 cover attachments, candidate erasure and document reading, added on 10 December. We fixed each finding together with a test.
 
 \begin{table}[!htbp]

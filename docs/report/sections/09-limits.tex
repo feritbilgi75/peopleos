@@ -27,8 +27,7 @@ All 19 sub-features of the catalogue are implemented. These are the open rows an
 \begin{itemize}
 \item The login rate limiter, the metrics and the Copilot limit work in one process. Production needs Redis and OpenTelemetry.
 \item There is no second factor at sign-in. Project \#1 had TOTP, and we recommend it for production.
-\item Someone can lock another person’s account by sending wrong passwords. This is a known cost of account lockout.
-\item The CSRF token is not bound to the session. Both cookies use SameSite=Strict, which is the main defense.
+\item Anyone can lock an account with wrong passwords, a known cost of lockout. The CSRF token is not bound to the session, and SameSite=Strict is the main defense.
 \item Expired sessions are not purged. The audit chain detects tampering but cannot prevent it, and it has no external anchor.
 \item Notifications are in-app only. The worker process must run, and nothing alerts on the age of the outbox.
 \item SQLite is a development and test option only. Its driver starts the outer transaction at the first SAVEPOINT, so a later error in the same request cannot roll that row back. PostgreSQL is not affected, and we did not fix this in this version (ADR-004).
@@ -53,13 +52,12 @@ All 19 sub-features of the catalogue are implemented. These are the open rows an
 \subsection{Future work}\label{s9-4}
 We would work in this order. First, run Compose with Docker and read a clean CI run for all four modules. Second, repeat the PostgreSQL package, the coverage run and the mutation checks. Third, speed up the dashboard and the Talent reads, and raise the database connection limit. Fourth, close the open requirement rows. Fifth, add the second sign-in factor, bind the CSRF token to the session and move the rate limiters to Redis. Last, add e-mail notifications and an alert on the age of the outbox.
 
-\clearpage
 \appendix
 \section{Requirement traceability}\label{appA}
 \autoref{t-trace} links groups of requirements to the architecture element, the code and the tests. A test path is relative to \code{backend/\allowbreak{}tests}, unless it ends in \code{.\allowbreak{}tsx} or \code{.\allowbreak{}spec.\allowbreak{}ts}. The full table with every requirement ID is in the test report of the repository.
 
 \begin{table}[!htbp]
-\centering\tablefont
+\centering\vendorfont
 \caption{Requirement groups, architecture element, implementation, tests and status.}\label{t-trace}
 \begin{tabular}{Y{0.15}Y{0.15}Y{0.26}Y{0.32}Y{0.12}}
 \toprule
@@ -93,7 +91,7 @@ QA-USE-001 & Design system & \code{frontend/\allowbreak{}src/\allowbreak{}compon
 \bottomrule
 \end{tabular}
 \end{table}
-\needspace{16\baselineskip}\section{References}\label{appB}
+\needspace{5\baselineskip}\section{References}\label{appB}
 {\footnotesize
 \begin{itemize}
 \item CS411 Software Architecture Design, 2026-2027 Fall. Project \#2 assignment. The four modules and the instructions for this report.

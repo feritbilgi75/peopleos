@@ -1,4 +1,4 @@
-\needspace{16\baselineskip}\section{Quality attributes and main requirements}\label{s3}
+\needspace{7\baselineskip}\section{Quality attributes and main requirements}\label{s3}
 \needspace{6\baselineskip}\subsection{Quality attributes and their scenarios}\label{s3-1}
 The assignment names four quality attributes that customers ask for: security, data privacy, high performance and reliability. We treat them as the main drivers of the architecture. We add modifiability and testability, because a small team builds four large modules in one term.
 
@@ -53,21 +53,13 @@ Some scenarios want different things, and we chose a side in four cases.
 \needspace{6\baselineskip}\subsection{Main requirements}\label{s3-2}
 The requirement catalogue holds \var{FRLEAF} leaf functional requirements (plus 15 parent rows) and 43 quality requirements. Each one has a priority (must, should, could), acceptance criteria and test IDs. Of the \var{FRLEAF} leaf requirements, \var{FRIMPL} are implemented, \var{FRPARTIAL} are partial and \var{FRNOT} is not implemented. The partial rows are FR-TIME-006, FR-TIME-009, FR-ESS-008 and FR-ATTR-009. The missing row is a duplicate guard for saved forecasts (FR-FORECAST-009). Section~\ref{s9-1} explains each one. \autoref{t-req} gives the count for each area, and a row lists the main requirements of its area, not every one.
 
-\begingroup\tablefont
-\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7661\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.0796\linewidth-2\tabcolsep\relax}}
-\caption{Main requirements by area. The full list with acceptance criteria is in the requirement catalogue of the repository.}\label{t-req}\\
+\begin{table}[!htbp]
+\centering\tablefont
+\caption{Main requirements by area. The full list with acceptance criteria is in the requirement catalogue of the repository.}\label{t-req}
+\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.1492\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.7661\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.0796\linewidth-2\tabcolsep\relax}}
 \toprule
 \rowcolor{sunken} \textbf{Area (IDs)} & \textbf{What the system must do} & \textbf{Pri} \\
 \midrule
-\endfirsthead
-\toprule
-\rowcolor{sunken} \textbf{Area (IDs)} & \textbf{What the system must do} & \textbf{Pri} \\
-\midrule
-\endhead
-\rl
-\endfoot
-\bottomrule
-\endlastfoot
 Platform (FR-PLAT, 7) & Sign in with work e-mail and password. Sign out and expire sessions. Show only what the role allows, and check it again on the server. Let auditors verify the audit log. Show the real module status. Offer a read-only people directory. Report liveness and readiness. & M \\
 \arrayrulecolor{linec}\hline
 Core HR (FR-HRIS, ORG, TIME, PAY, ESS, 44) & Hire, edit and end employees with job history. Keep contracts and personnel files private to the owner and HR. Manage departments, positions and headcount. Track time, absences and an append-only leave ledger. Run monthly payroll with four-eyes approval, overtime and part-month pay. Offer self-service on phone and desktop, with HR-approved profile changes. & M, S \\
@@ -93,8 +85,9 @@ Performance (QA-PERF, 8) & p95 under 300 ms for ordinary reads at 100 users. Cap
 Reliability (QA-REL, 8) & Readiness fails when the database is down. A transaction commits before the response leaves. Unfinished work survives a worker crash. Concurrent approvals decide once. Model failure degrades to a template answer. & M, S \\
 \arrayrulecolor{linec}\hline
 Modifiability, test, operations, usability (7) & Fail the build on a forbidden import. Replace adapters through ports. Run tests without network or paid keys. Add request ids, structured logs and metrics. Keep the UI usable with keyboard and reduced motion. & M, S, C \\
-\end{longtable}
-\endgroup
+\bottomrule
+\end{tabular}
+\end{table}
 \needspace{6\baselineskip}\subsection{Traceability}\label{s3-3}
 We trace in four steps: stakeholder, requirement, architecture element and test. Section 2 links stakeholders to requirements. The catalogue links each requirement to its test IDs. Appendix A links requirements to the architecture element and the code. Every screenshot, diagram and code listing in sections 4 and 5 names the requirement it supports.
 

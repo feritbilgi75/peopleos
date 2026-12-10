@@ -1,4 +1,4 @@
-\needspace{16\baselineskip}\section{Testing}\label{s6}
+\needspace{7\baselineskip}\section{Testing}\label{s6}
 \needspace{6\baselineskip}\subsection{Strategy and results}\label{s6-1}
 We test against the requirements. Test names carry requirement IDs, and the catalogue lists the tests of each requirement. The suite is a pyramid. Many fast unit tests check pure rules. Integration tests call the HTTP API through a test client with a real database. Security tests list every route from the OpenAPI document, and each route must need a session. Reliability tests run concurrent requests and simulate crashes. Architecture tests check the import rules of section~\ref{s4}. Vitest tests cover forms and role-aware screens. End-to-end tests drive the running stack with Playwright.
 
