@@ -121,7 +121,12 @@ class Container:
 
 
 def build_container(settings: Settings, clock: Clock | None = None) -> Container:
-    engine = build_engine(settings.database_url, settings.db_pool_size, settings.db_max_overflow)
+    engine = build_engine(
+        settings.database_url,
+        settings.db_pool_size,
+        settings.db_max_overflow,
+        settings.db_pool_timeout_seconds,
+    )
     return Container(
         settings=settings,
         engine=engine,

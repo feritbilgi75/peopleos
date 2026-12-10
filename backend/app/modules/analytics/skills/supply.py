@@ -76,6 +76,5 @@ def supply_by_skill(
             if 1 <= value <= 5:
                 row[value - 1] += 1
     return {
-        key: SkillSupply(key, len(ids), (c[0], c[1], c[2], c[3], c[4]))
-        for key, c in counts.items()
+        key: SkillSupply(key, len(ids), (c[0], c[1], c[2], c[3], c[4])) for key, c in counts.items()
     }
