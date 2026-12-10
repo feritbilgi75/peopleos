@@ -95,6 +95,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/accounts/by-employee/{employee_id}/deactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Deactivate Account
+         * @description Close a person's PeopleOS sign-in now and revoke their sessions (HR admin).
+         *
+         *     For a leaver whose last day is still ahead. Ending the job in Module 1 closes the sign-in
+         *     on its own. Repeating the call changes nothing (200, ``changed`` false). There is no
+         *     reopen route: a returning person is hired again in Module 1.
+         */
+        post: operations["deactivate_account_api_v1_accounts_by_employee__employee_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/modules": {
         parameters: {
             query?: never;
@@ -4120,6 +4144,19 @@ export interface components {
              */
             recorded_at: string;
         };
+        /** AccountStatusOut */
+        AccountStatusOut: {
+            /** User Id */
+            user_id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Is Active */
+            is_active: boolean;
+            /** Changed */
+            changed: boolean;
+            /** Sessions Revoked */
+            sessions_revoked: number;
+        };
         /** AdjustmentIn */
         AdjustmentIn: {
             /** Employee Id */
@@ -7767,6 +7804,11 @@ export interface components {
             granted_at: string | null;
             /** Revoked At */
             revoked_at: string | null;
+            /**
+             * Automatic
+             * @default false
+             */
+            automatic: boolean;
         };
         /**
          * LifecycleAssignIn
@@ -10684,6 +10726,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    deactivate_account_api_v1_accounts_by_employee__employee_id__deactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountStatusOut"];
+                };
+            };
+            /** @description Own sign-in, or missing employee:terminate */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The employee has no PeopleOS sign-in */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description last_admin: the last active administrator sign-in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
