@@ -12,7 +12,9 @@ import { apiAs, signIn, toast } from "./helpers";
  * (manifest, icons, theme colour; no service worker). Not a native app and not an offline mode.
  * Screenshots are not written here (docs/screenshots belongs to the other specs).
  */
-const { defaultBrowserType: _ignored, ...pixel } = devices["Pixel 7"];
+// Playwright refuses defaultBrowserType inside a describe group, so it is taken out of the profile.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const { defaultBrowserType: _browser, ...pixel } = devices["Pixel 7"];
 const PHONE = { width: 390, height: 844 };
 test.use({ ...pixel, viewport: PHONE, screen: PHONE, hasTouch: true, isMobile: true });
 
