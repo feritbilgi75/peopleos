@@ -1480,6 +1480,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hr/leave/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Leave Requests */
+        get: operations["my_leave_requests_api_v1_hr_leave_requests_get"];
+        put?: never;
+        /** Create Leave Request */
+        post: operations["create_leave_request_api_v1_hr_leave_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/leave/requests/{request_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Leave Request */
+        post: operations["cancel_leave_request_api_v1_hr_leave_requests__request_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/leave/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leave Approvals
+         * @description Leave requests waiting for a decision: a manager's team, or everyone for HR.
+         */
+        get: operations["leave_approvals_api_v1_hr_leave_approvals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/leave/requests/{request_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Leave Request */
+        post: operations["decide_leave_request_api_v1_hr_leave_requests__request_id__decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hr/flex": {
         parameters: {
             query?: never;
@@ -7698,6 +7770,11 @@ export interface components {
             /** Remaining Days */
             remaining_days: string;
         };
+        /** LeaveCancelIn */
+        LeaveCancelIn: {
+            /** Reason */
+            reason?: string | null;
+        };
         /** LeaveEntitlementResult */
         LeaveEntitlementResult: {
             /** Year */
@@ -7739,6 +7816,73 @@ export interface components {
             balances: components["schemas"]["LeaveBalanceView"][];
             /** Entries */
             entries: components["schemas"]["LeaveLedgerLineView"][];
+        };
+        /** LeaveRequestIn */
+        LeaveRequestIn: {
+            /**
+             * Leave Type
+             * @enum {string}
+             */
+            leave_type: "annual" | "sick" | "personal";
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** LeaveRequestView */
+        LeaveRequestView: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number | null;
+            /** Employee Name */
+            employee_name: string;
+            /** Leave Type */
+            leave_type: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Days */
+            days: string;
+            /** Note */
+            note: string | null;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Waiting On */
+            waiting_on: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Decide */
+            can_decide: boolean;
         };
         /** LeversIn */
         LeversIn: {
@@ -13546,6 +13690,151 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeaveEntitlementResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_leave_requests_api_v1_hr_leave_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestView"][];
+                };
+            };
+        };
+    };
+    create_leave_request_api_v1_hr_leave_requests_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_leave_request_api_v1_hr_leave_requests__request_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_approvals_api_v1_hr_leave_approvals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestView"][];
+                };
+            };
+        };
+    };
+    decide_leave_request_api_v1_hr_leave_requests__request_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__core_hr__attendance__api__DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestView"];
                 };
             };
             /** @description Validation Error */

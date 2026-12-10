@@ -259,7 +259,7 @@ function LeaveApprovals() {
     <Panel title="Leave approvals" description="Leave requests that wait for a decision. Approved days come off the person's balance.">
       {q.isPending && <Skeleton className="h-12 w-full" />}
       {q.isError && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
-      {q.data?.length === 0 && <EmptyState title="Nothing to decide">New leave requests from your team appear here.</EmptyState>}
+      {q.data?.length === 0 && <EmptyState title="No leave to decide">New leave requests from your team appear here.</EmptyState>}
       {q.data && q.data.length > 0 && (
         <ul className="divide-y divide-line" aria-label="Leave requests waiting for a decision">
           {q.data.map((r) => (
