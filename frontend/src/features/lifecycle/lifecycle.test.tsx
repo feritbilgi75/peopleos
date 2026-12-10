@@ -405,6 +405,42 @@ describe("Case detail", () => {
     await waitFor(() => expect(sent(`${BASE}/cases/7/complete`)).toHaveLength(1));
   });
 
+  it("marks the PeopleOS sign-in as revoked automatically, apart from the recorded systems", async () => {
+    casePage(
+      detail({
+        termination_applied: true,
+        access: [
+          {
+            id: 5,
+            employee_id: 11,
+            system_key: "email",
+            system_name: "Company e-mail",
+            status: "active",
+            case_id: 7,
+            granted_at: "2025-01-05T09:00:00Z",
+            revoked_at: null,
+            automatic: false,
+          },
+          {
+            id: 9,
+            employee_id: 11,
+            system_key: "peopleos",
+            system_name: "PeopleOS sign-in",
+            status: "revoked",
+            case_id: 7,
+            granted_at: null,
+            revoked_at: "2026-11-30T09:00:00Z",
+            automatic: true,
+          },
+        ],
+      }),
+    );
+    expect(await screen.findByText("PeopleOS access revoked")).toBeInTheDocument();
+    expect(screen.getByText(/Revoked automatically/)).toBeInTheDocument();
+    expect(screen.getByText(/it does not change the real system/)).toBeInTheDocument();
+    expect(screen.getByText("Access active")).toBeInTheDocument();
+  });
+
   it("answers a case outside the caller's reach with the plain not found text", async () => {
     renderApp(<Route path="/lifecycle/:id" element={withToasts(<LifecycleCasePage />)} />, {
       at: "/lifecycle/7",
