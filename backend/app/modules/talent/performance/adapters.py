@@ -117,12 +117,15 @@ class SqlPerformanceRecords:
             )
             .order_by(TaGoal.id)
         )
+        found = [(goal_rules.GoalNode(*columns), due_on) for *columns, due_on in rows]
+        # One roll-up for all goals. They are all key results or KPIs, whose progress
+        # comes from their own measure only, so this equals one roll-up per goal.
+        rolled = goal_rules.rollup([node for node, _ in found])
         out: list[GoalOutcomeDTO] = []
-        for *columns, due_on in rows:
-            node = goal_rules.GoalNode(*columns)
+        for node, due_on in found:
             if node.owner_employee_id is None:
                 continue
-            progress = goal_rules.rollup([node])[node.id]
+            progress = rolled[node.id]
             out.append(
                 GoalOutcomeDTO(
                     node.owner_employee_id, due_on, goal_rules.is_complete(node, progress)

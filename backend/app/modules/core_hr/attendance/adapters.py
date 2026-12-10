@@ -107,6 +107,13 @@ class SqlAbsenceRecords:
             target = planned if kind in PLANNED_KINDS else unplanned
             month = _month_start(max(a_start, start))
             last = min(a_end, end)
+            if month == _month_start(last):
+                # Fast path (most rows): the clipped span lies in one month, so the loop
+                # below would run once with first = max(a_start, start), final = last.
+                days = rules.working_days_between(max(a_start, start), last)
+                if days:
+                    target[(employee_id, month)] = target.get((employee_id, month), 0) + days
+                continue
             while month <= last:
                 first = max(a_start, start, month)
                 final = min(a_end, end, _next_month(month) - timedelta(days=1))
