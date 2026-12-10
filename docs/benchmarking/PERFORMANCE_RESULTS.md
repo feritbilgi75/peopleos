@@ -1,6 +1,6 @@
 # Performance Results
 
-Generated summary: [`benchmarks/results/SUMMARY.md`](../../benchmarks/results/SUMMARY.md) (run 4, 2026-11-24, with Module 4). The earlier run without Module 4 is kept as `SUMMARY-run3-platform-only.md`. To reproduce, run `benchmarks/run_benchmarks.sh 60`. Modules 1–3 were measured separately: on PostgreSQL with four workers (run 6, the target deployment) and on SQLite with one worker (run 5, the worst case). See the two sections "Results — Modules 1–3" below. Both run with `benchmarks/run_benchmarks_m123.sh 60` (`BENCH_BACKEND=postgres` for run 6).
+Generated summary: [`benchmarks/results/SUMMARY.md`](../../benchmarks/results/SUMMARY.md) (run 4, 2026-11-24, with Module 4). The earlier run without Module 4 is kept as `SUMMARY-run3-platform-only.md`. To reproduce, run `benchmarks/run_benchmarks.sh 60`. Modules 1–3 were measured separately: on PostgreSQL with four workers (run 6, the target deployment) and on SQLite with one worker (run 5, the worst case). See the two sections "Results — Modules 1–3" below. Both run with `benchmarks/run_benchmarks_m123.sh 60` (`BENCH_BACKEND=postgres` for run 6). After the dashboard speed-up of 10 December, Module 3 was measured again on the same setup (run 7, Module 3 only; `BENCH_MODULES=3 BENCH_PREFIX=pg7_`). Run 7 supersedes the Module 3 rows of run 6.
 
 ## Setup
 
@@ -227,6 +227,8 @@ Nothing was fixed. The slow paths, in order of cost, are the dashboard (`/analyt
 
 ## Results — Modules 1–3, PostgreSQL and four workers (run 6, 2026-12-10)
 
+> **Module 3 rows of run 6 (`pg_m3_*`) are superseded by run 7** (next section, after the dashboard speed-up of 10 December). Modules 1 and 2 stay as measured here. The Module 3 text and the profile in this section describe the code before the speed-up and are kept as history.
+
 Run 6 repeats run 5 with the deployment of run 4: PostgreSQL 16 and four uvicorn workers. Same scenarios, same accounts, same seed, same Locust settings, same 60 s. Only the database and the worker count changed. It is the fair comparison with run 4 and with the target deployment (ADR-004, ADR-009).
 
 ### Setup of run 6
@@ -402,7 +404,7 @@ Scenario names have the prefix `pg_`. Otherwise they are read as in run 5. Rows 
 
 **Why the failures happen.** All 34 failures of run 6 are HTTP 503 (database unavailable). The PostgreSQL log of the run holds 34 `too many clients already` errors, and the server log holds 34 `database_unavailable` events. PostgreSQL's default `max_connections` is 100, and four workers with a pool of 20 plus 20 can ask for up to 160. When many requests are in flight at once (the sign-in burst and the slow Module 3 requests that hold a connection), the limit is reached and PostgreSQL refuses new connections. The count match is verified. That the pool size is the reason is an inference from the numbers (160 against 100); it was not tested with a different `max_connections` or pool size.
 
-### Where the dashboard time goes (profile, not a benchmark)
+### Where the dashboard time goes (profile before the speed-up, not a benchmark)
 
 `GET /analytics/indicators` took p95 1,700 ms with one user on PostgreSQL (and 1,900 ms on SQLite). To see why, the request was run once in-process on the same PostgreSQL seed (1,218 employees), as the HR admin (company-wide scope, 12 months of trend, the default). Nothing in the code was changed. The service method was wrapped at run time to add `cProfile` and a statement counter. The script is not part of the repository. cProfile makes the code about 1.7 times slower, so the shares below are the useful numbers.
 
@@ -418,7 +420,7 @@ Scenario names have the prefix `pg_`. Otherwise they are read as in run 5. Rows 
 - **Likely scaling:** the cost grows with the number of employees times the number of months. At 5,000 employees it would be several times higher. This was **not measured**.
 - **Not changed, not fixed.** Possible directions, for the lead to decide: compute cost and absence cells in SQL with `GROUP BY`, cache the result per month (the `pa_metric_snapshot` table already stores month-end values), or compute the trend lazily. These are ideas, not tested.
 
-### Against the targets (run 6, PostgreSQL, four workers)
+### Against the targets (run 6, PostgreSQL, four workers; Module 3 and QA-PERF-008 superseded by run 7)
 
 | Target | Result | Verdict |
 |---|---|---|
@@ -436,6 +438,105 @@ Nothing was fixed. The slowest paths, in order, are the dashboard (`/analytics/i
 - The PostgreSQL build is the embedded `pgserver` 16.2 on Windows with default settings, not the PostgreSQL 16.16 of run 4 on macOS and not a tuned production server.
 - The one-user rows have 1–20 requests each and one random role per scenario. Treat them as an indication.
 - The profile is a single in-process run for one role (HR admin, company scope). A manager's dashboard covers a smaller scope and is cheaper. No per-process CPU numbers were recorded during the load runs.
+
+## Results — Module 3 only, PostgreSQL and four workers (run 7, 2026-12-10, after the dashboard speed-up on 10 Dec)
+
+The dashboard (`GET /analytics/indicators`) was made faster and merged into main (main 8639fff). The output is the same; an equivalence test covers it. Run 7 measures Module 3 again on the code of main 8639fff. **Only Module 3 was run.** Modules 1 and 2 stay in run 6. Nothing else changed: PostgreSQL 16.2 (embedded `pgserver`, default configuration, so `max_connections` 100), uvicorn with 4 workers, application pool 20 + 20 per worker, the same 1,218 fictional employees, the same accounts and mix (managers 40 %, HR specialist 40 %, HR admin 20 %), 1, 10, 50 and 100 users plus 100 users with a slow ramp, 60 s, Locust on the same laptop. No other heavy job ran on the machine during the measurement. The run is a single run per scenario.
+
+### Table, as in `benchmarks/results/SUMMARY.md`
+
+Scenario names have the prefix `pg7_`. Rows are the same as in SUMMARY.md, number for number.
+
+| Scenario | Endpoint | Requests | Failures | RPS | p50 ms | p95 ms | p99 ms | max ms |
+|---|---|---|---|---|---|---|---|---|
+| pg7_m3_1 | GET /analytics/indicators | 18 | 0 | 0.3 | 260 | 2100 | 2100 | 2110 |
+| pg7_m3_1 | GET /analytics/skills/gaps | 10 | 0 | 0.2 | 59 | 250 | 250 | 252 |
+| pg7_m3_1 | GET /analytics/skills/supply | 12 | 0 | 0.2 | 68 | 320 | 320 | 315 |
+| pg7_m3_1 | All requests (incl. setup) | 44 | 0 | 0.9 | 200 | 1000 | 2100 | 2110 |
+| pg7_m3_10 | GET /analytics/attrition/scores | 7 | 0 | 0.1 | 350 | 1400 | 1400 | 1370 |
+| pg7_m3_10 | GET /analytics/attrition/summary | 39 | 0 | 0.7 | 190 | 1000 | 1300 | 1269 |
+| pg7_m3_10 | GET /analytics/forecasts | 75 | 0 | 1.3 | 23 | 510 | 720 | 720 |
+| pg7_m3_10 | GET /analytics/forecasts/{id} | 54 | 0 | 0.9 | 74 | 520 | 560 | 558 |
+| pg7_m3_10 | GET /analytics/indicators | 108 | 0 | 1.9 | 740 | 1800 | 2100 | 2345 |
+| pg7_m3_10 | GET /analytics/scenarios | 57 | 0 | 1.0 | 54 | 430 | 630 | 625 |
+| pg7_m3_10 | GET /analytics/skills/gaps | 66 | 0 | 1.1 | 170 | 660 | 830 | 834 |
+| pg7_m3_10 | POST /analytics/scenarios/simulate (compute, no write) | 17 | 0 | 0.3 | 180 | 430 | 430 | 429 |
+| pg7_m3_10 | All requests (incl. setup) | 473 | 0 | 8.2 | 180 | 1200 | 1900 | 2345 |
+| pg7_m3_50 | GET /analytics/attrition/scores | 51 | 0 | 0.9 | 2300 | 4800 | 6400 | 6427 |
+| pg7_m3_50 | GET /analytics/attrition/summary | 98 | 0 | 1.7 | 1600 | 3600 | 4800 | 4792 |
+| pg7_m3_50 | GET /analytics/forecasts | 107 | 0 | 1.8 | 400 | 1200 | 1600 | 1635 |
+| pg7_m3_50 | GET /analytics/forecasts/{id} | 92 | 0 | 1.6 | 390 | 1100 | 2200 | 2221 |
+| pg7_m3_50 | GET /analytics/indicators | 401 | 0 | 6.9 | 1800 | 4500 | 5400 | 7005 |
+| pg7_m3_50 | GET /analytics/scenarios | 100 | 0 | 1.7 | 320 | 1400 | 1700 | 1686 |
+| pg7_m3_50 | GET /analytics/skills/gaps | 184 | 0 | 3.2 | 540 | 1900 | 2800 | 3444 |
+| pg7_m3_50 | GET /analytics/skills/supply | 122 | 0 | 2.1 | 330 | 1700 | 2000 | 2118 |
+| pg7_m3_50 | POST /analytics/scenarios/simulate (compute, no write) | 52 | 0 | 0.9 | 600 | 2200 | 3300 | 3331 |
+| pg7_m3_50 | All requests (incl. setup) | 1442 | 0 | 24.8 | 680 | 3900 | 5300 | 7219 |
+| pg7_m3_100 | GET /analytics/attrition/scores | 18 | 0 | 0.3 | 5000 | 18000 | 18000 | 17600 |
+| pg7_m3_100 | GET /analytics/attrition/summary | 54 | 0 | 0.9 | 4900 | 13000 | 15000 | 15238 |
+| pg7_m3_100 | GET /analytics/forecasts | 54 | 0 | 0.9 | 680 | 3700 | 4400 | 4394 |
+| pg7_m3_100 | GET /analytics/forecasts/{id} | 49 | 0 | 0.9 | 590 | 2700 | 3500 | 3528 |
+| pg7_m3_100 | GET /analytics/indicators | 319 | 0 | 5.5 | 3200 | 13000 | 19000 | 19681 |
+| pg7_m3_100 | GET /analytics/scenarios | 68 | 0 | 1.2 | 830 | 3800 | 5200 | 5199 |
+| pg7_m3_100 | GET /analytics/skills/gaps | 157 | 0 | 2.7 | 1000 | 3900 | 7300 | 7333 |
+| pg7_m3_100 | GET /analytics/skills/supply | 121 | 0 | 2.1 | 890 | 4200 | 7500 | 7524 |
+| pg7_m3_100 | POST /analytics/scenarios/simulate (compute, no write) | 25 | 0 | 0.4 | 1400 | 4700 | 10000 | 10439 |
+| pg7_m3_100 | All requests (incl. setup) | 1235 | 0 | 21.5 | 1100 | 11000 | 34000 | 55042 |
+| pg7_m3_100slow | GET /analytics/attrition/scores | 22 | 0 | 0.4 | 5400 | 11000 | 11000 | 10762 |
+| pg7_m3_100slow | GET /analytics/attrition/summary | 63 | 0 | 1.1 | 3500 | 7400 | 8300 | 8316 |
+| pg7_m3_100slow | GET /analytics/forecasts | 79 | 0 | 1.3 | 630 | 1800 | 2100 | 2115 |
+| pg7_m3_100slow | GET /analytics/forecasts/{id} | 66 | 0 | 1.1 | 720 | 1700 | 1800 | 1814 |
+| pg7_m3_100slow | GET /analytics/indicators | 405 | 2 | 6.9 | 2900 | 8400 | 10000 | 12433 |
+| pg7_m3_100slow | GET /analytics/scenarios | 67 | 0 | 1.1 | 750 | 2000 | 2300 | 2326 |
+| pg7_m3_100slow | GET /analytics/skills/gaps | 236 | 0 | 4.0 | 1000 | 2600 | 2800 | 3316 |
+| pg7_m3_100slow | GET /analytics/skills/supply | 149 | 0 | 2.5 | 900 | 2200 | 2500 | 2895 |
+| pg7_m3_100slow | POST /analytics/scenarios/simulate (compute, no write) | 36 | 0 | 0.6 | 1200 | 2600 | 2900 | 2897 |
+| pg7_m3_100slow | All requests (incl. setup) | 1528 | 2 | 26.0 | 1000 | 6800 | 14000 | 38528 |
+
+### Run 6 and run 7 side by side (Module 3)
+
+The numbers are copied from the two tables above and from the run 6 table. The columns are requests per second (rps), p50 and p95 in ms.
+
+| Row | Users | Run 6: rps / p50 / p95 | Run 7: rps / p50 / p95 |
+|---|---|---|---|
+| `GET /analytics/indicators` | 1 | 0.3 / 790 / 1,700 | 0.3 / 260 / 2,100 |
+| `GET /analytics/indicators` | 10 | 1.6 / 2,200 / 4,600 | 1.9 / 740 / 1,800 |
+| `GET /analytics/indicators` | 50 | 2.2 / 6,900 / 28,000 | 6.9 / 1,800 / 4,500 |
+| `GET /analytics/indicators` | 100 | 2.1 / 9,900 / 24,000 | 5.5 / 3,200 / 13,000 |
+| `GET /analytics/indicators` | 100, slow ramp | 2.2 / 8,300 / 24,000 | 6.9 / 2,900 / 8,400 |
+| All Module 3 requests | 10 | 5.7 / 460 / 3,200 | 8.2 / 180 / 1,200 |
+| All Module 3 requests | 50 | 10.8 / 1,600 / 11,000 | 24.8 / 680 / 3,900 |
+| All Module 3 requests | 100 | 13.7 / 1,900 / 17,000 | 21.5 / 1,100 / 11,000 |
+| All Module 3 requests | 100, slow ramp | 12.9 / 1,600 / 15,000 | 26.0 / 1,000 / 6,800 |
+| Failures (all requests) | 100 | 11 of 785 (1.4 %) | 0 of 1,235 |
+| Failures (all requests) | 100, slow ramp | 10 of 759 (1.3 %) | 2 of 1,528 (0.13 %) |
+
+### Reading the table (run 7)
+
+- **One user.** The dashboard has p50 260 ms (run 6: 790 ms), skill gaps p95 250 ms and skill supply p95 320 ms. The dashboard p95 is 2,100 ms, but it rests on 18 requests, so p95, p99 and max are the same single slow request (2,110 ms). It is most likely a cold first request, not the normal case. In an in-process check on the same seed (not a load test; 1 request at a time, HR admin, company scope), the first call took 0.94 s and the next five took 0.165 to 0.35 s. For a manager (smaller scope, measured after the HR admin in the same process, so not cold) the calls took 0.12 to 0.29 s. Before the speed-up the same check gave 1.43 to 1.54 s per call. The Locust run itself does not prove the cold-start reason, because the slow request could also be a sign-in or garbage-collection effect.
+- **10 users.** 0 failures. p95 430–1,800 ms (run 6: 670–4,600 ms); dashboard p50 740 ms (run 6: 2,200 ms). All 8 rows are above 300 ms.
+- **50 users.** 0 failures. p95 1,100–4,800 ms (run 6: 4,300–28,000 ms), p50 320–2,300 ms. 24.8 requests/s in total (run 6: 10.8). The dashboard is served 6.9 times per second (run 6: 2.2), about three times as often.
+- **100 users.** 0 failures in 1,235 requests. p95 2,700–18,000 ms (run 6: 3,200–24,000 ms), 21.5 requests/s (run 6: 13.7). The attrition scores (p95 18,000 ms), the attrition summary (13,000 ms) and the dashboard (13,000 ms) are the slowest rows. With the slow ramp: 2 failures in 1,528 requests (0.13 %), p95 1,700–11,000 ms, 26.0 requests/s.
+- **What is left.** The dashboard is no longer the only bottleneck. At 100 users the attrition scores and summary have the highest p95, and the simulation, the skill gaps and the skill supply are at 4,700, 3,900 and 4,200 ms. The dashboard throughput (about 5.5 to 6.9 per second) is still limited by CPU on four workers.
+
+**Failures.** There are 2 failures, both HTTP 503 on `GET /analytics/indicators` in the slow-ramp scenario. The PostgreSQL log of run 7 has 2 `too many clients already` errors and the server log has 2 `database_unavailable` events, so the counts match. The inference is the same as in run 6: PostgreSQL's default `max_connections` is 100, and four workers with a pool of 20 plus 20 can ask for up to 160 connections. The count match is verified. The pool size as the reason is an inference; it was not tested with other settings. Run 6 had 21 such failures in Module 3 (11 and 10); the faster dashboard keeps connections busy for a shorter time, which is a plausible reason for the lower count (not verified).
+
+### Against the targets (run 7, Module 3)
+
+| Target | Result | Verdict |
+|---|---|---|
+| QA-PERF-001: p95 < 300 ms for ordinary non-LLM reads at 100 concurrent users | Module 3 at 100 users: 0 of 9 rows below 300 ms (p95 2,700–18,000 ms); with the slow ramp 0 of 9 (1,700–11,000 ms). At 50 users 0 of 9 (1,100–4,800 ms). At 10 users 0 of 8 (430–1,800 ms) | **Not met** for Module 3 under this setup, although it is clearly better than run 6 |
+| QA-PERF-008: `/indicators` p95 < 500 ms at 5,000 employees | Measured at **1,218** employees, not 5,000. Locust with one user: p50 260 ms, p95 2,100 ms (18 requests, one slow request decides p95). At 10 users p95 1,800 ms. In-process, one request at a time: 0.12–0.35 s per call after the first call (0.94 s for the first call as HR admin) | **Not shown to be met.** Warm single calls are below 500 ms at 1,218 employees, but the Locust p95 is not (2,100 ms at 1 user, 1,800 ms at 10 users). At 5,000 employees it was not measured |
+| Error rate < 1 % | Module 3: 0 failures at 1, 10, 50 and 100 users; 2 of 1,528 (0.13 %) with the slow ramp | **Met** (run 6: not met at 100 users) |
+
+Nothing was fixed in this task. Module 1 and 2 verdicts of run 6 are unchanged.
+
+### Limits of run 7
+
+- One run per scenario on one laptop. Locust, four workers and PostgreSQL share the CPU. The 100-user numbers can move between runs.
+- 1,218 fictional employees, not 5,000. Embedded PostgreSQL 16.2 on Windows with default settings.
+- The one-user rows have 10–18 requests and one random role per scenario. The in-process check is not a load test and used the HR admin and a manager.
+- The code differs from run 6 by the dashboard speed-up. Main also received other commits since run 6 (front-end files and documents were visible in the merge); backend changes other than the dashboard were not checked. Module 3 endpoints other than the dashboard were not changed on purpose, so the gain on them (for example the forecast list at 10 users: p95 510 ms against 920 ms) is probably less load on the shared CPU, not faster code. This was not tested.
 
 ## Limitations
 

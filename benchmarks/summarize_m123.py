@@ -81,6 +81,16 @@ else:
     DB = "SQLite file, temporary, created by `seed --reset --history`"
     SERVER = "uvicorn, 1 worker process, SQLAlchemy default pool 5 + 10 connections"
 
+if RUN7:
+    NOTE = ["- Same conditions as run 6 (PostgreSQL 16.2, 4 workers, same seed size, accounts and user levels). "
+            "Only Module 3 was re-run, on the code of main 8639fff (dashboard speed-up of 10 Dec merged). "
+            "Modules 1 and 2 stay in run 6; this section supersedes the Module 3 rows of run 6"]
+elif variant == "postgres":
+    NOTE = ["- Module 3 rows (`pg_m3_*`): superseded by run 7 (`pg7_m3_*`, next section) after the dashboard "
+            "speed-up of 10 Dec. Modules 1 and 2 stay as measured here"]
+else:
+    NOTE = []
+
 lines = [
     BEGIN,
     TITLE,
@@ -94,7 +104,9 @@ lines = [
     "login rate limit raised",
     f"- Duration per scenario: {duration} s; Locust wait time 0.5–1.5 s; spawn rate = users "
     "(1 and 10 users), users/2 (50 and 100 users); `_100slow` = 100 users at 5 users/s; "
-    "`_1` = one user, the unloaded baseline\n",
+    "`_1` = one user, the unloaded baseline",
+    *NOTE,
+    "",
     "| Scenario | Endpoint | Requests | Failures | RPS | p50 ms | p95 ms | p99 ms | max ms |",
     "|---|---|---|---|---|---|---|---|---|",
 ]
