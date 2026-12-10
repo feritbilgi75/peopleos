@@ -239,10 +239,10 @@ Modifiability & Weak & Strong; tests enforce the boundaries & Strong, but costly
 \footnotesize\texttt{api.py} $\rightarrow$ \texttt{service.py} $\rightarrow$ domain rules $\leftarrow$ repositories, adapters.
 Domain files import no FastAPI, SQLAlchemy or Pydantic.\par
 \vspace{2.5mm}
-\src{22 ports, 130 architecture tests (10 Dec 2026). The cycle test found a real identity--audit cycle; we removed it.}
+\src{22 ports, 130 architecture tests (10 Dec 2026). Three newest ports are not drawn: JobMoves, RecruitmentShortlist, StaffingSignals.}
 \end{column}
 \end{columns}
-\note{Ferit (0:45). Uses görünümü: ok A'dan B'ye, A'nın B'nin portunu kullandığı anlamına gelir. Modül 1 kimseye bağlı değil; Modül 3 hepsini okur. Beş kural, her birinin testi var; yasak bir import derlemeyi düşürür. Katmanlar: domain dosyaları çerçeve içermez, kurallar veritabanı olmadan test edilir. Döngü testi gerçek bir kimlik-denetim döngüsü buldu.}
+\note{Ferit (0:45). Uses görünümü: ok A'dan B'ye, A'nın B'nin portunu kullandığı anlamına gelir. Modül 1 kimseye bağlı değil; Modül 3 hepsini okur. Beş kural, her birinin testi var; yasak bir import derlemeyi düşürür. Katmanlar: domain dosyaları çerçeve içermez, kurallar veritabanı olmadan test edilir. Döngü testi gerçek bir kimlik-denetim döngüsü buldu. Çizilmeyen yeni üç port: JobMoves (Talent, Core HR kaydına yazar), RecruitmentShortlist (Experience ile Talent arası), StaffingSignals (Analytics ile Experience arası; adaptör Analytics'te).}
 \end{frame}
 
 % ================================================================ 6 C&C view  (Ferit, 0:40)
@@ -413,9 +413,9 @@ Ports and adapters & A module reads another module's tables & 22 ports, wired in
 \head{Latest runs}
 \footnotesize
 \begin{tabular}{@{}P{0.40\linewidth}P{0.56\linewidth}@{}}
-Backend, SQLite, 10 Dec & 2,157 passed, 9 skipped, 0 failed of 2,166\\ \rl
+Backend, SQLite, 10 Dec & 2,160 passed, 9 skipped, 0 failed of 2,169\\ \rl
 Frontend, Vitest, 10 Dec & 690 passed in 57 files\\ \rl
-End to end, Playwright, 10 Dec & 78 of 78 in 15 files, SQLite, two runs\\ \rl
+End to end, Playwright, 10 Dec & 78 of 78 in 15 files, real seed, two runs\\ \rl
 Backend, PostgreSQL 16.2, 28 Nov & 2,030 passed, 2 skipped of 2,032; not renewed\\ \rl
 Line coverage, 28 Nov & 97.7\,\% (SQLite); not renewed\\ \rl
 \end{tabular}\par
@@ -451,11 +451,11 @@ Row lock removed from approvals & four 200s, caught\\ \rl
 Platform reads, 100; M4, 50 & p95 5--44 ms, 0 failures & Met\\ \rl
 Module 1; 100 & 9 of 11 endpoints under 300 ms; 0.27\,\% errors & Partly met\\ \rl
 Module 2; 100 & p95 760--1,400 ms; 0 errors & Not met\\ \rl
-Module 3; 100 & p95 3.2--24 s; 1.4\,\% errors & Not met\\ \rl
-Dashboard; 1 user & p95 1,700 ms (target 500) & Not met\\ \rl
+Module 3; 100 & p95 11 s; 0 errors & Not met\\ \rl
+Dashboard; 1 user & p95 2,100 ms & Not met\\ \rl
 \end{tabular}\par
 \vspace{1.2mm}
-\src{Platform and M4: 24 Nov, Apple M2 Pro, 5,000 employees (run 4). Modules 1--3: 10 Dec, Windows laptop, PostgreSQL 16.2, 1,218 employees (run 6). Errors were 503s when PostgreSQL's 100 connections ran out; four pools of 20+20 can ask for 160 (an inference). SQLite with one worker (run 5) is the worst case. One machine ran load, server and database.}
+\src{Platform, M4: 24 Nov, M2 Pro, 5,000 employees. M1--M3: 10 Dec, Windows laptop, 1,218 employees; M3 and dashboard after the speed-up (run 7). Run 6 errors: PostgreSQL's 100 connections ran out (inference). One machine ran load, server and database.}
 \end{column}
 \begin{column}{0.40\linewidth}
 \head{Five vendors, all four modules}
@@ -468,7 +468,7 @@ Dashboard; 1 user & p95 1,700 ms (target 500) & Not met\\ \rl
 \footnotesize\muted{Breadth, multi-country payroll, scale, native apps, integrations, AI in production.}
 \end{column}
 \end{columns}
-\note{Hüseyin Deniz (0:30). İki ölçüm var: platform ve Modül 4 için 24 Kasım (M2 Pro, 5.000 çalışan), Modül 1-3 için 10 Aralık (Windows dizüstü, PostgreSQL 16.2, 4 işçi, 1.218 çalışan). Hedefi kaçırdığımız yerleri biz söyleyelim: Modül 2 ve 3 100 kullanıcıda tutmuyor, gösterge panosu tek kullanıcıda 1,7 sn. Hataların nedeni PostgreSQL'in 100 bağlantı sınırı (160'a karşı; çıkarım, test edilmedi). SQLite tek işçi en kötü durumdur. [GÜNCELLENECEK: pano satırı run 6'dan; pano optimizasyonu bitince yeni sayı yazılacak.] Pazar: beş satıcı, dört modül, yalnız satıcı beyanı; SAP sayfaları 403 verdi.}
+\note{Hüseyin Deniz (0:30). İki ölçüm var: platform ve Modül 4 için 24 Kasım (M2 Pro, 5.000 çalışan), Modül 1-3 için 10 Aralık (Windows dizüstü, PostgreSQL 16.2, 4 işçi, 1.218 çalışan). Modül 1 ve 2 run 6'dan; Modül 3 ve pano run 7'den (pano hızlandırması sonrası). Hedefi kaçırdığımız yerleri biz söyleyelim: Modül 2 ve 3 100 kullanıcıda tutmuyor (Modül 3 tüm istekler p95 11 sn, ama 1.235 istekte 0 hata; önce yüzde 1,4). Pano: ısınmış tek istek 1,4-1,5 sn'den 0,12-0,35 sn'ye indi (yaklaşık 4 kat, çıktı birebir aynı); Locust'ta tek kullanıcı p95 2,1 sn, 100 kullanıcıda 13-18 sn. Kalan darboğaz: ayrılma skorları ve özeti. 5.000 çalışanda ölçülmedi (QA-PERF-008). Run 6 hatalarının nedeni PostgreSQL'in 100 bağlantı sınırı (160'a karşı; çıkarım, test edilmedi). SQLite tek işçi en kötü durumdur. Pazar: beş satıcı, dört modül, yalnız satıcı beyanı; SAP sayfaları 403 verdi.}
 \end{frame}
 
 % ================================================================ 14 Honest limits  (Deniz, 0:25)

@@ -197,4 +197,4 @@ Demo yedeği (sırayla): `16-new-request-form.png`, `14-request-detail-history.p
 - [ ] Yol A ya da B baştan sona çalıştı; seed `--reset --history` ile.
 - [ ] Dört profil açık, girişler yapılmış.
 - [ ] Kronometreyle tam prova: slaytlar 8:30, demo 5:20, toplam 14:00 civarı.
-- [ ] Slayt 13'teki "Dashboard; 1 user" satırı (run 6, p95 1.700 ms) pano optimizasyonu bitince yeni ölçümle güncellendi.
+- [ ] Slayt 12–13 sayıları (10 Aralık: backend 2.160/2.169, Modül 3 ve pano run 7) son ölçümle aynı.
