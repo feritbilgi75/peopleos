@@ -60,8 +60,9 @@ def get_ess(
 ) -> EssService:
     directory = c.ports.core_hr(db)
     hris_repo = HrisRepository(db)
+    accounts = c.ports.account_admin(db, c.clock)
     return EssService(
-        hris=HrisService(hris_repo, directory, audit, c.clock, meta),
+        hris=HrisService(hris_repo, directory, audit, c.clock, meta, accounts=accounts),
         hris_repo=hris_repo,
         time=TimeService(
             TimeRepository(db), directory, LeaveBalanceStore(db, c.clock), audit, c.clock, meta
@@ -69,6 +70,7 @@ def get_ess(
         payroll=PayrollService(PayrollRepository(db), audit, c.clock, meta),
         repo=EssRepository(db),
         directory=directory,
+        accounts=accounts,
         audit=audit,
         clock=c.clock,
         meta=meta,

@@ -169,6 +169,12 @@ class LifecycleRepository:
 
     # --- access systems -------------------------------------------------------------
 
+    def ensure_system(self, key: str, name: str) -> None:
+        """Create a system row on first use (the PeopleOS sign-in row is not seeded)."""
+        if self._db.get(TaAccessSystem, key) is None:
+            self._db.add(TaAccessSystem(key=key, name=name, owner_department_id=None))
+            self._db.flush()
+
     def systems(self) -> list[TaAccessSystem]:
         return list(
             self._db.execute(select(TaAccessSystem).order_by(TaAccessSystem.name)).scalars()

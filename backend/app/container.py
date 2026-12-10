@@ -63,6 +63,7 @@ from app.modules.talent.ports import (
 )
 from app.modules.talent.recruiting.adapters import SqlRecruitingFacts, SqlRecruitingPipeline
 from app.modules.talent.recruiting.decision_adapters import SqlRecruitmentShortlist
+from app.platform.identity.accounts import AccountAdmin, SqlAccountAdmin
 from app.platform.identity.passwords import PasswordHasher
 
 
@@ -104,6 +105,9 @@ class Ports:
     staffing_signals: Callable[[Session], StaffingSignals] = lambda db: SqlStaffingSignals(
         db, SqlCoreHRDirectory(db), SqlSkillsDirectory(db)
     )
+    # Write port into the sign-in accounts (platform/identity): closing the sign-in of a
+    # leaver, and moving the sign-in e-mail and name after an approved ESS change.
+    account_admin: Callable[[Session, Clock], AccountAdmin] = SqlAccountAdmin
 
 
 @dataclass

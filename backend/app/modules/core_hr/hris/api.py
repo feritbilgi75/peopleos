@@ -58,7 +58,14 @@ def get_hris(
     c: Container = Depends(get_container),
     meta: RequestMeta = Depends(request_meta),
 ) -> HrisService:
-    return HrisService(HrisRepository(db), c.ports.core_hr(db), audit, c.clock, meta)
+    return HrisService(
+        HrisRepository(db),
+        c.ports.core_hr(db),
+        audit,
+        c.clock,
+        meta,
+        accounts=c.ports.account_admin(db, c.clock),
+    )
 
 
 def _committing_denials[T](db: Session, fn: Callable[[], T]) -> T:

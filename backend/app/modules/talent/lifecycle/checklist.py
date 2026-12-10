@@ -29,6 +29,11 @@ OPEN_CASE_STATUSES = ("draft", "pending_approval", "active")
 CLOSED_CASE_STATUSES = ("completed", "cancelled", "rejected")
 # Same codes as the HRIS termination reasons. Module 2 may not import Module 1 rules.
 EXIT_REASONS = ("resignation", "retirement", "end_of_contract", "dismissal", "redundancy")
+# The PeopleOS sign-in itself. Not a template choice: when Module 1 ends the job, the identity
+# port closes the account and the case records it as an access row revoked automatically.
+# Every other system (e-mail, VPN, badge, ...) is a record that a person updates by hand.
+SIGN_IN_SYSTEM = "peopleos"
+SIGN_IN_SYSTEM_NAME = "PeopleOS sign-in"
 DOCUMENT_TYPES = (
     "id_copy",
     "signed_contract",

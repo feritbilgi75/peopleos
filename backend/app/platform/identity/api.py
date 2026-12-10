@@ -1,22 +1,26 @@
-"""Identity HTTP API (presentation layer): sign in, sign out, current user."""
+"""Identity HTTP API (presentation layer): sign in, sign out, current user, closing a sign-in."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Path, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, EmailStr, Field
+from sqlalchemy.orm import Session
 
 from app.container import Container
-from app.core.exceptions import RateLimited
+from app.core.exceptions import NotFound, RateLimited
 from app.platform.audit.service import RequestMeta
+from app.platform.identity.accounts import AccountActor, AccountSelfChangeDenied
 from app.platform.identity.deps import (
+    DB,
     csrf_protect,
     current_principal,
     get_auth_service,
     get_container,
     request_meta,
+    require,
 )
-from app.platform.identity.permissions import Principal
+from app.platform.identity.permissions import Permission, Principal
 from app.platform.identity.service import AuthService, LoginStatus
 
 router = APIRouter(tags=["identity"])
@@ -119,3 +123,54 @@ def logout(
 @router.get("/me", response_model=MeResponse)
 def me(principal: Principal = Depends(current_principal)) -> MeResponse:
     return _me(principal)
+
+
+class AccountStatusOut(BaseModel):
+    user_id: int
+    employee_id: int
+    is_active: bool
+    changed: bool
+    sessions_revoked: int
+
+
+@router.post(
+    "/accounts/by-employee/{employee_id}/deactivate",
+    response_model=AccountStatusOut,
+    dependencies=[Depends(csrf_protect)],
+    responses={
+        403: {"description": "Own sign-in, or missing employee:terminate"},
+        404: {"description": "The employee has no PeopleOS sign-in"},
+        409: {"description": "last_admin: the last active administrator sign-in"},
+    },
+)
+def deactivate_account(
+    employee_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.EMPLOYEE_TERMINATE)),
+    container: Container = Depends(get_container),
+    meta: RequestMeta = Depends(request_meta),
+    db: Session = DB,
+) -> AccountStatusOut:
+    """Close a person's PeopleOS sign-in now and revoke their sessions (HR admin).
+
+    For a leaver whose last day is still ahead. Ending the job in Module 1 closes the sign-in
+    on its own. Repeating the call changes nothing (200, ``changed`` false). There is no
+    reopen route: a returning person is hired again in Module 1.
+    """
+    accounts = container.ports.account_admin(db, container.clock)
+    account = accounts.account_of_employee(employee_id)
+    if account is None:
+        raise NotFound("This person has no PeopleOS sign-in.", code="account_not_found")
+    try:
+        change = accounts.set_active(
+            account.user_id, False, actor=AccountActor(p.user_id, p.email), meta=meta
+        )
+    except AccountSelfChangeDenied:
+        db.commit()  # nothing else was written: keep the access.denied row, then 403
+        raise
+    return AccountStatusOut(
+        user_id=change.user_id,
+        employee_id=employee_id,
+        is_active=change.is_active,
+        changed=change.changed,
+        sessions_revoked=change.sessions_revoked,
+    )

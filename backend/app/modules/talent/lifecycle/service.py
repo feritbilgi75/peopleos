@@ -11,6 +11,11 @@ user approves or rejects it. Approval activates the case, creates the tasks, and
 calls ``EmployeeLifecycle.terminate`` in the same transaction. A joiner's employee record is
 created through ``EmployeeLifecycle.hire`` at approval.
 
+Ending the job closes the leaver's PeopleOS sign-in (Module 1 calls the identity
+``AccountAdmin`` port) and revokes their sessions. The case then shows an access row
+"PeopleOS sign-in" revoked automatically. Every other access row is a record only. A joiner
+gets no sign-in here: the "Add the person to the HR system" task stays a manual step.
+
 Audit events carry ids and small codes only. A name, a note or a reason never goes into the log.
 """
 
@@ -44,7 +49,7 @@ from app.modules.talent.lifecycle.models import (
 )
 from app.modules.talent.lifecycle.repository import CaseScope, LifecycleRepository
 from app.platform.audit.service import AuditService, RequestMeta
-from app.platform.identity.accounts import AccountDirectory
+from app.platform.identity.accounts import AccountAdmin, AccountDirectory
 from app.platform.identity.permissions import Principal, Role
 from app.platform.notifications.service import EventPublisher
 
@@ -168,6 +173,8 @@ class LifecycleAccessView:
     case_id: int | None
     granted_at: datetime | None
     revoked_at: datetime | None
+    # True for the PeopleOS sign-in row: closed by the system, not by a task.
+    automatic: bool = False
 
 
 @dataclass(frozen=True)
@@ -291,8 +298,11 @@ class LifecycleService:
         audit: AuditService,
         clock: Clock,
         meta: RequestMeta,
+        *,
+        sign_in: AccountAdmin | None = None,
     ) -> None:
         self._repo = repo
+        self._sign_in = sign_in
         self._people = people
         self._employment = employment
         self._accounts = accounts
@@ -440,6 +450,7 @@ class LifecycleService:
             systems=[
                 LifecycleSystemOption(s.key, s.name, s.owner_department_id)
                 for s in self._systems().values()
+                if s.key != rules.SIGN_IN_SYSTEM
             ],
             document_types=list(rules.DOCUMENT_TYPES),
             exit_reasons=list(rules.EXIT_REASONS),
@@ -464,7 +475,9 @@ class LifecycleService:
         except rules.ChecklistRuleError as exc:
             raise rule_error(exc) from exc
         for n, s in enumerate(specs):
-            if s.system_key is not None and s.system_key not in self._systems():
+            if s.system_key is not None and (
+                s.system_key not in self._systems() or s.system_key == rules.SIGN_IN_SYSTEM
+            ):
                 raise InvalidLifecycle(
                     "Unknown access system.", code="unknown_system", field=f"items[{n}]"
                 )
@@ -631,6 +644,7 @@ class LifecycleService:
             case_id=g.case_id,
             granted_at=g.granted_at,
             revoked_at=g.revoked_at,
+            automatic=g.system_key == rules.SIGN_IN_SYSTEM,
         )
 
     def _planned(self, c: TaLifecycleCase) -> list[LifecyclePlannedItemView]:
@@ -887,7 +901,7 @@ class LifecycleService:
             raise Conflict(
                 "Only a case waiting for approval can be approved.", code="invalid_state"
             )
-        reason = policy.deny_approval(p, c.created_by_user_id)
+        reason = policy.deny_approval(p, c.created_by_user_id) or self._deny_own_exit(p, c)
         if reason is not None:
             raise self._deny(p, f"lifecycle_case:{c.id}", reason)
         self._activate(p, c)
@@ -1056,12 +1070,43 @@ class LifecycleService:
                     grant.revoked_task_id = t.id
         self._repo.add_all(new)
 
+    @staticmethod
+    def _deny_own_exit(p: Principal, c: TaLifecycleCase) -> str | None:
+        """Nobody ends their own job or closes their own sign-in. Checked before any write, so
+        the ``access.denied`` row can be committed with nothing else."""
+        if c.kind == "offboarding" and policy.is_self(p, c.employee_id):
+            return "self_offboarding"
+        return None
+
     def _terminate(self, p: Principal, c: TaLifecycleCase) -> None:
         assert c.employee_id is not None and c.exit_reason is not None
         self._employment.terminate(
             c.employee_id, c.effective_date, c.exit_reason, actor_user_id=p.user_id
         )
         c.termination_applied = True
+        self._record_sign_in_closed(c)
+
+    def _record_sign_in_closed(self, c: TaLifecycleCase) -> None:
+        """Module 1 closed the sign-in while ending the job; show it as an access row."""
+        assert c.employee_id is not None
+        if self._sign_in is None:
+            return
+        account = self._sign_in.account_of_employee(c.employee_id)
+        if account is None or account.is_active:
+            return  # no PeopleOS sign-in for this person
+        self._repo.ensure_system(rules.SIGN_IN_SYSTEM, rules.SIGN_IN_SYSTEM_NAME)
+        self._ctx.systems = None
+        self._repo.add_all(
+            [
+                TaAccessGrant(
+                    employee_id=c.employee_id,
+                    system_key=rules.SIGN_IN_SYSTEM,
+                    case_id=c.id,
+                    status="revoked",
+                    revoked_at=self._clock.now(),
+                )
+            ]
+        )
 
     def _notify_assignees(self, c: TaLifecycleCase, tasks: Sequence[TaLifecycleTask]) -> None:
         employees = {t.assignee_employee_id for t in tasks if t.assignee_employee_id is not None}
@@ -1093,6 +1138,8 @@ class LifecycleService:
         if c.status != "active":
             raise Conflict("Only an active case can be closed.", code="invalid_state")
         assert c.employee_id is not None
+        if not c.termination_applied and (reason := self._deny_own_exit(p, c)) is not None:
+            raise self._deny(p, f"lifecycle_case:{c.id}", reason)
         counts = self._repo.counts([c.id])[c.id]
         active = self._repo.active_grants(c.employee_id)
         blocker = rules.close_blockers(

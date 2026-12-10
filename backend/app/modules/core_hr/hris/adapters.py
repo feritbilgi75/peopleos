@@ -30,7 +30,7 @@ from app.modules.core_hr.ports import (
     QualificationDTO,
 )
 from app.platform.audit.service import AuditService, RequestMeta
-from app.platform.identity.accounts import AccountDirectory
+from app.platform.identity.accounts import AccountDirectory, SqlAccountAdmin
 
 
 class SqlEmployeeLifecycle:
@@ -45,6 +45,7 @@ class SqlEmployeeLifecycle:
             AuditService(self._db, self._clock),
             self._clock,
             RequestMeta(),
+            accounts=SqlAccountAdmin(self._db, self._clock),
         )
 
     def _actor(self, user_id: int) -> Actor:
