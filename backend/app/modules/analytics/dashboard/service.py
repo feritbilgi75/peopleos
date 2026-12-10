@@ -30,7 +30,6 @@ from app.modules.analytics.dashboard.metrics import (
     MetricDef,
     MetricValue,
     compute,
-    headcount,
     latest_closed_cycle,
 )
 from app.modules.analytics.dashboard.repository import SnapshotRepository
@@ -173,7 +172,7 @@ class SnapshotView:
 def evaluate(facts: Facts, key: str, period_end: date, k: int) -> Shown:
     """Gate 1: the scope and the value must each rest on at least ``k`` people."""
     raw = compute(facts, key, period_end)
-    scope_n = headcount(facts.spells, period_end).n
+    scope_n = facts.headcount_on(period_end).n
     ok = raw.value is not None and scope_n >= k and raw.n >= k
     return Shown(MetricValue(raw.value, min(raw.n, scope_n)), ok)
 
