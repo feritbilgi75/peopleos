@@ -158,15 +158,17 @@ def seed_payroll(db: Session, rng: random.Random, ports: Ports) -> None:
             )
         elif roll < 0.10:
             begin = f"{year:04d}-{rng.randint(1, 7):02d}"
-            deductions.append(
-                {
-                    "employee_id": e.id,
-                    "kind": "advance",
-                    "monthly_amount": Decimal("5000.00"),
-                    "start_period": begin,
-                    "end_period": domain.add_months(begin, 2),
-                }
-            )
+            window = _advance_window(e, begin)
+            if window is not None:  # the draw above is made either way, so later draws stay put
+                deductions.append(
+                    {
+                        "employee_id": e.id,
+                        "kind": "advance",
+                        "monthly_amount": Decimal("5000.00"),
+                        "start_period": window[0],
+                        "end_period": window[1],
+                    }
+                )
         accounts.append(
             {
                 "employee_id": e.id,
@@ -188,6 +190,23 @@ def seed_payroll(db: Session, rng: random.Random, ports: Ports) -> None:
 
     _pending_bank_changes(db, rng, employees, year)
     _approved_runs(db, first, SEED_RUN_COUNT)
+
+
+def _advance_window(e: HrEmployee, begin: str) -> tuple[str, str] | None:
+    """Three months of salary advance, kept inside months the person works in full.
+
+    The run cuts the base pay of a part month. A fixed 5,000 advance taken from a one-day
+    month (hired on the 30th, or leaving on the 1st, as the ``--history`` seed produces)
+    would make the net pay negative, and the run refuses that. None when no full month is left.
+    """
+    start = begin
+    end = domain.add_months(begin, 2)
+    hired = domain.period_of(e.hire_date)
+    first_full = hired if e.hire_date.day == 1 else domain.add_months(hired, 1)
+    start = max(start, first_full)
+    if e.termination_date is not None:
+        end = min(end, domain.add_months(domain.period_of(e.termination_date), -1))
+    return (start, end) if start <= end else None
 
 
 def _pending_bank_changes(

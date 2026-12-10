@@ -50,9 +50,13 @@ EMPLOYEE_COLUMNS = (
     "home_city",
 )
 
+# Recomputed on 2026-12-10 for one intended addition: the example request type
+# ``equipment_purchase`` (FR-WORKFLOW-013) is a new ``xp_workflow_definition`` row. With that
+# one row left out, the digests equal the earlier pins
+# (40: c873c4433ee8...0d36b64, 240: d6f6fdabf531...379cd05), so nothing else moved.
 PINNED = {
-    40: "c873c4433ee8d6e7c794265f074061f7893f43a27492b2e23dd3c07fd0d36b64",
-    240: "d6f6fdabf531df085935c0039f574775dc558906817f177a9a99adc73379cd05",
+    40: "e3a3093e57e31b3507fb9a83b145c76e70cd7cd02cfc6bfb82455ee224136a96",
+    240: "60ae851c1d5983d6140494a78ba071170746ed3423af8ee6666529f26deeef45",
 }
 
 
