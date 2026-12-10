@@ -380,7 +380,7 @@ def _same_adapter_answers(db: Session, today: date) -> dict[str, int]:
     every = [
         e.id for e in directory.search(query=None, department_id=None, limit=5000, offset=0)[0]
     ]
-    for ids in (every, every[:3], [], [10**9], every[::7] + [10**9], every + every):
+    for ids in (every, every[:3], [], [10**9], [*every[::7], 10**9], every + every):
         new_p = skills.profiles(ids)
         assert new_p == ref_profiles(skills, ids)
         sizes["profiles"] += sum(len(v) for v in new_p.values())
@@ -583,7 +583,7 @@ def test_one_pass_supply_matches_per_skill_supply() -> None:
             if rng.random() < 0.2:
                 continue  # nobody assessed this person
             profiles[p] = {
-                rng.choice(keys + ["not-in-catalogue"]): rng.choice([0, 1, 2, 3, 4, 5, 6, -1])
+                rng.choice([*keys, "not-in-catalogue"]): rng.choice([0, 1, 2, 3, 4, 5, 6, -1])
                 for _ in range(rng.randint(0, 8))
             }
         members = people + rng.sample(people, k=min(len(people), 5)) + [999]  # dupes, unknown

@@ -131,17 +131,8 @@ class SqlWorkforceFacts:
 
     def employees_as_of(self, as_of: date) -> list[EmployeeFactDTO]:
         """Everyone employed on ``as_of``. Department and position come from job history."""
-        # Plain columns, not ORM objects: this runs for every analytics read (QA-PERF-008).
         rows = self._db.execute(
-            select(
-                HrEmployee.id,
-                HrEmployee.department_id,
-                HrEmployee.manager_id,
-                HrEmployee.hire_date,
-                HrEmployee.termination_date,
-                HrEmployee.employment_type,
-                HrCompensation.pay_grade,
-            )
+            select(HrEmployee, HrCompensation.pay_grade)
             .select_from(HrEmployee)
             .outerjoin(HrCompensation, HrCompensation.employee_id == HrEmployee.id)
             .where(
