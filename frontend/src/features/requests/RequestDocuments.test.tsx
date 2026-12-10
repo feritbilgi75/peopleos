@@ -56,20 +56,22 @@ describe("request documents (FR-WORKFLOW-012)", () => {
     expect(requested.some((u) => u.pathname.endsWith("/documents"))).toBe(false);
   });
 
-  it("the requester attaches a text file as multipart; other types are stopped in the browser", async () => {
+  it("the requester attaches a text or PDF file as multipart; other types are stopped in the browser", async () => {
     const user = userEvent.setup({ applyAccept: false });
     openDetail({ can_add_documents: true }, []);
     const input = await screen.findByLabelText("Attach a document");
-    await user.upload(input, new File(["%PDF-1.7"], "scan.pdf", { type: "application/pdf" }));
+    expect(input).toHaveAttribute("accept", expect.stringContaining(".pdf"));
+    expect(screen.getByText(/text-based \.pdf file/)).toBeInTheDocument();
+    await user.upload(input, new File(["PK"], "scan.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
     await user.click(screen.getByRole("button", { name: "Attach" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Only .txt and .csv files are accepted.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Only .txt, .csv and text-based .pdf files are accepted.");
 
-    await user.upload(input, new File(["Invoice no: INV-1\nTotal 10,00 TRY"], "receipt.txt", { type: "text/plain" }));
+    await user.upload(input, new File(["%PDF-1.7"], "receipt.pdf", { type: "application/pdf" }));
     await user.click(screen.getByRole("button", { name: "Attach" }));
     await waitFor(() => expect(calls().some(([u, init]) => String(u).endsWith("/requests/7/documents") && init?.method === "POST")).toBe(true));
     const [, init] = calls().find(([u, i]) => String(u).endsWith("/requests/7/documents") && i?.method === "POST")!;
     expect(init?.body).toBeInstanceOf(FormData);
-    expect(((init?.body as FormData).get("file") as File).name).toBe("receipt.txt");
+    expect(((init?.body as FormData).get("file") as File).name).toBe("receipt.pdf");
   });
 
   it("an approver corrects a suggested value", async () => {

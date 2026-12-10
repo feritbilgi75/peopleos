@@ -13,12 +13,12 @@ const BASE = "/api/v1/workflows";
 const CSRF_COOKIE = "peopleos_csrf";
 const CSRF_HEADER = "X-PeopleOS-CSRF";
 export const MAX_DOCUMENT_BYTES = 2 * 1024 * 1024;
-export const DOCUMENT_ACCEPT = ".txt,.csv,text/plain,text/csv";
+export const DOCUMENT_ACCEPT = ".txt,.csv,.pdf,text/plain,text/csv,application/pdf";
 
 /** A quick check in the browser. The server checks the real content again. */
 export function documentProblem(file: File | null): string | null {
   if (!file) return "Choose a file to attach.";
-  if (!/\.(txt|csv)$/i.test(file.name)) return "Only .txt and .csv files are accepted.";
+  if (!/\.(txt|csv|pdf)$/i.test(file.name)) return "Only .txt, .csv and text-based .pdf files are accepted.";
   if (file.size === 0) return "That file is empty.";
   if (file.size > MAX_DOCUMENT_BYTES) return "That file is larger than 2 MB.";
   return null;
