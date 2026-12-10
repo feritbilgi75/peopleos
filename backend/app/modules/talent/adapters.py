@@ -28,8 +28,8 @@ class SqlSkillsDirectory:
         out: dict[int, dict[str, int]] = defaultdict(dict)
         # Chunk to stay well below driver parameter limits for large organisations.
         for i in range(0, len(ids), 500):
-            # Three columns, not ORM objects: building one object per row was most of the time
-            # for 5,000 people (QA-PERF-004). Same rows, same order.
+            # Three columns, not ORM objects: building one object per row took about three
+            # times as long for 5,000 people (QA-PERF-004). Same rows, same order.
             rows = self._db.execute(
                 select(
                     TaEmployeeSkill.employee_id, TaEmployeeSkill.skill_key, TaEmployeeSkill.level

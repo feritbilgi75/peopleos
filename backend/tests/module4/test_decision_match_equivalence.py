@@ -184,7 +184,7 @@ def assert_same(
 
 
 def assert_profiles_same(db: Session) -> None:
-    ids = list(db.execute(select(HrEmployee.id)).scalars()) + [10**9]  # one unknown id
+    ids = [*db.execute(select(HrEmployee.id)).scalars(), 10**9]  # one unknown id
     new = SqlSkillsDirectory(db).profiles(ids)
     old = ref_profiles(db, ids)
     # Same keys and levels, in the same order (one consumer iterates ``.items()``).
@@ -301,8 +301,16 @@ def test_edge_cases_give_the_same_matches(ctx: Ctx) -> None:
         first_course.active = False
         # An empty role profile and a role with 12 skills.
         now = ctx.clock.now()
-        db.add(XpRoleRequirement(key="empty", title="Empty", description="", skills=[],
-                                 is_active=True, updated_at=now))
+        db.add(
+            XpRoleRequirement(
+                key="empty",
+                title="Empty",
+                description="",
+                skills=[],
+                is_active=True,
+                updated_at=now,
+            )
+        )
         svc.save_role(
             None,
             key="wide",
