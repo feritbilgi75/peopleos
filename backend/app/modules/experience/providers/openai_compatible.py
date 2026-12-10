@@ -74,7 +74,10 @@ class OpenAICompatibleProvider:
         self._transport = transport or _urllib_transport
 
     def compose(self, request: CompositionRequest) -> Composition:
-        if request.intent == "small_talk":
+        # Nothing to ground an answer on (small talk, or no fact and no excerpt was found):
+        # do not call the model. It would answer from its own knowledge, slowly, and the
+        # template already says "I could not find this" (found in the 2026-12-11 live check).
+        if request.intent == "small_talk" or not (request.facts or request.excerpts):
             return self._fallback.compose(request)
         headers = {"Content-Type": "application/json"}
         if self._key:
