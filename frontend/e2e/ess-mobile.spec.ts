@@ -16,7 +16,7 @@ const { defaultBrowserType: _ignored, ...pixel } = devices["Pixel 7"];
 const PHONE = { width: 390, height: 844 };
 test.use({ ...pixel, viewport: PHONE, screen: PHONE, hasTouch: true, isMobile: true });
 
-const run = Date.now();
+test.describe.configure({ timeout: 90_000 }); // a dev server compiles each page the first time it is opened
 
 async function noSideScroll(page: Page, where: string) {
   const { overflow, wide } = await page.evaluate(() => {
