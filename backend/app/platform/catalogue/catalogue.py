@@ -86,7 +86,8 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "Employee self-service",
                 "§1.2.5",
                 "Web access to HR information and transactions, also on a phone (installable "
-                "web app; no native app, no offline mode). Bank, name and work e-mail changes "
+                "web app whose service worker keeps the app shell only; no native app, no "
+                "offline reading or writing of HR data). Bank, name and work e-mail changes "
                 "need HR approval.",
                 IMPLEMENTED,
             ),
@@ -104,8 +105,9 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "ats",
                 "Recruitment & applicant tracking",
                 "§2.2.1",
-                "Requisitions, candidates, CV screening, interviews, pipelines. CVs are plain "
-                "text and screening is keyword matching. HR erases candidate data by hand after"
+                "Requisitions, candidates, CV screening, interviews, pipelines. A CV can be "
+                "uploaded as a .txt or text-based PDF file (no OCR, no .docx) and its text is "
+                "screened by keyword matching. HR erases candidate data by hand after"
                 " the retention date.",
                 IMPLEMENTED,
             ),
@@ -113,8 +115,10 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "onboarding",
                 "Onboarding & offboarding",
                 "§2.2.2",
-                "Entry and exit processes, documents, access management. Access to other "
-                "systems is a record confirmed by hand. The PeopleOS sign-in is opened (HR hands "
+                "Entry and exit processes, documents and files on tasks, access management. "
+                "Access to other systems is a record confirmed by hand unless an operator "
+                "switches on a signed webhook (off by default; no real system is connected). "
+                "The PeopleOS sign-in is opened (HR hands "
                 "over a one-time activation link; there is no e-mail delivery) and closed by "
                 "the code.",
                 IMPLEMENTED,
@@ -154,8 +158,8 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "dashboard",
                 "HR analytics dashboard",
                 "§3.2.1",
-                "Headcount, turnover, absenteeism, recruiting, labour cost. Groups under 5 "
-                "people are hidden.",
+                "Headcount, turnover, absenteeism, recruiting, labour cost, and output per FTE "
+                "from output that HR enters by hand. Groups under 5 people are hidden.",
                 IMPLEMENTED,
             ),
             Feature(
@@ -204,7 +208,8 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "§4.2.1",
                 "Answers about leave, pay, benefits and policies from your own record and the "
                 "policy handbook, with cited sources. Rule-based by default; an optional "
-                "language model was tried once, on a local model. English questions only.",
+                "language model was tried once, on a local model. Questions in English or "
+                "Turkish; the policy texts are English.",
                 IMPLEMENTED,
             ),
             Feature(
