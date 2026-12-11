@@ -72,7 +72,7 @@ test.describe("Module 1: time, leave and flexible work", () => {
     const row = page.getByRole("list", { name: /Timesheets of your team/ }).getByRole("listitem").filter({ hasText: "Ayla Demir" });
     await expect(row.getByText("Waiting for approval")).toBeVisible();
     await numberedShot(page, 32, "time-team");
-    await page.getByRole("button", { name: "Approve Ayla Demir" }).click();
+    await page.getByRole("button", { name: "Approve Ayla Demir", exact: true }).click(); // exact: a pending leave request adds "Approve Ayla Demir's leave"
     await expect(row.getByText("Approved", { exact: true })).toBeVisible();
     await signOut(page);
   });

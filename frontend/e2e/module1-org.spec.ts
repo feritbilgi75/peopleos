@@ -16,6 +16,8 @@ test.describe("Module 1: organisation and positions", () => {
     const tree = page.getByRole("tree", { name: "Departments" });
     await expect(tree).toBeVisible();
     await page.getByRole("treeitem", { name: /Engineering/ }).click();
+    // The selection lives in the URL; wait until it is applied, or "New department" can open without a parent.
+    await expect(page.getByRole("treeitem", { name: /Engineering/ })).toHaveAttribute("aria-selected", "true");
     await page.getByRole("button", { name: "New department" }).click();
     await page.getByLabel("Name", { exact: true }).fill(`Quality ${run}`);
     await page.getByLabel("Code", { exact: true }).fill(code);
