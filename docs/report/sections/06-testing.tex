@@ -37,16 +37,18 @@ Architecture & 130 & Layer and module rules, dependency matrix, table prefixes, 
 \end{table}
 \begin{table}[!htbp]
 \centering\tablefont
-\caption{Test results. Dates are the days of the runs, all on Windows 11 with Python 3.12. PostgreSQL was an embedded 16.2 build, not the Docker image.}\label{t-results}
+\caption{Test results. Dates are the days of the runs, all on Windows 11 with Python 3.12. PostgreSQL ran on the laptop, not as the Docker image.}\label{t-results}
 \begin{tabular}{Y{0.22}Y{0.78}}
 \toprule
 \rowcolor{sunken} \textbf{Suite} & \textbf{Result} \\
 \midrule
 Backend on SQLite (11 Dec) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{BACKENDPASSED}{} passed}, \var{BACKENDSKIPPED}{} skipped, 0 failed, in 37 minutes 34 seconds. The skipped tests need PostgreSQL or a switch that is off by default. The first run of 10 December had 7 failures, explained in section~\ref{s7}. \\
 \rl
-Backend on PostgreSQL 16.2 (28 Nov) & Full package: \var{PGCOLLECTED}{} collected, \textcolor{okc}{\var{PGPASSED}{} passed}, \var{PGSKIPPED}{} skipped, none failed. The run took \var{PGMINUTES}{} minutes. It was not repeated after the work of 10 December. Eight PostgreSQL-only tests ran there, and one SQLite-only test was skipped, so PostgreSQL passed 7 more tests. The tool pytest printed no summary line. We counted the progress characters: 2,030 dots, two skips, no failures. The collected total agrees. An earlier run had 16 failures from id sequences (finding F10), now fixed. \\
+PostgreSQL 16.15 subset (11 Dec) & 167 collected, \textcolor{okc}{166 passed}, 1 skipped (SQLite-only by design), 0 failed, on a temporary cluster. It holds all 10 reliability tests, with the 4 concurrency tests, and 157 tests of row locks and the leave ledger. \\
 \rl
-Migrations & \var{REVISIONS} revisions, one head, \code{\var{HEAD}}. On 10 December, SQLite \code{upgrade head} ran clean and \code{alembic check} reported no new operations. On PostgreSQL the round trip ran clean on 28 November and was not repeated. \\
+Backend on PostgreSQL 16.2 (28 Nov) & Full package, the last full run: \var{PGCOLLECTED}{} collected, \textcolor{okc}{\var{PGPASSED}{} passed}, \var{PGSKIPPED}{} skipped, none failed. The run took \var{PGMINUTES}{} minutes and was not repeated. Eight PostgreSQL-only tests ran there, and one SQLite-only test was skipped, so PostgreSQL passed 7 more tests. The tool pytest printed no summary line. We counted the progress characters: 2,030 dots, two skips, no failures. The collected total agrees. An earlier run had 16 failures from id sequences (finding F10), now fixed. \\
+\rl
+Migrations & \var{REVISIONS} revisions, one head, \code{\var{HEAD}}. On PostgreSQL 16.15 (11 Dec) upgrade, check, downgrade to base, upgrade and check ran clean, and \code{seed --\allowbreak{}reset --\allowbreak{}history} took 9.9 s. \\
 \rl
 Backend coverage (28 Nov) & \var{COVERAGE}{} \% of \var{STATEMENTS}{} statements, line coverage on SQLite. Not repeated after 28 November. \\
 \rl

@@ -12,8 +12,8 @@ All 19 sub-features and all \var{FRROWS} functional rows are implemented. These 
 
 \needspace{6\baselineskip}\subsection{What we did not verify}\label{s9-2}
 \begin{itemize}
-\item We never ran \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build} on this machine. The last CI runs are from 27 November, before Modules 1 to 3, so no CI run covers the later work. PostgreSQL ran only as an embedded 16.2 build.
-\item Test results carry the date of their run. The full PostgreSQL package, the coverage run and most mutation checks date from 28 November and were not repeated.
+\item We never ran \code{docker compose up {-}\allowbreak{}{-}\allowbreak{}build} on this machine. The last CI runs are from 27 November, before Modules 1 to 3, so no CI run covers the later work. PostgreSQL ran only on the laptop: an embedded 16.2 build and a temporary 16.15 cluster.
+\item Test results carry the date of their run. The full PostgreSQL package, the coverage run and most mutation checks date from 28 November and were not repeated. On 11 December only a PostgreSQL subset of 167 tests ran.
 \item The attrition AUC proves the pipeline, not model quality. The demo groups of the fairness checks are small, so their rates are noisy.
 \item The optional language model was tried once, against a local model (12 to 57 s per answer). No external provider was called. We did not repeat the dependency audits after 24 November.
 \item Role matching at 5,000 employees meets 300 ms only on a quiet machine. The dashboard was measured at 1,218 employees only and misses its target under load.
