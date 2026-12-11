@@ -6,7 +6,7 @@ from datetime import timedelta
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import AliasChoices, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,8 +15,20 @@ class Settings(BaseSettings):
 
     environment: Literal["development", "test", "production"] = "development"
     database_url: str = "sqlite+pysqlite:///./peopleos-dev.db"
-    db_pool_size: int = 20
-    db_max_overflow: int = 20
+    # Connection budget (ADR-009). Each API worker process has its own pool, so the server
+    # can open up to web_workers x (db_pool_size + db_max_overflow) connections. PostgreSQL
+    # allows 100 by default (max_connections); the API may use at most db_connection_budget
+    # of them, the rest is left for the outbox worker, migrations and admin sessions.
+    # Defaults: 4 x (10 + 5) = 60 <= 80. A request that finds the pool empty waits at most
+    # db_pool_timeout_seconds, then gets 503 (logged as database_unavailable).
+    db_pool_size: int = Field(default=10, ge=1)
+    db_max_overflow: int = Field(default=5, ge=0)
+    db_pool_timeout_seconds: float = Field(default=5.0, gt=0)
+    db_connection_budget: int = Field(default=80, ge=1)
+    # uvicorn reads WEB_CONCURRENCY for its worker count; read here only for the budget check.
+    web_workers: int = Field(
+        default=1, ge=1, validation_alias=AliasChoices("WEB_CONCURRENCY", "PEOPLEOS_WEB_WORKERS")
+    )
 
     # Browser origins allowed by CORS. The Vite dev server proxies /api, so in the
     # default setup no cross-origin request is needed at all.
@@ -62,9 +74,19 @@ class Settings(BaseSettings):
                 raise ValueError("survey anonymity threshold must be at least 5 in production")
             if self.scrypt_n < 2**14:
                 raise ValueError("scrypt cost too low for production")
+            if self.web_workers * self.db_pool_limit > self.db_connection_budget:
+                raise ValueError(
+                    "WEB_CONCURRENCY x (PEOPLEOS_DB_POOL_SIZE + PEOPLEOS_DB_MAX_OVERFLOW) "
+                    "exceeds PEOPLEOS_DB_CONNECTION_BUDGET"
+                )
         if self.llm_provider == "openai_compatible" and not (self.llm_base_url and self.llm_model):
             raise ValueError("PEOPLEOS_LLM_BASE_URL and PEOPLEOS_LLM_MODEL are required")
         return self
+
+    @property
+    def db_pool_limit(self) -> int:
+        """Most connections one worker process can hold."""
+        return self.db_pool_size + self.db_max_overflow
 
     @property
     def session_idle_timeout(self) -> timedelta:

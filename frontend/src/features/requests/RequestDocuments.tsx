@@ -71,7 +71,7 @@ function AttachForm({ instanceId }: { instanceId: number }) {
         <p id="request-document-error" role="alert" className="t-small text-danger">{error}</p>
       ) : (
         <p id="request-document-hint" className="t-small text-muted">
-          Plain text only (.txt or .csv), up to 2 MB. PeopleOS suggests what kind of document it is and picks out dates and amounts with fixed rules; an approver checks them.
+          A .txt, .csv or text-based .pdf file, up to 2 MB and 20 pages. Scanned PDFs without selectable text, password-protected PDFs and PDFs with scripts or links are refused (there is no OCR). PeopleOS suggests what kind of document it is and picks out dates and amounts with fixed rules; an approver checks them.
         </p>
       )}
     </form>

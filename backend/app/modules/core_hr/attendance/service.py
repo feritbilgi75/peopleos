@@ -32,7 +32,12 @@ from app.modules.core_hr.attendance.repository import (
 )
 from app.modules.core_hr.models import HrEmployee, HrLeaveBalance
 from app.modules.core_hr.policy import can_read_leave
-from app.modules.core_hr.ports import CoreHRDirectory, InsufficientLeave
+from app.modules.core_hr.ports import (
+    CoreHRDirectory,
+    InsufficientLeave,
+    LeaveRequestDTO,
+    LeaveRequests,
+)
 from app.modules.core_hr.service import AccessDeniedAudited
 from app.platform.audit.domain import AuditEventType, AuditOutcome
 from app.platform.audit.service import AuditService, RequestMeta
@@ -908,3 +913,183 @@ class TimeService:
                 raise self._deny(p, f"employee:{target}:flex", "not_self_team_or_hr")
             rows = self._repo.flex_list(employee_ids=[target], status=status)
         return [self._flex_view(f, e, p, team) for f, e in rows]
+
+
+# --- Leave requests (FR-TIME-009) ---------------------------------------------------------
+# Module 1's own endpoints for leave requests. The request record, the approval routing, the
+# balance check and the ledger booking run in Module 4's workflow engine through the
+# ``LeaveRequests`` port, so there is one engine and one booking path. This layer adds the
+# Module 1 rule (own request, team scope, HR, no self-approval) and the overlap check.
+
+OPEN_LEAVE_STATES = frozenset({"submitted", "pending_approval"})
+BLOCKING_LEAVE_STATES = frozenset(
+    {"submitted", "pending_approval", "approved", "in_progress", "completed"}
+)
+STATUS_LABELS = {
+    "submitted": "Waiting for approval",
+    "pending_approval": "Waiting for approval",
+    "approved": "Approved",
+    "in_progress": "Approved",
+    "completed": "Approved",
+    "rejected": "Not approved",
+    "cancelled": "Cancelled",
+}
+
+
+@dataclass(frozen=True)
+class LeaveRequestView:
+    id: int
+    employee_id: int | None
+    employee_name: str
+    leave_type: str
+    start_date: date
+    end_date: date
+    days: Decimal
+    note: str | None
+    status: str
+    status_label: str
+    created_at: datetime
+    updated_at: datetime
+    waiting_on: str | None
+    decision_note: str | None
+    can_cancel: bool
+    can_decide: bool
+
+
+class LeaveRequestService:
+    def __init__(
+        self,
+        requests: LeaveRequests,
+        repo: TimeRepository,
+        directory: CoreHRDirectory,
+        audit: AuditService,
+        meta: RequestMeta,
+    ) -> None:
+        self._requests = requests
+        self._repo = repo
+        self._dir = directory
+        self._audit = audit
+        self._meta = meta
+
+    def _deny(
+        self, p: Principal, target: str, reason: str, *, code: str | None = None
+    ) -> AccessDeniedAudited:
+        self._audit.record(
+            AuditEventType.ACCESS_DENIED,
+            AuditOutcome.DENIED,
+            actor_user_id=p.user_id,
+            actor_label=p.email,
+            target=target,
+            meta=self._meta,
+            details={"reason": reason},
+        )
+        message = (
+            "You cannot decide your own leave request."
+            if reason == "self_approval"
+            else "You do not have access to this resource."
+        )
+        return AccessDeniedAudited(message, code=code)
+
+    def _view(self, p: Principal, r: LeaveRequestDTO) -> LeaveRequestView:
+        return LeaveRequestView(
+            id=r.id,
+            employee_id=r.requester_employee_id,
+            employee_name=r.requester_name,
+            leave_type=r.leave_type,
+            start_date=r.start_date,
+            end_date=r.end_date,
+            days=r.days,
+            note=r.note,
+            status=r.state,
+            status_label=STATUS_LABELS.get(r.state, r.state.replace("_", " ").capitalize()),
+            created_at=as_utc(r.created_at),
+            updated_at=as_utc(r.updated_at),
+            waiting_on=r.waiting_on,
+            decision_note=r.decision_note,
+            can_cancel=r.requester_user_id == p.user_id and r.state in OPEN_LEAVE_STATES,
+            can_decide=r.can_decide and r.requester_user_id != p.user_id,
+        )
+
+    def _team(self, p: Principal) -> frozenset[int]:
+        if p.employee_id is None or not p.has(Permission.TIME_APPROVE):
+            return frozenset()
+        return self._dir.reports_of(p.employee_id)
+
+    def create(
+        self,
+        p: Principal,
+        leave_type: str,
+        start: date,
+        end: date,
+        note: str | None,
+        idempotency_key: str,
+    ) -> tuple[LeaveRequestView, bool]:
+        if p.employee_id is None or self._repo.employee(p.employee_id) is None:
+            raise NotFound("You have no employee record.", code="no_employee_record")
+        # A replay of an earlier Idempotency-Key goes straight to the engine (same body:
+        # the first request; different body: 422), so it is never refused as overlapping
+        # itself. A new request is checked before anything is written.
+        if self._requests.by_idempotency_key(p, idempotency_key) is None:
+            self._check_overlap(p, start, end)
+        made, created = self._requests.create_request(
+            p,
+            leave_type=leave_type,
+            start_date=start,
+            end_date=end,
+            note=note,
+            idempotency_key=idempotency_key,
+        )
+        return self._view(p, made), created
+
+    def _check_overlap(self, p: Principal, start: date, end: date) -> None:
+        assert p.employee_id is not None
+        if end < start:
+            return  # the engine reports the date error
+        if self._repo.overlapping_absence(p.employee_id, start, end):
+            raise Conflict(
+                "These days overlap an absence or leave already on record.",
+                code="leave_overlap",
+            )
+        for other in self._requests.list_own(p):
+            if (
+                other.state in BLOCKING_LEAVE_STATES
+                and other.start_date <= end
+                and other.end_date >= start
+            ):
+                raise Conflict(
+                    "These days overlap another leave request of yours.", code="leave_overlap"
+                )
+
+    def list_own(self, p: Principal) -> list[LeaveRequestView]:
+        return [self._view(p, r) for r in self._requests.list_own(p)]
+
+    def cancel(self, p: Principal, request_id: int, reason: str | None) -> LeaveRequestView:
+        r = self._requests.get(p, request_id)
+        if r is None:
+            raise NotFound("Leave request not found.")
+        if r.requester_user_id != p.user_id:
+            raise self._deny(p, f"leave_request:{request_id}", "not_owner")
+        return self._view(p, self._requests.cancel(p, request_id, reason))
+
+    def approvals(self, p: Principal) -> list[LeaveRequestView]:
+        scope = None if rules.is_hr(p) else self._team(p)
+        return [self._view(p, r) for r in self._requests.list_for_approver(p, scope)]
+
+    def decide(
+        self, p: Principal, request_id: int, decision: str, note: str | None
+    ) -> LeaveRequestView:
+        r = self._requests.get(p, request_id)
+        if r is None:
+            raise NotFound("Leave request not found.")
+        target = f"leave_request:{request_id}"
+        if r.requester_user_id == p.user_id or (
+            r.requester_employee_id is not None and rules.is_self(p, r.requester_employee_id)
+        ):
+            raise self._deny(p, target, "self_approval", code="self_approval")
+        if not rules.is_hr(p) and (
+            r.requester_employee_id is None or r.requester_employee_id not in self._team(p)
+        ):
+            raise self._deny(p, target, "not_in_scope")
+        return self._view(
+            p, self._requests.decide(p, request_id, approve=decision == "approve", note=note)
+        )

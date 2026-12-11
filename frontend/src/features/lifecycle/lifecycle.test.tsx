@@ -207,7 +207,7 @@ describe("Case list", () => {
     expect(table.getByText("Draft")).toBeInTheDocument();
     expect(table.getByText("Waiting for approval")).toBeInTheDocument();
     expect(screen.getByText("7 of 12 done")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open the leaver case of Ayla Demir" })).toHaveAttribute("href", "/lifecycle/7");
+    expect(screen.getByRole("link", { name: /^Ayla Demir/ })).toHaveAttribute("href", "/lifecycle/7");
     expect(screen.getByRole("button", { name: /New case/ })).toBeInTheDocument();
   });
 

@@ -8,6 +8,7 @@ Recommendations are proposals until a human accepts or dismisses them.
 from __future__ import annotations
 
 import heapq
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -26,7 +27,12 @@ from app.modules.experience.decision.models import (
 )
 from app.modules.experience.ports import StaffingSignals
 from app.modules.experience.support import deny, record
-from app.modules.talent.ports import OpenRequisitionDTO, RecruitmentShortlist, SkillsDirectory
+from app.modules.talent.ports import (
+    CourseDTO,
+    OpenRequisitionDTO,
+    RecruitmentShortlist,
+    SkillsDirectory,
+)
 from app.platform.audit.service import AuditService, RequestMeta
 from app.platform.identity.accounts import AccountDirectory
 from app.platform.identity.permissions import Permission, Principal
@@ -170,10 +176,23 @@ class DecisionService:
     # --- Analysis ------------------------------------------------------------------
 
     def _analyse(self, emp: EmployeeDTO, role: XpRoleRequirement) -> AnalysisView:
-        names = self.skill_names()
+        return self._build(
+            emp, role, self._skills.profile(emp.id), self.skill_names(), self._skills.courses()
+        )
+
+    @staticmethod
+    def _build(
+        emp: EmployeeDTO,
+        role: XpRoleRequirement,
+        levels: Mapping[str, int],
+        names: Mapping[str, str],
+        catalogue: Sequence[CourseDTO],
+    ) -> AnalysisView:
+        """One analysis from already loaded data, so ``match`` reads the skill names, the
+        course list and the profiles once instead of once per person."""
         reqs = [scoring.RequiredSkill(s["skill_key"], s["level"], s["weight"]) for s in role.skills]
-        result = scoring.score(self._skills.profile(emp.id), reqs)
-        courses = scoring.suggest_courses(result, self._skills.courses())
+        result = scoring.score(levels, reqs)
+        courses = scoring.suggest_courses(result, catalogue)
         return AnalysisView(
             employee_id=emp.id,
             employee_name=f"{emp.first_name} {emp.last_name}",
@@ -246,7 +265,7 @@ class DecisionService:
             )
         else:
             team = self._team(p)
-            emps = [e for i in sorted(team) if (e := self._dir.get(i)) is not None]
+            emps = self._dir.get_many(sorted(team))  # one read per 500, not one per person
             if department_id is not None:
                 emps = [e for e in emps if e.department_id == department_id]
         reqs = [scoring.RequiredSkill(s["skill_key"], s["level"], s["weight"]) for s in role.skills]
@@ -255,7 +274,11 @@ class DecisionService:
         scores = {e.id: scorer(profiles.get(e.id, {})) for e in emps}
         # Same order as sorting everyone and slicing (the key ends in the unique id).
         ranked = heapq.nsmallest(limit, emps, key=lambda e: (-scores[e.id], e.last_name, e.id))
-        return [self._analyse(e, role) for e in ranked]
+        if not ranked:
+            return []
+        # Same data as ``_analyse`` reads per person (one transaction), loaded once.
+        names, catalogue = self.skill_names(), self._skills.courses()
+        return [self._build(e, role, profiles.get(e.id, {}), names, catalogue) for e in ranked]
 
     # --- Recommendations & human review -------------------------------------------------
 

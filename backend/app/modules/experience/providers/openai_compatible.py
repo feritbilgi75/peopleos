@@ -4,13 +4,16 @@ Disabled by default. When enabled (``PEOPLEOS_LLM_PROVIDER=openai_compatible``) 
 the question, the asker's *own* facts and the retrieved excerpts, wrapped in delimiters
 and declared as data. Any failure or timeout falls back to the deterministic composer,
 labelled as such, so the Copilot never returns a 5xx because of the model (QAS-REL-4).
-The model's answer is still passed through the citation guard by the service.
+The model's answer is still passed through the citation guard by the service. When policy
+excerpts were retrieved and the answer cites none of them, it is rejected and the template
+answer is returned, labelled as a fallback.
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import re
 import urllib.request
 from collections.abc import Callable
 from typing import Any
@@ -18,6 +21,7 @@ from typing import Any
 from app.modules.experience.ports import Composition, CompositionRequest, LLMProvider
 
 log = logging.getLogger("peopleos.llm")
+_CITATION = re.compile(r"\[(\d{1,2})\]")
 
 SYSTEM_PROMPT = (
     "You are the PeopleOS HR assistant for a fictional company. Answer the employee's "
@@ -74,7 +78,10 @@ class OpenAICompatibleProvider:
         self._transport = transport or _urllib_transport
 
     def compose(self, request: CompositionRequest) -> Composition:
-        if request.intent == "small_talk":
+        # Nothing to ground an answer on (small talk, or no fact and no excerpt was found):
+        # do not call the model. It would answer from its own knowledge, slowly, and the
+        # template already says "I could not find this" (found in the 2026-12-11 live check).
+        if request.intent == "small_talk" or not (request.facts or request.excerpts):
             return self._fallback.compose(request)
         headers = {"Content-Type": "application/json"}
         if self._key:
@@ -85,6 +92,13 @@ class OpenAICompatibleProvider:
             text = str(data["choices"][0]["message"]["content"]).strip()
             if not text:
                 raise ValueError("empty completion")
+            valid = {e.ref for e in request.excerpts}
+            if valid and not {int(n) for n in _CITATION.findall(text)} & valid:
+                # Policy text was retrieved but the answer cites none of it: reject it.
+                # Fact-only answers (no excerpts, e.g. a leave balance) are not affected.
+                log.warning("llm_uncited", extra={"provider": self.name})
+                fb = self._fallback.compose(request)
+                return Composition(fb.text, fb.provider, fallback_reason="uncited_answer")
             return Composition(text, self.name)
         except Exception as exc:  # any provider problem degrades to the template answer
             log.warning("llm_fallback", extra={"provider": self.name, "error": type(exc).__name__})

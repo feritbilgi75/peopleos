@@ -50,7 +50,7 @@ from app.modules.analytics.skills.matching import (
     suggest_courses,
 )
 from app.modules.analytics.skills.repository import SkillTargetRepository
-from app.modules.analytics.skills.supply import SUPPLY_LEVEL, skill_supply
+from app.modules.analytics.skills.supply import SUPPLY_LEVEL, skill_supply, supply_by_skill
 from app.modules.analytics.support import deny, record
 from app.modules.core_hr.ports import CoreHRDirectory, EmployeeDTO
 from app.modules.experience.ports import RoleMatcher
@@ -278,8 +278,9 @@ class SkillsService:
                 out.append(SupplyGroup(g.department_id, g.label, None, True, cells))
                 continue
             cells = []
+            by_skill = supply_by_skill([s.key for s in catalogue], g.members, profiles)
             for s in catalogue:
-                sup = skill_supply(s.key, g.members, profiles)
+                sup = by_skill[s.key]
                 mean = sup.mean_level if visible(sup.assessed, self._k) else None
                 cells.append(SupplyCell(s.key, sup.holders(), sup.share(), mean))
             out.append(SupplyGroup(g.department_id, g.label, len(g.members), False, cells))

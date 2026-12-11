@@ -5,19 +5,33 @@ document kind, then regular expressions to suggest dates, amounts and reference 
 The result is a *suggestion*. It is shown as "suggested, not verified" until an approver
 confirms or corrects it. Nothing here logs or audits the content or the extracted values.
 
-Only plain text is accepted (.txt, .csv). PDF would need a parser that is not in the lock
-file, so it is refused rather than half-read.
+Accepted: plain text (.txt, .csv) and text-based PDF (.pdf). A PDF is read with ``pypdf``
+(pure Python; it never runs scripts or opens links) under tight limits: 20 pages, small
+decompression budgets, no external decoders. Encrypted PDFs, PDFs with active content
+(JavaScript, launch, URI or submit actions, embedded files, open actions) and PDFs with no
+text layer (scans; there is no OCR) are refused. The stored file is the original upload;
+only the extracted text is classified.
 """
 
 from __future__ import annotations
 
+import io
+import logging
 import ntpath
 import posixpath
 import re
+import warnings
 from dataclasses import dataclass
 from datetime import date
 
+from pypdf import Configuration, PdfReader, apply_configuration
+from pypdf.generic import ArrayObject, DictionaryObject, IndirectObject, NameObject, PdfObject
+
 from app.core.exceptions import AppError
+
+# pypdf reports parser trouble through its own logger. Those lines could echo bits of a
+# file, so they are switched off: the result code is what the service records.
+logging.getLogger("pypdf").setLevel(logging.CRITICAL + 1)
 
 MAX_DOCUMENT_BYTES = 2 * 1024 * 1024  # same limit as HRIS documents
 MAX_DOCUMENTS_PER_REQUEST = 5
@@ -26,7 +40,50 @@ MAX_DOCUMENT_BYTES_PER_USER = 10 * 1024 * 1024
 MAX_FILENAME = 100
 MAX_FIELD_VALUE = 80
 
-ALLOWED_TYPES = {".txt": "text/plain", ".csv": "text/csv"}
+ALLOWED_TYPES = {".txt": "text/plain", ".csv": "text/csv", ".pdf": "application/pdf"}
+ACCEPTED_TEXT = "Only .txt, .csv and text-based .pdf files are accepted."
+MAX_PDF_PAGES = 20
+MAX_PDF_TEXT = 100_000  # characters of extracted text that are classified; the rest is cut
+MAX_PDF_OBJECTS = 20_000  # objects visited by the active-content check
+_PDF_MAGIC = b"%PDF-"
+# Names that make a PDF do something on its own: scripts, launching programs, opening
+# links or submitting forms, carrying files, or acting when opened. Checked as dictionary
+# keys and as name values (``/S /Launch``) on every object reachable from the trailer.
+_PDF_ACTIVE_NAMES = frozenset(
+    {
+        "/JS", "/JavaScript", "/Launch", "/EmbeddedFile", "/EmbeddedFiles", "/OpenAction",
+        "/AA", "/URI", "/SubmitForm", "/ImportData", "/GoToR", "/GoToE", "/RichMedia", "/XFA",
+    }
+)  # fmt: skip
+# Quick first pass over the raw bytes; the object walk above also sees compressed object
+# streams and escaped names (``/J#53``).
+_PDF_ACTIVE_RAW = re.compile(
+    rb"/(?:JS|JavaScript|Launch|EmbeddedFiles?|OpenAction|URI|SubmitForm|ImportData|GoToR"
+    rb"|GoToE|RichMedia|XFA)(?![A-Za-z0-9])"
+)
+# Resource limits for one PDF (pypdf defaults are 75 MB per stream).
+_PDF_LIMITS = Configuration(
+    maximum_declared_stream_length=MAX_DOCUMENT_BYTES,
+    array_based_stream_maximum_output_length=8 * 1024 * 1024,
+    zlib_maximum_output_length=8 * 1024 * 1024,
+    zlib_maximum_recovery_input_length=MAX_DOCUMENT_BYTES,
+    lzw_maximum_output_length=8 * 1024 * 1024,
+    run_length_maximum_output_length=8 * 1024 * 1024,
+    brotli_maximum_output_length=8 * 1024 * 1024,
+    jbig2_maximum_output_length=1024 * 1024,
+    jbig2dec_binary=None,  # never start an external decoder
+    image_maximum_buffer_size=8 * 1024 * 1024,
+    array_maximum_element_count=20_000,
+    dictionary_maximum_element_count=20_000,
+    stream_decoding_work_maximum_length=32 * 1024 * 1024,
+    stream_parsing_work_maximum_count=500_000,
+    page_tree_maximum_entries=1_000,
+    page_tree_maximum_depth=20,
+    page_tree_maximum_page_entries=1_000,
+    xform_maximum_invocations_per_extraction=200,
+    xmp_maximum_input_length=1024 * 1024,
+    outline_maximum_entries=5_000,
+)
 # Any of these anywhere in the name ("invoice.exe.txt") is refused.
 EXECUTABLE_EXTENSIONS = frozenset(
     {
@@ -67,6 +124,7 @@ class CheckedDocument:
     filename: str
     content_type: str
     text: str
+    pages: int | None = None  # PDF only
 
 
 def safe_filename(raw: str | None) -> str:
@@ -87,16 +145,19 @@ def check_upload(raw_name: str | None, data: bytes) -> CheckedDocument:
         raise DocumentRejected("Executable files are not accepted.", code="executable_content")
     ext = f".{parts[-1]}" if parts else ""
     if ext not in ALLOWED_TYPES:
-        raise DocumentRejected("Only .txt and .csv files are accepted.", code="file_type")
+        raise DocumentRejected(ACCEPTED_TEXT, code="file_type")
     if not data:
         raise DocumentRejected("The file is empty.", code="file_empty")
     if len(data) > MAX_DOCUMENT_BYTES:
         raise DocumentTooLarge("The file is larger than 2 MB.")
     if data.startswith(_EXECUTABLE_MAGIC):
         raise DocumentRejected("Executable files are not accepted.", code="executable_content")
+    if ext == ".pdf":
+        text, pages = read_pdf(data)
+        return CheckedDocument(name, ALLOWED_TYPES[ext], text, pages)
     if data.startswith(_BINARY_MAGIC):
         raise DocumentRejected(
-            "The file is not plain text. Only .txt and .csv files are accepted.", code="not_text"
+            "The file is not plain text. A .txt or .csv file must contain text.", code="not_text"
         )
     try:
         text = data.removeprefix(b"\xef\xbb\xbf").decode("utf-8")
@@ -116,6 +177,108 @@ def check_upload(raw_name: str | None, data: bytes) -> CheckedDocument:
             code="executable_content",
         )
     return CheckedDocument(name, ALLOWED_TYPES[ext], text)
+
+
+# --- PDF ----------------------------------------------------------------------------------
+
+
+def _unreadable() -> DocumentRejected:
+    return DocumentRejected(
+        "The PDF could not be read. Save it again as a PDF and retry.", code="pdf_unreadable"
+    )
+
+
+def _has_active_content(reader: PdfReader) -> bool:
+    """Walk every object reachable from the trailer (streams are not decoded).
+
+    Raises ``DocumentRejected`` (pdf_unreadable) if the tree is larger than
+    ``MAX_PDF_OBJECTS``: a fast failure instead of a long walk.
+    """
+    seen: set[tuple[int, int]] = set()
+    stack: list[PdfObject] = [reader.trailer]
+    visited = 0
+    while stack:
+        obj = stack.pop()
+        if isinstance(obj, IndirectObject):
+            key = (obj.idnum, obj.generation)
+            if key in seen:
+                continue
+            seen.add(key)
+            resolved = obj.get_object()
+            if resolved is None:
+                continue
+            obj = resolved
+        visited += 1
+        if visited > MAX_PDF_OBJECTS:
+            raise _unreadable()
+        if isinstance(obj, NameObject):
+            if str(obj) in _PDF_ACTIVE_NAMES:
+                return True
+        elif isinstance(obj, DictionaryObject):
+            for k in obj:
+                if str(k) in _PDF_ACTIVE_NAMES:
+                    return True
+                if k != "/Encrypt":
+                    stack.append(obj.raw_get(k))
+        elif isinstance(obj, ArrayObject):
+            stack.extend(obj)
+    return False
+
+
+def read_pdf(data: bytes) -> tuple[str, int]:
+    """(extracted text, page count) of a text-based PDF, or ``DocumentRejected``.
+
+    Order: magic bytes, raw scan for active content, parse, encryption, page limit, object
+    walk for active content, text extraction. Every parser failure is a 422, never a 500.
+    """
+    if not data.startswith(_PDF_MAGIC):
+        raise DocumentRejected("The file is not a PDF.", code="not_pdf")
+    if _PDF_ACTIVE_RAW.search(data):
+        raise _active()
+    try:
+        with warnings.catch_warnings(), apply_configuration(_PDF_LIMITS):
+            warnings.simplefilter("ignore")
+            reader = PdfReader(io.BytesIO(data), strict=False, root_object_recovery_limit=1_000)
+            if reader.is_encrypted:
+                raise DocumentRejected(
+                    "Password-protected or encrypted PDFs are not accepted.", code="pdf_encrypted"
+                )
+            pages = len(reader.pages)
+            if pages == 0:
+                raise _unreadable()
+            if pages > MAX_PDF_PAGES:
+                raise DocumentRejected(
+                    f"The PDF has more than {MAX_PDF_PAGES} pages.", code="pdf_too_many_pages"
+                )
+            if _has_active_content(reader):
+                raise _active()
+            parts: list[str] = []
+            size = 0
+            for page in reader.pages:
+                part = page.extract_text() or ""
+                parts.append(part[: MAX_PDF_TEXT - size])
+                size += len(parts[-1])
+                if size >= MAX_PDF_TEXT:
+                    break
+    except DocumentRejected:
+        raise
+    except Exception as exc:  # any parser error in a hostile file is "unreadable"
+        raise _unreadable() from exc
+    text = _CONTROL.sub(" ", "\n".join(parts))
+    if not text.strip():
+        raise DocumentRejected(
+            "The PDF has no text layer (for example a scan). There is no OCR: upload a PDF "
+            "with selectable text or a .txt file.",
+            code="pdf_no_text",
+        )
+    return text, pages
+
+
+def _active() -> DocumentRejected:
+    return DocumentRejected(
+        "The PDF contains scripts, links, actions or attached files, which are not accepted.",
+        code="pdf_active_content",
+    )
 
 
 # --- Classification -----------------------------------------------------------------------

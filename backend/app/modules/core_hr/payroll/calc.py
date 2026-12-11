@@ -18,12 +18,16 @@ Ten steps:
 Time inputs (FR-PAY-009) change steps 1 and 2 only. A part month pays the employed share of
 the calendar days. Each unpaid absence day removes one working day's share. Overtime pays the
 monthly base / MONTHLY_HOURS per hour, times OVERTIME_MULTIPLIER. All values are fictional.
+Overtime of a week approved after its own month was locked is brought forward: it is paid
+in a later run as its own earnings line, at the same rate rule, from the monthly base of
+the week's own month. It is part of gross in step 2 like any overtime.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
 CENT = Decimal("0.01")
@@ -97,6 +101,15 @@ class WorkedTime:
 
 
 @dataclass(frozen=True)
+class BroughtForward:
+    """Approved overtime of an earlier, locked month that its own run did not pay."""
+
+    week_start: date  # Monday of the ISO week
+    overtime_minutes: int
+    monthly_base: Decimal  # monthly base of the week's own month (the rate it was earned at)
+
+
+@dataclass(frozen=True)
 class PayInput:
     annual_base: Decimal
     bonuses: tuple[Decimal, ...] = ()
@@ -106,6 +119,8 @@ class PayInput:
     cumulative_tax_base: Decimal = ZERO
     # None: a whole month with no overtime and no unpaid days.
     time: WorkedTime | None = None
+    # Overtime weeks of earlier locked months, paid here once (FR-PAY-009).
+    brought_forward: tuple[BroughtForward, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -134,6 +149,7 @@ class PayslipResult:
     benefit_employer_cost: Decimal
     employer_cost: Decimal
     lines: tuple[Line, ...]
+    brought_forward_pay: Decimal = ZERO  # sum of the brought-forward lines
 
 
 # --- the ten steps, one function each so tests can pin every step ---
@@ -255,9 +271,19 @@ def _overtime_label(minutes: int) -> str:
     return f"Overtime, {minutes // 60}:{minutes % 60:02d} h at {OVERTIME_MULTIPLIER}x"
 
 
+def _brought_forward_label(week_start: date, minutes: int) -> str:
+    return (
+        f"Overtime brought forward (week of {week_start.isoformat()}), "
+        f"{minutes // 60}:{minutes % 60:02d} h at {OVERTIME_MULTIPLIER}x"
+    )
+
+
 def calculate(inp: PayInput) -> PayslipResult:
+    if any(w.overtime_minutes <= 0 for w in inp.brought_forward):
+        raise ValueError("invalid_time")
     _non_negative(
         [inp.annual_base, inp.cumulative_tax_base, *inp.bonuses]
+        + [w.monthly_base for w in inp.brought_forward]
         + [b.monthly_value for b in inp.benefits]
         + [b.employer_cost for b in inp.benefits]
         + [d.amount for d in inp.deductions]
@@ -268,7 +294,9 @@ def calculate(inp: PayInput) -> PayslipResult:
     base = earned_base(monthly, inp.time)
     minutes = inp.time.overtime_minutes if inp.time is not None else 0
     overtime = overtime_pay(monthly, minutes)
-    gross = gross_pay(base, inp.bonuses, inp.benefits, overtime)
+    carried = [(w, overtime_pay(w.monthly_base, w.overtime_minutes)) for w in inp.brought_forward]
+    carried_pay = sum((amount for _, amount in carried), ZERO)
+    gross = gross_pay(base, inp.bonuses, inp.benefits, overtime + carried_pay)
     capped = ssi_base(gross)
     ee_ssi, ee_unemp = employee_contributions(capped)
     taxable = income_tax_base(gross, ee_ssi, ee_unemp)
@@ -281,6 +309,9 @@ def calculate(inp: PayInput) -> PayslipResult:
     lines: list[Line] = [Line("BASE", _base_label(inp.time), "earning", base)]
     if minutes:
         lines.append(Line("OVERTIME", _overtime_label(minutes), "earning", overtime))
+    for w, amount in carried:
+        label = _brought_forward_label(w.week_start, w.overtime_minutes)
+        lines.append(Line("OVERTIME_BF", label, "earning", amount))
     lines += [Line("BONUS", "Bonus", "earning", money(b)) for b in inp.bonuses]
     for b in inp.benefits:
         # Non-taxable benefits are listed but are not paid in cash.
@@ -318,4 +349,5 @@ def calculate(inp: PayInput) -> PayslipResult:
         benefit_employer_cost=benefit_cost,
         employer_cost=total_cost,
         lines=tuple(lines),
+        brought_forward_pay=carried_pay,
     )

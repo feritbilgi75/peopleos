@@ -42,7 +42,7 @@ export function ChartTable({ caption, headers, rows }: { caption: string; header
     cell: (r) => r.cells[i] ?? "",
     className: i > 0 ? "tabular" : undefined,
   }));
-  const table = <DataTable caption={caption} columns={columns} rows={rows} rowKey={(r) => r.key} />;
+  const table = <DataTable caption={caption} columns={columns} rows={rows} rowKey={(r) => r.key} scroll={showTable} />;
   return showTable ? table : <div className="sr-only">{table}</div>;
 }
 

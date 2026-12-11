@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
@@ -34,6 +36,27 @@ class SqlCoreHRDirectory:
         )
 
     @staticmethod
+    def _columns() -> Select[*tuple[Any, ...]]:
+        """The ``EmployeeDTO`` fields as plain columns, in field order (no ORM objects)."""
+        return select(
+            HrEmployee.id,
+            HrEmployee.employee_number,
+            HrEmployee.first_name,
+            HrEmployee.last_name,
+            HrEmployee.work_email,
+            HrEmployee.job_title,
+            HrEmployee.department_id,
+            HrDepartment.name,
+            HrEmployee.manager_id,
+            HrEmployee.location,
+            HrEmployee.hire_date,
+            HrEmployee.employment_type,
+            HrEmployee.birth_date,
+            HrEmployee.phone,
+            HrEmployee.home_city,
+        ).join(HrDepartment, HrDepartment.id == HrEmployee.department_id)
+
+    @staticmethod
     def _to_dto(e: HrEmployee, dept_name: str) -> EmployeeDTO:
         return EmployeeDTO(
             id=e.id,
@@ -57,7 +80,8 @@ class SqlCoreHRDirectory:
         self, *, query: str | None, department_id: int | None, limit: int, offset: int
     ) -> tuple[list[EmployeeDTO], int]:
         # Terminated employees drop out of search; get() still returns them (plan section 2.1).
-        q = self._base().where(HrEmployee.status != "terminated")
+        # Plain columns: analytics reads every employee through here (QA-PERF-008).
+        q = self._columns().where(HrEmployee.status != "terminated")
         if query:
             like = f"%{_escape_like(query.strip().lower())}%"
             full_name = func.lower(HrEmployee.first_name + " " + HrEmployee.last_name)
@@ -75,11 +99,21 @@ class SqlCoreHRDirectory:
             .limit(limit)
             .offset(offset)
         ).all()
-        return [self._to_dto(e, d) for e, d in rows], int(total)
+        return [EmployeeDTO(*row) for row in rows], int(total)
 
     def get(self, employee_id: int) -> EmployeeDTO | None:
         row = self._db.execute(self._base().where(HrEmployee.id == employee_id)).first()
         return self._to_dto(row[0], row[1]) if row else None
+
+    def get_many(self, employee_ids: Iterable[int]) -> list[EmployeeDTO]:
+        """``get`` for many ids, one read per 500: the people found, in the order asked."""
+        ids = list(dict.fromkeys(employee_ids))
+        found: dict[int, EmployeeDTO] = {}
+        for i in range(0, len(ids), 500):
+            rows = self._db.execute(self._columns().where(HrEmployee.id.in_(ids[i : i + 500])))
+            for row in rows:
+                found[row[0]] = EmployeeDTO(*row)
+        return [found[i] for i in ids if i in found]
 
     def reports_of(self, manager_employee_id: int) -> frozenset[int]:
         # Breadth-first walk of the reporting tree; depth is bounded by org height.

@@ -21,11 +21,19 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
-def build_engine(url: str, pool_size: int = 20, max_overflow: int = 20) -> Engine:
+def build_engine(
+    url: str, pool_size: int = 10, max_overflow: int = 5, pool_timeout: float = 5.0
+) -> Engine:
+    """``pool_size + max_overflow`` is the most connections this process holds (ADR-009:
+    workers x that number must stay inside PostgreSQL's ``max_connections``). A request that
+    finds the pool empty waits ``pool_timeout`` seconds, then SQLAlchemy raises
+    ``TimeoutError``, which the API answers with 503 (``app.core.errors``)."""
     if url.startswith("sqlite"):
         kwargs: dict = {"connect_args": {"check_same_thread": False}}
         if ":memory:" in url or url.endswith("sqlite://"):
             kwargs["poolclass"] = StaticPool
+        else:  # a file: SQLAlchemy's default pool, with the same short wait as PostgreSQL
+            kwargs["pool_timeout"] = pool_timeout
         engine = create_engine(url, hide_parameters=True, **kwargs)
 
         @event.listens_for(engine, "connect")
@@ -41,7 +49,7 @@ def build_engine(url: str, pool_size: int = 20, max_overflow: int = 20) -> Engin
         pool_size=pool_size,
         max_overflow=max_overflow,
         pool_pre_ping=True,
-        pool_timeout=5,
+        pool_timeout=pool_timeout,
         connect_args={"connect_timeout": 3},
     )
 

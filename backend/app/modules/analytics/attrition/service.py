@@ -66,9 +66,10 @@ from app.modules.analytics.attrition.repository import (
     AttritionRepository,
 )
 from app.modules.analytics.domain import SYNTHETIC, add_months, suppress_cells
-from app.modules.analytics.models import PaModelRun, PaRiskReview, PaRiskScore
+from app.modules.analytics.models import PaModelRun, PaRiskReview
 from app.modules.analytics.support import deny, record
 from app.modules.core_hr.ports import (
+    AGE_BANDS,
     AbsenceRecords,
     CoreHRDirectory,
     EmploymentHistory,
@@ -86,6 +87,7 @@ if TYPE_CHECKING:
 
 MODEL_TRAINED = "attrition.model_trained"
 MODEL_ACTIVATED = "attrition.model_activated"
+FAIRNESS_AUDITED = "attrition.fairness_audited"
 MODEL_DEACTIVATED = "attrition.model_deactivated"
 SCORES_LISTED = "attrition.scores_listed"
 SCORE_VIEWED = "attrition.score_viewed"
@@ -105,11 +107,26 @@ FAIRNESS_NOTE = (
     "Do not treat anyone differently because of a score."
 )
 FAIRNESS_CHECK_NOTICE = (
-    "Groups use the department and time in the company only. The model does not use age, gender "
-    "or other protected data, and this check does not read them. Groups with fewer than {k} "
-    "people are hidden. A large gap is a reason to look closer, not a verdict, and nothing "
-    "acts on it automatically."
+    "The main check groups people by department and by time in the company. The model does "
+    "not use age, gender or other protected data. Groups with fewer than {k} people are "
+    "hidden. A large gap is a reason to look closer, not a verdict, and nothing acts on it "
+    "automatically."
 )
+AGE_AUDIT_NOTICE = (
+    "Audit by age band. The model never uses age: it is not a model feature and it does not "
+    "enter any score. Age is read here only to audit the model, because a gap between age "
+    "groups cannot be measured without knowing each person's age group. The block is "
+    "read-only, shown to HR admins only, and every view is written to the audit log without "
+    "any personal value. Only the band reaches this report, never a birth date. The band is "
+    "the age on the audit date, or on the last day at work for someone who left. Groups with "
+    "fewer than {k} people are hidden. A gap of more than {gap} points is a reason to look "
+    "closer, not a verdict, and nothing acts on it automatically."
+)
+AGE_AUDIT_UNAVAILABLE = (
+    "Gender is not held in the HR data, so it cannot be audited. People without a usable "
+    "birth date are left out and counted.",
+)
+AGE_AUDIT_KEY = "age_band"
 EXCLUDED_DATA = (
     "age and birth date",
     "gender",
@@ -317,6 +334,8 @@ def model_card(run: PaModelRun) -> dict[str, Any]:
         "limits": [
             SYNTHETIC_NOTICE,
             "Tenure can correlate with age; absence can correlate with health or caring duties.",
+            "Age is read only by the fairness audit, as a band, to check the model. "
+            "It is never a model input.",
             "Scores are not shown to managers or employees and are never exported.",
             f"Activation needs a test AUC of at least {AUC_FLOOR:.2f}.",
         ],
@@ -430,9 +449,11 @@ class AttritionService:
         """Read-only group check of ``run`` on its held-out test split.
 
         Rows are rebuilt from today's data with the run's own seed, so the split matches
-        training as long as the workforce data has not changed since. Groups are the
-        department and a tenure band. Protected data is not read. ``None`` when there are
-        no test rows.
+        training as long as the workforce data has not changed since. The main groups are the
+        department and a tenure band. The protected-group audit adds the age band: it is read
+        through the ``EmploymentHistory`` port as a band only, used for this report and
+        nothing else, and the view is audited without any value. ``None`` when there are no
+        test rows.
         """
         self._need(p, Permission.ATTRITION_MODEL_MANAGE, f"attrition:model:{run.id}")
         model = self._model(run)
@@ -452,8 +473,11 @@ class AttritionService:
         }
         names = {d.id: d.name for d in self._src.directory.departments()}
         tenure_at = FEATURES.index("tenure_months")
+        age_of = self._src.history.age_bands(as_of=today)
         by_dept: list[Case] = []
         by_tenure: list[Case] = []
+        by_age: list[Case] = []
+        no_age: set[int] = set()
         for r in rows:
             score = model.probability(r.values)
             label = r.label or 0
@@ -465,14 +489,30 @@ class AttritionService:
             band = tenure_band(r.values[tenure_at])
             if band is not None:
                 by_tenure.append(Case(band, score, label, r.employee_id))
-        return fairness_report(
+            age = age_of.get(r.employee_id)
+            if age is None:
+                no_age.add(r.employee_id)
+            else:
+                by_age.append(Case(age, score, label, r.employee_id))
+        report = fairness_report(
             [
                 ("department", "Department", by_dept, ()),
                 ("tenure_band", "Time in the company", by_tenure, [b for b, _ in TENURE_BANDS]),
             ],
             run.threshold,
             min_group_size=self._k,
+            audit=[(AGE_AUDIT_KEY, "Age band", by_age, AGE_BANDS, len(no_age))],
         )
+        record(
+            self._audit,
+            self._meta,
+            p,
+            FAIRNESS_AUDITED,
+            f"attrition:model:{run.id}",
+            # The attribute's name and the model id only: no band, no count, no person.
+            {"model_run_id": run.id, "attribute": AGE_AUDIT_KEY, "purpose": "fairness_audit"},
+        )
+        return report
 
     def activate(self, p: Principal, run_id: int) -> tuple[PaModelRun, int]:
         """Make ``run_id`` the one active model and score everyone employed today."""
@@ -586,21 +626,22 @@ class AttritionService:
         run = self._active()
         dept_of = self._departments_today()
         names = {d.id: d.name for d in self._src.directory.departments()}
-        groups: dict[int, list[PaRiskScore]] = {d: [] for d in names}
-        scores = [s for s in self._repo.scores(run.id) if s.employee_id in dept_of]
+        # (employee_id, probability, band) columns only; contributions are not needed here.
+        groups: dict[int, list[tuple[int, float, str]]] = {d: [] for d in names}
+        scores = [s for s in self._repo.score_rows(run.id) if s[0] in dept_of]
         for s in scores:
-            groups.setdefault(dept_of[s.employee_id], []).append(s)
+            groups.setdefault(dept_of[s[0]], []).append(s)
         hidden, total_ok = suppress_cells(
             {d: len(v) for d, v in groups.items()}, self._k, total_shown=True
         )
 
         def cell(
-            dept: int | None, label: str, items: list[PaRiskScore], shown: bool
+            dept: int | None, label: str, items: list[tuple[int, float, str]], shown: bool
         ) -> SummaryCell:
             if not shown or not items:
                 return SummaryCell(dept, label, None, None, None, True)
-            mean = math.fsum(s.probability for s in items) / len(items)
-            high = sum(1 for s in items if s.band == "high") / len(items)
+            mean = math.fsum(prob for _e, prob, _b in items) / len(items)
+            high = sum(1 for _e, _p, b in items if b == "high") / len(items)
             return SummaryCell(dept, label, len(items), round(mean, 4), round(high, 4), False)
 
         total = cell(None, "Company", scores, total_ok and len(scores) >= self._k)
@@ -639,23 +680,30 @@ class AttritionService:
         self._need(p, Permission.ATTRITION_READ, "attrition:scores")
         run = self._active()
         dept_of = self._departments_today()
+        # Filter on plain columns; read the contributions of the shown page only.
         rows = [
-            s
-            for s in self._repo.scores(run.id)
-            if (department_id is None or dept_of.get(s.employee_id) == department_id)
-            and (band is None or s.band == band)
+            (employee_id, prob, b)
+            for employee_id, prob, b in self._repo.score_rows(run.id)
+            if (department_id is None or dept_of.get(employee_id) == department_id)
+            and (band is None or b == band)
         ]
         page = rows[offset : offset + limit]
+        stored = self._repo.contributions_of(run.id, (e for e, _p, _b in page))
+        # One read for the page's names, not one per row (QA-PERF-004).
+        names = {
+            e.id: f"{e.first_name} {e.last_name}"
+            for e in self._src.directory.get_many(e for e, _p, _b in page)
+        }
         items = []
-        for s in page:
-            factors = factors_from(s.contributions, 1)
+        for employee_id, prob, b in page:
+            factors = factors_from(stored[employee_id], 1)
             items.append(
                 ScoreRow(
-                    s.employee_id,
-                    self._name(s.employee_id),
-                    dept_of.get(s.employee_id),
-                    round(s.probability, 4),
-                    s.band,
+                    employee_id,
+                    names.get(employee_id, f"Employee {employee_id}"),
+                    dept_of.get(employee_id),
+                    round(prob, 4),
+                    b,
                     factors[0] if factors else None,
                 )
             )

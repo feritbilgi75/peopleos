@@ -134,7 +134,7 @@ export function LifecyclePage() {
       key: "person",
       header: "Person",
       cell: (c) => (
-        <Link to={`/lifecycle/${c.id}`} className="block hover:underline focus-visible:underline" aria-label={`Open the ${KIND_LABEL[c.kind as CaseKind].toLowerCase()} case of ${c.person_name}`}>
+        <Link to={`/lifecycle/${c.id}`} className="block hover:underline focus-visible:underline">
           <span className="block font-[550]">{c.person_name}</span>
           <span className="block t-small text-muted">
             <span className="md:hidden">{KIND_LABEL[c.kind as CaseKind]} · </span>

@@ -190,9 +190,18 @@ describe("attrition models", () => {
 
   const group = (label: string, n: number | null, rate: number | null, recall: number | null) =>
     ({ label, n, rows: n === null ? null : n * 3, leavers: n === null ? null : 7, selection_rate: rate, recall, suppressed: n === null });
-  const fairness = (review: boolean) => ({
-    rows: 300, threshold: 0.31, min_group_size: 5, max_gap: 0.2, review_needed: review,
-    notice: "Groups use the department and time in the company only. Groups with fewer than 5 people are hidden.",
+  const ageAudit = (review: boolean, leftOut = 0) => ({
+    review_needed: review,
+    notice: "Audit by age band. The model never uses age: it is not a model feature and it does not enter any score. Age is read here only to audit the model, because a gap between age groups cannot be measured without knowing each person's age group.",
+    unavailable: ["Gender is not held in the HR data, so it cannot be audited."],
+    dimensions: [
+      { key: "age_band", label: "Age band", selection_gap: review ? 0.31 : 0.04, recall_gap: null, review_needed: review, left_out_people: leftOut,
+        groups: [group("Under 30", 22, review ? 0.5 : 0.33, null), group("30 to 44", 90, review ? 0.19 : 0.35, 0.6), group("45 or older", null, null, null)] },
+    ],
+  });
+  const fairness = (review: boolean, audit = ageAudit(false)) => ({
+    rows: 300, threshold: 0.31, min_group_size: 5, max_gap: 0.2, review_needed: review, age_audit: audit,
+    notice: "The main check groups people by department and by time in the company. Groups with fewer than 5 people are hidden.",
     dimensions: [
       { key: "department", label: "Department", selection_gap: review ? 0.34 : 0.05, recall_gap: null, review_needed: review,
         groups: [group("Engineering", 60, 0.42, 0.7), group("Sales", 40, review ? 0.08 : 0.37, null), group("Legal", null, null, null)] },
@@ -215,7 +224,7 @@ describe("attrition models", () => {
     expect(within(table).getByText("Sales").closest("tr")).toHaveTextContent("Too few leavers");
     expect(within(table).getByText("Legal").closest("tr")).toHaveTextContent("Hidden: fewer than 5 people");
     expect(screen.getByText(/Highest minus lowest share flagged: 5.0 points/)).toBeInTheDocument();
-    expect(screen.getByText("Within 20.0 points")).toBeInTheDocument();
+    expect(screen.getAllByText("Within 20.0 points")).toHaveLength(2); // department and the age audit
     expect(screen.queryByText("Review needed")).not.toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Share flagged and leavers flagged, by time in the company" })).toBeInTheDocument();
   });
@@ -226,6 +235,29 @@ describe("attrition models", () => {
     expect(screen.getByText(/it changes nothing by itself/)).toBeInTheDocument();
     expect(screen.getByText("Review needed: gap over 20.0 points")).toBeInTheDocument();
     expect(writes()).toHaveLength(0); // the check is read-only
+  });
+
+  it("shows the age audit as its own section, says why age is read, and hides small bands", async () => {
+    openFairness({ ...active, fairness: fairness(false, ageAudit(false, 3)) });
+    const section = (await screen.findByRole("heading", { name: "Audit by age band" })).closest("section")!;
+    expect(within(section).getByText(/cannot be measured without knowing each person's age group/)).toBeInTheDocument();
+    expect(within(section).getByText(/The model never uses age/)).toBeInTheDocument();
+    const table = within(section).getByRole("table", { name: "Share flagged and leavers flagged, by age band" });
+    expect(within(table).getByText("Under 30").closest("tr")).toHaveTextContent("33.0%");
+    expect(within(table).getByText("30 to 44").closest("tr")).toHaveTextContent("60.0%");
+    expect(within(table).getByText("45 or older").closest("tr")).toHaveTextContent("Hidden: fewer than 5 people");
+    expect(within(section).getByText("Gender is not held in the HR data, so it cannot be audited.")).toBeInTheDocument();
+    expect(within(section).getByText(/3 people have no usable birth date and are left out/)).toBeInTheDocument();
+    expect(within(section).queryByText("Review needed")).not.toBeInTheDocument();
+    expect(writes()).toHaveLength(0); // the audit is read-only
+  });
+
+  it("warns, in text, when the age bands differ by more than the limit", async () => {
+    openFairness({ ...active, fairness: fairness(false, ageAudit(true)) });
+    const section = (await screen.findByRole("heading", { name: "Audit by age band" })).closest("section")!;
+    expect(within(section).getByText("Review needed")).toBeInTheDocument();
+    expect(within(section).getByText(/The age bands differ by more than 20.0 points/)).toBeInTheDocument();
+    expect(within(section).getByText("Review needed: gap over 20.0 points")).toBeInTheDocument();
   });
 
   it("says so when the model has no test rows to compare", async () => {

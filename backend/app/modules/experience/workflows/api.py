@@ -398,7 +398,8 @@ async def add_document(
     db: Session = DB,
     upload: ParsedFile = Depends(read_file),
 ) -> RequestDocumentOut:
-    """Attach a .txt or .csv file; PeopleOS suggests its kind and key values (FR-WORKFLOW-012)."""
+    """Attach a .txt, .csv or text-based .pdf file (no OCR); PeopleOS suggests its kind and
+    key values with fixed rules, and an approver verifies them (FR-WORKFLOW-012)."""
     return _document(
         _committing_rejections(
             db, lambda: svc.add_document(p, instance_id, upload.filename, upload.data)
@@ -426,7 +427,11 @@ def document_content(
     doc = committing_denials(db, lambda: svc.document_content(p, document_id))
     return Response(
         content=doc.content,
-        media_type=f"{doc.content_type}; charset=utf-8",
+        media_type=(
+            doc.content_type
+            if doc.content_type == "application/pdf"
+            else f"{doc.content_type}; charset=utf-8"
+        ),
         headers={
             "Content-Disposition": f'attachment; filename="{doc.filename}"',
             "X-Content-Type-Options": "nosniff",

@@ -1053,7 +1053,7 @@
      "workflows"
     ],
     "summary": "Add Document",
-    "description": "Attach a .txt or .csv file; PeopleOS suggests its kind and key values (FR-WORKFLOW-012).",
+    "description": "Attach a .txt, .csv or text-based .pdf file (no OCR); PeopleOS suggests its kind and\nkey values with fixed rules, and an approver verifies them (FR-WORKFLOW-012).",
     "operationId": "add_document_api_v1_workflows_requests__instance_id__documents_post",
     "parameters": [
      {
@@ -4473,6 +4473,215 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/LeaveEntitlementResult"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/leave/requests": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Create Leave Request",
+    "operationId": "create_leave_request_api_v1_hr_leave_requests_post",
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 8,
+       "maxLength": 64,
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LeaveRequestIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LeaveRequestView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "My Leave Requests",
+    "operationId": "my_leave_requests_api_v1_hr_leave_requests_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/LeaveRequestView"
+         },
+         "title": "Response My Leave Requests Api V1 Hr Leave Requests Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/leave/requests/{request_id}/cancel": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Cancel Leave Request",
+    "operationId": "cancel_leave_request_api_v1_hr_leave_requests__request_id__cancel_post",
+    "parameters": [
+     {
+      "name": "request_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Request Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LeaveCancelIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LeaveRequestView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/leave/approvals": {
+   "get": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Leave Approvals",
+    "description": "Leave requests waiting for a decision: a manager's team, or everyone for HR.",
+    "operationId": "leave_approvals_api_v1_hr_leave_approvals_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/LeaveRequestView"
+         },
+         "type": "array",
+         "title": "Response Leave Approvals Api V1 Hr Leave Approvals Get"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/hr/leave/requests/{request_id}/decide": {
+   "post": {
+    "tags": [
+     "hr-time"
+    ],
+    "summary": "Decide Leave Request",
+    "operationId": "decide_leave_request_api_v1_hr_leave_requests__request_id__decide_post",
+    "parameters": [
+     {
+      "name": "request_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Request Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/app__modules__core_hr__attendance__api__DecisionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LeaveRequestView"
         }
        }
       }
@@ -11583,7 +11792,28 @@
      "analytics-planning"
     ],
     "summary": "Save Forecast",
+    "description": "201 for a new run. 200 with ``already_saved`` when the same forecast was saved before.",
     "operationId": "save_forecast_api_v1_analytics_forecasts_post",
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "minLength": 8,
+         "maxLength": 64
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
     "requestBody": {
      "required": true,
      "content": {
@@ -12850,6 +13080,41 @@
     ],
     "title": "AdjustmentIn"
    },
+   "AgeAuditOut": {
+    "properties": {
+     "dimensions": {
+      "items": {
+       "$ref": "#/components/schemas/FairnessDimensionOut"
+      },
+      "type": "array",
+      "title": "Dimensions"
+     },
+     "review_needed": {
+      "type": "boolean",
+      "title": "Review Needed"
+     },
+     "unavailable": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Unavailable"
+     },
+     "notice": {
+      "type": "string",
+      "title": "Notice"
+     }
+    },
+    "type": "object",
+    "required": [
+     "dimensions",
+     "review_needed",
+     "unavailable",
+     "notice"
+    ],
+    "title": "AgeAuditOut",
+    "description": "The protected-group audit: age band only (gender is not held in the HR data).\n\nRead-only and for HR admins. The attribute is never a model feature; it is read here to\nmeasure whether the model treats age groups alike."
+   },
    "AllocationOut": {
     "properties": {
      "department_id": {
@@ -13592,6 +13857,9 @@
      "notice": {
       "type": "string",
       "title": "Notice"
+     },
+     "age_audit": {
+      "$ref": "#/components/schemas/AgeAuditOut"
      }
     },
     "type": "object",
@@ -13602,7 +13870,8 @@
      "max_gap",
      "dimensions",
      "review_needed",
-     "notice"
+     "notice",
+     "age_audit"
     ],
     "title": "AttritionFairnessOut",
     "description": "Selection rate and recall per non-protected group, on the model's test split."
@@ -20845,6 +21114,11 @@
      "review_needed": {
       "type": "boolean",
       "title": "Review Needed"
+     },
+     "left_out_people": {
+      "type": "integer",
+      "title": "Left Out People",
+      "default": 0
      }
     },
     "type": "object",
@@ -23501,6 +23775,24 @@
     ],
     "title": "LeaveBalanceView"
    },
+   "LeaveCancelIn": {
+    "properties": {
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 500
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "title": "LeaveCancelIn"
+   },
    "LeaveEntitlementResult": {
     "properties": {
      "year": {
@@ -23620,6 +23912,168 @@
      "entries"
     ],
     "title": "LeaveLedgerView"
+   },
+   "LeaveRequestIn": {
+    "properties": {
+     "leave_type": {
+      "type": "string",
+      "enum": [
+       "annual",
+       "sick",
+       "personal"
+      ],
+      "title": "Leave Type"
+     },
+     "start_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Start Date"
+     },
+     "end_date": {
+      "type": "string",
+      "format": "date",
+      "title": "End Date"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 2000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "leave_type",
+     "start_date",
+     "end_date"
+    ],
+    "title": "LeaveRequestIn"
+   },
+   "LeaveRequestView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "employee_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Employee Id"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "leave_type": {
+      "type": "string",
+      "title": "Leave Type"
+     },
+     "start_date": {
+      "type": "string",
+      "format": "date",
+      "title": "Start Date"
+     },
+     "end_date": {
+      "type": "string",
+      "format": "date",
+      "title": "End Date"
+     },
+     "days": {
+      "type": "string",
+      "title": "Days"
+     },
+     "note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Note"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "status_label": {
+      "type": "string",
+      "title": "Status Label"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     },
+     "waiting_on": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waiting On"
+     },
+     "decision_note": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Decision Note"
+     },
+     "can_cancel": {
+      "type": "boolean",
+      "title": "Can Cancel"
+     },
+     "can_decide": {
+      "type": "boolean",
+      "title": "Can Decide"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "employee_id",
+     "employee_name",
+     "leave_type",
+     "start_date",
+     "end_date",
+     "days",
+     "note",
+     "status",
+     "status_label",
+     "created_at",
+     "updated_at",
+     "waiting_on",
+     "decision_note",
+     "can_cancel",
+     "can_decide"
+    ],
+    "title": "LeaveRequestView"
    },
    "LeversIn": {
     "properties": {
@@ -26079,6 +26533,41 @@
     "additionalProperties": false,
     "type": "object",
     "title": "OrgPositionPatch"
+   },
+   "OvertimeNotPaidOut": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "employee_number": {
+      "type": "string",
+      "title": "Employee Number"
+     },
+     "employee_name": {
+      "type": "string",
+      "title": "Employee Name"
+     },
+     "week_start": {
+      "type": "string",
+      "format": "date",
+      "title": "Week Start"
+     },
+     "reason": {
+      "type": "string",
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "employee_number",
+     "employee_name",
+     "week_start",
+     "reason"
+    ],
+    "title": "OvertimeNotPaidOut",
+    "description": "An approved late overtime week the open run does not pay (FR-PAY-009)."
    },
    "OverviewPage": {
     "properties": {
@@ -29089,6 +29578,14 @@
       },
       "type": "array",
       "title": "Payslips"
+     },
+     "overtime_not_paid": {
+      "items": {
+       "$ref": "#/components/schemas/OvertimeNotPaidOut"
+      },
+      "type": "array",
+      "title": "Overtime Not Paid",
+      "default": []
      }
     },
     "type": "object",
@@ -29385,6 +29882,12 @@
      "created_by_user_id": {
       "type": "integer",
       "title": "Created By User Id"
+     },
+     "already_saved": {
+      "type": "boolean",
+      "title": "Already Saved",
+      "description": "True when the same forecast was saved before; no new run was added",
+      "default": false
      }
     },
     "type": "object",

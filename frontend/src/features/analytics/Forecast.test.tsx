@@ -16,10 +16,12 @@ const PLANNER = ["analytics:read:all", "analytics:cost:read", "analytics:plan"];
 interface Calls { previews: unknown[]; saves: unknown[] }
 function open(permissions: string[], over: { preview?: unknown; saved?: unknown[]; save?: unknown } = {}) {
   const calls: Calls = { previews: [], saves: [] };
+  // The handler sees URLs only, so the method comes from the last call the fetch stub recorded.
+  const posting = () => (globalThis.fetch as unknown as { mock: { calls: [unknown, RequestInit?][] } }).mock.calls.at(-1)?.[1]?.method === "POST";
   const handler: Handler = (url) => {
     if (url.pathname === "/api/v1/analytics/forecasts/preview") return over.preview ?? forecast();
     if (url.pathname === "/api/v1/analytics/forecasts/7") return savedForecast(7, "Autumn plan", { planning: { ...forecast().planning, growth_pct: 5 } });
-    if (url.pathname === "/api/v1/analytics/forecasts") return over.save ?? over.saved ?? [];
+    if (url.pathname === "/api/v1/analytics/forecasts") return over.save !== undefined && posting() ? over.save : over.saved ?? [];
     if (url.pathname === "/api/v1/directory/departments") return [department(1, "Engineering")];
     return null;
   };
@@ -99,6 +101,15 @@ describe("forecast page", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save forecast" }));
     await vi.waitFor(() => expect(bodies().some((b) => b.url === "/api/v1/analytics/forecasts")).toBe(true));
     expect(bodies().find((b) => b.url === "/api/v1/analytics/forecasts")!.body).toMatchObject({ name: "Q1 plan", target: "headcount", horizon: 12 });
+  });
+
+  it("says so when the same forecast was already saved, and names the run that exists", async () => {
+    const { bodies } = open(PLANNER, { save: savedForecast(9, "Q1 plan", { already_saved: true }) });
+    await screen.findByTestId("mape-line");
+    await userEvent.type(screen.getByLabelText("Name"), "Another title");
+    await userEvent.click(screen.getByRole("button", { name: "Save forecast" }));
+    await vi.waitFor(() => expect(bodies().some((b) => b.url === "/api/v1/analytics/forecasts")).toBe(true));
+    expect(await screen.findByText('This forecast is already saved as "Q1 plan". No new run was added.')).toBeInTheDocument();
   });
 
   it("offers no save form without the planning permission", async () => {

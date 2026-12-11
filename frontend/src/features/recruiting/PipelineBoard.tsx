@@ -36,7 +36,7 @@ function Card({ a, stage, onMove, busyId }: { a: ApplicationSummary; stage: stri
         ) : (
           <>
             Screening match {a.latest_score.toFixed(1)} of 100<span className="text-muted">, </span>
-            <Link to={`/recruiting/applications/${a.id}`} className="whitespace-nowrap text-accent hover:underline">see why</Link>
+            <Link to={`/recruiting/applications/${a.id}`} className="whitespace-nowrap text-accent underline underline-offset-2">see why</Link>
           </>
         )}
       </p>

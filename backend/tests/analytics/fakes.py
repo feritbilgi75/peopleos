@@ -35,6 +35,7 @@ from app.modules.analytics.domain import (
     working_days,
 )
 from app.modules.core_hr.ports import (
+    AGE_BANDS,
     CompensationDTO,
     CostCellDTO,
     DepartmentDTO,
@@ -512,6 +513,11 @@ class FakeCoreHRDirectory(_Counting):
         p = self._wf.people.get(employee_id)
         return self._dto(p) if p else None
 
+    def get_many(self, employee_ids: Iterable[int]) -> list[EmployeeDTO]:
+        self.calls["get_many"] += 1
+        found = [self._wf.people.get(i) for i in dict.fromkeys(employee_ids)]
+        return [self._dto(p) for p in found if p]
+
     def reports_of(self, manager_employee_id: int) -> frozenset[int]:
         """Current direct and indirect reports (people who left are not included)."""
         self.calls["reports_of"] += 1
@@ -553,6 +559,15 @@ class FakeEmploymentHistory(_Counting):
             for s in self._wf.spells()
             if s.hire_date <= end and (s.termination_date is None or s.termination_date >= start)
         ]
+
+    def age_bands(self, *, as_of: date) -> dict[int, str]:
+        """A band per person from the id alone, so the company's random draws stay as they
+        were. Every 23rd person has no usable birth date and is left out, as in the real
+        adapter."""
+        self.calls["age_bands"] += 1
+        return {
+            pid: AGE_BANDS[(pid * 7) % 10 * 3 // 10] for pid in self._wf.people if pid % 23 != 0
+        }
 
 
 class FakeAbsenceRecords(_Counting):

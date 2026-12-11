@@ -116,7 +116,7 @@ describe("Careers page", () => {
       },
     });
     expect(await screen.findByText("You have not chosen a target step yet")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Set Engineer as my target" }));
+    await userEvent.click(screen.getByRole("button", { name: "Set as my target: Engineer" }));
     await waitFor(() => expect(sent(`${BASE}/me/target`, "PUT")).toEqual([{ step_id: 1 }]));
     expect(await screen.findByText("Target step saved")).toBeInTheDocument();
   });

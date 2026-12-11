@@ -86,7 +86,7 @@ test.describe("Module 2: learning and development", () => {
     // The manager marks the course as passed.
     await signIn(page, "manager");
     await page.goto("/learning/team");
-    await page.getByRole("button", { name: "Open Ayla Demir" }).click();
+    await page.getByRole("button", { name: /^Ayla Demir/ }).click();
     const sheet = page.getByRole("dialog");
     await expect(sheet.getByText("Own rating 5 of 5")).toBeVisible();
     await sheet.getByRole("button", { name: `Mark ${COURSE_TITLE} as passed` }).click();

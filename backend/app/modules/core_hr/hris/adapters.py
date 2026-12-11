@@ -21,6 +21,7 @@ from app.modules.core_hr.hris.repository import HrisRepository
 from app.modules.core_hr.hris.service import Actor, HireInput, HrisService
 from app.modules.core_hr.models import HrCompensation, HrEmployee
 from app.modules.core_hr.ports import (
+    AGE_BANDS,
     EmployeeDTO,
     EmployeeFactDTO,
     EmploymentSpellDTO,
@@ -179,6 +180,23 @@ class SqlWorkforceFacts:
         ]
 
 
+MAX_PLAUSIBLE_AGE = 100
+
+
+def age_band(born: date | None, on: date) -> str | None:
+    """The band of a person born on ``born``, as of ``on``. ``None`` when there is no usable
+    birth date: missing, the 1900-01-01 placeholder a hire from Module 2 starts with, in the
+    future, or older than 100."""
+    if born is None or born == rules.PLACEHOLDER_BIRTH_DATE or born > on:
+        return None
+    years = on.year - born.year - ((on.month, on.day) < (born.month, born.day))
+    if years > MAX_PLAUSIBLE_AGE:
+        return None
+    if years < 30:
+        return AGE_BANDS[0]
+    return AGE_BANDS[1] if years < 45 else AGE_BANDS[2]
+
+
 class SqlEmploymentHistory:
     """One spell per employment. A transfer does not split it (plan: "one spell is fine")."""
 
@@ -186,8 +204,17 @@ class SqlEmploymentHistory:
         self._db = db
 
     def spells(self, *, start: date, end: date) -> list[EmploymentSpellDTO]:
+        # Plain columns, not ORM objects: this runs for every analytics read (QA-PERF-008).
         rows = self._db.execute(
-            select(HrEmployee, HrCompensation.pay_grade)
+            select(
+                HrEmployee.id,
+                HrEmployee.department_id,
+                HrEmployee.manager_id,
+                HrEmployee.hire_date,
+                HrEmployee.termination_date,
+                HrEmployee.employment_type,
+                HrCompensation.pay_grade,
+            )
             .select_from(HrEmployee)
             .outerjoin(HrCompensation, HrCompensation.employee_id == HrEmployee.id)
             .where(
@@ -208,23 +235,33 @@ class SqlEmploymentHistory:
             )
         }
         spells = []
-        for e, pay_grade in rows:
-            manager_id, kind = (e.manager_id, None)
-            if e.termination_date is not None:
-                manager_id, kind = exits.get(e.id, (e.manager_id, None))
+        for emp_id, dept_id, row_manager, hired, ended, emp_type, pay_grade in rows:
+            manager_id, kind = (row_manager, None)
+            if ended is not None:
+                manager_id, kind = exits.get(emp_id, (row_manager, None))
             spells.append(
                 EmploymentSpellDTO(
-                    employee_id=e.id,
-                    department_id=e.department_id,
+                    employee_id=emp_id,
+                    department_id=dept_id,
                     manager_id=manager_id,
-                    hire_date=e.hire_date,
-                    termination_date=e.termination_date,
+                    hire_date=hired,
+                    termination_date=ended,
                     termination_type=kind,
-                    fte=rules.fte_of(e.employment_type),
+                    fte=rules.fte_of(emp_type),
                     pay_grade=pay_grade or "",
                 )
             )
         return spells
+
+    def age_bands(self, *, as_of: date) -> dict[int, str]:
+        out: dict[int, str] = {}
+        for employee_id, born, left in self._db.execute(
+            select(HrEmployee.id, HrEmployee.birth_date, HrEmployee.termination_date)
+        ):
+            band = age_band(born, min(as_of, left) if left is not None else as_of)
+            if band is not None:
+                out[employee_id] = band
+        return out
 
 
 class SqlJobChangeRecorder:

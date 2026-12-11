@@ -442,7 +442,8 @@ export interface paths {
         put?: never;
         /**
          * Add Document
-         * @description Attach a .txt or .csv file; PeopleOS suggests its kind and key values (FR-WORKFLOW-012).
+         * @description Attach a .txt, .csv or text-based .pdf file (no OCR); PeopleOS suggests its kind and
+         *     key values with fixed rules, and an approver verifies them (FR-WORKFLOW-012).
          */
         post: operations["add_document_api_v1_workflows_requests__instance_id__documents_post"];
         delete?: never;
@@ -1498,6 +1499,78 @@ export interface paths {
         put?: never;
         /** Run Entitlements */
         post: operations["run_entitlements_api_v1_hr_leave_entitlements_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/leave/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Leave Requests */
+        get: operations["my_leave_requests_api_v1_hr_leave_requests_get"];
+        put?: never;
+        /** Create Leave Request */
+        post: operations["create_leave_request_api_v1_hr_leave_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/leave/requests/{request_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Leave Request */
+        post: operations["cancel_leave_request_api_v1_hr_leave_requests__request_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/leave/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Leave Approvals
+         * @description Leave requests waiting for a decision: a manager's team, or everyone for HR.
+         */
+        get: operations["leave_approvals_api_v1_hr_leave_approvals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/hr/leave/requests/{request_id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide Leave Request */
+        post: operations["decide_leave_request_api_v1_hr_leave_requests__request_id__decide_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3759,7 +3832,10 @@ export interface paths {
         /** List Forecasts */
         get: operations["list_forecasts_api_v1_analytics_forecasts_get"];
         put?: never;
-        /** Save Forecast */
+        /**
+         * Save Forecast
+         * @description 201 for a new run. 200 with ``already_saved`` when the same forecast was saved before.
+         */
         post: operations["save_forecast_api_v1_analytics_forecasts_post"];
         delete?: never;
         options?: never;
@@ -4176,6 +4252,23 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * AgeAuditOut
+         * @description The protected-group audit: age band only (gender is not held in the HR data).
+         *
+         *     Read-only and for HR admins. The attribute is never a model feature; it is read here to
+         *     measure whether the model treats age groups alike.
+         */
+        AgeAuditOut: {
+            /** Dimensions */
+            dimensions: components["schemas"]["FairnessDimensionOut"][];
+            /** Review Needed */
+            review_needed: boolean;
+            /** Unavailable */
+            unavailable: string[];
+            /** Notice */
+            notice: string;
+        };
         /** AllocationOut */
         AllocationOut: {
             /** Department Id */
@@ -4448,6 +4541,7 @@ export interface components {
             review_needed: boolean;
             /** Notice */
             notice: string;
+            age_audit: components["schemas"]["AgeAuditOut"];
         };
         /** AttritionModelCardFeature */
         AttritionModelCardFeature: {
@@ -6848,6 +6942,11 @@ export interface components {
             recall_gap: number | null;
             /** Review Needed */
             review_needed: boolean;
+            /**
+             * Left Out People
+             * @default 0
+             */
+            left_out_people: number;
         };
         /** FairnessGroupOut */
         FairnessGroupOut: {
@@ -7735,6 +7834,11 @@ export interface components {
             /** Remaining Days */
             remaining_days: string;
         };
+        /** LeaveCancelIn */
+        LeaveCancelIn: {
+            /** Reason */
+            reason?: string | null;
+        };
         /** LeaveEntitlementResult */
         LeaveEntitlementResult: {
             /** Year */
@@ -7776,6 +7880,73 @@ export interface components {
             balances: components["schemas"]["LeaveBalanceView"][];
             /** Entries */
             entries: components["schemas"]["LeaveLedgerLineView"][];
+        };
+        /** LeaveRequestIn */
+        LeaveRequestIn: {
+            /**
+             * Leave Type
+             * @enum {string}
+             */
+            leave_type: "annual" | "sick" | "personal";
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** LeaveRequestView */
+        LeaveRequestView: {
+            /** Id */
+            id: number;
+            /** Employee Id */
+            employee_id: number | null;
+            /** Employee Name */
+            employee_name: string;
+            /** Leave Type */
+            leave_type: string;
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
+            /**
+             * End Date
+             * Format: date
+             */
+            end_date: string;
+            /** Days */
+            days: string;
+            /** Note */
+            note: string | null;
+            /** Status */
+            status: string;
+            /** Status Label */
+            status_label: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Waiting On */
+            waiting_on: string | null;
+            /** Decision Note */
+            decision_note: string | null;
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Decide */
+            can_decide: boolean;
         };
         /** LeversIn */
         LeversIn: {
@@ -8564,6 +8735,25 @@ export interface components {
             status?: ("active" | "frozen" | "closed") | null;
             /** Reports To Position Id */
             reports_to_position_id?: number | null;
+        };
+        /**
+         * OvertimeNotPaidOut
+         * @description An approved late overtime week the open run does not pay (FR-PAY-009).
+         */
+        OvertimeNotPaidOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** Employee Number */
+            employee_number: string;
+            /** Employee Name */
+            employee_name: string;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /** Reason */
+            reason: string;
         };
         /** OverviewPage */
         OverviewPage: {
@@ -9629,6 +9819,11 @@ export interface components {
             data_notice: string;
             /** Payslips */
             payslips: components["schemas"]["RunPayslipOut"][];
+            /**
+             * Overtime Not Paid
+             * @default []
+             */
+            overtime_not_paid: components["schemas"]["OvertimeNotPaidOut"][];
         };
         /** RunIn */
         RunIn: {
@@ -9731,6 +9926,12 @@ export interface components {
             created_at: string;
             /** Created By User Id */
             created_by_user_id: number;
+            /**
+             * Already Saved
+             * @description True when the same forecast was saved before; no new run was added
+             * @default false
+             */
+            already_saved: boolean;
         };
         /** ScaleView */
         ScaleView: {
@@ -13640,6 +13841,151 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeaveEntitlementResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_leave_requests_api_v1_hr_leave_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestView"][];
+                };
+            };
+        };
+    };
+    create_leave_request_api_v1_hr_leave_requests_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_leave_request_api_v1_hr_leave_requests__request_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaveCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_approvals_api_v1_hr_leave_approvals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestView"][];
+                };
+            };
+        };
+    };
+    decide_leave_request_api_v1_hr_leave_requests__request_id__decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["app__modules__core_hr__attendance__api__DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaveRequestView"];
                 };
             };
             /** @description Validation Error */
@@ -18500,7 +18846,9 @@ export interface operations {
     save_forecast_api_v1_analytics_forecasts_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };

@@ -316,7 +316,7 @@ describe("Team learning", () => {
 
   it("opens a person, marks a course passed and sets a manager level", async () => {
     renderApp(<Route path="/" element={withToasts(<TeamLearningPage />)} />, { permissions: ["learning:use", "learning:team"], handler });
-    await userEvent.click(await screen.findByRole("button", { name: "Open Ayla Demir" }));
+    await userEvent.click(await screen.findByRole("button", { name: /^Ayla Demir/ }));
     const sheet = await screen.findByRole("dialog");
     expect(await within(sheet).findByText("Own rating 4 of 5")).toBeInTheDocument();
     await userEvent.click(await within(sheet).findByRole("button", { name: "Mark Python for production services as passed" }));

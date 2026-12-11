@@ -141,7 +141,7 @@ export function TeamLearningPage() {
       key: "name",
       header: "Person",
       cell: (m) => (
-        <button className="text-left hover:underline focus-visible:underline" onClick={() => setOpen(m)} aria-label={`Open ${m.name}`}>
+        <button className="text-left hover:underline focus-visible:underline" onClick={() => setOpen(m)}>
           <span className="block font-[550]">{m.name}</span>
           <span className="block t-small text-muted">{m.job_title}</span>
         </button>

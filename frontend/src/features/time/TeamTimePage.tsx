@@ -9,12 +9,13 @@ import { SelectField, TextAreaField } from "@/components/ui/Fields";
 import { PageHeader, Panel } from "@/components/ui/Page";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
 import { useToast } from "@/components/ui/Toast";
-import { timeApi, type Decision, type FlexArrangement, type TeamRow } from "@/services/hr/time";
+import { timeApi, type Decision, type FlexArrangement, type LeaveRequest, type TeamRow } from "@/services/hr/time";
 import { describeFlex } from "./FlexSection";
+import { LeaveStatus, leaveSpan } from "./LeaveRequestSection";
 import { FormMessage, Status, errorText } from "./shared";
 import { WeekDays } from "./WeekDays";
 import { WeekNav } from "./WeekNav";
-import { FLEX_KIND, FLEX_STATUS, TIMESHEET_STATUS, currentWeekKey, formatMinutes } from "./weeks";
+import { FLEX_KIND, FLEX_STATUS, LEAVE_TYPE, TIMESHEET_STATUS, currentWeekKey, formatMinutes } from "./weeks";
 
 /** Asks for a note, then sends the decision. The note is required to send a timesheet back. */
 function NoteDialog({
@@ -237,6 +238,73 @@ function FlexRequests() {
   );
 }
 
+/** Leave requests waiting for a decision (FR-TIME-009): the team's, or everyone's for HR. */
+function LeaveApprovals() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [declining, setDeclining] = useState<LeaveRequest | null>(null);
+  const q = useQuery({ queryKey: ["time", "leave-approvals"], queryFn: timeApi.leaveApprovals });
+  const decide = useMutation({
+    mutationFn: (v: { req: LeaveRequest; decision: Decision; note?: string }) => timeApi.decideLeave(v.req.id, v.decision, v.note),
+    onSuccess: (_d, v) => {
+      void qc.invalidateQueries({ queryKey: ["time"] });
+      void qc.invalidateQueries({ queryKey: ["requests"] });
+      void qc.invalidateQueries({ queryKey: ["summary"] });
+      toast({ tone: "success", title: v.decision === "approve" ? "Leave approved" : "Leave not approved", body: v.req.employee_name });
+      setDeclining(null);
+    },
+    onError: (e) => toast({ tone: "error", title: "Could not save the decision", body: errorText(e) }),
+  });
+  return (
+    <Panel title="Leave approvals" description="Leave requests that wait for a decision. Approved days come off the person's balance.">
+      {q.isPending && <Skeleton className="h-12 w-full" />}
+      {q.isError && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
+      {q.data?.length === 0 && <EmptyState title="No leave to decide">New leave requests from your team appear here.</EmptyState>}
+      {q.data && q.data.length > 0 && (
+        <ul className="divide-y divide-line" aria-label="Leave requests waiting for a decision">
+          {q.data.map((r) => (
+            <li key={r.id} className="enter flex flex-wrap items-start justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="t-body font-[560]">{r.employee_name} · {LEAVE_TYPE[r.leave_type] ?? r.leave_type}</p>
+                <p className="t-small text-muted tabular">{leaveSpan(r)}</p>
+                {r.note && <p className="t-small text-muted">“{r.note}”</p>}
+                {!r.can_decide && r.waiting_on && <p className="t-small text-muted">With {r.waiting_on}</p>}
+              </div>
+              <div className="flex items-center gap-2">
+                <LeaveStatus r={r} />
+                {r.can_decide && (
+                  <>
+                    <Button size="sm" aria-label={`Approve ${r.employee_name}'s leave`} loading={decide.isPending && decide.variables?.req.id === r.id && decide.variables.decision === "approve"} onClick={() => decide.mutate({ req: r, decision: "approve" })}>
+                      <Check aria-hidden className="size-4" />
+                      Approve
+                    </Button>
+                    <Button variant="secondary" size="sm" aria-label={`Reject ${r.employee_name}'s leave`} onClick={() => setDeclining(r)}>
+                      <X aria-hidden className="size-4" />
+                      Reject
+                    </Button>
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <NoteDialog
+        key={declining?.id ?? "none"}
+        title={declining ? `Reject ${declining.employee_name}'s leave` : "Reject"}
+        description="Say why, so they can plan again. Nothing is taken off their balance."
+        confirmLabel="Reject"
+        required
+        open={declining !== null}
+        onOpenChange={(o) => !o && setDeclining(null)}
+        busy={decide.isPending}
+        error={decide.isError && declining ? decide.error : null}
+        onSubmit={(note) => declining && decide.mutate({ req: declining, decision: "reject", note })}
+      />
+    </Panel>
+  );
+}
+
 export function TeamTimePage() {
   const { can } = useAuth();
   const isHr = can("time:manage");
@@ -248,7 +316,7 @@ export function TeamTimePage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Team time"
-        description="Approve your team's weekly hours and flexible work. You cannot decide your own."
+        description="Approve your team's weekly hours, leave and flexible work. You cannot decide your own."
         actions={<WeekNav week={week} onChange={setWeek} />}
       />
       {isHr && (
@@ -266,6 +334,7 @@ export function TeamTimePage() {
       ) : (
         <TimesheetsPanel week={week} departmentId={departmentId} />
       )}
+      <LeaveApprovals />
       <FlexRequests />
     </div>
   );

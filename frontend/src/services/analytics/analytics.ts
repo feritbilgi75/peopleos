@@ -35,6 +35,7 @@ export type ModelRun = Schemas["AttritionModelRunOut"];
 export type ModelDetail = Schemas["AttritionModelDetailOut"];
 export type Fairness = Schemas["AttritionFairnessOut"];
 export type FairnessDimension = Schemas["FairnessDimensionOut"];
+export type AgeAudit = Schemas["AgeAuditOut"];
 export type Activation = Schemas["AttritionActivationOut"];
 export type RiskSummary = Schemas["RiskSummaryOut"];
 export type RiskSummaryCell = Schemas["RiskSummaryCellOut"];

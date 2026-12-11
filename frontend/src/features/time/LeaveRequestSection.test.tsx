@@ -4,28 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { Route } from "react-router";
 import { MyLeavePage } from "@/features/time/MyLeavePage";
 import { MyFlexPanel } from "@/features/time/FlexSection";
+import { TeamTimePage } from "@/features/time/TeamTimePage";
 import { failure, renderApp } from "@/test/render";
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
-
-const leaveDefinition = {
-  key: "leave_request",
-  name: "Leave request",
-  description: "Book annual, sick or personal leave.",
-  category: "leave",
-  fields: [
-    { name: "leave_type", label: "Type of leave", type: "select", required: true, options: ["annual", "sick", "personal"] },
-    { name: "start_date", label: "First day", type: "date", required: true },
-    { name: "end_date", label: "Last day", type: "date", required: true },
-    { name: "reason", label: "Note for your manager", type: "textarea", required: false },
-  ],
-  steps: [{ position: 1, name: "Line manager approval", assignee: "manager" }],
-  fulfilment_name: null,
-  fulfilment_group: null,
-};
 
 const ledger = {
   employee_id: 5,
@@ -37,32 +22,40 @@ const ledger = {
   ],
 };
 
-const instance = (over: Record<string, unknown>) => ({
+const leave = (over: Record<string, unknown>) => ({
   id: 1,
-  definition_key: "leave_request",
-  definition_name: "Leave request",
-  category: "leave",
-  title: "Annual leave, 2 working days from 24 Nov",
-  state: "pending_approval",
-  requester_name: "Test User",
+  employee_id: 5,
+  employee_name: "Test User",
+  leave_type: "annual",
+  start_date: "2026-12-01",
+  end_date: "2026-12-02",
+  days: "2",
+  note: null,
+  status: "pending_approval",
+  status_label: "Waiting for approval",
   created_at: "2026-11-20T09:00:00Z",
   updated_at: "2026-11-20T09:00:00Z",
-  current_task: "Line manager approval",
+  waiting_on: "Line manager approval",
+  decision_note: null,
+  can_cancel: true,
+  can_decide: false,
   ...over,
 });
 
 type FetchCall = [URL | string, RequestInit | undefined];
 const calls = () => vi.mocked(fetch).mock.calls as unknown as FetchCall[];
-const posted = (path: string) => calls().filter(([u, i]) => new URL(String(u), "http://localhost").pathname === path && i?.method === "POST");
+const pathOf = (u: URL | string) => new URL(String(u), "http://localhost").pathname;
+const posted = (path: string) => calls().filter(([u, i]) => pathOf(u) === path && i?.method === "POST");
+const REQUESTS = "/api/v1/hr/leave/requests";
 
 function leaveScreen(mine: unknown[], onSubmit?: () => unknown) {
   return renderApp(<Route path="/" element={<MyLeavePage />} />, {
-    permissions: ["directory:read"],
+    permissions: ["directory:read", "time:record"],
     handler: (url) => {
       if (url.pathname === "/api/v1/hr/leave/5/ledger") return ledger;
-      if (url.pathname === "/api/v1/workflows/definitions") return [leaveDefinition];
-      if (url.pathname === "/api/v1/workflows/requests/mine") return mine;
-      if (url.pathname === "/api/v1/workflows/requests") return onSubmit?.() ?? instance({ id: 2 });
+      if (url.pathname === REQUESTS && calls().at(-1)?.[1]?.method === "POST") return onSubmit?.() ?? leave({ id: 2 });
+      if (url.pathname === REQUESTS) return mine;
+      if (url.pathname === "/api/v1/hr/leave/requests/1/cancel") return leave({ status: "cancelled", status_label: "Cancelled", can_cancel: false });
       return [];
     },
   });
@@ -71,24 +64,34 @@ function leaveScreen(mine: unknown[], onSubmit?: () => unknown) {
 describe("Request leave from the leave screen", () => {
   it("shows each request with its status and what it means for the balance", async () => {
     leaveScreen([
-      instance({ id: 1 }),
-      instance({ id: 2, state: "approved", title: "Annual leave, 2 working days from 24 Nov", current_task: null }),
-      instance({ id: 3, state: "rejected", title: "Sick leave, 1 working day from 3 Dec", current_task: null }),
-      instance({ id: 4, category: "document", title: "Employment certificate" }),
+      leave({ id: 1 }),
+      leave({ id: 2, status: "approved", status_label: "Approved", waiting_on: null, can_cancel: false }),
+      leave({ id: 3, leave_type: "sick", days: "1", start_date: "2026-12-03", end_date: "2026-12-03", status: "rejected", status_label: "Not approved", waiting_on: null, decision_note: "Release week", can_cancel: false }),
     ]);
     const list = await screen.findByRole("list", { name: "Your leave requests" });
     const rows = within(list).getAllByRole("listitem");
-    expect(rows).toHaveLength(3); // the document request is not a leave request
+    expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent("Waiting for approval");
     expect(rows[0]).toHaveTextContent("Not booked yet");
+    expect(rows[0]).toHaveTextContent("2 working days");
     expect(rows[1]).toHaveTextContent("Approved");
     expect(rows[1]).toHaveTextContent("these days are already taken off your balance");
     expect(rows[2]).toHaveTextContent("Not approved");
     expect(rows[2]).toHaveTextContent("Nothing was taken off your balance");
+    expect(rows[2]).toHaveTextContent("Release week");
     expect(within(list).getAllByRole("link")[0]).toHaveAttribute("href", "/requests/1");
+    expect(within(rows[1]!).queryByRole("button", { name: /Withdraw/ })).toBeNull();
+    // Module 1 endpoints only: the screen no longer calls the workflow API directly.
+    expect(calls().some(([u]) => pathOf(u).startsWith("/api/v1/workflows"))).toBe(false);
   });
 
-  it("sends the request to the Module 4 endpoint with an idempotency key", async () => {
+  it("withdraws an open request through the Module 1 cancel endpoint", async () => {
+    leaveScreen([leave({ id: 1 })]);
+    await userEvent.click(await screen.findByRole("button", { name: /^Withdraw/ }));
+    await waitFor(() => expect(posted("/api/v1/hr/leave/requests/1/cancel")).toHaveLength(1));
+  });
+
+  it("sends the request to the Module 1 endpoint with an idempotency key", async () => {
     leaveScreen([]);
     expect(await screen.findByText("No leave requests yet")).toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: "Request leave" }));
@@ -96,16 +99,18 @@ describe("Request leave from the leave screen", () => {
     const send = within(dialog).getByRole("button", { name: "Send request" });
     expect(send).toBeDisabled(); // a type and a first day are needed
     await userEvent.selectOptions(within(dialog).getByLabelText("Type of leave"), "annual");
-    expect(within(dialog).getByRole("option", { name: "Sick leave" })).toBeInTheDocument(); // options come from the request type
+    expect(within(dialog).getByRole("option", { name: "Sick leave" })).toBeInTheDocument();
     await userEvent.type(within(dialog).getByLabelText("First day"), "2026-12-21");
     await userEvent.type(within(dialog).getByLabelText("Last day (optional)"), "2026-12-22");
     await userEvent.type(within(dialog).getByLabelText("Note for your manager (optional)"), "Family visit");
     await userEvent.click(send);
-    await waitFor(() => expect(posted("/api/v1/workflows/requests")).toHaveLength(1));
-    const [, init] = posted("/api/v1/workflows/requests")[0]!;
+    await waitFor(() => expect(posted(REQUESTS)).toHaveLength(1));
+    const [, init] = posted(REQUESTS)[0]!;
     expect(JSON.parse(String(init?.body))).toEqual({
-      definition_key: "leave_request",
-      payload: { leave_type: "annual", start_date: "2026-12-21", end_date: "2026-12-22", reason: "Family visit" },
+      leave_type: "annual",
+      start_date: "2026-12-21",
+      end_date: "2026-12-22",
+      note: "Family visit",
     });
     expect((init?.headers as Record<string, string>)["Idempotency-Key"]).toMatch(/^[0-9a-f]{32}$/);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -118,9 +123,9 @@ describe("Request leave from the leave screen", () => {
     await userEvent.selectOptions(within(dialog).getByLabelText("Type of leave"), "sick");
     await userEvent.type(within(dialog).getByLabelText("First day"), "2026-12-21");
     await userEvent.click(within(dialog).getByRole("button", { name: "Send request" }));
-    await waitFor(() => expect(posted("/api/v1/workflows/requests")).toHaveLength(1));
-    const body = JSON.parse(String(posted("/api/v1/workflows/requests")[0]![1]?.body));
-    expect(body.payload).toEqual({ leave_type: "sick", start_date: "2026-12-21", end_date: "2026-12-21" });
+    await waitFor(() => expect(posted(REQUESTS)).toHaveLength(1));
+    const body = JSON.parse(String(posted(REQUESTS)[0]![1]?.body));
+    expect(body).toEqual({ leave_type: "sick", start_date: "2026-12-21", end_date: "2026-12-21" });
   });
 
   it("shows the server's refusal next to the field and keeps the form open", async () => {
@@ -137,18 +142,47 @@ describe("Request leave from the leave screen", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
-  it("sends the person to the full form when the request type has extra required fields", async () => {
-    renderApp(<Route path="/" element={<MyLeavePage />} />, {
-      permissions: ["directory:read"],
+});
+
+describe("Leave approvals on the team time screen", () => {
+  function teamScreen(queue: unknown[]) {
+    return renderApp(<Route path="/" element={<TeamTimePage />} />, {
+      permissions: ["time:approve", "time:record"],
       handler: (url) => {
-        if (url.pathname === "/api/v1/hr/leave/5/ledger") return ledger;
-        if (url.pathname === "/api/v1/workflows/definitions") {
-          return [{ ...leaveDefinition, fields: [...leaveDefinition.fields, { name: "cover", label: "Who covers", type: "text", required: true }] }];
-        }
+        if (url.pathname === "/api/v1/hr/leave/approvals") return queue;
+        if (url.pathname.startsWith("/api/v1/hr/leave/requests/")) return leave({ status: "approved", status_label: "Approved", can_decide: false });
+        if (url.pathname === "/api/v1/hr/time/team") return { week: "2026-W48", week_start: "2026-11-23", week_end: "2026-11-29", rows: [] };
         return [];
       },
     });
-    expect(await screen.findByRole("link", { name: "Request leave" })).toHaveAttribute("href", "/requests/new/leave_request");
+  }
+
+  it("approves a request through the Module 1 decide endpoint", async () => {
+    teamScreen([leave({ id: 7, employee_name: "Ayla Demir", can_decide: true, can_cancel: false })]);
+    const list = await screen.findByRole("list", { name: "Leave requests waiting for a decision" });
+    expect(within(list).getByText("Waiting for approval")).toBeInTheDocument(); // status pill has text
+    await userEvent.click(within(list).getByRole("button", { name: "Approve Ayla Demir's leave" }));
+    await waitFor(() => expect(posted("/api/v1/hr/leave/requests/7/decide")).toHaveLength(1));
+    expect(JSON.parse(String(posted("/api/v1/hr/leave/requests/7/decide")[0]![1]?.body))).toEqual({ decision: "approve", note: null });
+  });
+
+  it("asks for a reason before rejecting", async () => {
+    teamScreen([leave({ id: 7, employee_name: "Ayla Demir", can_decide: true, can_cancel: false })]);
+    await userEvent.click(await screen.findByRole("button", { name: "Reject Ayla Demir's leave" }));
+    const dialog = await screen.findByRole("dialog");
+    const confirm = within(dialog).getByRole("button", { name: "Reject" });
+    expect(confirm).toBeDisabled();
+    await userEvent.type(within(dialog).getByLabelText("Reason"), "Release week");
+    await userEvent.click(confirm);
+    await waitFor(() => expect(posted("/api/v1/hr/leave/requests/7/decide")).toHaveLength(1));
+    expect(JSON.parse(String(posted("/api/v1/hr/leave/requests/7/decide")[0]![1]?.body))).toEqual({ decision: "reject", note: "Release week" });
+  });
+
+  it("shows requests the viewer may not decide without buttons", async () => {
+    teamScreen([leave({ id: 8, employee_name: "Ayla Demir", can_decide: false, can_cancel: false })]);
+    const list = await screen.findByRole("list", { name: "Leave requests waiting for a decision" });
+    expect(within(list).getByText("With Line manager approval")).toBeInTheDocument();
+    expect(within(list).queryByRole("button")).toBeNull();
   });
 });
 

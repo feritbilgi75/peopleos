@@ -51,6 +51,11 @@ class PaMetricSnapshot(Base):
 
 class PaForecastRun(Base):
     __tablename__ = "pa_forecast_run"
+    __table_args__ = (
+        # One run per content (FR-FORECAST-009). NULL for runs saved before the column existed.
+        UniqueConstraint("content_hash", name="uq_pa_forecast_run_content"),
+        UniqueConstraint("created_by_user_id", "idempotency_key", name="uq_pa_forecast_run_idem"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
@@ -64,6 +69,9 @@ class PaForecastRun(Base):
     data_label: Mapped[str] = mapped_column(String(16))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
     created_by_user_id: Mapped[int] = mapped_column(Integer)
+    content_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    request_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 class PaModelRun(Base):
