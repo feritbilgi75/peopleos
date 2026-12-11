@@ -42,7 +42,14 @@ def get_copilot(
     meta: RequestMeta = Depends(request_meta),
 ) -> CopilotService:
     return CopilotService(
-        db, c.ports.core_hr(db), WorkflowRepository(db), c.llm, audit, c.clock, meta
+        db,
+        c.ports.core_hr(db),
+        c.ports.benefits(db),
+        WorkflowRepository(db),
+        c.llm,
+        audit,
+        c.clock,
+        meta,
     )
 
 
