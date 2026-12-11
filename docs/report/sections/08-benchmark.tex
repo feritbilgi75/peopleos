@@ -77,7 +77,7 @@ QA-PERF-008: dashboard p95 under 500 ms at 5,000 employees & Not measured at 5,0
 \end{table}
 The demo seed took 2.6 s for 240 employees and 62.8 s for 5,000 on SQLite. On PostgreSQL 16.2 the seed with history took 9.1 s, and the 5,000-employee mode 133 s (one run each, 28 November). The load was a closed workload, so throughput followed the number of users, and we did not push the server to its limit. The outbox worker was off in all runs. Run 4 also found a real defect: a request right after sign-in returned 401, because FastAPI committed the session row after it sent the response. A function-scoped dependency and a regression test fixed it.
 
-\needspace{6\baselineskip}\subsection{Features compared with commercial products}\label{s8-2}
+\newpage\subsection{Features compared with commercial products}\label{s8-2}
 \autoref{t-vendors} sets public claims of five vendors next to what the PeopleOS code does. We read the pages on 10 December 2026, and the Module 4 rows partly on 24 November. Every vendor cell is a claim of the vendor, which we did not verify. The SAP product pages returned HTTP 403 to our fetch tool, so the SAP column is the thinnest. We left out Oracle Fusion Cloud HCM, because we did not research it. A dash means that the pages we read do not mention the feature, not that the product lacks it.
 
 \begingroup\vendorfont
@@ -96,7 +96,7 @@ The demo seed took 2.6 s for 240 employees and 62.8 s for 5,000 on SQLite. On Po
 \endfoot
 \bottomrule
 \endlastfoot
-\multicolumn{7}{@{}l}{\textbf{Module 1, Core HR}}\\*
+\multicolumn{7}{@{}l}{\textbf{Module 1, Core HR}}\\
 HRIS, org & Core HR, org management [W3][W4] & Employee Central structures [S4] & Records, documents, org chart [B12] & People data, org structure [H4] & One employee database, org chart [R5][R6] & Records with job history, department tree, positions; org chart per person \\
 \rl
 Time, leave & Time tracking, time off with approvals [W5] & Time off; mobile clock-in [S10] & PTO, time tracking with overtime [B5] & Leave in Core; time is an add-on [H14] & Clock-in, overtime alerts [R7] & Clock, timesheets, leave ledger; approval in Module 4 \\
@@ -105,7 +105,7 @@ Payroll, benefits & “180+ countries”, native and partners [W6] & In the suit
 \rl
 Self-service, mobile & Self-service, mobile app [W4][W17] & Self-service [S4]; app n/v & Self-update, mobile app [B12][B5] & Mobile-first, app [H4][H3] & Pay stubs, PTO, mobile clock [R5][R7] & My HR, HR-approved changes; installable web app, no native app \\
 \rl
-\multicolumn{7}{@{}l}{\textbf{Module 2, Talent}}\\*
+\multicolumn{7}{@{}l}{\textbf{Module 2, Talent}}\\
 Recruiting & AI recommendations, interview scheduling [W7] & A suite pillar [S13]; detail n/v & Job boards, e-signed offers [B7] & AI CV matching “with evidence” [H7] & Job boards, AI review [R10] & Keyword screening with the terms shown; manual erasure \\
 \rl
 On- and offboarding & Onboarding plans [W11] & Pre-day-one to rehire [S5] & Checklists, offboarding [B8] & Workflows, access removal [H5][H16] & Offer to device shipping, access cut [R5][R16] & Cases with four eyes; PeopleOS sign-in opened and closed in code \\
@@ -116,7 +116,7 @@ Learning & AI learning paths [W10] & AI recommendations [S11] & Compliance libra
 \rl
 Career, succession & Succession, skills mobility [W8][W9] & Career worksheet, succession [S8][S14] & — [B4][B9] & AI-suggested successors [H12] & Succession not named [R11] & Paths, readiness, openings, succession; HR applies moves \\
 \rl
-\multicolumn{7}{@{}l}{\textbf{Module 3, People analytics}}\\*
+\multicolumn{7}{@{}l}{\textbf{Module 3, People analytics}}\\
 Dashboard & Reports, dashboards, alerts [W13][W18] & Story reports [S7] & Reports, AI benchmarks [B10][B11] & Dashboards, InsightsIQ [H10] & AI builds reports [R14] & 12 indicators, groups under 5 hidden \\
 \rl
 Planning, forecast & Driver-based headcount plans [W16] & n/v [S13] & — [B10] & Cost and structure forecasts [H9] & Headcount plans with approvals [R13] & Two methods with holdout error and a range \\
@@ -127,7 +127,7 @@ Skills & Skills Cloud, gap and match [W12] & Talent intelligence hub [S6][S9] & 
 \rl
 Scenarios & Scenarios, org sandbox [W13][W14][W16] & n/v [S12] & — [B10][B11] & Side-by-side scenarios [H9] & — [R13] & 12-month levers, compare 2 to 4 \\
 \rl
-\multicolumn{7}{@{}l}{\textbf{Module 4, AI-powered experience}}\\*
+\multicolumn{7}{@{}l}{\textbf{Module 4, AI-powered experience}}\\
 AI assistant & Sana agents, people review [W1] & Joule [S1][S2] & Ask BambooHR, beta [B1][B2] & Bob Companion [H1] & Rippling AI [R1] & Rule-based Copilot with sources; optional model tried once, locally \\
 \rl
 AI permissions & Same permissions and audit [W2] & Login through SAP IAS [S2] & User confirms AI output [B1] & People stay responsible [H1] & Inherits user permissions [R1][R2] & Scope check in code before retrieval \\
