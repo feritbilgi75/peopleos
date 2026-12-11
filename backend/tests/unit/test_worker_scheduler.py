@@ -102,6 +102,8 @@ def test_default_jobs_and_interval_override(monkeypatch: pytest.MonkeyPatch) -> 
         "certification_expiry": timedelta(days=1),
         "lifecycle_overdue": timedelta(days=1),
         "career_sync": timedelta(hours=1),
+        "lifecycle_access": timedelta(minutes=1),
+        "lifecycle_file_retention": timedelta(days=1),
     }
     forced = {j.interval for j in build_jobs(Ports(), clock, interval=timedelta(seconds=30))}
     assert forced == {timedelta(seconds=30)}

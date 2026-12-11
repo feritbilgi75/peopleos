@@ -3,11 +3,13 @@
 Same image and configuration as the API. Safe to run several copies: on PostgreSQL each
 outbox event is claimed with ``FOR UPDATE SKIP LOCKED`` and deliveries are idempotent.
 
-Besides relaying the outbox, the worker runs three scheduled jobs from Module 2:
-certification expiry reminders, overdue joiner/leaver task reminders and the internal
-mobility sync. Each job is idempotent (it marks what it already handled), so a repeated
-run sends nothing twice. A failing job is logged by name and error type only (no personal
-data) and never stops the loop or the other jobs.
+Besides relaying the outbox, the worker runs five scheduled jobs from Module 2:
+certification expiry reminders, overdue joiner/leaver task reminders, the internal mobility
+sync, sending due access requests (webhook mode; a no-op in the default recorded mode) and
+deleting files of completed joiner/leaver cases after the retention period. Each job is
+idempotent (it marks or removes what it already handled), so a repeated run sends nothing
+twice. A failing job is logged by name and error type only (no personal data) and never
+stops the loop or the other jobs.
 """
 
 from __future__ import annotations
@@ -24,13 +26,15 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.container import Ports
 from app.core.clock import Clock, SystemClock
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.db import build_engine, build_session_factory
 from app.core.logging import configure_logging
 from app.modules.talent.career.repository import CareerRepository
 from app.modules.talent.career.service import CareerService
 from app.modules.talent.learning.repository import LearningRepository
 from app.modules.talent.learning.service import certification_expiry_scan
+from app.modules.talent.lifecycle.adapters import build_access_provisioner
+from app.modules.talent.lifecycle.ports import AccessProvisioner
 from app.modules.talent.lifecycle.repository import LifecycleRepository
 from app.modules.talent.lifecycle.service import LifecycleService
 from app.platform.audit.service import AuditService, RequestMeta
@@ -44,6 +48,8 @@ log = logging.getLogger("peopleos.worker")
 INTERVAL_ENV = "PEOPLEOS_JOBS_INTERVAL_SECONDS"  # one interval for every job (optional)
 DAILY = timedelta(days=1)
 HOURLY = timedelta(hours=1)
+# Access requests back off from 30 s; checking each minute keeps retries close to schedule.
+ACCESS_EVERY = timedelta(minutes=1)
 RETRY_AFTER = timedelta(minutes=15)  # a failed job tries again sooner than its interval
 MAX_SYNC_PASSES = 20  # the career scan handles 200 stage changes per pass
 
@@ -124,20 +130,51 @@ def certification_job(ports: Ports, clock: Clock) -> JobBody:
     return run
 
 
+def _lifecycle(
+    ports: Ports,
+    clock: Clock,
+    db: Session,
+    provisioner: AccessProvisioner | None = None,
+    max_attempts: int = 5,
+) -> LifecycleService:
+    return LifecycleService(
+        LifecycleRepository(db),
+        ports.core_hr(db),
+        ports.employee_lifecycle(db),
+        AccountDirectory(db),
+        EventPublisher(db, clock),
+        AuditService(db, clock),
+        clock,
+        RequestMeta(request_id="worker"),
+        provisioner=provisioner,
+        max_attempts=max_attempts,
+    )
+
+
 def lifecycle_overdue_job(ports: Ports, clock: Clock) -> JobBody:
     def run(db: Session) -> dict[str, int]:
-        svc = LifecycleService(
-            LifecycleRepository(db),
-            ports.core_hr(db),
-            ports.employee_lifecycle(db),
-            AccountDirectory(db),
-            EventPublisher(db, clock),
-            AuditService(db, clock),
-            clock,
-            RequestMeta(request_id="worker"),
-        )
-        result = svc.notify_overdue(SYSTEM_ACTOR)
+        result = _lifecycle(ports, clock, db).notify_overdue(SYSTEM_ACTOR)
         return {"tasks": result.tasks, "notified": result.notified_people}
+
+    return run
+
+
+def lifecycle_access_job(ports: Ports, clock: Clock, settings: Settings) -> JobBody:
+    """Send due webhook access requests (revokes on the last day, retries after a failure).
+    In recorded mode nothing is ever due, so the job sends nothing."""
+    provisioner = build_access_provisioner(settings, clock)
+
+    def run(db: Session) -> dict[str, int]:
+        svc = _lifecycle(ports, clock, db, provisioner, settings.access_webhook_max_attempts)
+        return {"sent": svc.deliver_due()}
+
+    return run
+
+
+def lifecycle_file_retention_job(ports: Ports, clock: Clock, settings: Settings) -> JobBody:
+    def run(db: Session) -> dict[str, int]:
+        svc = _lifecycle(ports, clock, db)
+        return {"expired": svc.expire_files(SYSTEM_ACTOR, settings.lifecycle_file_retention_days)}
 
     return run
 
@@ -173,13 +210,28 @@ def career_sync_job(ports: Ports, clock: Clock) -> JobBody:
 
 
 def build_jobs(
-    ports: Ports, clock: Clock, *, interval: timedelta | None = None
+    ports: Ports,
+    clock: Clock,
+    *,
+    interval: timedelta | None = None,
+    settings: Settings | None = None,
 ) -> list[ScheduledJob]:
     """The scheduled jobs. ``interval`` overrides the default period of every job."""
+    settings = settings or get_settings()
     return [
         ScheduledJob("certification_expiry", interval or DAILY, certification_job(ports, clock)),
         ScheduledJob("lifecycle_overdue", interval or DAILY, lifecycle_overdue_job(ports, clock)),
         ScheduledJob("career_sync", interval or HOURLY, career_sync_job(ports, clock)),
+        ScheduledJob(
+            "lifecycle_access",
+            interval or ACCESS_EVERY,
+            lifecycle_access_job(ports, clock, settings),
+        ),
+        ScheduledJob(
+            "lifecycle_file_retention",
+            interval or DAILY,
+            lifecycle_file_retention_job(ports, clock, settings),
+        ),
     ]
 
 
@@ -199,7 +251,9 @@ def main(poll_seconds: float = 1.0) -> None:  # pragma: no cover - process entry
     factory = build_session_factory(build_engine(settings.database_url, 4, 2))
     clock = SystemClock()
     relay = OutboxRelay(factory, clock)
-    jobs = JobRunner(factory, clock, build_jobs(Ports(), clock, interval=interval_from_env()))
+    jobs = JobRunner(
+        factory, clock, build_jobs(Ports(), clock, interval=interval_from_env(), settings=settings)
+    )
     running = True
 
     def stop(*_: object) -> None:

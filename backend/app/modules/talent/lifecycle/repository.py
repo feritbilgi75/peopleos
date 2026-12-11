@@ -501,3 +501,19 @@ class LifecycleRepository:
             self._db.delete(r)
         self._db.flush()
         return len(rows)
+
+    def expired_files(self, closed_before: datetime, limit: int) -> list[TaLifecycleFile]:
+        """Files of completed cases that closed before ``closed_before`` (retention)."""
+        return list(
+            self._db.execute(
+                select(TaLifecycleFile)
+                .join(TaLifecycleCase, TaLifecycleCase.id == TaLifecycleFile.case_id)
+                .where(
+                    TaLifecycleCase.status == "completed",
+                    TaLifecycleCase.closed_at.is_not(None),
+                    TaLifecycleCase.closed_at < closed_before,
+                )
+                .order_by(TaLifecycleFile.id)
+                .limit(limit)
+            ).scalars()
+        )
