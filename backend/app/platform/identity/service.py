@@ -9,6 +9,7 @@ an HttpOnly cookie, the database holds only its SHA-256 hash.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import secrets
 from dataclasses import dataclass
 from enum import StrEnum
@@ -18,11 +19,30 @@ from app.core.config import Settings
 from app.platform.audit.domain import AuditEventType, AuditOutcome
 from app.platform.audit.service import AuditService, RequestMeta
 from app.platform.identity.models import UserAccount, UserSession
-from app.platform.identity.passwords import PasswordHasher
+from app.platform.identity.passwords import PasswordHasher, password_problem
 from app.platform.identity.permissions import Principal, Role
-from app.platform.identity.repository import SessionRepository, UserRepository
+from app.platform.identity.repository import (
+    ActivationRepository,
+    SessionRepository,
+    UserRepository,
+)
 
 GENERIC_FAILURE = "Email or password is incorrect."
+ACTIVATION_FAILURE = "This activation link is not valid. Ask HR for a new one."
+EVENT_ACCOUNT_ACTIVATED = "identity.account.activated"
+EVENT_ACTIVATION_FAILED = "identity.activation.failed"
+
+
+class ActivationStatus(StrEnum):
+    OK = "ok"
+    INVALID = "activation_invalid"
+    WEAK_PASSWORD = "weak_password"  # noqa: S105 - an error code, not a secret
+
+
+@dataclass(frozen=True)
+class ActivationResult:
+    status: ActivationStatus
+    message: str = ""
 
 
 class LoginStatus(StrEnum):
@@ -53,7 +73,9 @@ class AuthService:
         audit: AuditService,
         clock: Clock,
         settings: Settings,
+        activations: ActivationRepository | None = None,
     ) -> None:
+        self._activations = activations or ActivationRepository(users.db)
         self._users = users
         self._sessions = sessions
         self._hasher = hasher
@@ -170,6 +192,64 @@ class AuthService:
         ):
             session.last_seen_at = now
         return _principal(user, session)
+
+    # -- activation (a new or reopened account sets its own password) ----------------
+
+    def activate(self, token: str, password: str, meta: RequestMeta) -> ActivationResult:
+        """Use a one-time activation link: set the password and make the account active.
+
+        Unknown, used, expired and replaced links get one generic answer, so the endpoint tells
+        nothing about which links exist. The password rule is checked before the link (it says
+        nothing about the link). The token is never logged; audit rows hold the account id.
+        """
+        problem = password_problem(password)
+        if problem is not None:
+            return ActivationResult(ActivationStatus.WEAK_PASSWORD, problem)
+        now = self._clock.now()
+        reason = "unknown"
+        found = None
+        if token and len(token) <= 128:
+            digest = hash_token(token)
+            found = self._activations.by_token_hash(digest)
+            # The row was found by its hash already; the constant-time comparison is a second
+            # guard and keeps the check independent of how the database compares strings.
+            if found is not None and not hmac.compare_digest(found[0].token_hash, digest):
+                found = None
+        if found is not None:
+            link, user = found
+            if link.used_at is not None:
+                reason = "used"
+            elif link.revoked_at is not None:
+                reason = "revoked"
+            elif as_utc(link.expires_at) <= now:
+                reason = "expired"
+            elif (problem := password_problem(password, email=user.email)) is not None:
+                return ActivationResult(ActivationStatus.WEAK_PASSWORD, problem)
+            else:
+                user.password_hash = self._hasher.hash(password)
+                user.is_active = True
+                user.failed_attempts = 0
+                user.locked_until = None
+                link.used_at = now
+                self._activations.close_others(user.id, keep=link.id, now=now)
+                self._audit.record(
+                    EVENT_ACCOUNT_ACTIVATED,
+                    AuditOutcome.SUCCESS,
+                    actor_user_id=user.id,
+                    target=f"account:{user.id}",
+                    meta=meta,
+                )
+                return ActivationResult(ActivationStatus.OK)
+        # Same work as a success (one scrypt run) so timing does not tell a live link apart.
+        self._hasher.verify_dummy(password)
+        self._audit.record(
+            EVENT_ACTIVATION_FAILED,
+            AuditOutcome.FAILURE,
+            target="auth",
+            meta=meta,
+            details={"reason": reason},
+        )
+        return ActivationResult(ActivationStatus.INVALID, ACTIVATION_FAILURE)
 
     def logout(self, token: str | None, meta: RequestMeta) -> None:
         if not token:

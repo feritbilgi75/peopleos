@@ -7,7 +7,9 @@ from sqlalchemy import select
 from app.platform.audit.models import AuditEventRow
 from tests.conftest import Ctx
 
-PUBLIC = {"/health/live", "/health/ready", "/api/v1/auth/login"}
+# Sign-in and account activation run before any session exists (the one-time token or the
+# password is the proof); tests/talent/test_lifecycle_activation.py covers activation.
+PUBLIC = {"/health/live", "/health/ready", "/api/v1/auth/login", "/api/v1/auth/activate"}
 
 
 def test_all_routes_require_auth(ctx: Ctx) -> None:

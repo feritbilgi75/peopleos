@@ -20,7 +20,11 @@ from app.core.exceptions import NotAuthenticated, PermissionDenied
 from app.platform.audit.domain import AuditEventType, AuditOutcome
 from app.platform.audit.service import AuditService, RequestMeta
 from app.platform.identity.permissions import Permission, Principal
-from app.platform.identity.repository import SessionRepository, UserRepository
+from app.platform.identity.repository import (
+    ActivationRepository,
+    SessionRepository,
+    UserRepository,
+)
 from app.platform.identity.service import AuthService
 
 
@@ -81,6 +85,7 @@ def get_auth_service(
         audit,
         container.clock,
         container.settings,
+        ActivationRepository(db),
     )
 
 

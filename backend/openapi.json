@@ -94,6 +94,40 @@
     }
    }
   },
+  "/api/v1/auth/activate": {
+   "post": {
+    "tags": [
+     "identity"
+    ],
+    "summary": "Activate",
+    "description": "Set your own password with a one-time activation link from HR; the sign-in opens.\n\nNo session exists yet, so there is no CSRF token to check (same as ``/auth/login``): the\none-time token in the body is the proof. Rate limited per address like sign-in. Every\nfailing link gets the same 400. It does not sign you in: sign in next with the new password.",
+    "operationId": "activate_api_v1_auth_activate_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActivateRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "400": {
+      "description": "activation_invalid: unknown, used, expired or replaced link"
+     },
+     "422": {
+      "description": "weak_password: the password breaks the password rule"
+     },
+     "429": {
+      "description": "Too many attempts from this address"
+     }
+    }
+   }
+  },
   "/api/v1/auth/logout": {
    "post": {
     "tags": [
@@ -135,7 +169,7 @@
      "identity"
     ],
     "summary": "Deactivate Account",
-    "description": "Close a person's PeopleOS sign-in now and revoke their sessions (HR admin).\n\nFor a leaver whose last day is still ahead. Ending the job in Module 1 closes the sign-in\non its own. Repeating the call changes nothing (200, ``changed`` false). There is no\nreopen route: a returning person is hired again in Module 1.",
+    "description": "Close a person's PeopleOS sign-in now and revoke their sessions (HR admin).\n\nFor a leaver whose last day is still ahead. Ending the job in Module 1 closes the sign-in\non its own. Repeating the call changes nothing (200, ``changed`` false). To open it again\nuse ``/reactivate``, which needs a new activation link.",
     "operationId": "deactivate_account_api_v1_accounts_by_employee__employee_id__deactivate_post",
     "parameters": [
      {
@@ -168,6 +202,106 @@
      },
      "409": {
       "description": "last_admin: the last active administrator sign-in"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/accounts/by-employee/{employee_id}": {
+   "get": {
+    "tags": [
+     "identity"
+    ],
+    "summary": "Sign In State",
+    "description": "Whether a person has a PeopleOS sign-in: none, invited (link not used yet), active or\nrevoked. No e-mail and no link come back.",
+    "operationId": "sign_in_state_api_v1_accounts_by_employee__employee_id__get",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SignInStateOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Missing employee:terminate"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/accounts/by-employee/{employee_id}/reactivate": {
+   "post": {
+    "tags": [
+     "identity"
+    ],
+    "summary": "Reactivate Account",
+    "description": "Reopen a closed PeopleOS sign-in (HR admin), for example after an early close.\n\nThe account does not open at once: the old password is wiped and a new one-time activation\nlink (72 hours) comes back. The person sets a new password with it, and only then can sign\nin. Old sessions stay revoked. An active sign-in is left alone (200, ``changed`` false, no\nlink). Calling it again for a closed sign-in gives a new link and the previous one stops\nworking. Refused for your own sign-in and for someone who has left.",
+    "operationId": "reactivate_account_api_v1_accounts_by_employee__employee_id__reactivate_post",
+    "parameters": [
+     {
+      "name": "employee_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Employee Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ReactivateOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Own sign-in, or missing employee:terminate"
+     },
+     "404": {
+      "description": "The employee has no PeopleOS sign-in"
+     },
+     "409": {
+      "description": "employee_not_active: the person has left"
      },
      "422": {
       "description": "Validation Error",
@@ -8101,6 +8235,55 @@
     }
    }
   },
+  "/api/v1/talent/lifecycle/cases/{case_id}/sign-in": {
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Issue Sign In",
+    "description": "Create the joiner's PeopleOS sign-in, or a new activation link for it (HR).\n\nThe sign-in starts inactive. The answer holds a one-time activation link (72 hours) that\nHR hands to the person; it is shown once and cannot be fetched again. A new link makes the\nprevious one stop working.",
+    "operationId": "issue_sign_in_api_v1_talent_lifecycle_cases__case_id__sign_in_post",
+    "parameters": [
+     {
+      "name": "case_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Case Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleSignInLink"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Own case, or not HR"
+     },
+     "409": {
+      "description": "invalid_state, already_active, sign_in_closed, employee_not_active, account_exists or email_taken"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/talent/lifecycle/tasks/mine": {
    "get": {
     "tags": [
@@ -13029,6 +13212,28 @@
      "sessions_revoked"
     ],
     "title": "AccountStatusOut"
+   },
+   "ActivateRequest": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "maxLength": 128,
+      "minLength": 1,
+      "title": "Token"
+     },
+     "password": {
+      "type": "string",
+      "maxLength": 256,
+      "minLength": 1,
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "token",
+     "password"
+    ],
+    "title": "ActivateRequest"
    },
    "AdjustmentIn": {
     "properties": {
@@ -24564,6 +24769,16 @@
      "can_assign": {
       "type": "boolean",
       "title": "Can Assign"
+     },
+     "sign_in": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LifecycleSignInView"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -24921,6 +25136,78 @@
      "reason"
     ],
     "title": "LifecycleReasonIn"
+   },
+   "LifecycleSignInLink": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "account_created": {
+      "type": "boolean",
+      "title": "Account Created"
+     },
+     "activation_token": {
+      "type": "string",
+      "title": "Activation Token"
+     },
+     "activation_path": {
+      "type": "string",
+      "title": "Activation Path"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "account_created",
+     "activation_token",
+     "activation_path",
+     "expires_at"
+    ],
+    "title": "LifecycleSignInLink",
+    "description": "The one-time activation link, returned once to HR and never stored in readable form."
+   },
+   "LifecycleSignInView": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "link_expires_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Link Expires At"
+     },
+     "link_expired": {
+      "type": "boolean",
+      "title": "Link Expired"
+     },
+     "can_issue": {
+      "type": "boolean",
+      "title": "Can Issue"
+     }
+    },
+    "type": "object",
+    "required": [
+     "status",
+     "link_expires_at",
+     "link_expired",
+     "can_issue"
+    ],
+    "title": "LifecycleSignInView",
+    "description": "``status``: none | invited | active | revoked. ``can_issue`` is true on an onboarding\ncase when HR may create the sign-in or replace its activation link."
    },
    "LifecycleSystemOption": {
     "properties": {
@@ -27765,6 +28052,72 @@
     ],
     "title": "RankedApplicationOut"
    },
+   "ReactivateOut": {
+    "properties": {
+     "user_id": {
+      "type": "integer",
+      "title": "User Id"
+     },
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "changed": {
+      "type": "boolean",
+      "title": "Changed"
+     },
+     "activation_token": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Activation Token"
+     },
+     "activation_path": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Activation Path"
+     },
+     "expires_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "user_id",
+     "employee_id",
+     "status",
+     "changed",
+     "activation_token",
+     "activation_path",
+     "expires_at"
+    ],
+    "title": "ReactivateOut",
+    "description": "``activation_token`` is present once, when a new link was made. HR hands the link to\nthe person; it is not stored anywhere in readable form and cannot be fetched again."
+   },
    "ReasonIn": {
     "properties": {
      "reason": {
@@ -30400,6 +30753,42 @@
      "reasons"
     ],
     "title": "ShortlistOut"
+   },
+   "SignInStateOut": {
+    "properties": {
+     "employee_id": {
+      "type": "integer",
+      "title": "Employee Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "link_expires_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Link Expires At"
+     },
+     "link_expired": {
+      "type": "boolean",
+      "title": "Link Expired"
+     }
+    },
+    "type": "object",
+    "required": [
+     "employee_id",
+     "status",
+     "link_expires_at",
+     "link_expired"
+    ],
+    "title": "SignInStateOut"
    },
    "SimulateIn": {
     "properties": {
