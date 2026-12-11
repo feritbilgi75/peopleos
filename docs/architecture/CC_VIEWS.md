@@ -11,16 +11,16 @@ C&C views show elements that exist at runtime: processes, data stores and client
 | Component | Type | Multiplicity | Ports / interfaces | Notes |
 |---|---|---|---|---|
 | Web client (SPA) | Client | N | HTTPS JSON REST (out) | React; holds no secrets; session cookie is HttpOnly |
-| Mobile ESS client | Client | N | HTTPS REST | Prototype: the same web client as an installable web app (manifest, no service worker, no offline mode). No native mobile app. |
+| Mobile ESS client | Client | N | HTTPS REST | Prototype: the same web client as an installable web app (manifest) with a service worker that keeps the app shell only. The worker never answers `/api/` or `/health`, never touches a write and is registered in the production build only (FR-ESS-010, T61), so there is no offline reading or writing of HR data. No native mobile app. |
 | Reverse proxy / TLS terminator | Connector-hosting component | 1–2 | HTTPS in, HTTP out | WAF, TLS 1.3, static assets |
 | API server | Server process (modular monolith) | 2..n stateless replicas | REST `/api/v1`, SQL client, RESP client, HTTPS client | All modules run in-process |
-| Worker | Process | 1..n | Outbox poller, bus subscriber, SQL, HTTPS | Design: notification sender, analytics projector, LLM calls. **Prototype: it runs the outbox relay and three scheduled jobs** (`app/worker.py`): `certification_expiry` and `lifecycle_overdue` once a day, `career_sync` once an hour. The workflow engine does not run here. It runs inside the API process, in the request transaction. |
+| Worker | Process | 1..n | Outbox poller, bus subscriber, SQL, HTTPS | Design: notification sender, analytics projector, LLM calls. **Prototype: it runs the outbox relay and five scheduled jobs** (`app/worker.py`): `certification_expiry`, `lifecycle_overdue` and `lifecycle_file_retention` once a day, `career_sync` once an hour and `lifecycle_access` once a minute (it sends due access requests to the optional webhook and does nothing in the default `recorded` mode). The workflow engine does not run here. It runs inside the API process, in the request transaction. |
 | PostgreSQL | Shared-data repository | 1 primary + standby | SQL/TCP (TLS) | Module-owned tables |
 | Event bus (Redis Streams) | Pub-sub connector | 1 | publish / consumer groups | At-least-once delivery |
 | Redis | Data store | 1 | RESP | Rate limits, short-lived cache |
 | Object storage | Data store | 1 | S3 API | Personnel documents (design). **Prototype: the bytes of a personnel document sit in the column `hr_document.content` of PostgreSQL, with a 2 MB limit. Files attached to workflow requests (.txt, .csv and text-based PDF) sit in `xp_workflow_document.content`, also 2 MB each.** |
 | LLM provider | External component (untrusted) | 0..1 | HTTPS | Optional; local or deterministic provider otherwise |
-| External systems | External | n | SMTP, webhook, SAML/OIDC, batch files | Payroll, IdP, e-mail |
+| External systems | External | n | SMTP, webhook, SAML/OIDC, batch files | Payroll, IdP, e-mail. Design only, except one built connector: the optional access webhook of Module 2 (HTTPS, HMAC-SHA256 signed JSON with an `Idempotency-Key`, one URL from the operator's environment, no redirects, off by default; no real target system was connected, T57, T58) |
 
 ### Connectors
 
@@ -51,7 +51,7 @@ C&C views show elements that exist at runtime: processes, data stores and client
 | Middleware | `RequestContextMiddleware` (`backend/app/core/middleware.py`) |
 | Services | Platform: `AuthService`, `DirectoryService`, `AuditService`, `NotificationService`. Module 1: `HrisService`, `OrgService`, `TimeService`, `PayrollService`, `EssService`. Module 2: `RecruitingService`, `LifecycleService`, `PerformanceService`, `FeedbackService`, `LearningService`, `CareerService`. Module 3: `DashboardService`, `PlanningService`, `AttritionService`, `SkillsService`. Module 4: `WorkflowService`, `CopilotService`, `DecisionService`, `StaffingDecisionService`, `EngagementService`. |
 | Outbox | `EventPublisher` writes `ntf_outbox_event` in the caller's transaction |
-| Worker process | `python -m app.worker` → `OutboxRelay` (`backend/app/platform/notifications/relay.py`) and the scheduler `JobRunner` with three jobs (`backend/app/worker.py`). A failing job is logged and retried later. It does not stop the other jobs. |
+| Worker process | `python -m app.worker` → `OutboxRelay` (`backend/app/platform/notifications/relay.py`) and the scheduler `JobRunner` with five jobs (`backend/app/worker.py`). A failing job is logged and retried later. It does not stop the other jobs. |
 | LLM connector | `LLMProvider` port; `DeterministicProvider` by default, `OpenAICompatibleProvider` optional (called synchronously from the API with an 8 s timeout and template fallback) |
 | Adapters | 24 adapters, one for each cross-module port, wired in `app/container.py: Ports`. Examples: `SqlCoreHRDirectory`, `SqlLeaveLedger`, `SqlSkillsDirectory`, `SqlOrgDirectory`, `SqlEmployeeLifecycle`, `SqlJobMoves`, `SqlPayrollAggregates`, `SqlPerformanceRecords`, `SqlRoleMatcher`, `SqlRecruitmentShortlist`, `SqlStaffingSignals`, `WorkflowLeaveRequests` (Module 4's workflow engine implementing the Module 1 port `LeaveRequests`) and `SqlAccountAdmin` (the identity write port). The full list is in [`MODULE_CATALOGUE.md`](MODULE_CATALOGUE.md#ports-between-modules-implemented). |
 | Database | PostgreSQL 16 (SQLite only for fast unit tests) |

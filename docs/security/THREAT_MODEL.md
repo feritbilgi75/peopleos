@@ -47,7 +47,7 @@ Scope: the implemented prototype with all four modules. Module 4 was built first
 3. API ↔ LLM provider (traffic to a third party). The optional `openai_compatible` adapter exists and is off by default. It is tested only with a fake transport. The API makes this call during the request. The worker does not.
 4. Retrieved documents → LLM prompt (the boundary between data and instructions). It is implemented in the Copilot service. The tests use the default deterministic provider and a fake transport.
 5. Module to module. Modules call each other only through ports (`ports.py`). Analytics reads Modules 1, 2 and 4 in bulk through ports. An architecture test enforces this.
-6. Worker process ↔ database. `app/worker.py` runs three scheduled jobs: `certification_expiry`, `lifecycle_overdue` and `career_sync`. The relay for notifications runs there too.
+6. Worker process ↔ database. `app/worker.py` runs five scheduled jobs: `certification_expiry`, `lifecycle_overdue`, `career_sync`, `lifecycle_access` and `lifecycle_file_retention`. The relay for notifications runs there too. In webhook mode `lifecycle_access` is the one place where the worker calls out of the system (T57, T58).
 7. File upload. Personnel documents (Module 1) arrive as bytes in a request and are stored in the database.
 
 ## STRIDE analysis
