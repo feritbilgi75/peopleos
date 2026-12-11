@@ -7,7 +7,7 @@
 - **Partial** — some acceptance criteria are met; the gap is stated. No functional row has this status since 2026-12-11: every leaf row is Implemented, and its limits sit in brackets or in the criteria. Some quality rows (section 2) say "Met", "Not met", "Not measured" or "Measured, no target" in words instead.
 - *(Former status "On hold (RC-001)" is no longer used. The 2026-11-24 decision to implement Module 4 was superseded on 2026-11-27, and the updated handout of 2026-12-01 says "Implement the whole HRM." — [`REQUIREMENT_CLARIFICATIONS.md`](REQUIREMENT_CLARIFICATIONS.md).)*
 - **Architecture only** — designed, not implemented in the prototype. No row uses this status since 28 Nov 2026, when Modules 1–3 were built.
-- **Not implemented — out of scope, explained** — the PDF names the feature inside Module 4, but the prototype does not build it. The row says why. No row uses this status; the four items of Module 4 that were once in it (FR-WORKFLOW-012, FR-WORKFLOW-013, FR-DECISION-007, FR-DECISION-008) are built.
+- **Not implemented — out of scope, explained** — the PDF names the feature inside Module 4, but the prototype does not build it. The row says why. No row uses this status now: the Module 4 items that the catalogue once marked as not built (FR-WORKFLOW-012, FR-WORKFLOW-013, FR-DECISION-007, FR-DECISION-008) are built.
 
 A status word with a note in brackets means the main behaviour is proven by tests and the note names what is not.
 
