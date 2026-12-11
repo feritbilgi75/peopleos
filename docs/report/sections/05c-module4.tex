@@ -2,7 +2,7 @@
 Module 4 was built first. It reads Modules 1, 2 and 3 through ports. Skills and CV scores come from Module 2 and skill targets from Module 3. Approved leave books the ledger of Module 1.
 
 \subsubsection*{HR Copilot (4.2.1)}\label{s5-copilot}
-The HR Copilot answers questions about policy, pay, leave and benefits in plain language. In the demo it works without any language model. A rule-based composer builds each answer from the asker’s own record and from a versioned policy handbook, and the answer lists its sources. An optional adapter can call an OpenAI-compatible model instead. We tested that adapter only with a fake transport, because we have not chosen a provider. For leave the Copilot reads the balances of the asker. For benefits it answers from the policy text only. It cannot book leave or enrol anyone.
+The HR Copilot answers questions about policy, pay, leave and benefits in plain language. In the demo it works without any language model. A rule-based composer builds each answer from the asker’s own record and from a versioned policy handbook, and the answer lists its sources. An optional adapter can call an OpenAI-compatible model instead. On 11 December we tried it once against a local model. It makes no model call when nothing was found, and an answer that cites none of the retrieved excerpts falls back to the template (FR-AI-005). The rules understand English questions only. For leave the Copilot reads the balances of the asker. For benefits it answers from the policy text only. It cannot book leave or enrol anyone.
 
 The central design rule is that authorization comes before retrieval. Rules classify the question into an intent. A scope check refuses the question if it asks for another person’s pay or leave (\autoref{f-copilot}). This covers “his salary”, “my manager’s bonus”, names in lower case and employee numbers. For allowed questions, code reads facts about the signed-in employee only, and the id comes from the session and never from the question. The policy search ranks text chunks with BM25, a classic word-matching score, after the database has filtered the chunks by role. A citation guard then removes every citation that was not retrieved. A rate limit of 20 questions a minute per user protects the endpoint. The Copilot never writes the question or the answer text to logs or to the audit log.
 
@@ -35,7 +35,7 @@ Employees send requests, and managers or the People team approve them. The emplo
 \item \textbf{Concurrent decisions are serialized.} A row lock makes the second approver wait and then fail with 409 (\autoref{c-lock}). Two managers who approve the same leave in the same moment book it once.
 \end{enumerate}
 
-Two features came on 10 December. A requester can attach a .txt or .csv file to an open request (FR-WORKFLOW-012). Keyword rules suggest a kind, such as medical report or invoice, and regular expressions suggest dates, amounts and reference numbers. The reading is labelled “Suggested, not verified” until an approver or HR confirms or corrects it. PDF files, images, scripts and CSV formulas get 422, and there is no OCR (threats T51, T53). A builder step can also go to a department queue (FR-WORKFLOW-013). The seed example “Equipment purchase” goes to the line manager, then IT and security, then finance. With demo activity the seed creates two fictional approver accounts for these queues.
+Two features came in December. A requester can attach a .txt, .csv or text-based PDF file to an open request (FR-WORKFLOW-012). Keyword rules suggest a kind, such as medical report or invoice, and regular expressions suggest dates, amounts and reference numbers. The reading is labelled “Suggested, not verified” until an approver or HR confirms or corrects it. Scanned, encrypted or active PDFs, images, scripts and CSV formulas get 422, and there is no OCR (threats T51, T53). A builder step can also go to a department queue (FR-WORKFLOW-013). The seed example “Equipment purchase” goes to the line manager, then IT and security, then finance. With demo activity the seed creates two fictional approver accounts for these queues.
 
 \begin{figure}[!htb]
 \centering
@@ -59,19 +59,19 @@ Two features came on 10 December. A requester can attach a .txt or .csv file to 
 (*@\lnum{60}@*))
 \end{lstlisting}\end{minipage}
 
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}workflows/\allowbreak{}service.\allowbreak{}py}, lines 638--649. The start of a decision. The first line locks the request row with SELECT ... FOR UPDATE. A concurrent decision waits here, then finds the task already decided and gets 409.\newline \textit{Links to:} FR-WORKFLOW-003, FR-WORKFLOW-004, QA-REL-003. Pattern: pessimistic row lock.},label={c-lock}]
-(*@\lnum{638}@*)        inst = self._repo.instance(probe.instance_id, for_update=True)
-(*@\lnum{639}@*)        assert inst is not None
-(*@\lnum{640}@*)        task = self._repo.task(task_id)
-(*@\lnum{641}@*)        assert task is not None
-(*@\lnum{642}@*)        self._repo.db.refresh(task)
-(*@\lnum{643}@*)
-(*@\lnum{644}@*)        ref = policy.TaskRef(task.status, task.assignee_employee_id, task.assignee_group)
-(*@\lnum{645}@*)        allowed, reason = policy.can_act(p, ref, inst.requester_user_id, self._team_of(p))
-(*@\lnum{646}@*)        if not allowed:
-(*@\lnum{647}@*)            raise deny(self._audit, self._meta, p, f"workflow_task:{task.id}", reason)
-(*@\lnum{648}@*)        if task.status != "pending":
-(*@\lnum{649}@*)            raise Conflict("This step has already been decided.", code="already_decided")
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}experience/\allowbreak{}workflows/\allowbreak{}service.\allowbreak{}py}, lines 648--659. The start of a decision. The first line locks the request row with SELECT ... FOR UPDATE. A concurrent decision waits here, then finds the task already decided and gets 409.\newline \textit{Links to:} FR-WORKFLOW-003, FR-WORKFLOW-004, QA-REL-003. Pattern: pessimistic row lock.},label={c-lock}]
+(*@\lnum{648}@*)        inst = self._repo.instance(probe.instance_id, for_update=True)
+(*@\lnum{649}@*)        assert inst is not None
+(*@\lnum{650}@*)        task = self._repo.task(task_id)
+(*@\lnum{651}@*)        assert task is not None
+(*@\lnum{652}@*)        self._repo.db.refresh(task)
+(*@\lnum{653}@*)
+(*@\lnum{654}@*)        ref = policy.TaskRef(task.status, task.assignee_employee_id, task.assignee_group)
+(*@\lnum{655}@*)        allowed, reason = policy.can_act(p, ref, inst.requester_user_id, self._team_of(p))
+(*@\lnum{656}@*)        if not allowed:
+(*@\lnum{657}@*)            raise deny(self._audit, self._meta, p, f"workflow_task:{task.id}", reason)
+(*@\lnum{658}@*)        if task.status != "pending":
+(*@\lnum{659}@*)            raise Conflict("This step has already been decided.", code="already_decided")
 \end{lstlisting}\end{minipage}
 
 Notifications use the transactional outbox. A decision writes its history row, its audit row and an outbox row in one transaction. The worker process delivers the outbox rows to the in-app inbox, which the bell icon opens. A crash before the commit rolls everything back. A crash after delivery but before the “published” mark causes a second delivery, and the unique key on (event, recipient) turns it into one notification.

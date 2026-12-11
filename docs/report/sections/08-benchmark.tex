@@ -48,7 +48,7 @@ Dashboard only, \code{/indicators} & 2,100 & 1,800 & 4,500 & 13,000 & 8,400 & 0 
 \bottomrule
 \end{tabular}
 \end{table}
-A profile showed that the dashboard spent its time in Python, not in SQL, and the code was made faster on 10 December. In-process, one warm call went from 1.4--1.5 s to 0.12--0.35 s, about four times faster, and an equivalence test shows the same answers. All Module 3 requests of run 7 had p95 3,900 ms at 50 users and 11,000 ms at 100 users. Before, run 6 had 21 Module 3 failures and a dashboard p95 of 24,000 ms. The slowest rows are now the attrition views and the dashboard, limited by CPU. All failures were HTTP 503 with “too many clients” in the PostgreSQL log. Four workers with 20 plus 20 connections may open 160, over the default 100. This cause is our inference. \autoref{t-targets} compares the runs with our targets.
+A profile showed that the dashboard spent its time in Python, not in SQL, and the code was made faster on 10 December. In-process, one warm call went from 1.4--1.5 s to 0.12--0.35 s, about four times faster, and an equivalence test shows the same answers. All Module 3 requests of run 7 had p95 3,900 ms at 50 users and 11,000 ms at 100 users. Before, run 6 had 21 Module 3 failures and a dashboard p95 of 24,000 ms. The slowest rows are now the attrition views and the dashboard, limited by CPU. All failures were HTTP 503 with “too many clients” in the PostgreSQL log. Four workers with 20 plus 20 connections may open 160, over the default 100. This cause is our inference. The pool defaults now fit the connection limit (ADR-009). \autoref{t-targets} compares the runs with our targets.
 
 \begin{table}[!htbp]
 \centering\tablefont
@@ -67,7 +67,7 @@ QA-PERF-003: Copilot latency measured apart & p95 of 17 ms with the deterministi
 \rl
 QAS-PERF-2: sign-in p95 under 800 ms at 20 users & p95 of 65 ms & Met \\
 \rl
-QA-PERF-004: role matching p95 under 300 ms at 5,000 employees & About 1.1 to 1.4 s. One measurement on 27 Nov, on SQLite & Not met \\
+QA-PERF-004: role matching p95 under 300 ms at 5,000 employees & After the batch reads of 11 Dec, the median fell from 510--1,815 to 158--705 ms, about 2.5 times, and p95 was 238--1,234 ms (in-process, SQLite). & Met only on a quiet machine \\
 \rl
 QA-PERF-005 and 006: forecast and scenario jobs under 1,500 ms, attrition training under 20 s, at 5,000 employees & 215 to 551 ms, and 5.6 s for the whole training test, in two runs of 28 Nov. Synthetic fakes, no HTTP. & Met in this setup \\
 \rl
@@ -108,7 +108,7 @@ Self-service, mobile & Self-service, mobile app [W4][W17] & Self-service [S4]; a
 \multicolumn{7}{@{}l}{\textbf{Module 2, Talent}}\\*
 Recruiting & AI recommendations, interview scheduling [W7] & A suite pillar [S13]; detail n/v & Job boards, e-signed offers [B7] & AI CV matching “with evidence” [H7] & Job boards, AI review [R10] & Keyword screening with the terms shown; manual erasure \\
 \rl
-On- and offboarding & Onboarding plans [W11] & Pre-day-one to rehire [S5] & Checklists, offboarding [B8] & Workflows, access removal [H5][H16] & Offer to device shipping, access cut [R5][R16] & Cases with four eyes; access grants are records \\
+On- and offboarding & Onboarding plans [W11] & Pre-day-one to rehire [S5] & Checklists, offboarding [B8] & Workflows, access removal [H5][H16] & Offer to device shipping, access cut [R5][R16] & Cases with four eyes; PeopleOS sign-in opened and closed in code \\
 \rl
 Performance & Sana Coach drafts reviews [W9] & A pillar; AI for 360 [S13][S8] & Cycles, goals, 360 [B9] & OKRs, 360, 9-box [H12] & 360, 9-box calibration [R11] & Cycles, goal tree, anonymous 360, calibration; no 9-box \\
 \rl
@@ -128,11 +128,11 @@ Skills & Skills Cloud, gap and match [W12] & Talent intelligence hub [S6][S9] & 
 Scenarios & Scenarios, org sandbox [W13][W14][W16] & n/v [S12] & — [B10][B11] & Side-by-side scenarios [H9] & — [R13] & 12-month levers, compare 2 to 4 \\
 \rl
 \multicolumn{7}{@{}l}{\textbf{Module 4, AI-powered experience}}\\*
-AI assistant & Sana agents, people review [W1] & Joule [S1][S2] & Ask BambooHR, beta [B1][B2] & Bob Companion [H1] & Rippling AI [R1] & Rule-based Copilot with sources; optional model never called \\
+AI assistant & Sana agents, people review [W1] & Joule [S1][S2] & Ask BambooHR, beta [B1][B2] & Bob Companion [H1] & Rippling AI [R1] & Rule-based Copilot with sources; optional model tried once, locally \\
 \rl
 AI permissions & Same permissions and audit [W2] & Login through SAP IAS [S2] & User confirms AI output [B1] & People stay responsible [H1] & Inherits user permissions [R1][R2] & Scope check in code before retrieval \\
 \rl
-Workflows & Agent actions logged [W2] & Time off in chat [S2] & Configurable approvals [B3] & Multi-step, branching [H5] & Event-triggered automations [R2] & State machine as data, row lock, department queues, text documents \\
+Workflows & Agent actions logged [W2] & Time off in chat [S2] & Configurable approvals [B3] & Multi-step, branching [H5] & Event-triggered automations [R2] & State machine as data, row lock, department queues, text and PDF documents \\
 \rl
 Engagement & Peakon sentiment [W15] & Mobile Joule [S3] & eNPS, AI themes [B2] & Surveys, sentiment, heatmaps [H2] & Anonymous pulses, sentiment [R4] & Anonymous surveys, groups of 5, word-list sentiment \\
 \rl

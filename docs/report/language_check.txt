@@ -1,7 +1,7 @@
 Language check
-  fragments and sentences checked : 2072 (14522 words)
-  average length, all fragments   : 7.0 words
-  average length, sentences of 6+ : 11.2 words (1063 sentences)
+  fragments and sentences checked : 2072 (14695 words)
+  average length, all fragments   : 7.1 words
+  average length, sentences of 6+ : 11.3 words (1069 sentences)
   longest sentence                : 25 words
   sentences longer than 25 words : 0
   forbidden words and patterns    : none
@@ -9,5 +9,5 @@ Language check
     25: The cycle test found a real cycle between identity and audit: the audit router needed the login code of identity, and identity wrote audit e...
     25: Hours above 45 a week are paid at monthly base / 225 1.5, in the month of the week's Thursday, so each week is paid once.
     25: These are headcount, full-time equivalent, turnover, voluntary turnover, absenteeism, time to fill, offer acceptance, open requisitions, rev...
+    25: It makes no model call when nothing was found, and an answer that cites none of the retrieved excerpts falls back to the template (FR-AI-005...
     25: A crash after delivery but before the "published" mark causes a second delivery, and the unique key on (event, recipient) turns it into one ...
-    25: Run 4 also found a real defect: a request right after sign-in returned 401, because FastAPI committed the session row after it sent the resp...

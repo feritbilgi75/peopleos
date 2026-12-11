@@ -4,11 +4,11 @@ We test against the requirements. Test names carry requirement IDs, and the cata
 
 Time and data are deterministic. Tests use a frozen clock, a seeded data set and the deterministic Copilot provider. No test needs a network or a paid key. Most API tests of Module 3 run on synthetic port fakes. Only the \var{FLOWS}{} cross-module flows and the seed tests use the real adapters. \autoref{t-suites} counts the backend tests by category, and \autoref{t-results} lists the result of each run.
 
-The work of 10 December added new kinds of test. They cover workflow documents and department queues, the attrition group check and the seed AUC floor. A CSRF walk finds every Module 4 mutation route in the live app and sends a wrong token. Others cover overtime, part-month and unpaid-day pay, profile changes, candidate erasure, internal moves, the shortlist and team allocation. An equivalence test shows that two applications with the same CV and different identities get the same rank. Another shows that the faster dashboard gives the same answers as the old code.
+Tests added on 10 and 11 December cover documents (also PDF), department queues, pay rules, profile changes, erasure, moves, the shortlist and allocation. Others cover the leave API, activation links, closing sign-ins, forecast idempotency and the fairness audits. A CSRF walk sends a wrong token to every Module 4 mutation route. Equivalence tests show that ranks ignore identity and that the faster dashboard and role matching give the old answers. End-to-end specs added a phone run at 390 px and an axe scan with 0 violations.
 
 \begin{table}[!htbp]
 \centering\tablefont
-\caption{Backend tests by category on \var{TESTDATE}. Each case of a parametrized test counts once.}\label{t-suites}
+\caption{Backend tests by category on 10 December 2026 (2,169 tests). Each case of a parametrized test counts once. The run of 11 December collected \var{BACKENDCOLLECTED}; its split by category was not recorded.}\label{t-suites}
 \begin{tabular}{Y{0.17}R{0.07}Y{0.76}}
 \toprule
 \rowcolor{sunken} \textbf{Category} & \textbf{Tests} & \textbf{What the tests prove} \\
@@ -31,7 +31,7 @@ Reliability & 10 & Commit before response, audit appends, lockout, outbox, appro
 \rl
 Architecture & 130 & Layer and module rules, dependency matrix, table prefixes, single Alembic head, pure domain files, permission matrix against the code, frozen skills port. \\
 \rl
-\textbf{Total} & \textbf{\var{BACKENDCOLLECTED}{}} & On 28 November the total was 2,032. \\
+\textbf{Total} & \textbf{2,169} & On 28 November the total was 2,032. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -42,20 +42,19 @@ Architecture & 130 & Layer and module rules, dependency matrix, table prefixes, 
 \toprule
 \rowcolor{sunken} \textbf{Suite} & \textbf{Result} \\
 \midrule
-Backend on SQLite (10 Dec) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{BACKENDPASSED}{} passed}, \var{BACKENDSKIPPED}{} skipped, 0 failed, in 58 minutes. Eight skipped tests need PostgreSQL, one needs \code{PEOPLEOS\_\allowbreak{}PERF=1}. The first run of the day had 7 failures, explained in section~\ref{s7}. \\
+Backend on SQLite (11 Dec) & \var{BACKENDCOLLECTED}{} collected, \textcolor{okc}{\var{BACKENDPASSED}{} passed}, \var{BACKENDSKIPPED}{} skipped, 0 failed, in 37 minutes 34 seconds. The skipped tests need PostgreSQL or a switch that is off by default. The first run of 10 December had 7 failures, explained in section~\ref{s7}. \\
 \rl
 Backend on PostgreSQL 16.2 (28 Nov) & Full package: \var{PGCOLLECTED}{} collected, \textcolor{okc}{\var{PGPASSED}{} passed}, \var{PGSKIPPED}{} skipped, none failed. The run took \var{PGMINUTES}{} minutes. It was not repeated after the work of 10 December. Eight PostgreSQL-only tests ran there, and one SQLite-only test was skipped, so PostgreSQL passed 7 more tests. The tool pytest printed no summary line. We counted the progress characters: 2,030 dots, two skips, no failures. The collected total agrees. An earlier run had 16 failures from id sequences (finding F10), now fixed. \\
 \rl
-Migrations (10 Dec) & One head, \code{\var{HEAD}}. On SQLite \code{upgrade head} ran clean and \code{alembic check} reports no new operations. On PostgreSQL the round trip ran clean on 28 November and was not repeated. \\
+Migrations & \var{REVISIONS} revisions, one head, \code{\var{HEAD}}. On 10 December, SQLite \code{upgrade head} ran clean and \code{alembic check} reported no new operations. On PostgreSQL the round trip ran clean on 28 November and was not repeated. \\
 \rl
 Backend coverage (28 Nov) & \var{COVERAGE}{} \% of \var{STATEMENTS}{} statements, line coverage on SQLite. Not repeated after 28 November. \\
 \rl
-Lint, format, types (10 Dec) & \code{ruff check} and \code{ruff format} clean (367 files), \code{mypy} clean on 235 source files. Frontend: \code{tsc} 0 errors, \code{vite build} clean. The result of \code{npm run lint} was not recorded. \\
+Lint, format, types (10 Dec) & \code{ruff check} and \code{ruff format} clean (367 files), \code{mypy} clean on 235 source files. Frontend (11 Dec): \code{eslint} clean, \code{tsc} 0 errors, \code{vite build} clean. \\
 \rl
-Frontend unit tests (10 Dec) & \textcolor{okc}{\var{VITEST}{} passed} in \var{VITESTFILES}{} files with Vitest. \\
+Frontend unit tests (11 Dec) & \textcolor{okc}{\var{VITEST}{} passed} in \var{VITESTFILES}{} files with Vitest. \\
 \rl
-End-to-end tests & \var{E2E}{} tests in \var{E2EFILES}{} spec files. SQLite, 10 Dec: \textcolor{okc}{\var{E2E}{} of \var{E2E}{} passed} in two full runs, 6.3 and 6.6 minutes, after a plain seed reset with history.
-PostgreSQL 16.2, 28 Nov: \textcolor{okc}{\var{E2E}{} of \var{E2E}{} passed} twice, in 7.1 and 7.6 minutes. \\
+End-to-end tests & \var{E2E}{} tests in \var{E2EFILES}{} spec files, among them 11 phone tests and 15 accessibility tests (axe, 0 violations). SQLite, 11 Dec: \textcolor{okc}{\var{E2E}{} of \var{E2E}{} passed} in two full runs with the plain seed. PostgreSQL 16.2, 28 Nov: the 78 tests of that day passed twice. \\
 \rl
 Dependency audits (24 Nov) & No known vulnerabilities in Python packages, none high or critical in the frontend. We did not repeat the audits. \\
 \rl

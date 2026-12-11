@@ -3,15 +3,15 @@
 % PGPASSED, PGSKIPPED and PGMINUTES come from the full backend package on PostgreSQL 16.2 on 28 Nov 2026 (main commit aa54813).
 % BACKENDPASSED, BACKENDSKIPPED, COVERAGE and STATEMENTS come from pytest --cov=app on SQLite, 28 Nov 2026.
 \newcommand{\var}[1]{\csname var#1\endcsname}
-% Test numbers. Source: docs/testing/TEST_REPORT.md, final runs of 10 Dec 2026 (backend on main 11e3ff6).
-\expandafter\newcommand\csname varE2E\endcsname{78}          % Playwright tests, 78 of 78 passed twice on SQLite with the plain seed, 10 Dec 2026
-\expandafter\newcommand\csname varE2EFILES\endcsname{15}     % Playwright spec files
-\expandafter\newcommand\csname varVITEST\endcsname{690}      % Vitest, 10 Dec 2026
-\expandafter\newcommand\csname varVITESTFILES\endcsname{57}  % Vitest files, 10 Dec 2026
-\expandafter\newcommand\csname varBACKENDCOLLECTED\endcsname{2,169} % backend SQLite, 10 Dec 2026
-\expandafter\newcommand\csname varBACKENDPASSED\endcsname{2,160}
-\expandafter\newcommand\csname varBACKENDSKIPPED\endcsname{9}
-\expandafter\newcommand\csname varTESTDATE\endcsname{10 December 2026}
+% Test numbers. Source: docs/testing/TEST_REPORT.md, final SQLite backend run of 11 Dec 2026 (main 3328c9d, 37 min 34 s).
+\expandafter\newcommand\csname varE2E\endcsname{104}          % Playwright tests, 78 of 78 passed twice on SQLite with the plain seed, 10 Dec 2026
+\expandafter\newcommand\csname varE2EFILES\endcsname{17}     % Playwright spec files
+\expandafter\newcommand\csname varVITEST\endcsname{706}      % Vitest, 10 Dec 2026
+\expandafter\newcommand\csname varVITESTFILES\endcsname{58}  % Vitest files, 10 Dec 2026
+\expandafter\newcommand\csname varBACKENDCOLLECTED\endcsname{2,316} % backend SQLite, 10 Dec 2026
+\expandafter\newcommand\csname varBACKENDPASSED\endcsname{2,297}
+\expandafter\newcommand\csname varBACKENDSKIPPED\endcsname{19}
+\expandafter\newcommand\csname varTESTDATE\endcsname{11 December 2026}
 % PostgreSQL full package and coverage: 28 Nov 2026, not repeated.
 \expandafter\newcommand\csname varPGCOLLECTED\endcsname{2,032}
 \expandafter\newcommand\csname varPGPASSED\endcsname{2,030}
@@ -20,31 +20,32 @@
 \expandafter\newcommand\csname varCOVERAGE\endcsname{97.7}
 \expandafter\newcommand\csname varSTATEMENTS\endcsname{21,548}
 \expandafter\newcommand\csname varSEEDAUC\endcsname{0.8592}  % test AUC of the seeded model, test_attrition_seed_auc passes on main
-% Counts of the code on 10 Dec 2026 (counted from backend/app, backend/openapi.json and the docs folders).
+% Counts of the code on 11 Dec 2026 (counted from backend/app, backend/openapi.json and the docs folders).
 \expandafter\newcommand\csname varSCREENSHOTS\endcsname{66}  % PNG files in docs/screenshots
 \expandafter\newcommand\csname varADRS\endcsname{12}         % files in docs/adr
-\expandafter\newcommand\csname varREPORTDATE\endcsname{10 December 2026}
-\expandafter\newcommand\csname varTABLES\endcsname{103}      % distinct __tablename__ values in backend/app
-\expandafter\newcommand\csname varTABLESHR\endcsname{25}
+\expandafter\newcommand\csname varREPORTDATE\endcsname{11 December 2026}
+\expandafter\newcommand\csname varTABLES\endcsname{105}      % distinct __tablename__ values in backend/app
+\expandafter\newcommand\csname varTABLESHR\endcsname{26}
 \expandafter\newcommand\csname varTABLESTA\endcsname{46}
 \expandafter\newcommand\csname varTABLESPA\endcsname{7}
 \expandafter\newcommand\csname varTABLESXP\endcsname{19}
-\expandafter\newcommand\csname varTABLESPLAT\endcsname{6}    % identity_ 2, audit_ 2, ntf_ 2
-\expandafter\newcommand\csname varOPS\endcsname{284}         % get/post/put/patch/delete in backend/openapi.json
-\expandafter\newcommand\csname varOPSHR\endcsname{76}        % /api/v1/hr
-\expandafter\newcommand\csname varOPSTA\endcsname{116}       % /api/v1/talent
+\expandafter\newcommand\csname varTABLESPLAT\endcsname{7}    % identity_ 3, audit_ 2, ntf_ 2
+\expandafter\newcommand\csname varOPS\endcsname{294}         % get/post/put/patch/delete in backend/openapi.json
+\expandafter\newcommand\csname varOPSHR\endcsname{81}        % /api/v1/hr
+\expandafter\newcommand\csname varOPSTA\endcsname{117}       % /api/v1/talent
 \expandafter\newcommand\csname varOPSPA\endcsname{28}        % /api/v1/analytics
 \expandafter\newcommand\csname varOPSXP\endcsname{48}        % workflows, decision, engagement, copilot, policies, experience
-\expandafter\newcommand\csname varOPSPLAT\endcsname{16}      % auth, me, modules, directory, audit, system, notifications, health
+\expandafter\newcommand\csname varOPSPLAT\endcsname{20}      % auth, me, modules, directory, audit, system, notifications, health
 \expandafter\newcommand\csname varPERMS\endcsname{52}        % members of Permission in platform/identity/permissions.py
-\expandafter\newcommand\csname varPORTS\endcsname{22}        % fields of Ports in app/container.py, without the HireListener hook
-\expandafter\newcommand\csname varREVISIONS\endcsname{20}    % files in backend/migrations/versions
-\expandafter\newcommand\csname varHEAD\endcsname{merge\_\allowbreak{}wave\_\allowbreak{}heads} % the single Alembic head
-\expandafter\newcommand\csname varTHREATS\endcsname{53}      % T1 to T53 in docs/security/THREAT_MODEL.md
+\expandafter\newcommand\csname varPORTS\endcsname{24}        % fields of Ports in app/container.py, without the HireListener hook
+\expandafter\newcommand\csname varREVISIONS\endcsname{24}    % files in backend/migrations/versions
+\expandafter\newcommand\csname varHEAD\endcsname{identity\_\allowbreak{}activation} % the single Alembic head
+\expandafter\newcommand\csname varTHREATS\endcsname{56}      % T1 to T56 in docs/security/THREAT_MODEL.md
 \expandafter\newcommand\csname varFLOWS\endcsname{6}         % tests in backend/tests/integration/test_cross_module_flows.py
 \expandafter\newcommand\csname varQAS\endcsname{14}          % quality attribute scenarios
-\expandafter\newcommand\csname varFRLEAF\endcsname{175}      % leaf FR rows in REQUIREMENTS.md
-\expandafter\newcommand\csname varFRIMPL\endcsname{170}
-\expandafter\newcommand\csname varFRPARTIAL\endcsname{4}     % FR-TIME-006, FR-TIME-009, FR-ESS-008, FR-ATTR-009
-\expandafter\newcommand\csname varFRNOT\endcsname{1}         % FR-FORECAST-009
-\expandafter\newcommand\csname varFROPEN\endcsname{5}        % partial plus not implemented
+\expandafter\newcommand\csname varFRLEAF\endcsname{179}      % leaf FR rows in REQUIREMENTS.md
+\expandafter\newcommand\csname varFRROWS\endcsname{194}     % unique FR rows in REQUIREMENTS.md (179 leaf + 15 parent), all Implemented
+\expandafter\newcommand\csname varFRIMPL\endcsname{179}
+\expandafter\newcommand\csname varFRPARTIAL\endcsname{0}     % none
+\expandafter\newcommand\csname varFRNOT\endcsname{0}         % none
+\expandafter\newcommand\csname varFROPEN\endcsname{0}        % partial plus not implemented
