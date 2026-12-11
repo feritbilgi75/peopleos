@@ -4,10 +4,10 @@ Here is what we did not build or check. All items are still open.
 \needspace{3\baselineskip}\subsection{Where the assignment features stop}\label{s9-1}
 All 19 sub-features and all \var{FRROWS} functional rows are implemented. These are the limits of each feature.
 \begin{itemize}
-\item \textbf{Module 1.} Payroll rates and brackets are fictional, and only unpaid absence cuts pay. Late overtime is carried at most 12 months back, and older weeks are settled by hand. The leave overlap check covers the Module 1 API only. There is no native mobile app and no offline mode.
-\item \textbf{Module 2.} HR erases candidate data by hand, and no job does it on a schedule. Only the PeopleOS sign-in is opened and closed by code. Grants for e-mail, VPN and other systems are records, and HR hands the activation link over, because there is no mail server. CVs are plain text, so a PDF CV is not read.
-\item \textbf{Module 3.} The attrition model learns from synthetic data, and the age audit is a prompt for a human, not proof of fairness.
-\item \textbf{Module 4.} Document reading takes .txt, .csv and text-based PDF files and uses keyword and pattern rules. There is no OCR, so a scanned PDF is refused. The Copilot is rule-based by default and understands English questions only. Shortlists and allocations are proposals: accepting one moves nobody.
+\item \textbf{Module 1.} Payroll rates and brackets are fictional, and only unpaid absence cuts pay. Late overtime is carried at most 12 months back, and older weeks are settled by hand. The leave overlap check covers the Module 1 API only. There is no native mobile app, and the service worker keeps no data for offline use.
+\item \textbf{Module 2.} HR erases candidate data by hand, and no job does it on a schedule. CV files are .txt or text-based PDF, with no OCR and no .docx. Access goes to other systems only through the optional webhook, which no real system has received, and which cannot reach outside in Compose. HR hands the activation link over, because there is no mail server.
+\item \textbf{Module 3.} The attrition model learns from synthetic data, because the project uses no real HR data. The age audit is a prompt for a human, not proof of fairness. Output per FTE needs output that HR enters by hand.
+\item \textbf{Module 4.} Document reading takes .txt, .csv and text-based PDF files and uses keyword and pattern rules. There is no OCR, so a scanned PDF is refused. The Copilot is rule-based by default, and its policy texts are in English. Shortlists and allocations are proposals: accepting one moves nobody.
 \end{itemize}
 
 \needspace{6\baselineskip}\subsection{What we did not verify}\label{s9-2}
@@ -35,7 +35,7 @@ All 19 sub-features and all \var{FRROWS} functional rows are implemented. These 
 \subsubsection*{Modules 1 to 3}
 \begin{itemize}
 \item Personnel documents sit in the database (2 MB each) with no virus scan. Bonuses and deductions can be deleted, not edited. Holidays are not modeled.
-\item Onboarding documents and courses are records. No IT system and no learning platform is called.
+\item Courses are catalogue entries, and no learning platform is called. Case files sit in the database with no malware scan.
 \item 360 feedback: the request row says who answered, so a database administrator can see it. Comments can reveal their writer. No job reminds people of late reviews.
 \item “One training at a time” is a lock inside one process. The attrition model caps training at 8,000 rows. A pay-grade raise in a scenario skips planned hires.
 \end{itemize}
@@ -64,7 +64,7 @@ We would work in this order. First, run Compose with Docker and read a clean CI 
 \midrule
 FR-PLAT-001 to 007, QA-SEC-001 to 009 & Identity, audit, catalogue, health & \code{platform/\allowbreak{}identity}, \code{platform/\allowbreak{}audit}, \code{platform/\allowbreak{}catalogue}, \code{LoginPage.\allowbreak{}tsx} & \code{integration/\allowbreak{}test\_\allowbreak{}auth\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}audit\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}modules\_\allowbreak{}api.\allowbreak{}py}, \code{security/\allowbreak{}*} (with \code{test\_\allowbreak{}csrf\_\allowbreak{}module4.\allowbreak{}py}) & Pass \\
 \rl
-FR-AI-001 to 006, QA-SEC-010 & Copilot, policy base, provider port & \code{experience/\allowbreak{}copilot/\allowbreak{}*}, \code{providers/\allowbreak{}*} & \code{module4/\allowbreak{}test\_\allowbreak{}copilot\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}copilot\_\allowbreak{}scope.\allowbreak{}py} & Pass, FR-AI-001 limited \\
+FR-AI-001 to 008, QA-SEC-010 & Copilot, policy base, provider port & \code{experience/\allowbreak{}copilot/\allowbreak{}*}, \code{providers/\allowbreak{}*} & \code{module4/\allowbreak{}test\_\allowbreak{}copilot\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}copilot\_\allowbreak{}scope.\allowbreak{}py} & Pass, FR-AI-001 limited \\
 \rl
 FR-WORKFLOW-001 to 013, QA-REL-002, 003 & Workflow engine, outbox, worker & \code{experience/\allowbreak{}workflows/\allowbreak{}*}, \code{notifications/\allowbreak{}*}, \code{worker.\allowbreak{}py} & \code{module4/\allowbreak{}test\_\allowbreak{}workflows\_\allowbreak{}api.\allowbreak{}py}, \code{reliability/\allowbreak{}test\_\allowbreak{}outbox\_\allowbreak{}relay.\allowbreak{}py}, \code{test\_\allowbreak{}workflow\_\allowbreak{}concurrency.\allowbreak{}py}, \code{test\_\allowbreak{}workflows\_\allowbreak{}documents\_\allowbreak{}and\_\allowbreak{}teams.\allowbreak{}py} & Pass \\
 \rl
@@ -72,13 +72,13 @@ FR-DECISION-001 to 008, FR-ENGAGE-001 to 007 & Decision support, engagement & \c
 \rl
 FR-HRIS, FR-ORG (17) & HRIS, organisation & \code{core\_\allowbreak{}hr/\allowbreak{}hris}, \code{org} & \code{core\_\allowbreak{}hr/\allowbreak{}test\_\allowbreak{}hris\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}org\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}document\_\allowbreak{}limits.\allowbreak{}py} & Pass \\
 \rl
-FR-TIME, FR-PAY, FR-ESS (27) & Time, payroll, self-service & \code{core\_\allowbreak{}hr/\allowbreak{}attendance}, \code{payroll}, \code{ess} & \code{core\_\allowbreak{}hr/\allowbreak{}test\_\allowbreak{}time\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}leave\_\allowbreak{}ledger.\allowbreak{}py}, \code{test\_\allowbreak{}payroll\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}payroll\_\allowbreak{}time.\allowbreak{}py}, \code{test\_\allowbreak{}ess\_\allowbreak{}profile\_\allowbreak{}change.\allowbreak{}py} & Pass \\
+FR-TIME, FR-PAY, FR-ESS (28) & Time, payroll, self-service & \code{core\_\allowbreak{}hr/\allowbreak{}attendance}, \code{payroll}, \code{ess} & \code{core\_\allowbreak{}hr/\allowbreak{}test\_\allowbreak{}time\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}leave\_\allowbreak{}ledger.\allowbreak{}py}, \code{test\_\allowbreak{}payroll\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}payroll\_\allowbreak{}time.\allowbreak{}py}, \code{test\_\allowbreak{}ess\_\allowbreak{}profile\_\allowbreak{}change.\allowbreak{}py} & Pass \\
 \rl
-FR-ATS, FR-LIFE (22) & Recruiting, lifecycle & \code{talent/\allowbreak{}recruiting}, \code{lifecycle} & \code{talent/\allowbreak{}test\_\allowbreak{}recruiting\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}recruiting\_\allowbreak{}erasure.\allowbreak{}py}, \code{test\_\allowbreak{}lifecycle\_\allowbreak{}api.\allowbreak{}py} & Pass \\
+FR-ATS, FR-LIFE (25) & Recruiting, lifecycle & \code{talent/\allowbreak{}recruiting}, \code{lifecycle} & \code{talent/\allowbreak{}test\_\allowbreak{}recruiting\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}recruiting\_\allowbreak{}erasure.\allowbreak{}py}, \code{test\_\allowbreak{}lifecycle\_\allowbreak{}api.\allowbreak{}py} & Pass \\
 \rl
 FR-PERF, FR-LEARN, FR-CAREER (27) & Performance, learning, careers & \code{talent/\allowbreak{}performance}, \code{learning}, \code{career} & \code{talent/\allowbreak{}test\_\allowbreak{}performance\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}learning\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}career\_\allowbreak{}moves.\allowbreak{}py} & Pass \\
 \rl
-FR-DASH, FR-FORECAST, FR-SCEN (27) & Dashboard, planning & \code{analytics/\allowbreak{}dashboard}, \code{planning} & \code{analytics/\allowbreak{}test\_\allowbreak{}dashboard\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}dashboard\_\allowbreak{}privacy.\allowbreak{}py}, \code{test\_\allowbreak{}forecast\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}scenario\_\allowbreak{}api.\allowbreak{}py} & Pass \\
+FR-DASH, FR-FORECAST, FR-SCEN (28) & Dashboard, planning & \code{analytics/\allowbreak{}dashboard}, \code{planning} & \code{analytics/\allowbreak{}test\_\allowbreak{}dashboard\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}dashboard\_\allowbreak{}privacy.\allowbreak{}py}, \code{test\_\allowbreak{}forecast\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}scenario\_\allowbreak{}api.\allowbreak{}py} & Pass \\
 \rl
 FR-ATTR, FR-SKILL (18) & Attrition, skills & \code{analytics/\allowbreak{}attrition}, \code{skills} & \code{analytics/\allowbreak{}test\_\allowbreak{}attrition\_\allowbreak{}api.\allowbreak{}py}, \code{test\_\allowbreak{}attrition\_\allowbreak{}fairness.\allowbreak{}py}, \code{test\_\allowbreak{}skills\_\allowbreak{}api.\allowbreak{}py} & Pass \\
 \rl

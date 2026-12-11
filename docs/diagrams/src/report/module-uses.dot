@@ -1,4 +1,4 @@
-// Report copy of src/module-uses.dot (state 11 Dec 2026): same modules, edges and port names.
+// Report copy of src/module-uses.dot (state 11 Dec 2026, wave 3): same modules, edges and port names.
 // Changes for A4 print only: larger text, shorter lines, no title and no legend (both are in the caption).
 digraph uses_report {
   graph [rankdir=TB, fontname="Helvetica", fontsize=15, pad=0.02, nodesep=0.2, ranksep=0.32, newrank=true, compound=true];
@@ -28,6 +28,7 @@ digraph uses_report {
 
   // ports added on 11 Dec 2026 (bold)
   m4 -> m1 [label="LeaveRequests\n(experience\nimplements)", penwidth=2.2];
+  m4 -> m1 [label="Benefits-\nDirectory", penwidth=2.2, constraint=false];
   m1 -> plat [ltail=cluster_business, label="AccountAdmin\n(write), used by\ncore_hr, talent", penwidth=2.2, color="#4D5869"];
 
   // every module uses identity and audit; only talent and experience also use notifications
