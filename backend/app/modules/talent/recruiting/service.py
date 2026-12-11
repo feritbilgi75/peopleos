@@ -24,6 +24,7 @@ from app.modules.talent.recruiting import pipeline as pl
 from app.modules.talent.recruiting import policy
 from app.modules.talent.recruiting.models import (
     TaApplication,
+    TaApplicationCv,
     TaApplicationEvent,
     TaCandidate,
     TaHireDecision,
@@ -35,7 +36,14 @@ from app.modules.talent.recruiting.models import (
     TaScreeningResult,
 )
 from app.modules.talent.recruiting.repository import RecruitingRepository
-from app.modules.talent.recruiting.screening import KeywordTerm, SkillTerm, screen
+from app.modules.talent.recruiting.screening import (
+    CvFileRejected,
+    CvFileTooLarge,
+    KeywordTerm,
+    SkillTerm,
+    check_cv_file,
+    screen,
+)
 from app.modules.talent.recruiting.vocabulary import DEFAULT_SYNONYMS
 from app.platform.audit.service import AuditService, RequestMeta
 from app.platform.identity.accounts import AccountDirectory
@@ -314,6 +322,25 @@ class FeedbackView:
 
 
 @dataclass(frozen=True)
+class CvFileView:
+    """The uploaded CV file's facts. The content itself comes from the download route."""
+
+    filename: str
+    content_type: str
+    size_bytes: int
+    pages: int | None
+    text_truncated: bool
+    uploaded_at: datetime
+
+
+@dataclass(frozen=True)
+class CvDownload:
+    filename: str
+    content_type: str
+    data: bytes
+
+
+@dataclass(frozen=True)
 class ApplicationView:
     id: int
     requisition_id: int
@@ -324,6 +351,8 @@ class ApplicationView:
     candidate: CandidateView | None
     stage: str
     cv_text: str
+    cv_file: CvFileView | None
+    can_edit_cv: bool
     applied_at: datetime
     updated_at: datetime
     history: list[EventView]
@@ -1070,6 +1099,7 @@ class RecruitingService:
         decision = self._repo.decision(app.id)
         moves = self._allowed_moves(p, app, req)
         open_req = pl.accepts_moves(req.status)
+        cv = self._repo.cv_file(app.id)
         return ApplicationView(
             id=app.id,
             requisition_id=req.id,
@@ -1080,6 +1110,19 @@ class RecruitingService:
             candidate=self._candidate_view(p, cand) if cand else None,
             stage=app.stage,
             cv_text=app.cv_text,
+            cv_file=(
+                CvFileView(
+                    cv.filename,
+                    cv.content_type,
+                    cv.size_bytes,
+                    cv.pages,
+                    cv.text_truncated,
+                    _utc(cv.uploaded_at),
+                )
+                if cv
+                else None
+            ),
+            can_edit_cv=not (cand is not None and cand.erased_at is not None),
             applied_at=_utc(app.applied_at),
             updated_at=_utc(app.updated_at),
             history=[
@@ -1241,6 +1284,91 @@ class RecruitingService:
             p, "screening.scored", f"application:{app.id}", rules_version=result.rules_version
         )
         return self._screening_view(row)
+
+    # CV files -----------------------------------------------------------------------------
+    # HR and the requisition's hiring manager (``_application_in_scope``). Anyone else gets
+    # 404 with ``access.denied``. Audit details hold sizes and codes, never the text.
+
+    def _cv_target(self, p: Principal, app_id: int) -> tuple[TaApplication, TaRequisition]:
+        app, req = self._application_in_scope(p, app_id, for_update=True)
+        if app.candidate_id is not None:
+            cand = self._repo.candidate(app.candidate_id)
+            if cand is not None and cand.erased_at is not None:
+                raise Conflict("This candidate's data was erased.", code="candidate_erased")
+        return app, req
+
+    def upload_cv(
+        self, p: Principal, app_id: int, filename: str | None, data: bytes
+    ) -> ApplicationView:
+        """Store the CV file and put its extracted text in ``cv_text`` (FR-ATS-002).
+
+        A refused file writes ``application.cv_rejected`` with the reason code; the API
+        commits it before answering 422 or 413. The text is cut at ``MAX_CV`` characters.
+        """
+        app, req = self._cv_target(p, app_id)
+        try:
+            checked = check_cv_file(filename, data)
+        except (CvFileRejected, CvFileTooLarge) as exc:
+            self._record(p, "application.cv_rejected", f"application:{app.id}", code=exc.code)
+            raise
+        text = checked.text.replace("\x00", "")
+        now = self._now()
+        self._repo.replace_cv_file(
+            TaApplicationCv(
+                application_id=app.id,
+                filename=checked.filename,
+                content_type=checked.content_type,
+                size_bytes=len(data),
+                pages=checked.pages,
+                text_truncated=len(text) > MAX_CV,
+                data=data,
+                uploaded_by_user_id=p.user_id,
+                uploaded_at=now,
+            )
+        )
+        app.cv_text = text[:MAX_CV]
+        self._repo.touch(app, now)
+        self._record(
+            p,
+            "application.cv_uploaded",
+            f"application:{app.id}",
+            content_type=checked.content_type,
+            size_bytes=len(data),
+            pages=checked.pages,
+        )
+        return self._application_view(p, app, req)
+
+    def download_cv(self, p: Principal, app_id: int) -> CvDownload:
+        app, _ = self._application_in_scope(p, app_id)
+        row = self._repo.cv_file(app.id)
+        if row is None:
+            raise NotFound("This application has no CV file.")
+        self._record(p, "application.cv_downloaded", f"application:{app.id}")
+        return CvDownload(row.filename, row.content_type, row.data)
+
+    def delete_cv(self, p: Principal, app_id: int) -> ApplicationView:
+        """Delete the stored file. The text stays: it is what the screening read, and HR can
+        clear or correct it with ``update_cv_text``."""
+        app, req = self._application_in_scope(p, app_id, for_update=True)
+        if not self._repo.delete_cv_file(app.id):
+            raise NotFound("This application has no CV file.")
+        self._repo.touch(app, self._now())
+        self._record(p, "application.cv_deleted", f"application:{app.id}")
+        return self._application_view(p, app, req)
+
+    def update_cv_text(self, p: Principal, app_id: int, cv_text: str) -> ApplicationView:
+        """HR or the hiring manager corrects the extracted text. Screen again to rescore."""
+        if len(cv_text) > MAX_CV:
+            raise InvalidInput(
+                f"The CV text can have at most {MAX_CV} characters.", field="cv_text"
+            )
+        app, req = self._cv_target(p, app_id)
+        app.cv_text = cv_text.replace("\x00", "")
+        self._repo.touch(app, self._now())
+        self._record(
+            p, "application.cv_text_updated", f"application:{app.id}", length=len(app.cv_text)
+        )
+        return self._application_view(p, app, req)
 
     # Interviews ---------------------------------------------------------------------------
 
