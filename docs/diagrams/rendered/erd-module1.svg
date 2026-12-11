@@ -9,12 +9,12 @@
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(4 846.52)">
 <title>erd_module1</title>
 <polygon fill="white" stroke="none" points="-4,4 -4,-846.52 1975,-846.52 1975,4 -4,4"/>
-<text xml:space="preserve" text-anchor="start" x="8" y="-829.62" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00">PeopleOS — Module 1 (Core HR) data model: 25 tables, prefix hr_</text>
+<text xml:space="preserve" text-anchor="start" x="8" y="-829.62" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00">PeopleOS — Module 1 (Core HR) data model: 26 tables, prefix hr_</text>
 <text xml:space="preserve" text-anchor="start" x="8" y="-818.62" font-family="Helvetica,sans-Serif" font-size="11.00">Purpose: tables owned by Module 1, grouped by sub&#45;module. Solid edge = foreign key (crow&#39;s foot = many). Dashed edge or &quot;~ table&quot; = id stored by value, no FK across modules (ADR&#45;004).</text>
 <text xml:space="preserve" text-anchor="start" x="8" y="-807.62" font-family="Helvetica,sans-Serif" font-size="11.00">PK bold. *_user_id columns hold identity_user ids by value and are not drawn. Privacy classes: docs/architecture/DATA_DICTIONARY.md.</text>
 <text xml:space="preserve" text-anchor="start" x="8" y="-796.62" font-family="Helvetica,sans-Serif" font-size="11.00">Only key columns are shown; &quot;+ n more columns&quot; counts the rest (full list in the data dictionary).</text>
 <text xml:space="preserve" text-anchor="start" x="8" y="-785.62" font-family="Helvetica,sans-Serif" font-size="11.00">Nearly every table has employee_id → hr_employee (a real foreign key). It is written in the rows but not drawn as an edge, to keep the diagram readable.</text>
-<text xml:space="preserve" text-anchor="start" x="8" y="-774.62" font-family="Helvetica,sans-Serif" font-size="11.00">Bold border = table added on 10 Dec 2026 (migration ess_profile_change).</text>
+<text xml:space="preserve" text-anchor="start" x="8" y="-774.62" font-family="Helvetica,sans-Serif" font-size="11.00">Bold border = table added on 10 Dec 2026 (migration ess_profile_change) or on 11 Dec 2026 (migration payroll_overtime_paid_week). Bold edge = its foreign key.</text>
 <g id="clust1" class="cluster">
 <title>cluster_0</title>
 <path fill="none" stroke="#c4cad1" d="M607,-381.4C607,-381.4 978,-381.4 978,-381.4 984,-381.4 990,-387.4 990,-393.4 990,-393.4 990,-541.8 990,-541.8 990,-547.8 984,-553.8 978,-553.8 978,-553.8 607,-553.8 607,-553.8 601,-553.8 595,-547.8 595,-541.8 595,-541.8 595,-393.4 595,-393.4 595,-387.4 601,-381.4 607,-381.4"/>
@@ -22,8 +22,8 @@
 </g>
 <g id="clust3" class="cluster">
 <title>cluster_1</title>
-<path fill="none" stroke="#c4cad1" d="M638,-8C638,-8 1238,-8 1238,-8 1244,-8 1250,-14 1250,-20 1250,-20 1250,-341.8 1250,-341.8 1250,-347.8 1244,-353.8 1238,-353.8 1238,-353.8 638,-353.8 638,-353.8 632,-353.8 626,-347.8 626,-341.8 626,-341.8 626,-20 626,-20 626,-14 632,-8 638,-8"/>
-<text xml:space="preserve" text-anchor="middle" x="645.95" y="-340.8" font-family="Helvetica,sans-Serif" font-size="10.00">HRIS</text>
+<path fill="none" stroke="#c4cad1" d="M711,-8C711,-8 1311,-8 1311,-8 1317,-8 1323,-14 1323,-20 1323,-20 1323,-341.8 1323,-341.8 1323,-347.8 1317,-353.8 1311,-353.8 1311,-353.8 711,-353.8 711,-353.8 705,-353.8 699,-347.8 699,-341.8 699,-341.8 699,-20 699,-20 699,-14 705,-8 711,-8"/>
+<text xml:space="preserve" text-anchor="middle" x="718.95" y="-340.8" font-family="Helvetica,sans-Serif" font-size="10.00">HRIS</text>
 </g>
 <g id="clust6" class="cluster">
 <title>cluster_2</title>
@@ -32,7 +32,7 @@
 </g>
 <g id="clust9" class="cluster">
 <title>cluster_3</title>
-<path fill="none" stroke="#c4cad1" d="M20,-198.2C20,-198.2 575,-198.2 575,-198.2 581,-198.2 587,-204.2 587,-210.2 587,-210.2 587,-733.4 587,-733.4 587,-739.4 581,-745.4 575,-745.4 575,-745.4 20,-745.4 20,-745.4 14,-745.4 8,-739.4 8,-733.4 8,-733.4 8,-210.2 8,-210.2 8,-204.2 14,-198.2 20,-198.2"/>
+<path fill="none" stroke="#c4cad1" d="M20,-180.4C20,-180.4 575,-180.4 575,-180.4 581,-180.4 587,-186.4 587,-192.4 587,-192.4 587,-733.4 587,-733.4 587,-739.4 581,-745.4 575,-745.4 575,-745.4 20,-745.4 20,-745.4 14,-745.4 8,-739.4 8,-733.4 8,-733.4 8,-192.4 8,-192.4 8,-186.4 14,-180.4 20,-180.4"/>
 <text xml:space="preserve" text-anchor="middle" x="59.92" y="-732.4" font-family="Helvetica,sans-Serif" font-size="10.00">Payroll and benefits</text>
 </g>
 <g id="clust13" class="cluster">
@@ -53,7 +53,7 @@
 <text xml:space="preserve" text-anchor="start" x="606.83" y="-412" font-family="Helvetica,sans-Serif" font-size="9.00">parent_id → hr_department</text>
 </g>
 <!-- hr_department&#45;&gt;hr_department -->
-<g id="edge11" class="edge">
+<g id="edge12" class="edge">
 <title>hr_department&#45;&gt;hr_department</title>
 <path fill="none" stroke="#4d5869" d="M753.72,-472.73C764.2,-470.18 771.17,-465.14 771.17,-457.6 771.17,-451.4 766.47,-446.9 758.98,-444.07"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="750.98,-478.37 749.03,-468.56 750.99,-468.17 752.94,-477.98 750.98,-478.37"/>
@@ -75,7 +75,7 @@
 <text xml:space="preserve" text-anchor="start" x="814.46" y="-395.2" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 3 more columns</text>
 </g>
 <!-- hr_department&#45;&gt;hr_position -->
-<g id="edge12" class="edge">
+<g id="edge13" class="edge">
 <title>hr_department&#45;&gt;hr_position</title>
 <path fill="none" stroke="#4d5869" d="M753.77,-457.6C769.33,-457.6 784.9,-457.6 800.46,-457.6"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="749.94,-462.6 749.94,-452.6 751.94,-452.6 751.94,-462.6 749.94,-462.6"/>
@@ -85,56 +85,56 @@
 <!-- hr_employee -->
 <g id="node3" class="node">
 <title>hr_employee</title>
-<polygon fill="#e8eefd" stroke="none" points="792.71,-172.6 792.71,-325.8 929.29,-325.8 929.29,-172.6 792.71,-172.6"/>
-<polygon fill="none" stroke="black" points="792.71,-172.6 792.71,-325.8 929.29,-325.8 929.29,-172.6 792.71,-172.6"/>
-<text xml:space="preserve" text-anchor="start" x="833.24" y="-314.7" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_employee</text>
-<text xml:space="preserve" text-anchor="start" x="796.71" y="-297.9" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
-<text xml:space="preserve" text-anchor="start" x="796.71" y="-279.2" font-family="Helvetica,sans-Serif" font-size="9.00">employee_number (unique)</text>
-<text xml:space="preserve" text-anchor="start" x="796.71" y="-262.4" font-family="Helvetica,sans-Serif" font-size="9.00">work_email (unique)</text>
-<text xml:space="preserve" text-anchor="start" x="796.71" y="-245.6" font-family="Helvetica,sans-Serif" font-size="9.00">department_id → hr_department</text>
-<text xml:space="preserve" text-anchor="start" x="796.71" y="-228.8" font-family="Helvetica,sans-Serif" font-size="9.00">manager_id → hr_employee</text>
-<text xml:space="preserve" text-anchor="start" x="796.71" y="-212" font-family="Helvetica,sans-Serif" font-size="9.00">status</text>
-<text xml:space="preserve" text-anchor="start" x="796.71" y="-195.2" font-family="Helvetica,sans-Serif" font-size="9.00">position_id → hr_position</text>
-<text xml:space="preserve" text-anchor="start" x="796.71" y="-178.4" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 13 more columns</text>
+<polygon fill="#e8eefd" stroke="none" points="706.71,-172.6 706.71,-325.8 843.29,-325.8 843.29,-172.6 706.71,-172.6"/>
+<polygon fill="none" stroke="black" points="706.71,-172.6 706.71,-325.8 843.29,-325.8 843.29,-172.6 706.71,-172.6"/>
+<text xml:space="preserve" text-anchor="start" x="747.24" y="-314.7" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_employee</text>
+<text xml:space="preserve" text-anchor="start" x="710.71" y="-297.9" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
+<text xml:space="preserve" text-anchor="start" x="710.71" y="-279.2" font-family="Helvetica,sans-Serif" font-size="9.00">employee_number (unique)</text>
+<text xml:space="preserve" text-anchor="start" x="710.71" y="-262.4" font-family="Helvetica,sans-Serif" font-size="9.00">work_email (unique)</text>
+<text xml:space="preserve" text-anchor="start" x="710.71" y="-245.6" font-family="Helvetica,sans-Serif" font-size="9.00">department_id → hr_department</text>
+<text xml:space="preserve" text-anchor="start" x="710.71" y="-228.8" font-family="Helvetica,sans-Serif" font-size="9.00">manager_id → hr_employee</text>
+<text xml:space="preserve" text-anchor="start" x="710.71" y="-212" font-family="Helvetica,sans-Serif" font-size="9.00">status</text>
+<text xml:space="preserve" text-anchor="start" x="710.71" y="-195.2" font-family="Helvetica,sans-Serif" font-size="9.00">position_id → hr_position</text>
+<text xml:space="preserve" text-anchor="start" x="710.71" y="-178.4" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 13 more columns</text>
 </g>
 <!-- hr_department&#45;&gt;hr_employee -->
-<g id="edge14" class="edge">
+<g id="edge15" class="edge">
 <title>hr_department&#45;&gt;hr_employee</title>
-<path fill="none" stroke="#4d5869" d="M688.61,-402.08C694.73,-386.83 703.76,-371.73 717,-361.8 739.93,-344.6 756.11,-368.01 781,-353.8 790.59,-348.32 799.43,-341.19 807.45,-333.23"/>
-<polygon fill="#4d5869" stroke="#4d5869" points="691.98,-407.23 682.65,-403.65 683.36,-401.78 692.7,-405.37 691.98,-407.23"/>
-<polyline fill="none" stroke="#4d5869" points="686.96,-406.38 688.75,-401.71"/>
-<polygon fill="#4d5869" stroke="#4d5869" points="807.47,-333.2 817.62,-329.04 811.14,-329.33 814.12,-326.19 814.12,-326.19 814.12,-326.19 811.14,-329.33 811.09,-322.85 807.47,-333.2"/>
+<path fill="none" stroke="#4d5869" d="M725.52,-402.5C732.84,-392.64 739.69,-382.08 745,-371.4 750.56,-360.22 755.14,-347.94 758.89,-335.61"/>
+<polygon fill="#4d5869" stroke="#4d5869" points="727.18,-408.6 719.2,-402.57 720.41,-400.97 728.39,-407 727.18,-408.6"/>
+<polyline fill="none" stroke="#4d5869" points="722.59,-406.38 725.6,-402.39"/>
+<polygon fill="#4d5869" stroke="#4d5869" points="758.88,-335.67 765.97,-327.3 760.35,-330.54 761.55,-326.38 761.55,-326.38 761.55,-326.38 760.35,-330.54 757.32,-324.81 758.88,-335.67"/>
 </g>
 <!-- hr_department&#45;&gt;hr_employee -->
-<g id="edge23" class="edge">
+<g id="edge25" class="edge">
 <title>hr_department&#45;&gt;hr_employee</title>
-<path fill="none" stroke="#4d5869" stroke-dasharray="5,2" d="M742.54,-406.3C755.25,-395.41 768,-383.51 779,-371.4 791.64,-357.48 803.82,-341.48 814.76,-325.77"/>
-<text xml:space="preserve" text-anchor="middle" x="820.61" y="-364.2" font-family="Helvetica,sans-Serif" font-size="8.00">head_employee_id</text>
+<path fill="none" stroke="#4d5869" stroke-dasharray="5,2" d="M666.65,-406.62C665.83,-391.78 666.95,-375.76 672.39,-361.8 679.99,-342.3 692.77,-324.16 706.77,-308.4"/>
+<text xml:space="preserve" text-anchor="middle" x="706.2" y="-364.2" font-family="Helvetica,sans-Serif" font-size="8.00">head_employee_id</text>
 </g>
 <!-- hr_job_history -->
 <g id="node4" class="node">
 <title>hr_job_history</title>
-<polygon fill="#e8eefd" stroke="none" points="633.71,-181 633.71,-317.4 770.29,-317.4 770.29,-181 633.71,-181"/>
-<polygon fill="none" stroke="black" points="633.71,-181 633.71,-317.4 770.29,-317.4 770.29,-181 633.71,-181"/>
-<text xml:space="preserve" text-anchor="start" x="670.74" y="-306.3" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_job_history</text>
-<text xml:space="preserve" text-anchor="start" x="637.71" y="-289.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
-<text xml:space="preserve" text-anchor="start" x="637.71" y="-270.8" font-family="Helvetica,sans-Serif" font-size="9.00">employee_id → hr_employee</text>
-<text xml:space="preserve" text-anchor="start" x="637.71" y="-254" font-family="Helvetica,sans-Serif" font-size="9.00">change_type</text>
-<text xml:space="preserve" text-anchor="start" x="637.71" y="-237.2" font-family="Helvetica,sans-Serif" font-size="9.00">department_id → hr_department</text>
-<text xml:space="preserve" text-anchor="start" x="637.71" y="-220.4" font-family="Helvetica,sans-Serif" font-size="9.00">manager_id → hr_employee</text>
-<text xml:space="preserve" text-anchor="start" x="637.71" y="-203.6" font-family="Helvetica,sans-Serif" font-size="9.00">position_id ~ hr_position</text>
-<text xml:space="preserve" text-anchor="start" x="637.71" y="-186.8" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 7 more columns</text>
+<polygon fill="#e8eefd" stroke="none" points="883.71,-181 883.71,-317.4 1020.29,-317.4 1020.29,-181 883.71,-181"/>
+<polygon fill="none" stroke="black" points="883.71,-181 883.71,-317.4 1020.29,-317.4 1020.29,-181 883.71,-181"/>
+<text xml:space="preserve" text-anchor="start" x="920.74" y="-306.3" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_job_history</text>
+<text xml:space="preserve" text-anchor="start" x="887.71" y="-289.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
+<text xml:space="preserve" text-anchor="start" x="887.71" y="-270.8" font-family="Helvetica,sans-Serif" font-size="9.00">employee_id → hr_employee</text>
+<text xml:space="preserve" text-anchor="start" x="887.71" y="-254" font-family="Helvetica,sans-Serif" font-size="9.00">change_type</text>
+<text xml:space="preserve" text-anchor="start" x="887.71" y="-237.2" font-family="Helvetica,sans-Serif" font-size="9.00">department_id → hr_department</text>
+<text xml:space="preserve" text-anchor="start" x="887.71" y="-220.4" font-family="Helvetica,sans-Serif" font-size="9.00">manager_id → hr_employee</text>
+<text xml:space="preserve" text-anchor="start" x="887.71" y="-203.6" font-family="Helvetica,sans-Serif" font-size="9.00">position_id ~ hr_position</text>
+<text xml:space="preserve" text-anchor="start" x="887.71" y="-186.8" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 7 more columns</text>
 </g>
 <!-- hr_department&#45;&gt;hr_job_history -->
-<g id="edge17" class="edge">
+<g id="edge18" class="edge">
 <title>hr_department&#45;&gt;hr_job_history</title>
-<path fill="none" stroke="#4d5869" d="M682.93,-401.59C685.8,-378.77 689.19,-351.89 692.3,-327.17"/>
-<polygon fill="#4d5869" stroke="#4d5869" points="687.41,-406.01 677.49,-404.76 677.74,-402.77 687.66,-404.02 687.41,-406.01"/>
-<polyline fill="none" stroke="#4d5869" points="682.33,-406.37 682.95,-401.41"/>
-<polygon fill="#4d5869" stroke="#4d5869" points="692.28,-327.35 698,-317.99 692.95,-322.05 693.49,-317.76 693.49,-317.76 693.49,-317.76 692.95,-322.05 689.07,-316.86 692.28,-327.35"/>
+<path fill="none" stroke="#4d5869" d="M751.67,-403.85C777.15,-388.2 806.4,-372.43 835,-361.8 850.77,-355.94 857.77,-362.78 872,-353.8 884.1,-346.16 895.09,-336.01 904.78,-325.05"/>
+<polygon fill="#4d5869" stroke="#4d5869" points="751.09,-410.09 745.83,-401.59 747.53,-400.53 752.79,-409.04 751.09,-410.09"/>
+<polyline fill="none" stroke="#4d5869" points="747.61,-406.36 751.86,-403.73"/>
+<polygon fill="#4d5869" stroke="#4d5869" points="904.61,-325.25 914.5,-320.51 908.05,-321.17 910.85,-317.86 910.85,-317.86 910.85,-317.86 908.05,-321.17 907.62,-314.71 904.61,-325.25"/>
 </g>
 <!-- hr_position&#45;&gt;hr_position -->
-<g id="edge13" class="edge">
+<g id="edge14" class="edge">
 <title>hr_position&#45;&gt;hr_position</title>
 <path fill="none" stroke="#4d5869" d="M968.14,-472.57C978.62,-469.98 985.54,-464.99 985.54,-457.6 985.54,-451.53 980.87,-447.08 973.39,-444.25"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="965.42,-478.23 963.42,-468.43 965.37,-468.03 967.38,-477.82 965.42,-478.23"/>
@@ -142,75 +142,75 @@
 <polygon fill="#4d5869" stroke="#4d5869" points="973.44,-444.26 964.89,-437.4 968.28,-442.93 964.09,-441.84 964.09,-441.84 964.09,-441.84 968.28,-442.93 962.63,-446.11 973.44,-444.26"/>
 </g>
 <!-- hr_position&#45;&gt;hr_employee -->
-<g id="edge16" class="edge">
+<g id="edge17" class="edge">
 <title>hr_position&#45;&gt;hr_employee</title>
-<path fill="none" stroke="#4d5869" d="M877.95,-384.75C875.95,-368.87 873.81,-351.9 871.75,-335.54"/>
-<polygon fill="#4d5869" stroke="#4d5869" points="883.39,-387.97 873.47,-389.22 873.22,-387.24 883.14,-385.99 883.39,-387.97"/>
-<polyline fill="none" stroke="#4d5869" points="878.56,-389.59 877.93,-384.63"/>
-<polygon fill="#4d5869" stroke="#4d5869" points="871.77,-335.71 874.99,-325.23 871.1,-330.42 870.56,-326.12 870.56,-326.12 870.56,-326.12 871.1,-330.42 866.06,-326.35 871.77,-335.71"/>
+<path fill="none" stroke="#4d5869" d="M839.29,-385.71C836.41,-380.91 833.62,-376.11 831,-371.4 824.59,-359.86 818.25,-347.45 812.28,-335.13"/>
+<polygon fill="#4d5869" stroke="#4d5869" points="845.49,-386.29 836.94,-391.47 835.9,-389.76 844.45,-384.58 845.49,-386.29"/>
+<polyline fill="none" stroke="#4d5869" points="841.73,-389.74 839.14,-385.46"/>
+<polygon fill="#4d5869" stroke="#4d5869" points="812.25,-335.07 812,-324.1 809.95,-330.25 808.08,-326.35 808.08,-326.35 808.08,-326.35 809.95,-330.25 803.88,-327.99 812.25,-335.07"/>
 </g>
 <!-- hr_employee&#45;&gt;hr_employee -->
-<g id="edge15" class="edge">
+<g id="edge16" class="edge">
 <title>hr_employee&#45;&gt;hr_employee</title>
-<path fill="none" stroke="#4d5869" d="M933.8,-265.25C944.26,-262.67 951.29,-257.33 951.29,-249.2 951.29,-242.52 946.54,-237.72 939.05,-234.8"/>
-<polygon fill="#4d5869" stroke="#4d5869" points="931.07,-270.89 929.12,-261.08 931.08,-260.69 933.03,-270.5 931.07,-270.89"/>
-<polyline fill="none" stroke="#4d5869" points="929.12,-266.18 934.02,-265.2"/>
-<polygon fill="#4d5869" stroke="#4d5869" points="939.12,-234.81 930.57,-227.95 933.96,-233.48 929.76,-232.39 929.76,-232.39 929.76,-232.39 933.96,-233.48 928.31,-236.66 939.12,-234.81"/>
+<path fill="none" stroke="#4d5869" d="M847.8,-265.25C858.26,-262.67 865.29,-257.33 865.29,-249.2 865.29,-242.52 860.54,-237.72 853.05,-234.8"/>
+<polygon fill="#4d5869" stroke="#4d5869" points="845.07,-270.89 843.12,-261.08 845.08,-260.69 847.03,-270.5 845.07,-270.89"/>
+<polyline fill="none" stroke="#4d5869" points="843.12,-266.18 848.02,-265.2"/>
+<polygon fill="#4d5869" stroke="#4d5869" points="853.12,-234.81 844.57,-227.95 847.96,-233.48 843.76,-232.39 843.76,-232.39 843.76,-232.39 847.96,-233.48 842.31,-236.66 853.12,-234.81"/>
 </g>
 <!-- hr_document -->
 <g id="node7" class="node">
 <title>hr_document</title>
-<polygon fill="#e8eefd" stroke="none" points="799.22,-16 799.22,-135.6 922.78,-135.6 922.78,-16 799.22,-16"/>
-<polygon fill="none" stroke="black" points="799.22,-16 799.22,-135.6 922.78,-135.6 922.78,-16 799.22,-16"/>
-<text xml:space="preserve" text-anchor="start" x="832.5" y="-124.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_document</text>
-<text xml:space="preserve" text-anchor="start" x="803.22" y="-107.7" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
-<text xml:space="preserve" text-anchor="start" x="803.22" y="-89" font-family="Helvetica,sans-Serif" font-size="9.00">employee_id → hr_employee</text>
-<text xml:space="preserve" text-anchor="start" x="803.22" y="-72.2" font-family="Helvetica,sans-Serif" font-size="9.00">category</text>
-<text xml:space="preserve" text-anchor="start" x="803.22" y="-55.4" font-family="Helvetica,sans-Serif" font-size="9.00">title</text>
-<text xml:space="preserve" text-anchor="start" x="803.22" y="-38.6" font-family="Helvetica,sans-Serif" font-size="9.00">visibility</text>
-<text xml:space="preserve" text-anchor="start" x="803.22" y="-21.8" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 8 more columns</text>
+<polygon fill="#e8eefd" stroke="none" points="713.22,-16 713.22,-135.6 836.78,-135.6 836.78,-16 713.22,-16"/>
+<polygon fill="none" stroke="black" points="713.22,-16 713.22,-135.6 836.78,-135.6 836.78,-16 713.22,-16"/>
+<text xml:space="preserve" text-anchor="start" x="746.5" y="-124.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_document</text>
+<text xml:space="preserve" text-anchor="start" x="717.22" y="-107.7" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
+<text xml:space="preserve" text-anchor="start" x="717.22" y="-89" font-family="Helvetica,sans-Serif" font-size="9.00">employee_id → hr_employee</text>
+<text xml:space="preserve" text-anchor="start" x="717.22" y="-72.2" font-family="Helvetica,sans-Serif" font-size="9.00">category</text>
+<text xml:space="preserve" text-anchor="start" x="717.22" y="-55.4" font-family="Helvetica,sans-Serif" font-size="9.00">title</text>
+<text xml:space="preserve" text-anchor="start" x="717.22" y="-38.6" font-family="Helvetica,sans-Serif" font-size="9.00">visibility</text>
+<text xml:space="preserve" text-anchor="start" x="717.22" y="-21.8" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 8 more columns</text>
 </g>
 <!-- hr_employee&#45;&gt;hr_document -->
 <!-- hr_job_history&#45;&gt;hr_position -->
-<g id="edge25" class="edge">
+<g id="edge27" class="edge">
 <title>hr_job_history&#45;&gt;hr_position</title>
-<path fill="none" stroke="#4d5869" stroke-dasharray="5,2" d="M707.66,-317.28C712.47,-337.05 720.95,-357.17 735.75,-371.4 749.66,-384.77 760.37,-373.56 778,-381.4 788.92,-386.25 799.91,-392.24 810.48,-398.7"/>
-<text xml:space="preserve" text-anchor="middle" x="754.88" y="-364.2" font-family="Helvetica,sans-Serif" font-size="8.00">position_id</text>
+<path fill="none" stroke="#4d5869" stroke-dasharray="5,2" d="M952.33,-317.13C950.86,-335.12 947.81,-354.31 942,-371.4 939.9,-377.57 937.26,-383.73 934.28,-389.77"/>
+<text xml:space="preserve" text-anchor="middle" x="964" y="-364.2" font-family="Helvetica,sans-Serif" font-size="8.00">position_id</text>
 </g>
 <!-- hr_qualification -->
 <g id="node8" class="node">
 <title>hr_qualification</title>
-<polygon fill="#e8eefd" stroke="none" points="640.22,-24.4 640.22,-127.2 763.78,-127.2 763.78,-24.4 640.22,-24.4"/>
-<polygon fill="none" stroke="black" points="640.22,-24.4 640.22,-127.2 763.78,-127.2 763.78,-24.4 640.22,-24.4"/>
-<text xml:space="preserve" text-anchor="start" x="668.5" y="-116.1" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_qualification</text>
-<text xml:space="preserve" text-anchor="start" x="644.22" y="-99.3" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
-<text xml:space="preserve" text-anchor="start" x="644.22" y="-80.6" font-family="Helvetica,sans-Serif" font-size="9.00">employee_id → hr_employee</text>
-<text xml:space="preserve" text-anchor="start" x="644.22" y="-63.8" font-family="Helvetica,sans-Serif" font-size="9.00">kind</text>
-<text xml:space="preserve" text-anchor="start" x="644.22" y="-47" font-family="Helvetica,sans-Serif" font-size="9.00">title</text>
-<text xml:space="preserve" text-anchor="start" x="644.22" y="-30.2" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 3 more columns</text>
+<polygon fill="#e8eefd" stroke="none" points="890.22,-24.4 890.22,-127.2 1013.78,-127.2 1013.78,-24.4 890.22,-24.4"/>
+<polygon fill="none" stroke="black" points="890.22,-24.4 890.22,-127.2 1013.78,-127.2 1013.78,-24.4 890.22,-24.4"/>
+<text xml:space="preserve" text-anchor="start" x="918.5" y="-116.1" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_qualification</text>
+<text xml:space="preserve" text-anchor="start" x="894.22" y="-99.3" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
+<text xml:space="preserve" text-anchor="start" x="894.22" y="-80.6" font-family="Helvetica,sans-Serif" font-size="9.00">employee_id → hr_employee</text>
+<text xml:space="preserve" text-anchor="start" x="894.22" y="-63.8" font-family="Helvetica,sans-Serif" font-size="9.00">kind</text>
+<text xml:space="preserve" text-anchor="start" x="894.22" y="-47" font-family="Helvetica,sans-Serif" font-size="9.00">title</text>
+<text xml:space="preserve" text-anchor="start" x="894.22" y="-30.2" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 3 more columns</text>
 </g>
 <!-- hr_job_history&#45;&gt;hr_qualification -->
 <!-- hr_contract -->
 <g id="node5" class="node">
 <title>hr_contract</title>
-<polygon fill="#e8eefd" stroke="none" points="969.22,-197.8 969.22,-300.6 1092.78,-300.6 1092.78,-197.8 969.22,-197.8"/>
-<polygon fill="none" stroke="black" points="969.22,-197.8 969.22,-300.6 1092.78,-300.6 1092.78,-197.8 969.22,-197.8"/>
-<text xml:space="preserve" text-anchor="start" x="1006.24" y="-289.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_contract</text>
-<text xml:space="preserve" text-anchor="start" x="973.22" y="-272.7" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
-<text xml:space="preserve" text-anchor="start" x="973.22" y="-254" font-family="Helvetica,sans-Serif" font-size="9.00">employee_id → hr_employee</text>
-<text xml:space="preserve" text-anchor="start" x="973.22" y="-237.2" font-family="Helvetica,sans-Serif" font-size="9.00">contract_type</text>
-<text xml:space="preserve" text-anchor="start" x="973.22" y="-220.4" font-family="Helvetica,sans-Serif" font-size="9.00">status</text>
-<text xml:space="preserve" text-anchor="start" x="973.22" y="-203.6" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 6 more columns</text>
+<polygon fill="#e8eefd" stroke="none" points="1042.22,-197.8 1042.22,-300.6 1165.78,-300.6 1165.78,-197.8 1042.22,-197.8"/>
+<polygon fill="none" stroke="black" points="1042.22,-197.8 1042.22,-300.6 1165.78,-300.6 1165.78,-197.8 1042.22,-197.8"/>
+<text xml:space="preserve" text-anchor="start" x="1079.24" y="-289.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_contract</text>
+<text xml:space="preserve" text-anchor="start" x="1046.22" y="-272.7" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
+<text xml:space="preserve" text-anchor="start" x="1046.22" y="-254" font-family="Helvetica,sans-Serif" font-size="9.00">employee_id → hr_employee</text>
+<text xml:space="preserve" text-anchor="start" x="1046.22" y="-237.2" font-family="Helvetica,sans-Serif" font-size="9.00">contract_type</text>
+<text xml:space="preserve" text-anchor="start" x="1046.22" y="-220.4" font-family="Helvetica,sans-Serif" font-size="9.00">status</text>
+<text xml:space="preserve" text-anchor="start" x="1046.22" y="-203.6" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 6 more columns</text>
 </g>
 <!-- hr_compensation -->
 <g id="node6" class="node">
 <title>hr_compensation</title>
-<polygon fill="#e8eefd" stroke="none" points="1114.47,-223 1114.47,-275.4 1241.53,-275.4 1241.53,-223 1114.47,-223"/>
-<polygon fill="none" stroke="black" points="1114.47,-223 1114.47,-275.4 1241.53,-275.4 1241.53,-223 1114.47,-223"/>
-<text xml:space="preserve" text-anchor="start" x="1140.49" y="-264.3" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_compensation</text>
-<text xml:space="preserve" text-anchor="start" x="1118.47" y="-247.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">employee_id</text>
-<text xml:space="preserve" text-anchor="start" x="1172.99" y="-247.5" font-family="Helvetica,sans-Serif" font-size="9.00"> → hr_employee</text>
-<text xml:space="preserve" text-anchor="start" x="1118.47" y="-228.8" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 5 more columns</text>
+<polygon fill="#e8eefd" stroke="none" points="1187.47,-223 1187.47,-275.4 1314.53,-275.4 1314.53,-223 1187.47,-223"/>
+<polygon fill="none" stroke="black" points="1187.47,-223 1187.47,-275.4 1314.53,-275.4 1314.53,-223 1187.47,-223"/>
+<text xml:space="preserve" text-anchor="start" x="1213.49" y="-264.3" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_compensation</text>
+<text xml:space="preserve" text-anchor="start" x="1191.47" y="-247.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">employee_id</text>
+<text xml:space="preserve" text-anchor="start" x="1245.99" y="-247.5" font-family="Helvetica,sans-Serif" font-size="9.00"> → hr_employee</text>
+<text xml:space="preserve" text-anchor="start" x="1191.47" y="-228.8" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 5 more columns</text>
 </g>
 <!-- hr_timesheet -->
 <g id="node9" class="node">
@@ -238,7 +238,7 @@
 <text xml:space="preserve" text-anchor="start" x="1375.22" y="-620.4" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 6 more columns</text>
 </g>
 <!-- hr_timesheet&#45;&gt;hr_time_entry -->
-<g id="edge18" class="edge">
+<g id="edge19" class="edge">
 <title>hr_timesheet&#45;&gt;hr_time_entry</title>
 <path fill="none" stroke="#4d5869" d="M1332.59,-657.6C1342.09,-657.6 1351.58,-657.6 1361.08,-657.6"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="1328.83,-662.6 1328.83,-652.6 1330.83,-652.6 1330.83,-662.6 1328.83,-662.6"/>
@@ -309,14 +309,14 @@
 <!-- hr_benefit_plan -->
 <g id="node19" class="node">
 <title>hr_benefit_plan</title>
-<polygon fill="#e8eefd" stroke="none" points="40.11,-406.2 40.11,-509 119.89,-509 119.89,-406.2 40.11,-406.2"/>
-<polygon fill="none" stroke="black" points="40.11,-406.2 40.11,-509 119.89,-509 119.89,-406.2 40.11,-406.2"/>
-<text xml:space="preserve" text-anchor="start" x="46.49" y="-497.9" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_benefit_plan</text>
-<text xml:space="preserve" text-anchor="start" x="44.11" y="-481.1" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
-<text xml:space="preserve" text-anchor="start" x="44.11" y="-462.4" font-family="Helvetica,sans-Serif" font-size="9.00">code (unique)</text>
-<text xml:space="preserve" text-anchor="start" x="44.11" y="-445.6" font-family="Helvetica,sans-Serif" font-size="9.00">name</text>
-<text xml:space="preserve" text-anchor="start" x="44.11" y="-428.8" font-family="Helvetica,sans-Serif" font-size="9.00">kind</text>
-<text xml:space="preserve" text-anchor="start" x="44.11" y="-412" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 4 more columns</text>
+<polygon fill="#e8eefd" stroke="none" points="16.11,-406.2 16.11,-509 95.89,-509 95.89,-406.2 16.11,-406.2"/>
+<polygon fill="none" stroke="black" points="16.11,-406.2 16.11,-509 95.89,-509 95.89,-406.2 16.11,-406.2"/>
+<text xml:space="preserve" text-anchor="start" x="22.49" y="-497.9" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_benefit_plan</text>
+<text xml:space="preserve" text-anchor="start" x="20.11" y="-481.1" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
+<text xml:space="preserve" text-anchor="start" x="20.11" y="-462.4" font-family="Helvetica,sans-Serif" font-size="9.00">code (unique)</text>
+<text xml:space="preserve" text-anchor="start" x="20.11" y="-445.6" font-family="Helvetica,sans-Serif" font-size="9.00">name</text>
+<text xml:space="preserve" text-anchor="start" x="20.11" y="-428.8" font-family="Helvetica,sans-Serif" font-size="9.00">kind</text>
+<text xml:space="preserve" text-anchor="start" x="20.11" y="-412" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 4 more columns</text>
 </g>
 <!-- hr_bonus&#45;&gt;hr_benefit_plan -->
 <!-- hr_payroll_run -->
@@ -331,7 +331,7 @@
 <text xml:space="preserve" text-anchor="start" x="197.61" y="-620.4" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 11 more columns</text>
 </g>
 <!-- hr_payroll_run&#45;&gt;hr_bonus -->
-<g id="edge19" class="edge">
+<g id="edge20" class="edge">
 <title>hr_payroll_run&#45;&gt;hr_bonus</title>
 <path fill="none" stroke="#4d5869" d="M188.84,-657.6C179.37,-657.6 169.91,-657.6 160.44,-657.6"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="192.79,-652.6 192.79,-662.6 190.79,-662.6 190.79,-652.6 192.79,-652.6"/>
@@ -352,7 +352,7 @@
 <text xml:space="preserve" text-anchor="start" x="448.84" y="-603.6" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 13 more columns</text>
 </g>
 <!-- hr_payroll_run&#45;&gt;hr_payslip -->
-<g id="edge20" class="edge">
+<g id="edge21" class="edge">
 <title>hr_payroll_run&#45;&gt;hr_payslip</title>
 <path fill="none" stroke="#4d5869" d="M249.31,-704.87C258.93,-728.44 274.79,-753.8 300,-762.8 321.35,-770.42 380.65,-770.42 402,-762.8 423.58,-755.1 443.16,-740.54 459.63,-724.66"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="243.3,-703.26 252.6,-699.6 253.33,-701.46 244.03,-705.12 243.3,-703.26"/>
@@ -362,17 +362,38 @@
 <!-- hr_benefit_enrollment -->
 <g id="node20" class="node">
 <title>hr_benefit_enrollment</title>
-<polygon fill="#e8eefd" stroke="none" points="163.22,-414.6 163.22,-500.6 286.78,-500.6 286.78,-414.6 163.22,-414.6"/>
-<polygon fill="none" stroke="black" points="163.22,-414.6 163.22,-500.6 286.78,-500.6 286.78,-414.6 163.22,-414.6"/>
-<text xml:space="preserve" text-anchor="start" x="177.74" y="-489.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_benefit_enrollment</text>
-<text xml:space="preserve" text-anchor="start" x="167.22" y="-472.7" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
-<text xml:space="preserve" text-anchor="start" x="167.22" y="-454" font-family="Helvetica,sans-Serif" font-size="9.00">employee_id → hr_employee</text>
-<text xml:space="preserve" text-anchor="start" x="167.22" y="-437.2" font-family="Helvetica,sans-Serif" font-size="9.00">plan_id → hr_benefit_plan</text>
-<text xml:space="preserve" text-anchor="start" x="167.22" y="-420.4" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 2 more columns</text>
+<polygon fill="#e8eefd" stroke="none" points="139.22,-414.6 139.22,-500.6 262.78,-500.6 262.78,-414.6 139.22,-414.6"/>
+<polygon fill="none" stroke="black" points="139.22,-414.6 139.22,-500.6 262.78,-500.6 262.78,-414.6 139.22,-414.6"/>
+<text xml:space="preserve" text-anchor="start" x="153.74" y="-489.5" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_benefit_enrollment</text>
+<text xml:space="preserve" text-anchor="start" x="143.22" y="-472.7" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
+<text xml:space="preserve" text-anchor="start" x="143.22" y="-454" font-family="Helvetica,sans-Serif" font-size="9.00">employee_id → hr_employee</text>
+<text xml:space="preserve" text-anchor="start" x="143.22" y="-437.2" font-family="Helvetica,sans-Serif" font-size="9.00">plan_id → hr_benefit_plan</text>
+<text xml:space="preserve" text-anchor="start" x="143.22" y="-420.4" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 2 more columns</text>
 </g>
 <!-- hr_payroll_run&#45;&gt;hr_benefit_enrollment -->
+<!-- hr_overtime_paid_week -->
+<g id="node25" class="node">
+<title>hr_overtime_paid_week</title>
+<polygon fill="#e8eefd" stroke="none" points="371.46,-188.4 371.46,-310 516.54,-310 516.54,-188.4 371.46,-188.4"/>
+<polygon fill="none" stroke="black" stroke-width="2" points="372.46,-189.4 372.46,-309 515.54,-309 515.54,-189.4 372.46,-189.4"/>
+<text xml:space="preserve" text-anchor="start" x="392.98" y="-297.9" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">hr_overtime_paid_week</text>
+<text xml:space="preserve" text-anchor="start" x="376.46" y="-281.1" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="9.00">id</text>
+<text xml:space="preserve" text-anchor="start" x="376.46" y="-262.4" font-family="Helvetica,sans-Serif" font-size="9.00">employee_id → hr_employee</text>
+<text xml:space="preserve" text-anchor="start" x="376.46" y="-245.6" font-family="Helvetica,sans-Serif" font-size="9.00">week_start</text>
+<text xml:space="preserve" text-anchor="start" x="376.46" y="-228.8" font-family="Helvetica,sans-Serif" font-size="9.00">run_id → hr_payroll_run</text>
+<text xml:space="preserve" text-anchor="start" x="376.46" y="-213.9" font-family="Helvetica,sans-Serif" font-style="italic" font-size="9.00">unique (employee_id, week_start)</text>
+<text xml:space="preserve" text-anchor="start" x="376.46" y="-195.2" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 4 more columns</text>
+</g>
+<!-- hr_payroll_run&#45;&gt;hr_overtime_paid_week -->
+<g id="edge23" class="edge">
+<title>hr_payroll_run&#45;&gt;hr_overtime_paid_week</title>
+<path fill="none" stroke="#4d5869" stroke-width="2.2" d="M255.51,-610.36C262.23,-592.9 269.25,-572.68 274,-553.8 292.85,-478.77 261.69,-449.71 298,-381.4 313.59,-352.07 338.48,-326.05 363.32,-305.08"/>
+<polygon fill="#4d5869" stroke="#4d5869" stroke-width="2.2" points="258.87,-615.52 249.55,-611.9 250.27,-610.03 259.59,-613.66 258.87,-615.52"/>
+<polyline fill="none" stroke="#4d5869" stroke-width="2.2" points="253.84,-614.64 255.66,-609.98"/>
+<polygon fill="#4d5869" stroke="#4d5869" stroke-width="2.2" points="363.44,-304.98 374.02,-302.1 367.87,-301.33 370.59,-299.09 370.59,-299.09 370.59,-299.09 367.87,-301.33 368.3,-295.15 363.44,-304.98"/>
+</g>
 <!-- hr_payslip&#45;&gt;hr_department -->
-<g id="edge24" class="edge">
+<g id="edge26" class="edge">
 <title>hr_payslip&#45;&gt;hr_department</title>
 <path fill="none" stroke="#4d5869" stroke-dasharray="5,2" d="M560.54,-598C584.06,-569.6 612.01,-535.86 634.52,-508.68"/>
 <text xml:space="preserve" text-anchor="middle" x="614.65" y="-564.2" font-family="Helvetica,sans-Serif" font-size="8.00">department_id</text>
@@ -391,7 +412,7 @@
 <text xml:space="preserve" text-anchor="start" x="304.22" y="-603.6" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 1 more columns</text>
 </g>
 <!-- hr_payslip&#45;&gt;hr_payslip_line -->
-<g id="edge21" class="edge">
+<g id="edge22" class="edge">
 <title>hr_payslip&#45;&gt;hr_payslip_line</title>
 <path fill="none" stroke="#4d5869" d="M440.22,-657.6C430.76,-657.6 421.3,-657.6 411.83,-657.6"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="444.17,-652.6 444.17,-662.6 442.17,-662.6 442.17,-652.6 444.17,-652.6"/>
@@ -422,12 +443,12 @@
 </g>
 <!-- hr_payslip_line&#45;&gt;hr_deduction -->
 <!-- hr_benefit_plan&#45;&gt;hr_benefit_enrollment -->
-<g id="edge22" class="edge">
+<g id="edge24" class="edge">
 <title>hr_benefit_plan&#45;&gt;hr_benefit_enrollment</title>
-<path fill="none" stroke="#4d5869" d="M124.42,-457.6C133.93,-457.6 143.44,-457.6 152.95,-457.6"/>
-<polygon fill="#4d5869" stroke="#4d5869" points="120.65,-462.6 120.65,-452.6 122.65,-452.6 122.65,-462.6 120.65,-462.6"/>
-<polyline fill="none" stroke="#4d5869" points="119.65,-457.6 124.65,-457.6"/>
-<polygon fill="#4d5869" stroke="#4d5869" points="152.94,-457.6 162.94,-462.1 158.27,-457.6 162.6,-457.6 162.6,-457.6 162.6,-457.6 158.27,-457.6 162.94,-453.1 152.94,-457.6"/>
+<path fill="none" stroke="#4d5869" d="M100.42,-457.6C109.93,-457.6 119.44,-457.6 128.95,-457.6"/>
+<polygon fill="#4d5869" stroke="#4d5869" points="96.65,-462.6 96.65,-452.6 98.65,-452.6 98.65,-462.6 96.65,-462.6"/>
+<polyline fill="none" stroke="#4d5869" points="95.65,-457.6 100.65,-457.6"/>
+<polygon fill="#4d5869" stroke="#4d5869" points="128.94,-457.6 138.94,-462.1 134.27,-457.6 138.6,-457.6 138.6,-457.6 138.6,-457.6 134.27,-457.6 138.94,-453.1 128.94,-457.6"/>
 </g>
 <!-- hr_bank_account -->
 <g id="node23" class="node">
@@ -452,8 +473,9 @@
 <text xml:space="preserve" text-anchor="start" x="169.22" y="-212" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 7 more columns</text>
 </g>
 <!-- hr_benefit_enrollment&#45;&gt;hr_bank_change -->
+<!-- hr_pay_change&#45;&gt;hr_overtime_paid_week -->
 <!-- hr_profile_change -->
-<g id="node25" class="node">
+<g id="node26" class="node">
 <title>hr_profile_change</title>
 <polygon fill="#e8eefd" stroke="none" points="1810.72,-596.8 1810.72,-718.4 1955.28,-718.4 1955.28,-596.8 1810.72,-596.8"/>
 <polygon fill="none" stroke="black" stroke-width="2" points="1811.72,-597.8 1811.72,-717.4 1954.28,-717.4 1954.28,-597.8 1811.72,-597.8"/>
@@ -466,7 +488,7 @@
 <text xml:space="preserve" text-anchor="start" x="1815.72" y="-603.6" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">+ 5 more columns</text>
 </g>
 <!-- identity_user -->
-<g id="node26" class="node">
+<g id="node27" class="node">
 <title>identity_user</title>
 <polygon fill="#ffffff" stroke="none" points="1003.72,-439.8 1003.72,-475.4 1136.28,-475.4 1136.28,-439.8 1003.72,-439.8"/>
 <polygon fill="none" stroke="black" stroke-dasharray="5,2" points="1003.72,-439.8 1003.72,-475.4 1136.28,-475.4 1136.28,-439.8 1003.72,-439.8"/>
@@ -474,10 +496,10 @@
 <text xml:space="preserve" text-anchor="start" x="1007.72" y="-445.6" font-family="Helvetica,sans-Serif" font-size="9.00" fill="#6b7686">platform; employee_id by value</text>
 </g>
 <!-- identity_user&#45;&gt;hr_employee -->
-<g id="edge26" class="edge">
+<g id="edge28" class="edge">
 <title>identity_user&#45;&gt;hr_employee</title>
-<path fill="none" stroke="#4d5869" stroke-dasharray="5,2" d="M1054.84,-440.06C1040.13,-424.34 1016.88,-400.35 995,-381.4 979.49,-367.97 973.29,-367.48 958,-353.8 948.17,-345.01 938.22,-335.37 928.62,-325.62"/>
-<text xml:space="preserve" text-anchor="middle" x="1023.04" y="-364.2" font-family="Helvetica,sans-Serif" font-size="8.00">employee_id (by value)</text>
+<path fill="none" stroke="#4d5869" stroke-dasharray="5,2" d="M1059.03,-439.97C1046.11,-421.97 1022.84,-394.13 995,-381.4 966.49,-368.37 881.32,-387.28 854.29,-371.4 835.86,-360.57 820.93,-343.57 809.2,-325.7"/>
+<text xml:space="preserve" text-anchor="middle" x="895.64" y="-364.2" font-family="Helvetica,sans-Serif" font-size="8.00">employee_id (by value)</text>
 </g>
 </g>
 </svg>
