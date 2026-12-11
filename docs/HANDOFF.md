@@ -33,7 +33,7 @@ State of `main` when this file was written: all four HRM modules and the 19 PDF 
 ## Left to the team (nobody else can do these)
 
 - Check the four student numbers and e-mail addresses and find the Section TA's address. The cover of the report lists the IDs; confirm them against the real student records.
-- Ask the instructor in writing whether a React and TypeScript front end is acceptable. The PDF says "Python or Go". The backend is Python.
+- The team decided not to ask the instructor for a written approval of the React and TypeScript front end. The PDF says "Python or Go" and the backend is Python. The decision on the interface language is open (see the top of this file). `PROJECT_STATUS.md`, Pending 2/3/5, still says "ask the instructor": that line is out of date.
 - Rehearse the demo. No command in `docs/presentation/DEMO_SCRIPT.md` has been rehearsed, and the menu names in the optional steps are guesses. Agree who speaks when (the split in the slides is only a proposal). All members present and all answer questions; 15 minutes plus 5 minutes of Q&A.
 - Send the e-mails. Report PDF plus repo link by 11 Dec 23:59, subject `CS411 p#2 submission - [Name][Surname]`, body lists every member as `Name Surname - e-mail - Student ID`, to altunel@bilkent.edu.tr and the TA. Slides go in a separate e-mail by 12 Dec 23:59. The draft is in `docs/submission/EMAIL_TEMPLATE.md`.
 
