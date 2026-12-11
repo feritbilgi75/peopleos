@@ -142,7 +142,14 @@ class OutputEntryOut(BaseModel):
     updated_at: datetime
 
 
-class OutputBreakdownOut(BreakdownOut):
+class OutputBreakdownOut(BaseModel):
+    key: str
+    label: str
+    unit: str  # the unit HR entered; values are this unit per FTE
+    formula: str
+    by: str
+    month: str
+    min_group_size: int
     total: OutputCellOut
     cells: list[OutputCellOut]
 

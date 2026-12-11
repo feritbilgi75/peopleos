@@ -3883,6 +3883,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/output-per-fte/breakdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Output Breakdown */
+        get: operations["output_breakdown_api_v1_analytics_output_per_fte_breakdown_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/output-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Output Entries */
+        get: operations["list_output_entries_api_v1_analytics_output_entries_get"];
+        put?: never;
+        /** Create Output Entry */
+        post: operations["create_output_entry_api_v1_analytics_output_entries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/output-entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Correct Output Entry */
+        put: operations["correct_output_entry_api_v1_analytics_output_entries__entry_id__put"];
+        post?: never;
+        /** Delete Output Entry */
+        delete: operations["delete_output_entry_api_v1_analytics_output_entries__entry_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/snapshots": {
         parameters: {
             query?: never;
@@ -7737,6 +7790,7 @@ export interface components {
             min_group_size: number;
             /** Indicators */
             indicators: components["schemas"]["IndicatorOut"][];
+            output: components["schemas"]["OutputSectionOut"] | null;
         };
         /** InstanceDetailOut */
         InstanceDetailOut: {
@@ -8872,6 +8926,137 @@ export interface components {
             status?: ("active" | "frozen" | "closed") | null;
             /** Reports To Position Id */
             reports_to_position_id?: number | null;
+        };
+        /** OutputBreakdownOut */
+        OutputBreakdownOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Unit */
+            unit: string;
+            /** Formula */
+            formula: string;
+            /** By */
+            by: string;
+            /** Month */
+            month: string;
+            /** Min Group Size */
+            min_group_size: number;
+            total: components["schemas"]["OutputCellOut"];
+            /** Cells */
+            cells: components["schemas"]["OutputCellOut"][];
+        };
+        /** OutputCellOut */
+        OutputCellOut: {
+            /** Department Id */
+            department_id: number | null;
+            /** Label */
+            label: string;
+            /** Value */
+            value: number | null;
+            /** N */
+            n: number | null;
+            /** Suppressed */
+            suppressed: boolean;
+            /** No Data */
+            no_data: boolean;
+        };
+        /** OutputEntryIn */
+        OutputEntryIn: {
+            /**
+             * Month
+             * @description YYYY-MM
+             */
+            month: string;
+            /**
+             * Department Id
+             * @description Empty: the whole company
+             */
+            department_id?: number | null;
+            /**
+             * Measure
+             * @description Free name, e.g. Revenue
+             */
+            measure: string;
+            /**
+             * Unit
+             * @description Free unit, e.g. TRY or tickets
+             */
+            unit: string;
+            /** Value */
+            value: number | string;
+        };
+        /** OutputEntryOut */
+        OutputEntryOut: {
+            /** Id */
+            id: number;
+            /** Month */
+            month: string;
+            /** Department Id */
+            department_id: number | null;
+            /** Department Name */
+            department_name: string | null;
+            /** Measure */
+            measure: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** OutputMeasureOut */
+        OutputMeasureOut: {
+            /** Measure */
+            measure: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | null;
+            /** N */
+            n: number | null;
+            /** Suppressed */
+            suppressed: boolean;
+            /** No Data */
+            no_data: boolean;
+            previous_year: components["schemas"]["OutputPointOut"];
+            /** Change */
+            change: number | null;
+            /** Trend */
+            trend: components["schemas"]["OutputPointOut"][];
+        };
+        /** OutputPointOut */
+        OutputPointOut: {
+            /** Month */
+            month: string;
+            /** Value */
+            value: number | null;
+            /** Suppressed */
+            suppressed: boolean;
+            /** No Data */
+            no_data: boolean;
+        };
+        /** OutputSectionOut */
+        OutputSectionOut: {
+            /** Label */
+            label: string;
+            /** Formula */
+            formula: string;
+            /** Has Data */
+            has_data: boolean;
+            /** Message */
+            message: string | null;
+            /** Measures */
+            measures: components["schemas"]["OutputMeasureOut"][];
+        };
+        /** OutputValueIn */
+        OutputValueIn: {
+            /** Value */
+            value: number | string;
         };
         /**
          * OvertimeNotPaidOut
@@ -19081,6 +19266,155 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BreakdownOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    output_breakdown_api_v1_analytics_output_per_fte_breakdown_get: {
+        parameters: {
+            query: {
+                measure: string;
+                month?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutputBreakdownOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_output_entries_api_v1_analytics_output_entries_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutputEntryOut"][];
+                };
+            };
+        };
+    };
+    create_output_entry_api_v1_analytics_output_entries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutputEntryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutputEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    correct_output_entry_api_v1_analytics_output_entries__entry_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutputValueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutputEntryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_output_entry_api_v1_analytics_output_entries__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

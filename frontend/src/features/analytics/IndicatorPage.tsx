@@ -6,6 +6,8 @@ import { BarChart, ChartFigure, LineChart } from "@/components/charts";
 import { PageHeader } from "@/components/ui/Page";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
 import { fmtValue, HIDDEN_TEXT, monthLabel } from "./format";
+import { OutputDetail } from "./OutputDetail";
+import { OUTPUT_KEY } from "./OutputSection";
 import { Guard } from "./shared";
 
 function trendSummary(ind: Indicator): string {
@@ -67,7 +69,7 @@ function IndicatorDetail() {
   const unit = ind.unit;
   const fmt = (n: number) => fmtValue(n, unit);
   const summary = trendSummary(ind);
-  const note = <>{ind.formula}{ind.proxy && " It is a proxy for productivity, not a measure of output."}</>;
+  const note = <>{ind.formula}{ind.proxy && " It is an indicator of effort and results, not a measure of output. Output per FTE is the productivity measure."}</>;
   const b = parts.data;
   return (
     <div className="flex flex-col gap-6">
@@ -99,9 +101,10 @@ function IndicatorDetail() {
 
 /** /analytics/indicators/:key (MODULE3_PLAN.md 3.1). */
 export function IndicatorPage() {
+  const { key = "" } = useParams();
   return (
     <Guard any={["analytics:read:team", "analytics:read:all"]}>
-      <IndicatorDetail />
+      {key === OUTPUT_KEY ? <OutputDetail /> : <IndicatorDetail />}
     </Guard>
   );
 }

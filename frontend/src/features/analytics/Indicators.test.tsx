@@ -17,7 +17,7 @@ const MANAGER = ["analytics:read:team"];
 
 const headcount = indicator({ key: "headcount", label: "Headcount", value: 240, n: 240, change: 12 });
 const turnover = indicator({ key: "turnover_rate", label: "Turnover rate (12 months)", unit: "percent", value: 9.4, n: 240, change: -1.2 });
-const goals = indicator({ key: "goal_attainment_rate", label: "Goal attainment (productivity proxy)", unit: "percent", proxy: true, value: 71, n: 200, change: 3 });
+const goals = indicator({ key: "goal_attainment_rate", label: "Goal attainment (indicator of effort and results)", unit: "percent", proxy: true, value: 71, n: 200, change: 3 });
 const cost = indicator({ key: "labour_cost_month", label: "Labour cost per month", unit: "currency", value: 5_200_000, n: 240, change: 120_000 });
 
 const list = (body: unknown, extra: Handler = () => undefined): Handler => (url) => {
@@ -53,8 +53,8 @@ describe("workforce indicators", () => {
 
   it("names a productivity proxy as a proxy", async () => {
     open(HR, list(indicators([goals])));
-    expect(await screen.findByRole("link", { name: "Goal attainment (productivity proxy)" })).toBeInTheDocument();
-    expect(screen.getByText("A proxy: there is no revenue or output data.")).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Goal attainment (indicator of effort and results)" })).toBeInTheDocument();
+    expect(screen.getByText("An indicator of effort and results, not output per person.")).toBeInTheDocument();
   });
 
   it("writes the hiding message instead of a number when fewer than 5 people are behind a value", async () => {
