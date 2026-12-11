@@ -30,6 +30,10 @@ from app.container import Ports
 from app.core.clock import Clock, SystemClock
 from app.core.config import get_settings
 from app.core.db import Base, build_engine, build_session_factory
+
+# Registers every module's tables in Base.metadata. Without it ``_reset`` only deletes the
+# tables whose models this file happens to import and leaves rows that point at hr_employee.
+from app.models_registry import metadata as _all_models_metadata  # noqa: F401  # isort: skip
 from app.modules.analytics.seed_m3 import seed_analytics
 from app.modules.core_hr.adapters import SqlCoreHRDirectory, SqlLeaveLedger
 from app.modules.core_hr.hris.seed import HISTORY_ENV
