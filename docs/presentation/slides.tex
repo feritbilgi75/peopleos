@@ -416,7 +416,8 @@ Ports and adapters & A module reads another module's tables & 24 ports, wired in
 Backend, full run, 11 Dec & 2,297 passed, 19 skipped, 0 failed\\ \rl
 Frontend, Vitest, 11 Dec & 706 passed in 58 files\\ \rl
 End to end, Playwright, 11 Dec & 104 of 104 in 17 files, two runs; axe: 0 violations\\ \rl
-Line coverage, 28 Nov & 97.7\,\% (SQLite); not renewed\\ \rl
+PostgreSQL 16.15 subset, 11 Dec & 166 passed, 1 skipped (SQLite-only), 0 failed of 167\\ \rl
+Full PostgreSQL run; line coverage & 28 Nov only (97.7\,\%); not renewed\\ \rl
 \end{tabular}\par
 \vspace{2mm}
 \src{950 of 950 test names cited in the catalogue exist in their files (audit of 9 Dec 2026). CI last ran on 27 Nov, before Modules 1--3.}
@@ -434,7 +435,7 @@ Row lock removed from approvals & four 200s, caught\\ \rl
 \src{Eight deliberate breaks (24 and 28 Nov 2026), every one caught.}
 \end{column}
 \end{columns}
-\note{Hüseyin Deniz (0:35). Rakamları tarihleriyle söyle: backend, Vitest ve Playwright 11 Aralık; kapsam 28 Kasım, yenilenmedi. PostgreSQL sonucu ayrıca gelecek; gelene kadar PostgreSQL sayısı söyleme. Test adları gereksinim kimliğini taşır; katalogdaki 950 test adının hepsi gerçekten var. Yeşil test tek başına kanıt değildir: kodu bilerek bozduk, testler kırmızıya döndü. Dürüstlük: CI'nin son koşusu 27 Kasım, Modül 1-3'ü görmedi.}
+\note{Hüseyin Deniz (0:35). Rakamları tarihleriyle söyle: backend, Vitest ve Playwright 11 Aralık; kapsam 28 Kasım, yenilenmedi. PostgreSQL 16.15 alt kümesi 11 Aralık: 167 testten 166 geçti, 1 atlandı (yalnız SQLite, tasarım gereği), 0 başarısız; eş zamanlılık (reliability, 10 test), satır kilidi, izin defteri, migrasyon gidiş-dönüş ve seed --reset --history PostgreSQL'de temiz. Tam paket PostgreSQL koşusu ve kapsam hâlâ 28 Kasım; bunu açıkça söyle. Test adları gereksinim kimliğini taşır; katalogdaki 950 test adının hepsi gerçekten var. Yeşil test tek başına kanıt değildir: kodu bilerek bozduk, testler kırmızıya döndü. Dürüstlük: CI'nin son koşusu 27 Kasım, Modül 1-3'ü görmedi.}
 \end{frame}
 
 % ================================================================ 13 Benchmark and market  (Deniz, 0:30)
