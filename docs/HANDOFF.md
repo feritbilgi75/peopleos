@@ -1,5 +1,9 @@
 # Handoff: what is done and what is left (11 Dec 2026, evening)
 
+**This branch** (`handoff/2026-12-11-final-state`) is a snapshot of `main` on the evening of 11 Dec 2026 plus this hand-off. Nothing else differs from `main`.
+
+**Open decision for the new owner: the language of the user interface.** The PDF has one language sentence: "Code should be Python or Go." It does not mention the user interface. The backend is all Python. The interface is React and TypeScript. There is no written approval from the instructor and the team decided not to ask. Read `docs/FRONTEND_LANGUAGE_DECISION.md` for the screen inventory, the migration options and a rough effort estimate, then decide: keep the interface and state it in the report, or move it to Python or Go. A move is days of work and must not break the 19 features.
+
 State of `main` when this file was written: all four HRM modules and the 19 PDF features are in the code. Counts come from `PROJECT_STATUS.md`. Nothing here is a claim about real HR data: all data is fictional (`app/seed.py`).
 
 ## Last measured results (what to trust)
