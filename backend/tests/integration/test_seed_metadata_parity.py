@@ -27,7 +27,7 @@ PRINT_TABLES = "from app.core.db import Base; print(sorted(Base.metadata.tables)
 
 
 def _tables_after(imports: str) -> set[str]:
-    out = subprocess.run(
+    out = subprocess.run(  # noqa: S603 - fixed argv, no user input
         [sys.executable, "-c", f"{imports}; {PRINT_TABLES}"],
         cwd=BACKEND,
         capture_output=True,
