@@ -28,7 +28,7 @@ digraph cc_proto_report {
     relay [label="OutboxRelay\n(poll 1 s, SKIP LOCKED,\nbackoff, 5 attempts)", fillcolor="#E5F3EC", color="#1F7A4D"];
     jobs [label="JobRunner: 3 scheduled\njobs (certification expiry,\noverdue tasks, internal\nmobility sync)", fillcolor="#E5F3EC", color="#1F7A4D"];
   }
-  db [label="PostgreSQL 16\n104 tables", shape=cylinder, fillcolor="#F5F6F3", penwidth=2.2];
+  db [label="PostgreSQL 16\n105 tables", shape=cylinder, fillcolor="#F5F6F3", penwidth=2.2];
   ext [label="OpenAI-compatible\nendpoint (optional,\nnot used in tests)", style="rounded,dashed", fillcolor="#FFFFFF"];
   b -> p [label="HTTP + JSON, cookie\nsession, CSRF header", dir=both, arrowtail=dot];
   p -> mw [label="HTTP proxy"];

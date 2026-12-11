@@ -12,7 +12,7 @@
 <text xml:space="preserve" text-anchor="start" x="8" y="-739.1" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="11.00">PeopleOS prototype — Component &amp; Connector view (as implemented)</text>
 <text xml:space="preserve" text-anchor="start" x="8" y="-728.1" font-family="Helvetica,sans-Serif" font-size="11.00">Purpose: what actually runs today. Client&#45;Server + Shared Data + Communicating Processes (API and worker share the database).</text>
 <text xml:space="preserve" text-anchor="start" x="8" y="-717.1" font-family="Helvetica,sans-Serif" font-size="11.00">No message broker: the outbox table is the queue. The worker also runs three scheduled jobs. The optional LLM adapter is called synchronously by the API (off by default).</text>
-<text xml:space="preserve" text-anchor="start" x="8" y="-706.1" font-family="Helvetica,sans-Serif" font-size="11.00">Green = server code, blue = client and port adapters, dashed = optional / not used in tests. Bold border = changed on 10 or 11 Dec 2026; bold edge = added on 11 Dec 2026 (LeaveRequests, AccountAdmin; migration payroll_overtime_paid_week for the new table).</text>
+<text xml:space="preserve" text-anchor="start" x="8" y="-706.1" font-family="Helvetica,sans-Serif" font-size="11.00">Green = server code, blue = client and port adapters, dashed = optional / not used in tests. Bold border = changed on 10 or 11 Dec 2026; bold edge = added on 11 Dec 2026 (LeaveRequests, AccountAdmin; migrations payroll_overtime_paid_week and identity_activation for the new tables).</text>
 <g id="clust1" class="cluster">
 <title>cluster_proc</title>
 <path fill="none" stroke="#111a2b" d="M540.39,-336C540.39,-336 1424.58,-336 1424.58,-336 1430.58,-336 1436.58,-342 1436.58,-348 1436.58,-348 1436.58,-680 1436.58,-680 1436.58,-686 1430.58,-692 1424.58,-692 1424.58,-692 540.39,-692 540.39,-692 534.39,-692 528.39,-686 528.39,-680 528.39,-680 528.39,-348 528.39,-348 528.39,-342 534.39,-336 540.39,-336"/>
@@ -214,9 +214,9 @@
 <title>db</title>
 <path fill="#f5f6f3" stroke="#5a6576" stroke-width="2.2" d="M1804.15,-314.75C1804.15,-317.78 1762.45,-320.25 1711.11,-320.25 1659.77,-320.25 1618.07,-317.78 1618.07,-314.75 1618.07,-314.75 1618.07,-265.25 1618.07,-265.25 1618.07,-262.22 1659.77,-259.75 1711.11,-259.75 1762.45,-259.75 1804.15,-262.22 1804.15,-265.25 1804.15,-265.25 1804.15,-314.75 1804.15,-314.75"/>
 <path fill="none" stroke="#5a6576" stroke-width="2.2" d="M1804.15,-314.75C1804.15,-311.72 1762.45,-309.25 1711.11,-309.25 1659.77,-309.25 1618.07,-311.72 1618.07,-314.75"/>
-<text xml:space="preserve" text-anchor="middle" x="1711.11" y="-299" font-family="Helvetica,sans-Serif" font-size="10.00">PostgreSQL 16 — 104 tables</text>
+<text xml:space="preserve" text-anchor="middle" x="1711.11" y="-299" font-family="Helvetica,sans-Serif" font-size="10.00">PostgreSQL 16 — 105 tables</text>
 <text xml:space="preserve" text-anchor="middle" x="1711.11" y="-287" font-family="Helvetica,sans-Serif" font-size="10.00">hr_* (26) &#160;ta_* (46) &#160;pa_* (7) &#160;xp_* (19)</text>
-<text xml:space="preserve" text-anchor="middle" x="1711.11" y="-275" font-family="Helvetica,sans-Serif" font-size="10.00">identity_* (2) &#160;audit_* (2) &#160;ntf_* (2)</text>
+<text xml:space="preserve" text-anchor="middle" x="1711.11" y="-275" font-family="Helvetica,sans-Serif" font-size="10.00">identity_* (3) &#160;audit_* (2) &#160;ntf_* (2)</text>
 </g>
 <!-- s1&#45;&gt;db -->
 <g id="edge20" class="edge">

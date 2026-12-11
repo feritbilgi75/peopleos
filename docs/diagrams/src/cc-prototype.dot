@@ -2,10 +2,10 @@
 // 22 port adapters incl. JobMoves, RecruitmentShortlist, StaffingSignals; 103 tables; StaffingDecisionService).
 // Updated by hand on 11 Dec 2026: 24 port adapters (container.py Ports has 25 fields; hire_listener is an in-module hook,
 // not a port adapter) incl. LeaveRequests (WorkflowLeaveRequests, over Module 4's engine) and AccountAdmin (SqlAccountAdmin);
-// Module 1 services now use ports too; 104 tables (hr_overtime_paid_week).
+// Module 1 services now use ports too; 105 tables (hr_overtime_paid_week, identity_activation).
 digraph cc_proto {
   graph [rankdir=LR, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.3, ranksep=0.7,
-         label=<<B>PeopleOS prototype — Component &amp; Connector view (as implemented)</B><BR ALIGN="LEFT"/>Purpose: what actually runs today. Client-Server + Shared Data + Communicating Processes (API and worker share the database).<BR ALIGN="LEFT"/>No message broker: the outbox table is the queue. The worker also runs three scheduled jobs. The optional LLM adapter is called synchronously by the API (off by default).<BR ALIGN="LEFT"/>Green = server code, blue = client and port adapters, dashed = optional / not used in tests. Bold border = changed on 10 or 11 Dec 2026; bold edge = added on 11 Dec 2026 (LeaveRequests, AccountAdmin; migration payroll_overtime_paid_week for the new table).<BR ALIGN="LEFT"/>>];
+         label=<<B>PeopleOS prototype — Component &amp; Connector view (as implemented)</B><BR ALIGN="LEFT"/>Purpose: what actually runs today. Client-Server + Shared Data + Communicating Processes (API and worker share the database).<BR ALIGN="LEFT"/>No message broker: the outbox table is the queue. The worker also runs three scheduled jobs. The optional LLM adapter is called synchronously by the API (off by default).<BR ALIGN="LEFT"/>Green = server code, blue = client and port adapters, dashed = optional / not used in tests. Bold border = changed on 10 or 11 Dec 2026; bold edge = added on 11 Dec 2026 (LeaveRequests, AccountAdmin; migrations payroll_overtime_paid_week and identity_activation for the new tables).<BR ALIGN="LEFT"/>>];
   node [fontname="Helvetica", fontsize=10, style="rounded,filled", shape=box, fillcolor="#FFFFFF", color="#5A6576"];
   edge [fontname="Helvetica", fontsize=9, color="#4D5869"];
 
@@ -35,7 +35,7 @@ digraph cc_proto {
     relay [label="OutboxRelay\npoll 1 s, FOR UPDATE SKIP LOCKED,\nbackoff, max 5 attempts", fillcolor="#E5F3EC", color="#1F7A4D"];
     jobs [label="JobRunner: 3 scheduled jobs\ncertification expiry scan (daily)\noverdue onboarding/offboarding tasks (daily)\ninternal mobility sync (hourly)\neach job in its own transaction, idempotent", fillcolor="#E5F3EC", color="#1F7A4D"];
   }
-  db [label="PostgreSQL 16 — 104 tables\nhr_* (26)  ta_* (46)  pa_* (7)  xp_* (19)\nidentity_* (2)  audit_* (2)  ntf_* (2)", shape=cylinder, fillcolor="#F5F6F3", penwidth=2.2];
+  db [label="PostgreSQL 16 — 105 tables\nhr_* (26)  ta_* (46)  pa_* (7)  xp_* (19)\nidentity_* (3)  audit_* (2)  ntf_* (2)", shape=cylinder, fillcolor="#F5F6F3", penwidth=2.2];
   ext [label="OpenAI-compatible endpoint\n(optional, not used in tests)", style="rounded,dashed", fillcolor="#FFFFFF"];
   b -> p [label="HTTP + JSON\ncookie session, CSRF header", dir=both, arrowtail=dot];
   p -> mw [label="HTTP proxy"];

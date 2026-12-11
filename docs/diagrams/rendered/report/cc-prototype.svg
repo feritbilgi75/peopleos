@@ -142,7 +142,7 @@
 <path fill="#f5f6f3" stroke="#5a6576" stroke-width="2.2" d="M558.6,-51.84C558.6,-54.62 533.68,-56.88 503,-56.88 472.32,-56.88 447.4,-54.62 447.4,-51.84 447.4,-51.84 447.4,-6.48 447.4,-6.48 447.4,-3.7 472.32,-1.44 503,-1.44 533.68,-1.44 558.6,-3.7 558.6,-6.48 558.6,-6.48 558.6,-51.84 558.6,-51.84"/>
 <path fill="none" stroke="#5a6576" stroke-width="2.2" d="M558.6,-51.84C558.6,-49.06 533.68,-46.8 503,-46.8 472.32,-46.8 447.4,-49.06 447.4,-51.84"/>
 <text xml:space="preserve" text-anchor="middle" x="503" y="-33.66" font-family="Helvetica,sans-Serif" font-size="15.00">PostgreSQL 16</text>
-<text xml:space="preserve" text-anchor="middle" x="503" y="-15.66" font-family="Helvetica,sans-Serif" font-size="15.00">104 tables</text>
+<text xml:space="preserve" text-anchor="middle" x="503" y="-15.66" font-family="Helvetica,sans-Serif" font-size="15.00">105 tables</text>
 </g>
 <!-- s1&#45;&gt;db -->
 <g id="edge15" class="edge">
