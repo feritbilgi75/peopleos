@@ -62,6 +62,7 @@ DOMAIN_FILES = {
     "app.modules.talent.recruiting.vocabulary",
     "app.modules.talent.lifecycle.policy",
     "app.modules.talent.lifecycle.checklist",
+    "app.modules.talent.lifecycle.ports",
     "app.modules.talent.performance.policy",
     "app.modules.talent.performance.goals",
     "app.modules.talent.performance.cycle",

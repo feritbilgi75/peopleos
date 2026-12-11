@@ -444,3 +444,26 @@ class PayrollAggregates(Protocol):
     def pay_features(
         self, *, as_of: date, employee_ids: Iterable[int]
     ) -> dict[int, PayFeatureDTO]: ...
+
+
+# --- Benefits of one person (FR-AI-001: HR Copilot answers "which benefits do I have?") ---
+# Module 4 reads the asker's own benefit enrolments through this port. It carries no
+# authorization: the consumer passes the employee id of the signed-in person only.
+
+
+@dataclass(frozen=True)
+class BenefitDTO:
+    employee_id: int
+    plan_code: str
+    plan_name: str
+    kind: str  # meal | transport | health | pension
+    monthly_value: Decimal
+    taxable: bool
+    start_period: str  # "YYYY-MM"
+    end_period: str | None
+
+
+class BenefitsDirectory(Protocol):
+    def active_benefits(self, employee_id: int, period: str) -> list[BenefitDTO]:
+        """Enrolments of one employee in active plans that cover ``period`` ("YYYY-MM")."""
+        ...

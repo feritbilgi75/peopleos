@@ -2476,6 +2476,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/talent/recruiting/applications/{app_id}/cv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Cv */
+        get: operations["download_cv_api_v1_talent_recruiting_applications__app_id__cv_get"];
+        put?: never;
+        /**
+         * Upload Cv
+         * @description Upload a .txt or text-based .pdf CV (2 MB, 20 pages, no OCR). HR or the requisition's
+         *     hiring manager. The extracted text replaces ``cv_text``; screen again to score it.
+         */
+        post: operations["upload_cv_api_v1_talent_recruiting_applications__app_id__cv_post"];
+        /**
+         * Delete Cv
+         * @description Delete the stored CV file. The text stays until it is corrected or cleared.
+         */
+        delete: operations["delete_cv_api_v1_talent_recruiting_applications__app_id__cv_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/recruiting/applications/{app_id}/cv-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Cv Text
+         * @description Correct the CV text (for example after extraction). Screen again to rescore.
+         */
+        put: operations["update_cv_text_api_v1_talent_recruiting_applications__app_id__cv_text_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/talent/recruiting/applications/{app_id}/stage": {
         parameters: {
             query?: never;
@@ -2708,7 +2754,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve Case */
+        /**
+         * Approve Case
+         * @description Approve (second HR user). In webhook mode the access requests are committed first, then
+         *     sent (outbox): a crash in between leaves them for the worker or HR's retry.
+         */
         post: operations["approve_case_api_v1_talent_lifecycle_cases__case_id__approve_post"];
         delete?: never;
         options?: never;
@@ -2854,6 +2904,86 @@ export interface paths {
         /** Set Document Status */
         post: operations["set_document_status_api_v1_talent_lifecycle_documents__document_id__status_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/access-requests/{request_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Access Request
+         * @description HR sends a failed webhook access request again (same idempotency key). The body is
+         *     empty: the address is the operator's configured URL, never one from a request.
+         */
+        post: operations["retry_access_request_api_v1_talent_lifecycle_access_requests__request_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/tasks/{task_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Task File
+         * @description Attach a PDF, TXT, PNG or JPG file (2 MB at most) as ``multipart/form-data`` field
+         *     ``file``. The type is checked from the first bytes, not from the name or header.
+         */
+        post: operations["add_task_file_api_v1_talent_lifecycle_tasks__task_id__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/documents/{document_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Document File
+         * @description Attach a file to a document row. A missing document then counts as received.
+         */
+        post: operations["add_document_file_api_v1_talent_lifecycle_documents__document_id__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/lifecycle/files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download File */
+        get: operations["download_file_api_v1_talent_lifecycle_files__file_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete File */
+        delete: operations["delete_file_api_v1_talent_lifecycle_files__file_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4508,7 +4638,7 @@ export interface components {
             requisition_id: number;
             /**
              * Cv Text
-             * @description Plain text. No file is stored.
+             * @description Plain text. A CV file can be uploaded afterwards to /applications/{id}/cv.
              * @default
              */
             cv_text: string;
@@ -4559,6 +4689,9 @@ export interface components {
             stage: string;
             /** Cv Text */
             cv_text: string;
+            cv_file: components["schemas"]["CvFileView"] | null;
+            /** Can Edit Cv */
+            can_edit_cv: boolean;
             /**
              * Applied At
              * Format: date-time
@@ -6066,6 +6199,32 @@ export interface components {
             ready: components["schemas"]["CountCellOut"];
             development: components["schemas"]["CountCellOut"];
             rest: components["schemas"]["CountCellOut"];
+        };
+        /**
+         * CvFileView
+         * @description The uploaded CV file's facts. The content itself comes from the download route.
+         */
+        CvFileView: {
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Pages */
+            pages: number | null;
+            /** Text Truncated */
+            text_truncated: boolean;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /** CvTextIn */
+        CvTextIn: {
+            /** Cv Text */
+            cv_text: string;
         };
         /** CycleIn */
         CycleIn: {
@@ -8113,6 +8272,33 @@ export interface components {
             /** Compensation */
             compensation?: components["schemas"]["CompensationIn"][];
         };
+        /**
+         * LifecycleAccessRequestView
+         * @description The call to the access provisioner for an access task.
+         *
+         *     ``status``: requested | provisioned | revoked | failed | recorded. ``mode``: recorded (no
+         *     outside call; a person does the work) or webhook. ``last_error`` is a short code.
+         */
+        LifecycleAccessRequestView: {
+            /** Id */
+            id: number;
+            /** Action */
+            action: string;
+            /** Mode */
+            mode: string;
+            /** Status */
+            status: string;
+            /** Attempts */
+            attempts: number;
+            /** Last Error */
+            last_error: string | null;
+            /** Next Attempt At */
+            next_attempt_at: string | null;
+            /** Delivered At */
+            delivered_at: string | null;
+            /** Can Retry */
+            can_retry: boolean;
+        };
         /** LifecycleAccessView */
         LifecycleAccessView: {
             /** Id */
@@ -8291,6 +8477,33 @@ export interface components {
             checked_at: string | null;
             /** Can Update */
             can_update: boolean;
+            /** Files */
+            files?: components["schemas"]["LifecycleFileView"][];
+            /**
+             * Can Attach
+             * @default false
+             */
+            can_attach: boolean;
+        };
+        /** LifecycleFileView */
+        LifecycleFileView: {
+            /** Id */
+            id: number;
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+            /** Uploaded By Name */
+            uploaded_by_name: string | null;
+            /** Can Delete */
+            can_delete: boolean;
         };
         /** LifecycleItemIn */
         LifecycleItemIn: {
@@ -8465,6 +8678,14 @@ export interface components {
             done_at: string | null;
             /** Can Update */
             can_update: boolean;
+            access_request?: components["schemas"]["LifecycleAccessRequestView"] | null;
+            /** Files */
+            files?: components["schemas"]["LifecycleFileView"][];
+            /**
+             * Can Attach
+             * @default false
+             */
+            can_attach: boolean;
         };
         /** LifecycleTemplateCreateIn */
         LifecycleTemplateCreateIn: {
@@ -16214,6 +16435,142 @@ export interface operations {
             };
         };
     };
+    download_cv_api_v1_talent_recruiting_applications__app_id__cv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "text/plain": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_cv_api_v1_talent_recruiting_applications__app_id__cv_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationView"];
+                };
+            };
+            /** @description File larger than 2 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_cv_api_v1_talent_recruiting_applications__app_id__cv_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_cv_text_api_v1_talent_recruiting_applications__app_id__cv_text_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CvTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     move_stage_api_v1_talent_recruiting_applications__app_id__stage_post: {
         parameters: {
             query?: never;
@@ -16983,6 +17340,230 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LifecycleDocumentView"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_access_request_api_v1_talent_lifecycle_access_requests__request_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleTaskView"];
+                };
+            };
+            /** @description case_not_active, not_retryable or not_due */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_task_file_api_v1_talent_lifecycle_tasks__task_id__files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleFileView"];
+                };
+            };
+            /** @description Not the task holder, HR or the person's manager */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown item, or a case the caller cannot see */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description case_not_active or too_many_files */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description file_too_large (over 2 MB) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description file_type, file_content, file_empty or multipart_required */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_document_file_api_v1_talent_lifecycle_documents__document_id__files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleFileView"];
+                };
+            };
+            /** @description Not the task holder, HR or the person's manager */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown item, or a case the caller cannot see */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description case_not_active or too_many_files */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description file_too_large (over 2 MB) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description file_type, file_content, file_empty or multipart_required */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    download_file_api_v1_talent_lifecycle_files__file_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The file bytes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_file_api_v1_talent_lifecycle_files__file_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

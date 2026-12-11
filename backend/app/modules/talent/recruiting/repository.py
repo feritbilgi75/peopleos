@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from app.modules.talent.models import TaSkill
 from app.modules.talent.recruiting.models import (
     TaApplication,
+    TaApplicationCv,
     TaApplicationEvent,
     TaCandidate,
     TaHireDecision,
@@ -178,7 +179,8 @@ class RecruitingRepository:
     def erase_application_texts(self, app_ids: Collection[int], placeholder: str) -> None:
         """Empty the free text written about these applications (FR-ATS-009).
 
-        CV text, stage reasons, decision reasons and interview notes are cleared. Screening
+        CV text, stage reasons, decision reasons and interview notes are cleared, and the
+        uploaded CV files are deleted. Screening
         keeps score and matched terms but loses the CV snippets. Stages, dates, ratings and
         counts stay, so pipeline and hire statistics do not change.
         """
@@ -209,7 +211,28 @@ class RecruitingRepository:
             x = dict(shot.explanation)
             x["terms"] = [{**t, "snippets": []} for t in x.get("terms", [])]
             shot.explanation = x
+        self.db.execute(delete(TaApplicationCv).where(TaApplicationCv.application_id.in_(ids)))
         self.db.flush()
+
+    # CV files ------------------------------------------------------------------------------
+
+    def cv_file(self, app_id: int) -> TaApplicationCv | None:
+        return self.db.execute(
+            select(TaApplicationCv).where(TaApplicationCv.application_id == app_id)
+        ).scalar_one_or_none()
+
+    def replace_cv_file(self, row: TaApplicationCv) -> None:
+        """One file per application: the new upload replaces the old one."""
+        self.delete_cv_file(row.application_id)
+        self.db.add(row)
+        self.db.flush()
+
+    def delete_cv_file(self, app_id: int) -> bool:
+        result = self.db.execute(
+            delete(TaApplicationCv).where(TaApplicationCv.application_id == app_id)
+        )
+        self.db.flush()
+        return bool(getattr(result, "rowcount", 0))
 
     def candidates(self, ids: Collection[int]) -> dict[int, TaCandidate]:
         if not ids:

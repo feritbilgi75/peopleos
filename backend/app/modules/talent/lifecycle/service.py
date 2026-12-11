@@ -13,7 +13,19 @@ created through ``EmployeeLifecycle.hire`` at approval.
 
 Ending the job closes the leaver's PeopleOS sign-in (Module 1 calls the identity
 ``AccountAdmin`` port) and revokes their sessions. The case then shows an access row
-"PeopleOS sign-in" revoked automatically. Every other access row is a record only.
+"PeopleOS sign-in" revoked automatically.
+
+Every other system (e-mail, VPN, badge, ...) goes through the ``AccessProvisioner`` port
+(``ports.py``). Approval writes one ``ta_access_request`` per access task in the same
+transaction: a grant for a joiner, a revoke for a leaver (due on the last working day). In
+recorded mode (default) nothing is sent and a person closes the task by hand, as before. In
+webhook mode the request is delivered after commit (outbox): the API right after approval, the
+worker for due and failed ones, HR with "retry". A confirmed request closes its task and
+flips the access row; a failed one waits for a back-off and is tried again.
+
+Files: a task's holder, HR and the person's manager may attach a PDF, TXT, PNG or JPG file
+(2 MB at most, checked by its first bytes) to a task; the person may also attach to their
+own document rows, which then count as received. Cancelling a case deletes its files.
 
 A joiner's sign-in: on an approved onboarding case HR creates it (``issue_sign_in``). The
 account starts inactive with no password; HR gets a one-time activation link to hand over
@@ -24,12 +36,13 @@ Audit events carry ids and small codes only. A name, a note or a reason never go
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import hashlib
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
-from app.core.clock import Clock
+from app.core.clock import Clock, as_utc
 from app.core.exceptions import AppError, Conflict, NotFound
 from app.modules.core_hr.ports import (
     CoreHRDirectory,
@@ -43,12 +56,23 @@ from app.modules.talent.lifecycle import checklist as rules
 from app.modules.talent.lifecycle import policy
 from app.modules.talent.lifecycle.models import (
     TaAccessGrant,
+    TaAccessRequest,
     TaAccessSystem,
     TaChecklistTemplate,
     TaChecklistTemplateItem,
     TaLifecycleCase,
     TaLifecycleDocument,
+    TaLifecycleFile,
     TaLifecycleTask,
+)
+from app.modules.talent.lifecycle.ports import (
+    AccessAction,
+    AccessCommand,
+    AccessProvisioner,
+    ProvisionResult,
+    ProvisionStatus,
+    can_retry,
+    retry_delay_seconds,
 )
 from app.modules.talent.lifecycle.repository import CaseScope, LifecycleRepository
 from app.platform.audit.service import AuditService, RequestMeta
@@ -68,6 +92,8 @@ EVENT_DECIDED = "lifecycle.case_decided"
 EVENT_OVERDUE = "lifecycle.task_overdue"
 EVENT_ONBOARDING_DONE = "onboarding.completed"
 EVENT_OFFBOARDING_DONE = "offboarding.completed"
+EVENT_ACCESS_FAILED = "lifecycle.access_failed"
+CONFIRMED_NOTE = "Confirmed by the access service."
 HR_ROLES = (Role.HR_SPECIALIST, Role.HR_ADMIN)
 CONFLICT_RULE_CODES = frozenset({"task_closed", "no_change"})
 HR_LABEL = "HR team"
@@ -86,7 +112,14 @@ class AuditedMiss(NotFound):
     """404 raised after an ``access.denied`` row was written. The API commits it first."""
 
 
+class FileTooLarge(AppError):
+    status_code = 413
+    code = "file_too_large"
+
+
 def rule_error(exc: rules.ChecklistRuleError) -> AppError:
+    if exc.code == "file_too_large":
+        return FileTooLarge(exc.message)
     if exc.code in CONFLICT_RULE_CODES:
         return Conflict(exc.message, code=exc.code)
     return InvalidLifecycle(exc.message, code=exc.code, field=exc.field)
@@ -145,6 +178,35 @@ class LifecycleTemplateView:
 
 
 @dataclass(frozen=True)
+class LifecycleFileView:
+    id: int
+    filename: str
+    content_type: str
+    size_bytes: int
+    uploaded_at: datetime
+    uploaded_by_name: str | None
+    can_delete: bool
+
+
+@dataclass(frozen=True)
+class LifecycleAccessRequestView:
+    """The call to the access provisioner for an access task.
+
+    ``status``: requested | provisioned | revoked | failed | recorded. ``mode``: recorded (no
+    outside call; a person does the work) or webhook. ``last_error`` is a short code."""
+
+    id: int
+    action: str
+    mode: str
+    status: str
+    attempts: int
+    last_error: str | None
+    next_attempt_at: datetime | None
+    delivered_at: datetime | None
+    can_retry: bool
+
+
+@dataclass(frozen=True)
 class LifecycleTaskView:
     id: int
     title: str
@@ -159,6 +221,9 @@ class LifecycleTaskView:
     overdue: bool
     done_at: datetime | None
     can_update: bool
+    access_request: LifecycleAccessRequestView | None = None
+    files: list[LifecycleFileView] = field(default_factory=list)
+    can_attach: bool = False
 
 
 @dataclass(frozen=True)
@@ -170,6 +235,15 @@ class LifecycleDocumentView:
     note: str | None
     checked_at: datetime | None
     can_update: bool
+    files: list[LifecycleFileView] = field(default_factory=list)
+    can_attach: bool = False
+
+
+@dataclass(frozen=True)
+class LifecycleFileContent:
+    filename: str
+    content_type: str
+    content: bytes
 
 
 @dataclass(frozen=True)
@@ -314,6 +388,7 @@ class _Context:
     departments: list[DepartmentDTO] | None = None
     systems: dict[str, TaAccessSystem] | None = None
     accounts: dict[int, str] = field(default_factory=dict)
+    team: frozenset[int] | None = None
 
 
 def person_name(e: EmployeeDTO | None) -> str:
@@ -333,9 +408,13 @@ class LifecycleService:
         meta: RequestMeta,
         *,
         sign_in: AccountAdmin | None = None,
+        provisioner: AccessProvisioner | None = None,
+        max_attempts: int = 5,
     ) -> None:
         self._repo = repo
         self._sign_in = sign_in
+        self._prov = provisioner
+        self._max_attempts = max_attempts
         self._people = people
         self._employment = employment
         self._accounts = accounts
@@ -645,12 +724,21 @@ class LifecycleService:
         return self._name(t.assignee_employee_id) or "Unknown person"
 
     def _task_view(
-        self, p: Principal, t: TaLifecycleTask, today: date, case_status: str
+        self,
+        p: Principal,
+        t: TaLifecycleTask,
+        today: date,
+        case: TaLifecycleCase,
+        *,
+        request: TaAccessRequest | None = None,
+        files: Sequence[TaLifecycleFile] = (),
     ) -> LifecycleTaskView:
+        case_status = case.status
         can = (
             case_status == "active"
             and policy.deny_task_update(p, t.assignee_employee_id, t.assignee_role) is None
         )
+        attach = case_status == "active" and self._may_attach_task(p, case, t)
         return LifecycleTaskView(
             id=t.id,
             title=t.title,
@@ -665,7 +753,83 @@ class LifecycleService:
             overdue=rules.is_overdue(t.status, t.due_date, today),
             done_at=t.done_at,
             can_update=can and t.status not in rules.CLOSED_TASK_STATUSES,
+            access_request=self._request_view(p, request, case_status) if request else None,
+            files=[self._file_view(p, f, attach) for f in files],
+            can_attach=attach,
         )
+
+    def _request_view(
+        self, p: Principal, r: TaAccessRequest, case_status: str
+    ) -> LifecycleAccessRequestView:
+        return LifecycleAccessRequestView(
+            id=r.id,
+            action=r.action,
+            mode=r.mode,
+            status=r.status,
+            attempts=r.attempts,
+            last_error=r.last_error,
+            next_attempt_at=r.next_attempt_at,
+            delivered_at=r.delivered_at,
+            can_retry=policy.is_hr(p) and case_status == "active" and can_retry(r.status, r.mode),
+        )
+
+    def _file_view(self, p: Principal, f: TaLifecycleFile, allowed: bool) -> LifecycleFileView:
+        return LifecycleFileView(
+            id=f.id,
+            filename=f.filename,
+            content_type=f.content_type,
+            size_bytes=f.size_bytes,
+            uploaded_at=f.uploaded_at,
+            uploaded_by_name=self._user_name(f.uploaded_by_user_id),
+            can_delete=allowed,
+        )
+
+    def _is_case_manager(self, p: Principal, c: TaLifecycleCase) -> bool:
+        if p.employee_id is None or policy.is_hr(p):
+            return False
+        if self._ctx.team is None:
+            self._ctx.team = self._team(p)
+        return policy.is_team_case(p, c.employee_id, c.manager_employee_id, self._ctx.team)
+
+    def _may_attach_task(self, p: Principal, c: TaLifecycleCase, t: TaLifecycleTask) -> bool:
+        holds_item = policy.holds(p, t.assignee_employee_id, t.assignee_role)
+        return (
+            policy.deny_file(p, holds_item=holds_item, is_case_manager=self._is_case_manager(p, c))
+            is None
+        )
+
+    def _may_attach_document(self, p: Principal, c: TaLifecycleCase) -> bool:
+        holds_item = policy.is_self(p, c.employee_id)
+        return (
+            policy.deny_file(p, holds_item=holds_item, is_case_manager=self._is_case_manager(p, c))
+            is None
+        )
+
+    def _document_view(
+        self,
+        p: Principal,
+        c: TaLifecycleCase,
+        d: TaLifecycleDocument,
+        files: Sequence[TaLifecycleFile],
+    ) -> LifecycleDocumentView:
+        attach = c.status == "active" and self._may_attach_document(p, c)
+        return LifecycleDocumentView(
+            id=d.id,
+            document_type=d.document_type,
+            status=d.status,
+            due_date=d.due_date,
+            note=d.note,
+            checked_at=d.checked_at,
+            can_update=policy.is_hr(p) and c.status == "active",
+            files=[self._file_view(p, f, attach) for f in files],
+            can_attach=attach,
+        )
+
+    def _task_extras(
+        self, task_ids: Iterable[int]
+    ) -> tuple[dict[int, TaAccessRequest], dict[int, list[TaLifecycleFile]]]:
+        ids = list(task_ids)
+        return self._repo.access_requests_of_tasks(ids), self._repo.files_of_tasks(ids)
 
     def _access_view(self, g: TaAccessGrant) -> LifecycleAccessView:
         return LifecycleAccessView(
@@ -707,6 +871,14 @@ class LifecycleService:
         )
         docs = self._repo.documents_of(c.id) if full else []
         grants = self._repo.grants_of_case(c.id) if full else []
+        requests = self._repo.access_requests_of_tasks([t.id for t in shown])
+        task_files: dict[int, list[TaLifecycleFile]] = {}
+        doc_files: dict[int, list[TaLifecycleFile]] = {}
+        for f in self._repo.files_of_case(c.id):
+            if f.task_id is not None:
+                task_files.setdefault(f.task_id, []).append(f)
+            elif f.document_id is not None:
+                doc_files.setdefault(f.document_id, []).append(f)
         names = self._template_names([c])
         summary = self._summary(
             c,
@@ -746,19 +918,13 @@ class LifecycleService:
             closed_at=c.closed_at,
             termination_applied=c.termination_applied,
             template_version=c.template_version,
-            tasks=[self._task_view(p, t, today, c.status) for t in shown],
-            documents=[
-                LifecycleDocumentView(
-                    d.id,
-                    d.document_type,
-                    d.status,
-                    d.due_date,
-                    d.note,
-                    d.checked_at,
-                    hr and c.status == "active",
+            tasks=[
+                self._task_view(
+                    p, t, today, c, request=requests.get(t.id), files=task_files.get(t.id, [])
                 )
-                for d in docs
+                for t in shown
             ],
+            documents=[self._document_view(p, c, d, doc_files.get(d.id, [])) for d in docs],
             access=[self._access_view(g) for g in grants],
             planned=self._planned(c) if full else [],
             blocker_code=blocker[0] if blocker else None,
@@ -1128,7 +1294,7 @@ class LifecycleService:
                 for d in plan.documents
             ]
         )
-        self._link_access(c, tasks, active)
+        self._request_access(c, self._link_access(c, tasks, active))
         if c.kind == "offboarding" and c.effective_date <= self._today():
             self._terminate(p, c)
         c.status = "active"
@@ -1147,40 +1313,212 @@ class LifecycleService:
 
     def _link_access(
         self, c: TaLifecycleCase, tasks: Sequence[TaLifecycleTask], active: Sequence[TaAccessGrant]
-    ) -> None:
+    ) -> list[tuple[TaAccessGrant, TaLifecycleTask]]:
+        """Access rows for the access tasks; returns each (row, task) pair."""
         assert c.employee_id is not None
         known = {g.system_key: g for g in active}
         new: list[TaAccessGrant] = []
+        pairs: list[tuple[TaAccessGrant, TaLifecycleTask]] = []
         for t in tasks:
             if t.system_key is None:
                 continue
             if t.category == "access_grant":
-                new.append(
-                    TaAccessGrant(
-                        employee_id=c.employee_id,
-                        system_key=t.system_key,
-                        case_id=c.id,
-                        status="requested",
-                        granted_task_id=t.id,
-                    )
+                row = TaAccessGrant(
+                    employee_id=c.employee_id,
+                    system_key=t.system_key,
+                    case_id=c.id,
+                    status="requested",
+                    granted_task_id=t.id,
                 )
+                new.append(row)
+                pairs.append((row, t))
             elif t.category == "access_revoke":
                 grant = known.get(t.system_key)
                 if grant is None:
                     # The template lists a system no record shows.
                     # Track it, so closing waits for proof.
-                    new.append(
-                        TaAccessGrant(
-                            employee_id=c.employee_id,
-                            system_key=t.system_key,
-                            case_id=c.id,
-                            status="active",
-                            revoked_task_id=t.id,
-                        )
+                    grant = TaAccessGrant(
+                        employee_id=c.employee_id,
+                        system_key=t.system_key,
+                        case_id=c.id,
+                        status="active",
+                        revoked_task_id=t.id,
                     )
+                    new.append(grant)
                 else:
                     grant.revoked_task_id = t.id
+                pairs.append((grant, t))
         self._repo.add_all(new)
+        return pairs
+
+    # --- access provisioning (ports.AccessProvisioner) ----------------------------------
+
+    @property
+    def _mode(self) -> str:
+        return self._prov.mode if self._prov is not None else "recorded"
+
+    def _request_access(
+        self, c: TaLifecycleCase, pairs: Sequence[tuple[TaAccessGrant, TaLifecycleTask]]
+    ) -> None:
+        """One provisioner request per access task, in the approval's transaction (outbox).
+
+        A joiner's grant is due now (the receiver gets the start date). A leaver's revoke is
+        due at the start of the last working day. Recorded mode settles each one at once:
+        nothing is sent and the task stays with a person."""
+        now = self._clock.now()
+        revoke_at = max(now, datetime.combine(c.effective_date, time.min, tzinfo=UTC))
+        rows: list[TaAccessRequest] = []
+        for grant, task in pairs:
+            action = AccessAction.GRANT if task.category == "access_grant" else AccessAction.REVOKE
+            rows.append(
+                TaAccessRequest(
+                    grant_id=grant.id,
+                    task_id=task.id,
+                    case_id=c.id,
+                    action=action.value,
+                    mode=self._mode,
+                    status=ProvisionStatus.REQUESTED.value,
+                    idempotency_key=f"peopleos-access-{action.value}-{grant.id}-{task.id}",
+                    attempts=0,
+                    next_attempt_at=now if action is AccessAction.GRANT else revoke_at,
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
+        self._repo.add_all(rows)
+        if self._mode == "recorded":
+            for r in rows:
+                self._deliver(None, r)
+
+    def _command(self, r: TaAccessRequest, grant: TaAccessGrant) -> AccessCommand:
+        c = self._repo.case(r.case_id) if r.case_id is not None else None
+        return AccessCommand(
+            action=AccessAction(r.action),
+            idempotency_key=r.idempotency_key,
+            employee_id=grant.employee_id,
+            system_key=grant.system_key,
+            case_id=r.case_id,
+            effective_date=c.effective_date if c else None,
+        )
+
+    def _call(self, r: TaAccessRequest, grant: TaAccessGrant) -> ProvisionResult:
+        if self._prov is None:
+            return ProvisionResult(ProvisionStatus.RECORDED)
+        cmd = self._command(r, grant)
+        return self._prov.grant(cmd) if cmd.action is AccessAction.GRANT else self._prov.revoke(cmd)
+
+    def _deliver(self, p: Principal | None, r: TaAccessRequest) -> None:
+        """Send one request and keep its outcome. Never raises for a delivery problem."""
+        grant = self._repo.grant(r.grant_id)
+        assert grant is not None
+        result = self._call(r, grant)
+        now = self._clock.now()
+        r.updated_at = now
+        if result.status is ProvisionStatus.RECORDED:
+            r.status, r.next_attempt_at = result.status.value, None
+            self._repo.flush()
+            return
+        r.attempts += 1
+        if result.status is ProvisionStatus.FAILED:
+            r.status = result.status.value
+            r.last_error = (result.error or "failed")[:40]
+            final = r.attempts >= self._max_attempts
+            r.next_attempt_at = (
+                None if final else now + timedelta(seconds=retry_delay_seconds(r.attempts))
+            )
+            self._repo.flush()
+            if final:
+                self._record(
+                    p,
+                    "access.provision_failed",
+                    f"access_request:{r.id}",
+                    {"action": r.action, "system": grant.system_key, "error": r.last_error},
+                )
+                self._notify(
+                    self._hr_user_ids(),
+                    EVENT_ACCESS_FAILED,
+                    "An access request failed",
+                    f"The access service did not confirm a {r.action} request. Retry it.",
+                    f"/lifecycle/{r.case_id}" if r.case_id else "/lifecycle/tasks",
+                )
+            return
+        r.status, r.last_error, r.next_attempt_at, r.delivered_at = (
+            result.status.value,
+            None,
+            None,
+            now,
+        )
+        self._confirm(p, r, grant, now)
+
+    def _confirm(
+        self, p: Principal | None, r: TaAccessRequest, grant: TaAccessGrant, now: datetime
+    ) -> None:
+        """The outside system confirmed: flip the access row and close the task."""
+        if r.action == AccessAction.GRANT and grant.status == "requested":
+            grant.status, grant.granted_at = "active", now
+        elif r.action == AccessAction.REVOKE and grant.status != "revoked":
+            grant.status, grant.revoked_at = "revoked", now
+        task = self._repo.task(r.task_id) if r.task_id is not None else None
+        if task is not None and task.status not in rules.CLOSED_TASK_STATUSES:
+            task.status, task.done_at, task.done_by_user_id = "done", now, None
+            task.note = CONFIRMED_NOTE
+        self._repo.flush()
+        self._record(
+            p,
+            "access.granted" if r.action == AccessAction.GRANT else "access.revoked",
+            f"access:{grant.id}",
+            {"system": grant.system_key, "task_id": r.task_id, "via": "webhook"},
+        )
+
+    def deliver_due(self, *, case_id: int | None = None, limit: int = 50) -> int:
+        """Send due webhook requests (worker, and the API right after an approval).
+
+        Each claimed row is locked (``SKIP LOCKED`` on PostgreSQL), so two workers never send
+        the same row at once. Returns how many were tried."""
+        if self._mode != "webhook":
+            return 0
+        tried = 0
+        seen: set[int] = set()
+        for _ in range(limit):
+            r = self._repo.due_access_request(
+                self._clock.now(), self._max_attempts, case_id=case_id, exclude=seen
+            )
+            if r is None:
+                break
+            seen.add(r.id)
+            self._deliver(None, r)
+            tried += 1
+        return tried
+
+    def retry_access(self, p: Principal, request_id: int) -> LifecycleTaskView:
+        """HR sends a failed (or waiting) webhook request again, now."""
+        r = self._repo.access_request(request_id, for_update=True)
+        if r is None or r.task_id is None:
+            raise NotFound("Access request not found.")
+        t, c = self._task_and_case(r.task_id)
+        if c.status != "active":
+            raise Conflict(
+                "Access can change only while the case is active.", code="case_not_active"
+            )
+        if not can_retry(r.status, r.mode) or self._mode != "webhook":
+            raise Conflict("This access request cannot be sent again.", code="not_retryable")
+        waiting = r.status == ProvisionStatus.REQUESTED and r.attempts == 0
+        if waiting and r.next_attempt_at and as_utc(r.next_attempt_at) > self._clock.now():
+            raise Conflict("This request is sent on the last working day.", code="not_due")
+        self._record(
+            p, "access.retry_requested", f"access_request:{r.id}", {"attempts": r.attempts}
+        )
+        self._deliver(p, r)
+        return self._one_task_view(p, t, c)
+
+    def _stop_requests(self, c: TaLifecycleCase) -> None:
+        """A cancelled case sends nothing more."""
+        tasks = self._repo.tasks_of(c.id)
+        for r in self._repo.access_requests_of_tasks([t.id for t in tasks]).values():
+            if r.status in (ProvisionStatus.REQUESTED, ProvisionStatus.FAILED):
+                r.status, r.last_error, r.next_attempt_at = "failed", "case_cancelled", None
+                r.updated_at = self._clock.now()
+        self._repo.flush()
 
     @staticmethod
     def _deny_own_exit(p: Principal, c: TaLifecycleCase) -> str | None:
@@ -1242,7 +1580,14 @@ class LifecycleService:
         c.status = "cancelled"
         c.closed_at = self._clock.now()
         self._repo.flush()
-        self._record(p, "lifecycle.case_cancelled", f"lifecycle_case:{c.id}", {"kind": c.kind})
+        self._stop_requests(c)
+        purged = self._repo.delete_files_of_case(c.id)
+        self._record(
+            p,
+            "lifecycle.case_cancelled",
+            f"lifecycle_case:{c.id}",
+            {"kind": c.kind, "files_deleted": purged},
+        )
         return self._view_for_hr(p, c)
 
     def complete(self, p: Principal, case_id: int) -> LifecycleCaseView:
@@ -1332,7 +1677,15 @@ class LifecycleService:
             f"lifecycle_task:{t.id}",
             {"case_id": c.id, "from": before, "to": status},
         )
-        return self._task_view(p, t, self._today(), c.status)
+        return self._one_task_view(p, t, c)
+
+    def _one_task_view(
+        self, p: Principal, t: TaLifecycleTask, c: TaLifecycleCase
+    ) -> LifecycleTaskView:
+        requests, files = self._task_extras([t.id])
+        return self._task_view(
+            p, t, self._today(), c, request=requests.get(t.id), files=files.get(t.id, [])
+        )
 
     def _settle_access(self, p: Principal, t: TaLifecycleTask, now: datetime) -> None:
         grant = self._repo.grant_for_task(t.id)
@@ -1378,7 +1731,7 @@ class LifecycleService:
                 f"A task was assigned to you in an {c.kind} case.",
                 "/lifecycle/tasks",
             )
-        return self._task_view(p, t, self._today(), c.status)
+        return self._one_task_view(p, t, c)
 
     def my_tasks(self, p: Principal, include_closed: bool) -> list[LifecycleMyTaskView]:
         hr = policy.is_hr(p)
@@ -1386,9 +1739,12 @@ class LifecycleService:
             employee_id=p.employee_id, hr_group=hr, include_closed=include_closed
         )
         today = self._today()
+        requests, files = self._task_extras(t.id for t, _c in pairs)
         return [
             LifecycleMyTaskView(
-                task=self._task_view(p, t, today, c.status),
+                task=self._task_view(
+                    p, t, today, c, request=requests.get(t.id), files=files.get(t.id, [])
+                ),
                 case_id=c.id,
                 case_kind=c.kind,
                 person_name=self._case_person(c),
@@ -1434,8 +1790,124 @@ class LifecycleService:
             f"lifecycle_document:{d.id}",
             {"case_id": c.id, "from": before, "to": status},
         )
-        return LifecycleDocumentView(
-            d.id, d.document_type, d.status, d.due_date, d.note, d.checked_at, True
+        return self._document_view(p, c, d, self._repo.files_of_documents([d.id]).get(d.id, []))
+
+    # --- files on tasks and documents ---------------------------------------------------
+
+    def _file_scope(
+        self, p: Principal, c: TaLifecycleCase, *, task: TaLifecycleTask | None, target: str
+    ) -> None:
+        """Raise an audited 404 when the caller cannot see the case, an audited 403 when they
+        see it but may not touch this item's files."""
+        if self._level(p, c, self._team(p)) is None:
+            raise self._miss(p, target, "out_of_scope")
+        allowed = (
+            self._may_attach_task(p, c, task)
+            if task is not None
+            else self._may_attach_document(p, c)
+        )
+        if not allowed:
+            raise self._deny(p, target, "file_not_in_scope")
+
+    def add_file(
+        self,
+        p: Principal,
+        *,
+        task_id: int | None = None,
+        document_id: int | None = None,
+        filename: str | None,
+        data: bytes,
+    ) -> LifecycleFileView:
+        task: TaLifecycleTask | None = None
+        doc: TaLifecycleDocument | None = None
+        if task_id is not None:
+            task = self._repo.task(task_id, for_update=True)
+            if task is None:
+                raise NotFound("Task not found.")
+            case_id, target = task.case_id, f"lifecycle_task:{task.id}"
+        else:
+            assert document_id is not None
+            doc = self._repo.document(document_id, for_update=True)
+            if doc is None:
+                raise NotFound("Document not found.")
+            case_id, target = doc.case_id, f"lifecycle_document:{doc.id}"
+        c = self._case_or_404(case_id, for_update=False)
+        self._file_scope(p, c, task=task, target=target)
+        if c.status != "active":
+            raise Conflict(
+                "Files can change only while the case is active.", code="case_not_active"
+            )
+        count = self._repo.file_count(task_id=task_id, document_id=document_id)
+        if count >= rules.MAX_FILES_PER_ITEM:
+            raise Conflict("This item already has 10 files.", code="too_many_files")
+        try:
+            name, content_type = rules.check_file(filename, data)
+        except rules.ChecklistRuleError as exc:
+            raise rule_error(exc) from exc
+        now = self._clock.now()
+        row = TaLifecycleFile(
+            case_id=c.id,
+            task_id=task_id,
+            document_id=document_id,
+            filename=name,
+            content_type=content_type,
+            size_bytes=len(data),
+            sha256=hashlib.sha256(data).hexdigest(),
+            content=data,
+            uploaded_by_user_id=p.user_id,
+            uploaded_at=now,
+        )
+        self._repo.add(row)
+        if doc is not None and doc.status == "missing":
+            # The document status follows its file: a file sent means "received".
+            doc.status, doc.checked_by_user_id, doc.checked_at = "received", p.user_id, now
+            self._repo.flush()
+        self._record(
+            p,
+            "lifecycle.file_added",
+            f"lifecycle_file:{row.id}",
+            {
+                "case_id": c.id,
+                "task_id": task_id,
+                "document_id": document_id,
+                "content_type": content_type,
+                "size_bytes": len(data),
+            },
+        )
+        return self._file_view(p, row, True)
+
+    def _file_and_case(self, p: Principal, file_id: int) -> tuple[TaLifecycleFile, TaLifecycleCase]:
+        f = self._repo.file(file_id)
+        if f is None:
+            raise NotFound("File not found.")
+        c = self._case_or_404(f.case_id, for_update=False)
+        task = self._repo.task(f.task_id) if f.task_id is not None else None
+        self._file_scope(p, c, task=task, target=f"lifecycle_file:{f.id}")
+        return f, c
+
+    def read_file(self, p: Principal, file_id: int) -> LifecycleFileContent:
+        f, c = self._file_and_case(p, file_id)
+        self._record(p, "lifecycle.file_downloaded", f"lifecycle_file:{f.id}", {"case_id": c.id})
+        return LifecycleFileContent(f.filename, f.content_type, f.content)
+
+    def delete_file(self, p: Principal, file_id: int) -> None:
+        f, c = self._file_and_case(p, file_id)
+        if c.status != "active":
+            raise Conflict(
+                "Files can change only while the case is active.", code="case_not_active"
+            )
+        document_id = f.document_id
+        self._repo.delete(f)
+        if document_id is not None and self._repo.file_count(document_id=document_id) == 0:
+            doc = self._repo.document(document_id, for_update=True)
+            if doc is not None and doc.status == "received":
+                doc.status, doc.checked_at = "missing", None
+                self._repo.flush()
+        self._record(
+            p,
+            "lifecycle.file_deleted",
+            f"lifecycle_file:{file_id}",
+            {"case_id": c.id, "task_id": f.task_id, "document_id": document_id},
         )
 
     def access_of(self, p: Principal, employee_id: int) -> list[LifecycleAccessView]:
@@ -1445,6 +1917,28 @@ class LifecycleService:
         if reason is not None:
             raise self._deny(p, f"employee:{employee_id}:access", reason)
         return [self._access_view(g) for g in self._repo.grants_of_employee(employee_id)]
+
+    # --- file retention -------------------------------------------------------------
+
+    def expire_files(self, p: Principal, retention_days: int, *, limit: int = 500) -> int:
+        """Delete the files of completed cases closed more than ``retention_days`` ago.
+
+        One ``lifecycle.file_expired`` audit row per file, with ids and the size only (no name,
+        no content). The case, its tasks and document statuses stay. Returns the count."""
+        cutoff = self._clock.now() - timedelta(days=retention_days)
+        rows = self._repo.expired_files(cutoff, limit)
+        for f in rows:
+            details = {
+                "case_id": f.case_id,
+                "task_id": f.task_id,
+                "document_id": f.document_id,
+                "size_bytes": f.size_bytes,
+                "retention_days": retention_days,
+            }
+            file_id = f.id
+            self._repo.delete(f)
+            self._record(p, "lifecycle.file_expired", f"lifecycle_file:{file_id}", details)
+        return len(rows)
 
     # --- overdue --------------------------------------------------------------------
 

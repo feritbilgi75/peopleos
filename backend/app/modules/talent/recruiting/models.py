@@ -1,8 +1,9 @@
 """Module 2 recruitment and applicant tracking: ORM models (infrastructure); own table prefix only.
 
-Eleven tables (MODULE2_PLAN.md section 3.1). All rows are fictional demo data.
+Twelve tables (MODULE2_PLAN.md section 3.1). All rows are fictional demo data.
 Foreign keys stay inside ``ta_``. Employees, departments, positions and users are plain integers.
-No file content is stored: a CV is plain text in ``ta_application.cv_text``.
+The screened CV is plain text in ``ta_application.cv_text``. An uploaded CV file (if any) is
+kept in ``ta_application_cv`` until it is replaced, deleted or the candidate is erased.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -143,6 +145,33 @@ class TaApplication(Base):
     idempotency_key: Mapped[str | None] = mapped_column(String(64), nullable=True)
     applied_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class TaApplicationCv(Base):
+    """The CV file of one application (.txt or text-based .pdf, at most 2 MB).
+
+    The extracted text goes to ``ta_application.cv_text``, where HR can correct it and the
+    screening reads it. A new upload replaces this row. Candidate erasure deletes it.
+    """
+
+    __tablename__ = "ta_application_cv"
+    __table_args__ = (
+        CheckConstraint(
+            "content_type IN ('text/plain','application/pdf')", name="application_cv_type"
+        ),
+        CheckConstraint("size_bytes BETWEEN 1 AND 2097152", name="application_cv_size"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    application_id: Mapped[int] = mapped_column(ForeignKey("ta_application.id"), unique=True)
+    filename: Mapped[str] = mapped_column(String(100))
+    content_type: Mapped[str] = mapped_column(String(20))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    pages: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    text_truncated: Mapped[bool] = mapped_column(default=False)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    uploaded_by_user_id: Mapped[int] = mapped_column(Integer)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class TaApplicationEvent(Base):

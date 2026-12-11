@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -16,11 +16,13 @@ from sqlalchemy.orm import Session
 
 from app.modules.talent.lifecycle.models import (
     TaAccessGrant,
+    TaAccessRequest,
     TaAccessSystem,
     TaChecklistTemplate,
     TaChecklistTemplateItem,
     TaLifecycleCase,
     TaLifecycleDocument,
+    TaLifecycleFile,
     TaLifecycleTask,
 )
 from app.modules.talent.recruiting.models import (
@@ -393,4 +395,125 @@ class LifecycleRepository:
             )
             .scalars()
             .first()
+        )
+
+    # --- access requests (outbox of the access provisioner) ---------------------------
+
+    def access_request(
+        self, request_id: int, *, for_update: bool = False
+    ) -> TaAccessRequest | None:
+        if for_update:
+            return self._db.execute(
+                select(TaAccessRequest).where(TaAccessRequest.id == request_id).with_for_update()
+            ).scalar_one_or_none()
+        return self._db.get(TaAccessRequest, request_id)
+
+    def access_requests_of_tasks(self, task_ids: Collection[int]) -> dict[int, TaAccessRequest]:
+        """The newest request per task."""
+        out: dict[int, TaAccessRequest] = {}
+        for chunk in _chunks(task_ids):
+            rows = self._db.execute(
+                select(TaAccessRequest)
+                .where(TaAccessRequest.task_id.in_(chunk))
+                .order_by(TaAccessRequest.id)
+            ).scalars()
+            for r in rows:
+                if r.task_id is not None:
+                    out[r.task_id] = r
+        return out
+
+    def due_access_request(
+        self,
+        now: datetime,
+        max_attempts: int,
+        *,
+        case_id: int | None = None,
+        exclude: Collection[int] = (),
+    ) -> TaAccessRequest | None:
+        """Claim one webhook request that is due. Other workers skip a locked row."""
+        q = select(TaAccessRequest).where(
+            TaAccessRequest.mode == "webhook",
+            TaAccessRequest.status.in_(("requested", "failed")),
+            TaAccessRequest.next_attempt_at.is_not(None),
+            TaAccessRequest.next_attempt_at <= now,
+            TaAccessRequest.attempts < max_attempts,
+        )
+        if case_id is not None:
+            q = q.where(TaAccessRequest.case_id == case_id)
+        if exclude:
+            q = q.where(TaAccessRequest.id.not_in(list(exclude)))
+        q = q.order_by(TaAccessRequest.next_attempt_at, TaAccessRequest.id).limit(1)
+        if self._db.get_bind().dialect.name == "postgresql":
+            q = q.with_for_update(skip_locked=True)
+        return self._db.execute(q).scalar_one_or_none()
+
+    def grant(self, grant_id: int) -> TaAccessGrant | None:
+        return self._db.get(TaAccessGrant, grant_id)
+
+    # --- files ------------------------------------------------------------------------
+
+    def file(self, file_id: int) -> TaLifecycleFile | None:
+        return self._db.get(TaLifecycleFile, file_id)
+
+    def files_of_case(self, case_id: int) -> list[TaLifecycleFile]:
+        return list(
+            self._db.execute(
+                select(TaLifecycleFile)
+                .where(TaLifecycleFile.case_id == case_id)
+                .order_by(TaLifecycleFile.id)
+            ).scalars()
+        )
+
+    def _files_by(self, ids: Iterable[int], *, by_task: bool) -> dict[int, list[TaLifecycleFile]]:
+        column = TaLifecycleFile.task_id if by_task else TaLifecycleFile.document_id
+        out: dict[int, list[TaLifecycleFile]] = {}
+        for chunk in _chunks(ids):
+            rows = self._db.execute(
+                select(TaLifecycleFile).where(column.in_(chunk)).order_by(TaLifecycleFile.id)
+            ).scalars()
+            for f in rows:
+                key = f.task_id if by_task else f.document_id
+                if key is not None:
+                    out.setdefault(key, []).append(f)
+        return out
+
+    def files_of_tasks(self, task_ids: Iterable[int]) -> dict[int, list[TaLifecycleFile]]:
+        return self._files_by(task_ids, by_task=True)
+
+    def files_of_documents(self, document_ids: Iterable[int]) -> dict[int, list[TaLifecycleFile]]:
+        return self._files_by(document_ids, by_task=False)
+
+    def file_count(self, *, task_id: int | None = None, document_id: int | None = None) -> int:
+        q = select(func.count()).select_from(TaLifecycleFile)
+        if task_id is not None:
+            q = q.where(TaLifecycleFile.task_id == task_id)
+        if document_id is not None:
+            q = q.where(TaLifecycleFile.document_id == document_id)
+        return int(self._db.execute(q).scalar_one())
+
+    def delete(self, row: object) -> None:
+        self._db.delete(row)
+        self._db.flush()
+
+    def delete_files_of_case(self, case_id: int) -> int:
+        rows = self.files_of_case(case_id)
+        for r in rows:
+            self._db.delete(r)
+        self._db.flush()
+        return len(rows)
+
+    def expired_files(self, closed_before: datetime, limit: int) -> list[TaLifecycleFile]:
+        """Files of completed cases that closed before ``closed_before`` (retention)."""
+        return list(
+            self._db.execute(
+                select(TaLifecycleFile)
+                .join(TaLifecycleCase, TaLifecycleCase.id == TaLifecycleFile.case_id)
+                .where(
+                    TaLifecycleCase.status == "completed",
+                    TaLifecycleCase.closed_at.is_not(None),
+                    TaLifecycleCase.closed_at < closed_before,
+                )
+                .order_by(TaLifecycleFile.id)
+                .limit(limit)
+            ).scalars()
         )

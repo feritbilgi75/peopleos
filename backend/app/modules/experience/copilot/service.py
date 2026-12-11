@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import Clock
 from app.core.exceptions import AppError, NotFound
-from app.modules.core_hr.ports import CoreHRDirectory
+from app.modules.core_hr.ports import BenefitsDirectory, CoreHRDirectory
 from app.modules.experience.copilot import knowledge
 from app.modules.experience.copilot.intents import Intent, classify, scope_check
 from app.modules.experience.copilot.models import (
@@ -38,6 +38,7 @@ from app.modules.experience.copilot.text import (
     bm25,
     chunk_markdown,
     enforce_citations,
+    is_turkish,
     query_tokens,
     tokens,
 )
@@ -69,9 +70,38 @@ STATE_LABEL = {
     "cancelled": "cancelled",
     "submitted": "submitted",
 }
+STATE_LABEL_TR = {
+    "pending_approval": "onay bekliyor",
+    "in_progress": "onaylandı, süreç devam ediyor",
+    "approved": "onaylandı",
+    "rejected": "onaylanmadı",
+    "completed": "tamamlandı",
+    "cancelled": "iptal edildi",
+    "submitted": "gönderildi",
+}
+LEAVE_TYPE_TR = {"annual": "Yıllık", "sick": "Hastalık", "personal": "Kişisel", "parental": "Doğum"}
+MONTHS_TR = [
+    "Ocak",
+    "Şubat",
+    "Mart",
+    "Nisan",
+    "Mayıs",
+    "Haziran",
+    "Temmuz",
+    "Ağustos",
+    "Eylül",
+    "Ekim",
+    "Kasım",
+    "Aralık",
+]
+WEEKDAYS_TR = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
 REFUSAL = (
-    "I can only share your own pay and leave information. Questions about another "
+    "I can only share your own pay, leave and benefits information. Questions about another "
     "person's record go to the People team, who can check whether you may see it."
+)
+REFUSAL_TR = (
+    "Yalnızca kendi maaş, izin ve yan hak bilgilerinizi paylaşabilirim. Başka birinin "
+    "kaydıyla ilgili sorular, görme yetkinizi kontrol edebilecek İnsan Kaynakları ekibine gider."
 )
 
 
@@ -152,6 +182,7 @@ class CopilotService:
         self,
         db: Session,
         directory: CoreHRDirectory,
+        benefits: BenefitsDirectory,
         workflows: WorkflowRepository,
         provider: LLMProvider,
         audit: AuditService,
@@ -160,6 +191,7 @@ class CopilotService:
     ) -> None:
         self._db = db
         self._dir = directory
+        self._benefits = benefits
         self._wf = workflows
         self._provider = provider
         self._audit = audit
@@ -185,13 +217,14 @@ class CopilotService:
             )
         )
         intent = classify(question)
+        language = "tr" if is_turkish(question) else "en"
         refused_reason = self._refusal_reason(p, question, intent)
         started = time.perf_counter()
         fallback = False
         citations: list[Citation] = []
         facts: list[Fact] = []
         if refused_reason:
-            text, provider = REFUSAL, "policy_guard"
+            text, provider = (REFUSAL_TR if language == "tr" else REFUSAL), "policy_guard"
             record(
                 self._audit,
                 self._meta,
@@ -201,7 +234,7 @@ class CopilotService:
                 {"intent": intent.value, "reason": refused_reason},
             )
         else:
-            facts = self._facts(p, intent)
+            facts = self._facts(p, intent, language)
             excerpts, citations = (
                 self._retrieve(p, question, intent) if intent is not Intent.SMALL_TALK else ([], [])
             )
@@ -212,6 +245,7 @@ class CopilotService:
                     asker_first_name=p.display_name.split(" ")[0],
                     facts=tuple(facts),
                     excerpts=tuple(excerpts),
+                    language=language,
                 )
             )
             text, used = enforce_citations(comp.text, {c.ref for c in citations})
@@ -288,32 +322,57 @@ class CopilotService:
                 return "names_another_employee"
         return None
 
-    def _facts(self, p: Principal, intent: Intent) -> list[Fact]:
+    def _facts(self, p: Principal, intent: Intent, language: str = "en") -> list[Fact]:
         """Facts about the asker only. The employee id comes from the session, never
         from the question text."""
         emp_id = p.employee_id
         if emp_id is None:
             return []
+        tr = language == "tr"
         today = self._clock.now().date()
         facts: list[Fact] = []
         if intent is Intent.LEAVE:
             for b in self._dir.leave_balances(emp_id, today.year):
                 pending = self._wf.pending_leave_days(p.user_id, b.leave_type, today.year)
-                value = f"{_num(b.remaining_days)} of {_num(b.entitled_days)} days left in {b.year}"
-                if pending:
-                    value += f" ({pending} more days requested, waiting for approval)"
-                facts.append(Fact(f"{b.leave_type.capitalize()} leave", value))
+                left, total = _num(b.remaining_days), _num(b.entitled_days)
+                if tr:
+                    label = f"{LEAVE_TYPE_TR.get(b.leave_type, b.leave_type.capitalize())} izni"
+                    value = f"{b.year} yılında {total} günden {left} gün kaldı"
+                    if pending:
+                        value += f" ({pending} gün daha talep edildi, onay bekliyor)"
+                else:
+                    label = f"{b.leave_type.capitalize()} leave"
+                    value = f"{left} of {total} days left in {b.year}"
+                    if pending:
+                        value += f" ({pending} more days requested, waiting for approval)"
+                facts.append(Fact(label, value))
         elif intent is Intent.PAYROLL:
             comp = self._dir.compensation(emp_id)
             if comp is not None:
-                facts += [
-                    Fact("Pay grade", comp.pay_grade),
-                    Fact("Annual base salary", _money(comp.annual_base, comp.currency)),
-                    Fact("Bonus target", f"{_num(comp.bonus_target_pct)}% of base salary"),
-                ]
+                if tr:
+                    facts += [
+                        Fact("Maaş derecesi", comp.pay_grade),
+                        Fact("Yıllık temel maaş", _money(comp.annual_base, comp.currency)),
+                        Fact(
+                            "Prim hedefi",
+                            f"temel maaşın yüzde {_num(comp.bonus_target_pct)} kadarı",
+                        ),
+                    ]
+                else:
+                    facts += [
+                        Fact("Pay grade", comp.pay_grade),
+                        Fact("Annual base salary", _money(comp.annual_base, comp.currency)),
+                        Fact("Bonus target", f"{_num(comp.bonus_target_pct)}% of base salary"),
+                    ]
             pay = next_pay_date(today)
             # `%-d` is glibc-only (ValueError on Windows): build the day without it.
-            facts.append(Fact("Next pay date", f"{pay:%A} {pay.day} {pay:%B %Y}"))
+            if tr:
+                day = f"{pay.day} {MONTHS_TR[pay.month - 1]} {pay.year}"
+                facts.append(Fact("Sonraki maaş günü", f"{day} {WEEKDAYS_TR[pay.weekday()]}"))
+            else:
+                facts.append(Fact("Next pay date", f"{pay:%A} {pay.day} {pay:%B %Y}"))
+        elif intent is Intent.BENEFITS:
+            facts += self._benefit_facts(emp_id, today, tr)
         elif intent in (Intent.REQUESTS, Intent.ONBOARDING):
             rows = self._wf.instances_of(p.user_id, limit=5)
             if intent is Intent.ONBOARDING:
@@ -324,9 +383,38 @@ class CopilotService:
                     for r in rows
                 }
                 rows = [r for r in rows if cats[r.definition_id] == "onboarding"]
-            facts += [Fact(r.title, STATE_LABEL.get(r.state, r.state)) for r in rows]
+            labels = STATE_LABEL_TR if tr else STATE_LABEL
+            facts += [Fact(r.title, labels.get(r.state, r.state)) for r in rows]
             if not rows and intent is Intent.REQUESTS:
-                facts.append(Fact("Requests", "You have not submitted any requests yet"))
+                facts.append(
+                    Fact("Talepler", "Henüz bir talep göndermediniz")
+                    if tr
+                    else Fact("Requests", "You have not submitted any requests yet")
+                )
+        return facts
+
+    def _benefit_facts(self, emp_id: int, today: date, tr: bool) -> list[Fact]:
+        """The asker's own active benefit enrolments (never another person's: the id is
+        the session's)."""
+        rows = self._benefits.active_benefits(emp_id, f"{today:%Y-%m}")
+        if not rows:
+            return [
+                Fact("Yan haklar", "Kaydınızda etkin yan hak yok")
+                if tr
+                else Fact("Benefits", "No active benefit on your record")
+            ]
+        comp = self._dir.compensation(emp_id)
+        currency = comp.currency if comp is not None else ""
+        facts = []
+        for b in rows:
+            amount = f"{b.monthly_value:,.0f} {currency}".strip()
+            if tr:
+                value = f"ayda {amount}, {'vergiye tabi' if b.taxable else 'vergiden muaf'}, "
+                value += f"{b.start_period} döneminden beri"
+            else:
+                value = f"{amount} a month, {'taxable' if b.taxable else 'not taxable'}, "
+                value += f"since {b.start_period}"
+            facts.append(Fact(b.plan_name, value))
         return facts
 
     def _retrieve(

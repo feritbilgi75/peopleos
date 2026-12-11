@@ -109,7 +109,7 @@ export function AddApplicationDialog({
           onChange={(e) => setCv(e.target.value)}
           rows={8}
           maxLength={MAX_CV}
-          hint={`Paste the CV as plain text. ${cv.length.toLocaleString("en-GB")} of ${MAX_CV.toLocaleString("en-GB")} characters.`}
+          hint={`Paste the CV as plain text, or upload a .txt or .pdf file on the application page later. ${cv.length.toLocaleString("en-GB")} of ${MAX_CV.toLocaleString("en-GB")} characters.`}
           error={field === "cv_text" ? errorText(add.error) : undefined}
         />
         {add.isError && !["candidate_id", "display_name", "cv_text"].includes(field ?? "") && <FormMessage>{errorText(add.error)}</FormMessage>}

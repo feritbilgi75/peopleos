@@ -7328,6 +7328,187 @@
     }
    }
   },
+  "/api/v1/talent/recruiting/applications/{app_id}/cv": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Upload Cv",
+    "description": "Upload a .txt or text-based .pdf CV (2 MB, 20 pages, no OCR). HR or the requisition's\nhiring manager. The extracted text replaces ``cv_text``; screen again to score it.",
+    "operationId": "upload_cv_api_v1_talent_recruiting_applications__app_id__cv_post",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationView"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "File larger than 2 MB"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Download Cv",
+    "operationId": "download_cv_api_v1_talent_recruiting_applications__app_id__cv_get",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/pdf": {},
+       "text/plain": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Delete Cv",
+    "description": "Delete the stored CV file. The text stays until it is corrected or cleared.",
+    "operationId": "delete_cv_api_v1_talent_recruiting_applications__app_id__cv_delete",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/applications/{app_id}/cv-text": {
+   "put": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Update Cv Text",
+    "description": "Correct the CV text (for example after extraction). Screen again to rescore.",
+    "operationId": "update_cv_text_api_v1_talent_recruiting_applications__app_id__cv_text_put",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CvTextIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/talent/recruiting/applications/{app_id}/stage": {
    "post": {
     "tags": [
@@ -8063,6 +8244,7 @@
      "talent-lifecycle"
     ],
     "summary": "Approve Case",
+    "description": "Approve (second HR user). In webhook mode the access requests are committed first, then\nsent (outbox): a crash in between leaves them for the worker or HR's retry.",
     "operationId": "approve_case_api_v1_talent_lifecycle_cases__case_id__approve_post",
     "parameters": [
      {
@@ -8473,6 +8655,222 @@
         }
        }
       }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/access-requests/{request_id}/retry": {
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Retry Access Request",
+    "description": "HR sends a failed webhook access request again (same idempotency key). The body is\nempty: the address is the operator's configured URL, never one from a request.",
+    "operationId": "retry_access_request_api_v1_talent_lifecycle_access_requests__request_id__retry_post",
+    "parameters": [
+     {
+      "name": "request_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Request Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleTaskView"
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "case_not_active, not_retryable or not_due"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/tasks/{task_id}/files": {
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Add Task File",
+    "description": "Attach a PDF, TXT, PNG or JPG file (2 MB at most) as ``multipart/form-data`` field\n``file``. The type is checked from the first bytes, not from the name or header.",
+    "operationId": "add_task_file_api_v1_talent_lifecycle_tasks__task_id__files_post",
+    "parameters": [
+     {
+      "name": "task_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Task Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleFileView"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not the task holder, HR or the person's manager"
+     },
+     "404": {
+      "description": "Unknown item, or a case the caller cannot see"
+     },
+     "409": {
+      "description": "case_not_active or too_many_files"
+     },
+     "413": {
+      "description": "file_too_large (over 2 MB)"
+     },
+     "422": {
+      "description": "file_type, file_content, file_empty or multipart_required"
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/documents/{document_id}/files": {
+   "post": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Add Document File",
+    "description": "Attach a file to a document row. A missing document then counts as received.",
+    "operationId": "add_document_file_api_v1_talent_lifecycle_documents__document_id__files_post",
+    "parameters": [
+     {
+      "name": "document_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Document Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LifecycleFileView"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "Not the task holder, HR or the person's manager"
+     },
+     "404": {
+      "description": "Unknown item, or a case the caller cannot see"
+     },
+     "409": {
+      "description": "case_not_active or too_many_files"
+     },
+     "413": {
+      "description": "file_too_large (over 2 MB)"
+     },
+     "422": {
+      "description": "file_type, file_content, file_empty or multipart_required"
+     }
+    }
+   }
+  },
+  "/api/v1/talent/lifecycle/files/{file_id}": {
+   "get": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Download File",
+    "operationId": "download_file_api_v1_talent_lifecycle_files__file_id__get",
+    "parameters": [
+     {
+      "name": "file_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "File Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "The file bytes"
+     },
+     "403": {
+      "description": "Forbidden"
+     },
+     "404": {
+      "description": "Not Found"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "talent-lifecycle"
+    ],
+    "summary": "Delete File",
+    "operationId": "delete_file_api_v1_talent_lifecycle_files__file_id__delete",
+    "parameters": [
+     {
+      "name": "file_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "File Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
      },
      "422": {
       "description": "Validation Error",
@@ -13754,7 +14152,7 @@
       "type": "string",
       "maxLength": 20000,
       "title": "Cv Text",
-      "description": "Plain text. No file is stored.",
+      "description": "Plain text. A CV file can be uploaded afterwards to /applications/{id}/cv.",
       "default": ""
      }
     },
@@ -13874,6 +14272,20 @@
       "type": "string",
       "title": "Cv Text"
      },
+     "cv_file": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CvFileView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "can_edit_cv": {
+      "type": "boolean",
+      "title": "Can Edit Cv"
+     },
      "applied_at": {
       "type": "string",
       "format": "date-time",
@@ -13953,6 +14365,8 @@
      "candidate",
      "stage",
      "cv_text",
+     "cv_file",
+     "can_edit_cv",
      "applied_at",
      "updated_at",
      "history",
@@ -18302,6 +18716,67 @@
      "rest"
     ],
     "title": "CoverageRowOut"
+   },
+   "CvFileView": {
+    "properties": {
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "content_type": {
+      "type": "string",
+      "title": "Content Type"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "title": "Size Bytes"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "text_truncated": {
+      "type": "boolean",
+      "title": "Text Truncated"
+     },
+     "uploaded_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Uploaded At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "filename",
+     "content_type",
+     "size_bytes",
+     "pages",
+     "text_truncated",
+     "uploaded_at"
+    ],
+    "title": "CvFileView",
+    "description": "The uploaded CV file's facts. The content itself comes from the download route."
+   },
+   "CvTextIn": {
+    "properties": {
+     "cv_text": {
+      "type": "string",
+      "maxLength": 20000,
+      "title": "Cv Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cv_text"
+    ],
+    "title": "CvTextIn"
    },
    "CycleIn": {
     "properties": {
@@ -24534,6 +25009,83 @@
     "type": "object",
     "title": "LeversIn"
    },
+   "LifecycleAccessRequestView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "action": {
+      "type": "string",
+      "title": "Action"
+     },
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "attempts": {
+      "type": "integer",
+      "title": "Attempts"
+     },
+     "last_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Error"
+     },
+     "next_attempt_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Next Attempt At"
+     },
+     "delivered_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delivered At"
+     },
+     "can_retry": {
+      "type": "boolean",
+      "title": "Can Retry"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "action",
+     "mode",
+     "status",
+     "attempts",
+     "last_error",
+     "next_attempt_at",
+     "delivered_at",
+     "can_retry"
+    ],
+    "title": "LifecycleAccessRequestView",
+    "description": "The call to the access provisioner for an access task.\n\n``status``: requested | provisioned | revoked | failed | recorded. ``mode``: recorded (no\noutside call; a person does the work) or webhook. ``last_error`` is a short code."
+   },
    "LifecycleAccessView": {
     "properties": {
      "id": {
@@ -25103,6 +25655,18 @@
      "can_update": {
       "type": "boolean",
       "title": "Can Update"
+     },
+     "files": {
+      "items": {
+       "$ref": "#/components/schemas/LifecycleFileView"
+      },
+      "type": "array",
+      "title": "Files"
+     },
+     "can_attach": {
+      "type": "boolean",
+      "title": "Can Attach",
+      "default": false
      }
     },
     "type": "object",
@@ -25116,6 +25680,57 @@
      "can_update"
     ],
     "title": "LifecycleDocumentView"
+   },
+   "LifecycleFileView": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "content_type": {
+      "type": "string",
+      "title": "Content Type"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "title": "Size Bytes"
+     },
+     "uploaded_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Uploaded At"
+     },
+     "uploaded_by_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Uploaded By Name"
+     },
+     "can_delete": {
+      "type": "boolean",
+      "title": "Can Delete"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "filename",
+     "content_type",
+     "size_bytes",
+     "uploaded_at",
+     "uploaded_by_name",
+     "can_delete"
+    ],
+    "title": "LifecycleFileView"
    },
    "LifecycleItemIn": {
     "properties": {
@@ -25577,6 +26192,28 @@
      "can_update": {
       "type": "boolean",
       "title": "Can Update"
+     },
+     "access_request": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/LifecycleAccessRequestView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "files": {
+      "items": {
+       "$ref": "#/components/schemas/LifecycleFileView"
+      },
+      "type": "array",
+      "title": "Files"
+     },
+     "can_attach": {
+      "type": "boolean",
+      "title": "Can Attach",
+      "default": false
      }
     },
     "type": "object",

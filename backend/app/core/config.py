@@ -5,8 +5,9 @@ from __future__ import annotations
 from datetime import timedelta
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
-from pydantic import AliasChoices, Field, model_validator
+from pydantic import AliasChoices, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -60,6 +61,20 @@ class Settings(BaseSettings):
     copilot_rate_limit_per_minute: int = 20
     survey_min_group_size: int = 5
 
+    # Module 2 — access provisioning for joiners and leavers (PDF §2.2.2). "recorded" calls no
+    # outside system and is the default. "webhook" posts a signed JSON request (HMAC-SHA256)
+    # to the one URL the operator sets here; no request ever carries a URL. The secret lives
+    # in the environment only and is never logged. https only, except a localhost URL in
+    # development and test.
+    access_provisioner: Literal["recorded", "webhook"] = "recorded"
+    access_webhook_url: str | None = None
+    access_webhook_secret: SecretStr | None = None
+    access_webhook_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
+    access_webhook_max_attempts: int = Field(default=5, ge=1, le=20)
+    # Files on a completed joiner or leaver case are deleted this many days after it closed
+    # (worker job ``lifecycle_file_retention``). A cancelled case loses its files at once.
+    lifecycle_file_retention_days: int = Field(default=365, ge=1, le=3650)
+
     log_level: str = "INFO"
     log_json: bool = True
 
@@ -81,7 +96,23 @@ class Settings(BaseSettings):
                 )
         if self.llm_provider == "openai_compatible" and not (self.llm_base_url and self.llm_model):
             raise ValueError("PEOPLEOS_LLM_BASE_URL and PEOPLEOS_LLM_MODEL are required")
+        if self.access_provisioner == "webhook":
+            self._check_access_webhook()
         return self
+
+    def _check_access_webhook(self) -> None:
+        """The webhook URL and secret come from the operator, never from a request."""
+        url = urlsplit(self.access_webhook_url or "")
+        local = url.hostname in ("localhost", "127.0.0.1", "::1")
+        if not url.hostname or url.username or url.password:
+            raise ValueError("PEOPLEOS_ACCESS_WEBHOOK_URL must be an absolute URL")
+        if url.scheme != "https" and not (
+            url.scheme == "http" and local and self.environment != "production"
+        ):
+            raise ValueError("PEOPLEOS_ACCESS_WEBHOOK_URL must use https")
+        secret = self.access_webhook_secret.get_secret_value() if self.access_webhook_secret else ""
+        if len(secret) < 32:
+            raise ValueError("PEOPLEOS_ACCESS_WEBHOOK_SECRET must have at least 32 characters")
 
     @property
     def db_pool_limit(self) -> int:

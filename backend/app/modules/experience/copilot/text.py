@@ -185,15 +185,92 @@ def tokens(text: str) -> list[str]:
     return [stem(w) for w in (m.lower() for m in _WORD.findall(text)) if w not in STOPWORDS]
 
 
+_TR_ASCII = str.maketrans("İIıÇçĞğÖöŞşÜü", "iiiccggoossuu")
+
+
+def fold_tr(text: str) -> str:
+    """Lower-case and ASCII-fold Turkish letters, so "Yıllık İZİN" and "yillik izin" agree."""
+    return text.translate(_TR_ASCII).lower()
+
+
+# Word stems (ASCII-folded) that mark a question as Turkish. Conservative on purpose: a word
+# that is also common in English is left out, and the Turkish letters themselves also count.
+_TR_MARKERS = re.compile(
+    r"\b(izin|izni|tatil|maas|bordro|ucret|politika|yillik|hastalik|hakkim|haklarim|yan\s+hak|"
+    r"sigorta|tesekkur|yoneticim|mudurum|talep|basvuru)|"
+    r"\b(nedir|kac|kaldi|nasil|nerede|icin|gerekir|gerekli|kadar|hangi|benim|bana|merhaba|"
+    r"selam)\b",
+)
+_TR_LETTERS = re.compile(r"[çğıöşüÇĞİÖŞÜ]")
+
+
+def is_turkish(text: str) -> bool:
+    return bool(_TR_LETTERS.search(text) or _TR_MARKERS.search(fold_tr(text)))
+
+
+# Turkish question words to the English policy vocabulary (the handbook is in English), used
+# only for questions detected as Turkish. (folded word prefix, English terms)
+_TR_TERMS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("izin", ("leave",)),
+    ("izni", ("leave",)),
+    ("tatil", ("holiday", "annual", "leave")),
+    ("yillik", ("annual",)),
+    ("hastalik", ("sick",)),
+    ("rapor", ("certificate", "medical")),
+    ("doktor", ("medical", "sick")),
+    ("maas", ("salary", "pay")),
+    ("bordro", ("payroll", "payslip")),
+    ("ucret", ("pay",)),
+    ("odeme", ("pay",)),
+    ("prim", ("bonus",)),
+    ("sigorta", ("insurance", "health")),
+    ("saglik", ("health",)),
+    ("yemek", ("meal",)),
+    ("emekli", ("pension",)),
+    ("spor", ("gym", "wellbeing")),
+    ("dogum", ("parental",)),
+    ("analik", ("parental",)),
+    ("babalik", ("parental",)),
+    ("ebeveyn", ("parental",)),
+    ("evden", ("remote", "home")),
+    ("uzaktan", ("remote",)),
+    ("istifa", ("resign", "notice")),
+    ("politika", ("policy",)),
+    ("harcama", ("expense",)),
+    ("ozel", ("personal",)),
+    ("oryantasyon", ("onboarding",)),
+    ("ulasim", ("transport",)),
+    ("zam", ("raise", "compensation")),
+)
+_TR_PHRASES: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
+    (re.compile(r"\byan\s+hak"), ("benefit",)),
+    (re.compile(r"\bilk\s+gun"), ("first", "day")),
+)
+
+
 def query_tokens(text: str) -> list[str]:
-    """Tokens of a user question plus synonym expansion (documents are not expanded)."""
+    """Tokens of a user question plus synonym expansion (documents are not expanded).
+
+    A Turkish question is also expanded into the English policy vocabulary."""
     out: list[str] = []
+    turkish = is_turkish(text)
     for m in _WORD.findall(text):
         w = m.lower()
         if w in STOPWORDS:
             continue
         out.append(stem(w))
         out.extend(stem(x) for x in SYNONYMS.get(w, ()))
+        if turkish:
+            folded = fold_tr(w)
+            for prefix, terms in _TR_TERMS:
+                # "zam" (raise) must match whole: "zaman" means "time".
+                if folded == prefix or (prefix != "zam" and folded.startswith(prefix)):
+                    out.extend(stem(x) for x in terms)
+    if turkish:
+        folded_text = fold_tr(text)
+        for pattern, terms in _TR_PHRASES:
+            if pattern.search(folded_text):
+                out.extend(stem(x) for x in terms)
     return out
 
 

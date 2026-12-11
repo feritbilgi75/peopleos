@@ -8,15 +8,23 @@ Writes need the CSRF header. Create routes accept an ``Idempotency-Key`` header.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date, datetime
+from email import policy as email_policy
+from email.parser import BytesParser
 from typing import Literal, TypeVar
 
-from fastapi import APIRouter, Depends, Header, Path, Query, Response
+from fastapi import APIRouter, Depends, Header, Path, Query, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
 from app.container import Container
 from app.modules.talent.recruiting.repository import RecruitingRepository
+from app.modules.talent.recruiting.screening import (
+    MAX_CV_FILE_BYTES,
+    CvFileRejected,
+    CvFileTooLarge,
+)
 from app.modules.talent.recruiting.service import (
     ApplicationView,
     AuditedMiss,
@@ -79,12 +87,56 @@ def get_recruiting(
 
 
 def _committing[T](db: Session, fn: Callable[[], T]) -> T:
-    """Keep the ``access.denied`` audit row when the request ends with 403 or 404."""
+    """Keep the ``access.denied`` audit row when the request ends with 403 or 404, and the
+    ``application.cv_rejected`` row when a CV file is refused (422 or 413)."""
     try:
         return fn()
-    except (AuditedDenial, AuditedMiss):
+    except (AuditedDenial, AuditedMiss, CvFileRejected, CvFileTooLarge):
         db.commit()
         raise
+
+
+# --- CV upload (multipart, standard library) ----------------------------------------------
+# ``python-multipart`` is not a project dependency, so FastAPI's ``UploadFile`` is not
+# available. The body is read with a hard size cap, then the one file part is taken out
+# (same approach as the HRIS and workflow uploads; modules do not share code).
+
+MAX_CV_BODY_BYTES = MAX_CV_FILE_BYTES + 16 * 1024  # boundaries and part headers
+
+
+@dataclass
+class CvUpload:
+    filename: str | None
+    data: bytes
+
+
+async def read_cv_upload(request: Request) -> CvUpload:
+    content_type = request.headers.get("content-type", "")
+    if not content_type.lower().startswith("multipart/form-data"):
+        raise CvFileRejected("Send the file as multipart/form-data.", code="multipart_required")
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > MAX_CV_BODY_BYTES:
+        raise CvFileTooLarge("The file is larger than 2 MB.")
+    chunks: list[bytes] = []
+    total = 0
+    async for chunk in request.stream():
+        total += len(chunk)
+        if total > MAX_CV_BODY_BYTES:
+            raise CvFileTooLarge("The file is larger than 2 MB.")
+        chunks.append(chunk)
+    head = b"MIME-Version: 1.0\r\nContent-Type: " + content_type.encode("latin-1", "replace")
+    message = BytesParser(policy=email_policy.HTTP).parsebytes(
+        head + b"\r\n\r\n" + b"".join(chunks)
+    )
+    if not message.is_multipart():
+        raise CvFileRejected("The upload is not valid multipart data.", code="multipart_invalid")
+    for part in message.iter_parts():
+        name = part.get_param("name", header="content-disposition")
+        filename = part.get_filename()
+        if filename is not None or name == "file":
+            raw = part.get_payload(decode=True)
+            return CvUpload(filename, raw if isinstance(raw, bytes) else b"")
+    raise CvFileRejected("Choose a file to upload.", code="file_missing")
 
 
 # --- Request bodies ---------------------------------------------------------------------
@@ -144,7 +196,15 @@ class CandidateIn(BaseModel):
 class ApplicationIn(BaseModel):
     candidate_id: int = Field(ge=1)
     requisition_id: int = Field(ge=1)
-    cv_text: str = Field("", max_length=20_000, description="Plain text. No file is stored.")
+    cv_text: str = Field(
+        "",
+        max_length=20_000,
+        description="Plain text. A CV file can be uploaded afterwards to /applications/{id}/cv.",
+    )
+
+
+class CvTextIn(BaseModel):
+    cv_text: str = Field(max_length=20_000)
 
 
 class StageIn(BaseModel):
@@ -381,6 +441,71 @@ def screen_application(
     db: Session = DB,
 ) -> ScreeningView:
     return _committing(db, lambda: svc.screen(p, app_id))
+
+
+@router.post(
+    "/applications/{app_id}/cv",
+    response_model=ApplicationView,
+    status_code=201,
+    dependencies=CSRF,
+    responses={413: {"description": "File larger than 2 MB"}},
+)
+def upload_cv(
+    app_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.RECRUIT_READ)),
+    svc: RecruitingService = Depends(get_recruiting),
+    db: Session = DB,
+    upload: CvUpload = Depends(read_cv_upload),
+) -> ApplicationView:
+    """Upload a .txt or text-based .pdf CV (2 MB, 20 pages, no OCR). HR or the requisition's
+    hiring manager. The extracted text replaces ``cv_text``; screen again to score it."""
+    return _committing(db, lambda: svc.upload_cv(p, app_id, upload.filename, upload.data))
+
+
+@router.get(
+    "/applications/{app_id}/cv",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}, "text/plain": {}}}},
+)
+def download_cv(
+    app_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.RECRUIT_READ)),
+    svc: RecruitingService = Depends(get_recruiting),
+    db: Session = DB,
+) -> Response:
+    f = _committing(db, lambda: svc.download_cv(p, app_id))
+    return Response(
+        content=f.data,
+        media_type=f.content_type if f.content_type == "application/pdf" else "text/plain",
+        headers={
+            "Content-Disposition": f'attachment; filename="{f.filename}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.delete("/applications/{app_id}/cv", response_model=ApplicationView, dependencies=CSRF)
+def delete_cv(
+    app_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.RECRUIT_READ)),
+    svc: RecruitingService = Depends(get_recruiting),
+    db: Session = DB,
+) -> ApplicationView:
+    """Delete the stored CV file. The text stays until it is corrected or cleared."""
+    return _committing(db, lambda: svc.delete_cv(p, app_id))
+
+
+@router.put("/applications/{app_id}/cv-text", response_model=ApplicationView, dependencies=CSRF)
+def update_cv_text(
+    body: CvTextIn,
+    app_id: int = Path(ge=1),
+    p: Principal = Depends(require(Permission.RECRUIT_READ)),
+    svc: RecruitingService = Depends(get_recruiting),
+    db: Session = DB,
+) -> ApplicationView:
+    """Correct the CV text (for example after extraction). Screen again to rescore."""
+    return _committing(db, lambda: svc.update_cv_text(p, app_id, body.cv_text))
 
 
 @router.post("/applications/{app_id}/stage", response_model=ApplicationView, dependencies=CSRF)

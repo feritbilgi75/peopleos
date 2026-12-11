@@ -288,9 +288,10 @@ def test_wrong_base_url_degrades_to_template(live: Live) -> None:
 
 
 def test_question_without_any_grounding_does_not_call_the_model(live: Live) -> None:
-    """Rule-based retrieval finds nothing for Turkish text; the model would then have only
-    its own knowledge to go on, so it is not called (found in the first live run)."""
-    m = live.ask("Yıllık izin hakkım kaç gün kaldı?")
+    """Rule-based retrieval finds nothing for this text; the model would then have only
+    its own knowledge to go on, so it is not called (found in the first live run). Turkish
+    leave questions are grounded since 2026-12-11 (own balance), so they are not used here."""
+    m = live.ask("Qwxz plmk vrt wqz?")
     assert live.rec.calls == []
     assert m["provider"] == "deterministic" and m["fallback"] is False
     assert "could not find" in m["content"]

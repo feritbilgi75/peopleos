@@ -18,7 +18,12 @@ from app.modules.core_hr.models import HrCompensation, HrEmployee
 from app.modules.core_hr.payroll import calc, domain
 from app.modules.core_hr.payroll.models import HrPayChange, HrPayrollRun, HrPayslip
 from app.modules.core_hr.payroll.repository import PayrollRepository, latest_effective
-from app.modules.core_hr.ports import CostCellDTO, DepartmentPayTotalsDTO, PayFeatureDTO
+from app.modules.core_hr.ports import (
+    BenefitDTO,
+    CostCellDTO,
+    DepartmentPayTotalsDTO,
+    PayFeatureDTO,
+)
 
 MIN_GROUP_SIZE = 5
 POOLED_GRADE = "other"
@@ -220,3 +225,28 @@ class SqlPayrollAggregates:
                 months_since_pay_change=max(months, 0),
             )
         return out
+
+
+class SqlBenefitsDirectory:
+    """Benefit enrolments of one employee (read-only; the caller passes its own id)."""
+
+    def __init__(self, db: Session) -> None:
+        self._repo = PayrollRepository(db)
+
+    def active_benefits(self, employee_id: int, period: str) -> list[BenefitDTO]:
+        return [
+            BenefitDTO(
+                employee_id=e.employee_id,
+                plan_code=p.code,
+                plan_name=p.name,
+                kind=p.kind,
+                monthly_value=p.monthly_value,
+                taxable=p.taxable,
+                start_period=e.start_period,
+                end_period=e.end_period,
+            )
+            for e, p in self._repo.enrollments_of(employee_id)
+            if p.active
+            and e.start_period <= period
+            and (e.end_period is None or e.end_period >= period)
+        ]

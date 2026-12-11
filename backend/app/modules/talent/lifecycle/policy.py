@@ -90,6 +90,19 @@ def deny_approval(p: Principal, created_by_user_id: int | None) -> str | None:
     return None
 
 
+def deny_file(
+    p: Principal,
+    *,
+    holds_item: bool,
+    is_case_manager: bool,
+) -> str | None:
+    """Files on a task or document: the holder (the task's assignee, or the person for their own
+    document), HR, and the person's manager. Same rule for upload, download and delete."""
+    if is_hr(p) or holds_item or is_case_manager:
+        return None
+    return "file_not_in_scope"
+
+
 def deny_access_list(p: Principal, employee_id: int, team: Collection[int]) -> str | None:
     """Access records: HR, or a manager above the person."""
     if is_hr(p) or employee_id in team:

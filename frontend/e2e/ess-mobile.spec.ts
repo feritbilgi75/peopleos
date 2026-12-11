@@ -9,7 +9,7 @@ import { apiAs, signIn, toast } from "./helpers";
  * no sideways scroll, every visible control is at least 44 x 44 px, and every dialog it opens fits
  * the screen. Then a request is made from start to finish with taps only, the menu is opened and
  * closed by touch and by keyboard, and the installable web app is checked as the server sends it
- * (manifest, icons, theme colour; no service worker). Not a native app and not an offline mode.
+ * (manifest, icons, theme colour; the dev server registers no service worker). Not a native app and not an offline data mode.
  * Screenshots are not written here (docs/screenshots belongs to the other specs).
  */
 // Playwright refuses defaultBrowserType inside a describe group, so it is taken out of the profile.
@@ -346,7 +346,11 @@ test.describe("FR-ESS-008: installable web app (PWA)", () => {
     expect(await page.locator('meta[name="viewport"]').getAttribute("content")).toContain("width=device-width");
   });
 
-  test("there is no service worker: nothing is registered, nothing is cached by the app", async ({ page, request }) => {
+  test("the dev server registers no service worker: nothing is stored by the app while developing", async ({ page }) => {
+    // The worker is registered by the production build only (src/app/pwa.ts). The worker itself is
+    // proved in pwa-offline.spec.ts against the production build. Against `vite preview` this
+    // test does not apply: there the worker is meant to be registered.
+    test.skip(process.env.PEOPLEOS_E2E_URL?.includes(":4173") === true, "production build: see pwa-offline.spec.ts");
     await signIn(page, "employee");
     await page.goto("/me");
     await expect(page.getByRole("heading", { name: "My HR", level: 1 })).toBeVisible();
@@ -356,9 +360,5 @@ test.describe("FR-ESS-008: installable web app (PWA)", () => {
       caches: (await caches.keys()).length,
     }));
     expect(state).toEqual({ registrations: 0, controlled: false, caches: 0 });
-    for (const file of ["/sw.js", "/service-worker.js"]) {
-      const res = await request.get(file);
-      expect(res.headers()["content-type"] ?? "", `${file} is not a script`).not.toMatch(/javascript/);
-    }
   });
 });
