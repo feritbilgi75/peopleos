@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { useToast } from "@/components/ui/Toast";
 import { lifecycleApi, type LifecycleTask, type TaskStatus } from "@/services/talent/lifecycle";
+import { AccessBadge, FileList } from "./AccessAndFiles";
 import { CATEGORY_LABEL, FormMessage, NoteDialog, PersonPicker, TaskStatusPill, errorText, formatDate, useRefresh } from "./shared";
 
 type Ask = { status: TaskStatus; title: string; label: string; hint?: string; confirm: string; minLength: number };
@@ -140,8 +141,10 @@ export function TaskLine({
           {context ? <> · {context}</> : null}
         </p>
         {task.note && <p className="t-small text-ink">Note: {task.note}</p>}
+        <FileList files={task.files ?? []} target={{ kind: "task", id: task.id }} canAttach={!!task.can_attach} label={task.title} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        {task.access_request && <AccessBadge request={task.access_request} title={task.title} />}
         <TaskStatusPill task={task} />
         <TaskActions task={task} />
         {onAssign && task.can_update && (

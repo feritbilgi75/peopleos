@@ -57,6 +57,9 @@ const task = (over: Partial<LifecycleTask> = {}): LifecycleTask => ({
   overdue: false,
   done_at: null,
   can_update: true,
+  access_request: null,
+  files: [],
+  can_attach: false,
   ...over,
 });
 
@@ -68,6 +71,8 @@ const doc = (over: Partial<LifecycleDocument> = {}): LifecycleDocument => ({
   note: null,
   checked_at: null,
   can_update: true,
+  files: [],
+  can_attach: false,
   ...over,
 });
 
@@ -481,6 +486,70 @@ describe("Case detail", () => {
       handler: () => failure(404, "Not found."),
     });
     expect(await screen.findByText("Not found.")).toBeInTheDocument();
+  });
+});
+
+describe("Access requests and files", () => {
+  const request = (over: Partial<NonNullable<LifecycleTask["access_request"]>> = {}) => ({
+    id: 40,
+    action: "revoke",
+    mode: "webhook",
+    status: "failed",
+    attempts: 2,
+    last_error: "http_503",
+    next_attempt_at: "2026-12-07T10:00:00Z",
+    delivered_at: null,
+    can_retry: true,
+    ...over,
+  });
+  const file = { id: 61, filename: "handover.pdf", content_type: "application/pdf", size_bytes: 20480, uploaded_at: "2026-12-01T09:00:00Z", uploaded_by_name: "Selin Aydın", can_delete: true };
+
+  it("shows the access result in words and lets HR send a failed request again", async () => {
+    casePage(
+      detail({
+        tasks: [
+          task({ id: 2, title: "Close the company e-mail account", category: "access_revoke", system_name: "Company e-mail", access_request: request() }),
+          task({ id: 3, title: "Close the VPN account", category: "access_revoke", system_name: "VPN", access_request: request({ id: 41, status: "revoked", last_error: null, can_retry: false }) }),
+        ],
+      }),
+    );
+    expect(await screen.findByText("Access: failed")).toBeInTheDocument();
+    expect(screen.getByText("(the access service answered 503)")).toBeInTheDocument();
+    expect(screen.getByText("Access: revoked")).toBeInTheDocument();
+    expect(screen.getByText(/sends each change to the company's access service/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry the access request for Close the VPN account" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry the access request for Close the company e-mail account" }));
+    await waitFor(() => expect(sent(`${BASE}/access-requests/40/retry`)).toHaveLength(1));
+  });
+
+  it("says a recorded request calls no outside system and offers no retry", async () => {
+    casePage(detail({ tasks: [task({ id: 2, category: "access_grant", access_request: request({ mode: "recorded", status: "recorded", attempts: 0, last_error: null, can_retry: false }) })] }));
+    expect(await screen.findByText("Access: recorded")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Retry the access request/ })).not.toBeInTheDocument();
+  });
+
+  it("lists a task's files and deletes one", async () => {
+    casePage(detail({ tasks: [task({ files: [file], can_attach: true })] }));
+    expect(await screen.findByText("handover.pdf")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Attach a file to Collect laptop and equipment" })).toBeInTheDocument();
+    expect(screen.getByText("PDF, TXT, PNG or JPG, up to 2 MB")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Delete handover.pdf" }));
+    await waitFor(() => expect(sent(`${BASE}/files/61`, "DELETE")).toHaveLength(1));
+  });
+
+  it("refuses a wrong file type in the browser before sending it", async () => {
+    casePage(detail({ documents: [doc({ can_attach: true })] }));
+    const input = await screen.findByLabelText("File for Equipment return form");
+    await userEvent.upload(input, new File(["MZ"], "tool.exe", { type: "application/octet-stream" }), { applyAccept: false });
+    expect(await screen.findByText("Only PDF, TXT, PNG and JPG files are accepted.")).toBeInTheDocument();
+    expect(sent(`${BASE}/documents/3/files`)).toHaveLength(0);
+  });
+
+  it("shows no attach control without the right to attach", async () => {
+    casePage(detail({ tasks: [task({ files: [{ ...file, can_delete: false }] })] }), ["lifecycle:read", "lifecycle:task"]);
+    expect(await screen.findByText("handover.pdf")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Attach a file/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete handover.pdf" })).not.toBeInTheDocument();
   });
 });
 
