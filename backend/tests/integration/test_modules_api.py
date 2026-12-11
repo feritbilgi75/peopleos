@@ -24,7 +24,18 @@ def test_catalogue_lists_four_modules_with_honest_status(ctx: Ctx) -> None:
     # The summaries say what is now built (document reading, department queues, the two
     # recommendation kinds) and stay honest that the reading is only a suggestion.
     assert "department" in workflows["summary"] and "not verified" in workflows["summary"]
+    # Text-based PDF is read since FR-WORKFLOW-012 grew past .txt and .csv; scans are refused.
+    assert "PDF" in workflows["summary"] and "no OCR" in workflows["summary"]
     assert "hiring shortlist" in decision["summary"] and "allocation" in decision["summary"]
+    # The known limits sit in the summary text of the features that have them.
+    summaries = {f["key"]: f["summary"] for m in modules.values() for f in m["features"]}
+    assert (
+        "fictional" in summaries["payroll"] and "not a legal payroll engine" in summaries["payroll"]
+    )
+    assert "synthetic" in summaries["attrition"]
+    assert "no native app" in summaries["ess"]
+    assert "by hand" in summaries["ats"] and "by hand" in summaries["onboarding"]
+    assert "Rule-based" in summaries["copilot"]
     for m in modules.values():
         for f in m["features"]:
             assert f["status"] in {"implemented", "partial"}

@@ -31,7 +31,7 @@ const ERD_FONTS = { 11: 15, 10: 15, 9: 15, 8: 14 };
 const VIEW_FONTS = { 11: 15, 10: 15, 9: 14 };
 const JOBS = {
   "erd-module1": {
-    src: "src/erd-module1.dot", fonts: ERD_FONTS, namesOnly: true, nodesep: 0.12, ranksep: 0.3,
+    src: "src/erd-module1.dot", fonts: ERD_FONTS, namesOnly: true, nodesep: 0.1, ranksep: 0.3,
     stack: [["hr_bank_account", "hr_department"], ["hr_document", "hr_timesheet"]],
   },
   "erd-module2": {

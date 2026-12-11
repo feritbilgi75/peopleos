@@ -11,18 +11,20 @@ PeopleOS is a modular monolith: one application split into separate modules. It 
 | Area | Status |
 |---|---|
 | Sign-in (adapted from Project #1: scrypt, lockout, timing equalisation), server-side sessions, CSRF protection, sign-out | Implemented |
+| Sign-in account administration: ending a job in Module 1 closes the person's PeopleOS sign-in and revokes its sessions; an HR administrator can close a leaver's sign-in at once; an approved work e-mail change moves the sign-in e-mail | Implemented (no MFA; a joiner's sign-in is not created by the code; other systems such as company e-mail or VPN are records only) |
 | Role-based + relationship-based access control (self / reporting line / HR) with audited denials | Implemented |
 | Hash-chained, verifiable security audit log with auditor UI | Implemented |
 | People directory over the Core HR tables (fictional company "Corvane Industries") | Implemented |
 | Module catalogue, health/readiness, request metrics, structured logging | Implemented |
 | Web client: design system, app shell, login, overview, directory, audit, system, module pages | Implemented |
-| **4.2.1 HR Copilot ("Ask HR")**: answers about leave, pay, benefits and policies from the asker's own record and a versioned policy handbook, with cited sources; refuses questions about other people; deterministic by default, optional OpenAI-compatible adapter | Implemented |
-| **4.2.2 Workflow automation**: leave, document, onboarding and general requests; multi-step approvals with a state machine, history, approval inbox, idempotent submission, outbox-delivered notifications, request-type builder for HR administrators; attached .txt and .csv files get a rule-based reading marked "suggested, not verified" until an approver confirms it (FR-WORKFLOW-012); steps can go to a department queue such as IT & Security or Finance (FR-WORKFLOW-013) | Implemented (document reading is rule-based, not AI, and does not read PDF) |
-| **4.2.3 Decision support**: skill-gap analysis, training suggestions and role matching with a visible score breakdown; every recommendation needs a human review; a hiring shortlist for an open requisition and team allocation proposals, both rule-based and reviewed by a second person (FR-DECISION-007/008) | Implemented (skills come from Module 2) |
+| **4.2.1 HR Copilot ("Ask HR")**: answers about leave, pay, benefits and policies from the asker's own record and a versioned policy handbook, with cited sources; refuses questions about other people; deterministic by default, optional OpenAI-compatible adapter | Implemented (rule-based by default; the optional adapter was tried once against a local model, on 11 December 2026, and rejects an answer that cites no retrieved excerpt; English questions only) |
+| **4.2.2 Workflow automation**: leave, document, onboarding and general requests; multi-step approvals with a state machine, history, approval inbox, idempotent submission, outbox-delivered notifications, request-type builder for HR administrators; attached .txt, .csv and text-based PDF files get a rule-based reading marked "suggested, not verified" until an approver confirms it (FR-WORKFLOW-012); steps can go to a department queue such as IT & Security or Finance (FR-WORKFLOW-013) | Implemented (document reading is rule-based, not AI; scanned PDFs are refused because there is no OCR) |
+| **4.2.3 Decision support**: skill-gap analysis, training suggestions and role matching with a visible score breakdown; every recommendation needs a human review; a hiring shortlist for an open requisition and team allocation proposals, both rule-based and reviewed by a second person (FR-DECISION-007/008) | Implemented (skills come from Module 2; accepting a suggestion records a decision only, nobody is moved) |
 | **4.2.4 Engagement**: anonymous surveys with a minimum group size of 5, feedback inbox, recognition, lexicon-based sentiment estimates | Implemented |
-| **Module 1, Core HR**: employee file, organisation and positions, time and leave, payroll and benefits (pay history, change pay, bonuses, deductions; overtime, part-month and unpaid-day pay), self-service (own file, payslips, bank change, name or work e-mail change approved by HR, an installable web app, a leave request started from the Leave screen) | Implemented (payroll rates are fictional; an approved name or e-mail change updates the HR record only, not the sign-in e-mail; the web app has no service worker; the leave request is created and approved in Module 4, so FR-TIME-009 is Partial) |
-| **Module 2, Talent**: recruiting, onboarding and offboarding, performance and goals, learning, career and succession; HR erases candidate data by hand after the retention date, and applies an internal hire to the Module 1 employee record | Implemented (no scheduled job erases candidate data; CVs are plain text, no PDF is read) |
-| **Module 3, People analytics**: dashboard, forecasts, attrition model with a group check by department and tenure band, skills, scenarios | Implemented (the attrition model learns from synthetic data and claims no real accuracy) |
+| **Module 1, Core HR**: employee file, organisation and positions, time and leave (leave requests and their approvals have their own API under `/hr/leave`), payroll and benefits (pay history, change pay, bonuses, deductions; overtime, part-month and unpaid-day pay, and a late overtime week paid once in the next open run), self-service (own file, payslips, bank change, name or work e-mail change approved by HR, an installable web app that is checked at 390 px) | Implemented (payroll rates are fictional and it is not a legal payroll engine; the web app has no service worker, no offline mode and no native app; the approval engine behind leave requests is Module 4's, shared on purpose through a port, FR-TIME-009; there is no public holiday calendar) |
+| **Module 2, Talent**: recruiting, onboarding and offboarding, performance and goals, learning, career and succession; HR erases candidate data by hand after the retention date, and applies an internal hire to the Module 1 employee record | Implemented (no scheduled job erases candidate data; CVs are plain text and screening is keyword matching, a PDF CV is not read; access to other systems is a record) |
+| **Module 3, People analytics**: dashboard, forecasts, attrition model with a fairness check by department, tenure band and age band, skills, scenarios; saving the same forecast twice gives one run | Implemented (the attrition model learns from synthetic data and claims no real accuracy; the load target at 100 users is not met for Modules 2 and 3, see the benchmark results) |
+| **Evidence and operations**: automated accessibility check with axe (`frontend/e2e/a11y.spec.ts`) and a phone-sized end-to-end spec (`frontend/e2e/ess-mobile.spec.ts`); a database connection budget that the API checks at start (`WEB_CONCURRENCY`, pool settings in `.env.example`, ADR-009) | Implemented (the axe check does not replace a manual review; no screen reader was used) |
 
 ## Repository map
 
@@ -52,7 +54,7 @@ PeopleOS is a modular monolith: one application split into separate modules. It 
 docker compose up --build
 ```
 
-Open http://localhost:8080. Migrations, the fictional seed data and the worker start automatically. The seed job runs `python -m app.seed --employees 240 --history`. The history adds 24 months of leavers, which Module 3 needs for the attrition model and the forecasts. The Compose files and a CI job "Docker compose smoke test" exist. This development machine has no Docker, so we never ran this path locally. An earlier project note records one passing CI run of that job on 27 November 2026, before Modules 1–3 were added; we could not re-check it on 10 December 2026, and no CI run covers Modules 1–3 yet. See PROJECT_STATUS.
+Open http://localhost:8080. Migrations, the fictional seed data and the worker start automatically. The seed job runs `python -m app.seed --employees 240 --history`. The history adds 24 months of leavers, which Module 3 needs for the attrition model and the forecasts. The Compose files and a CI job "Docker compose smoke test" exist. This development machine has no Docker, so we never ran this path locally. An earlier project note records one passing CI run of that job on 27 November 2026, before Modules 1–3 were added; we could not re-check it on 11 December 2026, and no CI run covers Modules 1–3 yet. See PROJECT_STATUS.
 
 ### Option B — local development
 
@@ -96,6 +98,8 @@ cd frontend && npm ci && npm run dev
 
 Open http://localhost:5173. API docs: http://localhost:8000/api/docs.
 
+Number of API worker processes: uvicorn reads `WEB_CONCURRENCY` (set to 2 in `.env.example`, which Compose uses). Each worker has its own database pool, so the app refuses to start in production when `WEB_CONCURRENCY` x (`PEOPLEOS_DB_POOL_SIZE` + `PEOPLEOS_DB_MAX_OVERFLOW`) is above `PEOPLEOS_DB_CONNECTION_BUDGET` (80; PostgreSQL allows 100 by default). See ADR-009.
+
 ### Demo accounts (fictional)
 
 There are 6 base accounts, and 8 when the demo activity is on (the default; `--no-demo-activity` turns it off), because two department approver accounts are added. All accounts use the password `PeopleOS-demo-2026`. To change it, set `PEOPLEOS_DEMO_PASSWORD` before seeding.
@@ -131,13 +135,15 @@ cd backend && uv run ruff check app tests && uv run mypy
 cd frontend && npm run lint && npm run typecheck && npm test
 ```
 
+An optional live check of the Copilot language-model adapter against a local model is skipped unless `PEOPLEOS_LLM_LIVE=1` is set and an OpenAI-compatible server answers on a loopback address (`backend/tests/module4/test_copilot_llm_live.py`). No external service is called.
+
 For end-to-end tests, the backend, worker and frontend must be running. For repeated runs, raise the login rate limit with `PEOPLEOS_LOGIN_RATE_LIMIT_PER_MINUTE=300`:
 
 ```bash
 cd frontend && npx playwright install chromium && npx playwright test
 ```
 
-Test counts, dates, the commands behind them and the traceability are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md). This README gives no counts, so that it cannot drift from the report.
+The end-to-end specs include `a11y.spec.ts` (axe, keyboard and reduced motion) and `ess-mobile.spec.ts` (phone profile at 390 px). Test counts, dates, the commands behind them and the traceability: see [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md). This README gives no counts, so that it cannot drift from the report.
 
 ## Benchmark
 
@@ -145,7 +151,7 @@ Test counts, dates, the commands behind them and the traceability are in [docs/t
 createdb peopleos_bench && BENCH_DB_URL=postgresql+psycopg://$USER@localhost:5432/peopleos_bench benchmarks/run_benchmarks.sh 60
 ```
 
-Results: [docs/benchmarking/PERFORMANCE_RESULTS.md](docs/benchmarking/PERFORMANCE_RESULTS.md). Market comparison: [docs/benchmarking/MARKET_COMPARISON.md](docs/benchmarking/MARKET_COMPARISON.md).
+Modules 1-3 have their own runner, `benchmarks/run_benchmarks_m123.sh` (`BENCH_BACKEND=postgres` for four workers on PostgreSQL). Results: [docs/benchmarking/PERFORMANCE_RESULTS.md](docs/benchmarking/PERFORMANCE_RESULTS.md). Market comparison: [docs/benchmarking/MARKET_COMPARISON.md](docs/benchmarking/MARKET_COMPARISON.md).
 
 ## Architecture
 

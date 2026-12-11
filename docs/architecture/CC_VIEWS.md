@@ -18,7 +18,7 @@ C&C views show elements that exist at runtime: processes, data stores and client
 | PostgreSQL | Shared-data repository | 1 primary + standby | SQL/TCP (TLS) | Module-owned tables |
 | Event bus (Redis Streams) | Pub-sub connector | 1 | publish / consumer groups | At-least-once delivery |
 | Redis | Data store | 1 | RESP | Rate limits, short-lived cache |
-| Object storage | Data store | 1 | S3 API | Personnel documents (design). **Prototype: the bytes of a personnel document sit in the column `hr_document.content` of PostgreSQL, with a 2 MB limit. Files attached to workflow requests sit in `xp_workflow_document.content`, also 2 MB each.** |
+| Object storage | Data store | 1 | S3 API | Personnel documents (design). **Prototype: the bytes of a personnel document sit in the column `hr_document.content` of PostgreSQL, with a 2 MB limit. Files attached to workflow requests (.txt, .csv and text-based PDF) sit in `xp_workflow_document.content`, also 2 MB each.** |
 | LLM provider | External component (untrusted) | 0..1 | HTTPS | Optional; local or deterministic provider otherwise |
 | External systems | External | n | SMTP, webhook, SAML/OIDC, batch files | Payroll, IdP, e-mail |
 
@@ -47,13 +47,13 @@ C&C views show elements that exist at runtime: processes, data stores and client
 |---|---|
 | SPA | `frontend/src` — TanStack Query cache, React Router |
 | Proxy | Vite dev proxy (`frontend/vite.config.ts`) or nginx (`frontend/nginx.conf`) |
-| API process | Uvicorn + FastAPI (`backend/app/main.py`), 2 workers in Compose |
+| API process | Uvicorn + FastAPI (`backend/app/main.py`). The worker count comes from `WEB_CONCURRENCY` (2 in `.env.example`, used by Compose). The app checks workers x pool limit against the database connection budget (ADR-009). |
 | Middleware | `RequestContextMiddleware` (`backend/app/core/middleware.py`) |
 | Services | Platform: `AuthService`, `DirectoryService`, `AuditService`, `NotificationService`. Module 1: `HrisService`, `OrgService`, `TimeService`, `PayrollService`, `EssService`. Module 2: `RecruitingService`, `LifecycleService`, `PerformanceService`, `FeedbackService`, `LearningService`, `CareerService`. Module 3: `DashboardService`, `PlanningService`, `AttritionService`, `SkillsService`. Module 4: `WorkflowService`, `CopilotService`, `DecisionService`, `StaffingDecisionService`, `EngagementService`. |
 | Outbox | `EventPublisher` writes `ntf_outbox_event` in the caller's transaction |
 | Worker process | `python -m app.worker` → `OutboxRelay` (`backend/app/platform/notifications/relay.py`) and the scheduler `JobRunner` with three jobs (`backend/app/worker.py`). A failing job is logged and retried later. It does not stop the other jobs. |
 | LLM connector | `LLMProvider` port; `DeterministicProvider` by default, `OpenAICompatibleProvider` optional (called synchronously from the API with an 8 s timeout and template fallback) |
-| Adapters | 22 SQL adapters, one for each cross-module port, wired in `app/container.py: Ports`. Examples: `SqlCoreHRDirectory`, `SqlLeaveLedger`, `SqlSkillsDirectory`, `SqlOrgDirectory`, `SqlEmployeeLifecycle`, `SqlJobMoves`, `SqlPayrollAggregates`, `SqlPerformanceRecords`, `SqlRoleMatcher`, `SqlRecruitmentShortlist`, `SqlStaffingSignals`. The full list is in [`MODULE_CATALOGUE.md`](MODULE_CATALOGUE.md#ports-between-modules-implemented). |
+| Adapters | 24 adapters, one for each cross-module port, wired in `app/container.py: Ports`. Examples: `SqlCoreHRDirectory`, `SqlLeaveLedger`, `SqlSkillsDirectory`, `SqlOrgDirectory`, `SqlEmployeeLifecycle`, `SqlJobMoves`, `SqlPayrollAggregates`, `SqlPerformanceRecords`, `SqlRoleMatcher`, `SqlRecruitmentShortlist`, `SqlStaffingSignals`, `WorkflowLeaveRequests` (Module 4's workflow engine implementing the Module 1 port `LeaveRequests`) and `SqlAccountAdmin` (the identity write port). The full list is in [`MODULE_CATALOGUE.md`](MODULE_CATALOGUE.md#ports-between-modules-implemented). |
 | Database | PostgreSQL 16 (SQLite only for fast unit tests) |
 
 Not present in the prototype:
