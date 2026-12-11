@@ -54,7 +54,7 @@ Terminology follows the course:
 | Layered | Module style | Keep HTTP, use cases, rules and persistence apart | `api.py` → `service.py` → `policy.py`/`permissions.py` → `models.py`/`adapters.py`; [layered.svg](../diagrams/rendered/layered.svg) | Implemented, enforced by tests |
 | Client-Server (REST) | C&C style | Browser client, central server, many clients | `frontend/src/services/api.ts` ↔ `/api/v1/*` | Implemented |
 | Shared Data (repository) | C&C style | Persistent, consistent HR records | PostgreSQL, one transaction per request (`core/db.py: session_scope`) | Implemented |
-| Ports & Adapters | Pattern | Let modules read each other, and replace data sources (an HRIS, LLM providers), without changing consumers | 22 cross-module ports in `core_hr/ports.py`, `talent/ports.py` and `experience/ports.py`, plus `LLMProvider`. Adapters are wired in `app/container.py: Ports`. Module 3 reads the others only through ports. | Implemented |
+| Ports & Adapters | Pattern | Let modules read each other, and replace data sources (an HRIS, LLM providers), without changing consumers | 24 cross-module ports in `core_hr/ports.py`, `talent/ports.py`, `experience/ports.py` and `platform/identity/accounts.py`, plus `LLMProvider`. Adapters are wired in `app/container.py: Ports`. Module 3 reads the others only through ports. | Implemented |
 | Repository | Design pattern | Keep SQL out of use cases | `platform/identity/repository.py` | Implemented |
 | Dependency Injection / Composition root | Design pattern | Swap the clock, hasher and database in tests | `app/container.py`, FastAPI `Depends` in `identity/deps.py`; tests inject `FrozenClock` | Implemented |
 | Policy (authorization) object | Design pattern | Test resource-level rules on their own | `modules/core_hr/policy.py`, and the `policy.py` or `domain.py` of each slice (for example `talent/recruiting/policy.py`, `analytics/policy.py`) | Implemented |
@@ -101,7 +101,14 @@ Patterns marked "architecture only" are **not** claimed as implemented anywhere 
 
 - *Internal hire to the employee record:* HR applies a decided internal hire in Module 2 career. It calls the write port `JobMoves.apply` of Module 1. The HRIS rules run, the job history gets its rows, and the ledger table `ta_internal_move` makes the move happen once (FR-CAREER-005).
 - *Recruitment shortlist and team allocation:* Module 4 decision support reads Module 2 through `RecruitmentShortlist` (application id, stage, stored screening score and matched terms; no candidate identity) and Module 3's skill picture through `StaffingSignals` (counts per team and skill, small groups left out). Both are suggestions that a second person reviews (FR-DECISION-007 and FR-DECISION-008). `StaffingSignals` is owned by Module 4 and implemented by Module 3, so no import edge points from Module 4 to Module 3.
-- *Document reading:* a file attached to a workflow request is read by fixed rules inside the API request (no worker, no model). The result is "suggested, not verified" until an approver confirms or corrects it (FR-WORKFLOW-012).
+- *Document reading:* a file attached to a workflow request is read by fixed rules inside the API request (no worker, no model). The result is "suggested, not verified" until an approver confirms or corrects it (FR-WORKFLOW-012). It handles .txt, .csv and text-based PDF files (a pure-Python reader, no OCR).
+
+**Flows added on 2026-12-11 (all through ports, in the API request, no new process)**
+
+- *Leave requests from Module 1:* the Leave screen calls Module 1 endpoints under `/hr/leave`. Module 1 checks its own rules, then calls the port `LeaveRequests`, which it owns. Module 4 implements the port with the workflow engine (`WorkflowLeaveRequests`, wired in `app/container.py`), so there is one approval path and one ledger booking and Module 1 does not import Module 4. This is dependency inversion, the same shape as `StaffingSignals` in the other direction (FR-TIME-009).
+- *Sign-in accounts:* the platform's write port `AccountAdmin` closes a leaver's sign-in and revokes its sessions in the same transaction as the end of the job (FR-LIFE-010), and moves the sign-in e-mail and name after HR approves a profile change (FR-ESS-009). The identity package stays the only writer of its tables.
+- *Late overtime:* a payroll run pays a week of overtime that was approved after its own month's run, once, in the next open run. The table `hr_overtime_paid_week` records which run paid which week (FR-PAY-009).
+- *Forecast idempotency:* saving the same forecast twice returns the first run, through a content digest with a unique constraint on `pa_forecast_run` (FR-FORECAST-009).
 
 **Layered with executable rules**
 

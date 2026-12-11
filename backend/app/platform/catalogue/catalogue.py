@@ -4,10 +4,12 @@ Status values are deliberately honest (FR-PLAT-005). All four modules are built.
 feature has working, tested code in this repository, so its status is ``implemented``, except
 where only part of what the PDF names is built: that is ``partial`` and carries a short
 ``note`` saying what is missing (see docs/requirements/REQUIREMENTS.md). No feature is
-``partial`` today: the feature rows follow the parent rows of REQUIREMENTS.md, whose remaining
-limits (for example FR-TIME-009 and FR-ESS-008) are written there. A feature that is cut
-later must be marked here again, for example ``architecture_only`` (designed in
-docs/architecture, not built). Data is fictional.
+``partial`` today: every feature row follows the parent rows of REQUIREMENTS.md, which are all
+Implemented. The known limits of a feature are stated in its summary text here (for example
+fictional payroll rates, synthetic attrition data, rule-based reading of documents) and in the
+rows of REQUIREMENTS.md. A feature that is cut later must be marked here again, as ``partial``
+with a note, or ``architecture_only`` (designed in docs/architecture, not built). Data is
+fictional.
 """
 
 from __future__ import annotations
@@ -65,21 +67,27 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "time",
                 "Time, attendance & leave",
                 "§1.2.3",
-                "Working hours, absences, overtime, leave balances, flexible work.",
+                "Working hours, absences, overtime, leave balances and ledger, flexible work, "
+                "leave requests with approval (the approval engine is shared with Module 4). "
+                "The public holiday calendar is not modelled.",
                 IMPLEMENTED,
             ),
             Feature(
                 "payroll",
                 "Payroll & benefits",
                 "§1.2.4",
-                "Salaries, bonuses, deductions, benefits, statutory reporting.",
+                "Salaries, bonuses, deductions, benefits, monthly runs with four-eyes approval,"
+                " overtime, part-month and unpaid-day pay, statutory reporting. Rates are "
+                "fictional: this is not a legal payroll engine.",
                 IMPLEMENTED,
             ),
             Feature(
                 "ess",
                 "Employee self-service",
                 "§1.2.5",
-                "Web and mobile access to HR information and transactions.",
+                "Web access to HR information and transactions, also on a phone (installable "
+                "web app; no native app, no offline mode). Bank, name and work e-mail changes "
+                "need HR approval.",
                 IMPLEMENTED,
             ),
         ),
@@ -96,14 +104,18 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "ats",
                 "Recruitment & applicant tracking",
                 "§2.2.1",
-                "Requisitions, candidates, CV screening, interviews, pipelines.",
+                "Requisitions, candidates, CV screening, interviews, pipelines. CVs are plain "
+                "text and screening is keyword matching. HR erases candidate data by hand after"
+                " the retention date.",
                 IMPLEMENTED,
             ),
             Feature(
                 "onboarding",
                 "Onboarding & offboarding",
                 "§2.2.2",
-                "Entry and exit processes, documents, access management.",
+                "Entry and exit processes, documents, access management. Access to other "
+                "systems is a record confirmed by hand; only the PeopleOS sign-in is closed by "
+                "the code.",
                 IMPLEMENTED,
             ),
             Feature(
@@ -141,7 +153,8 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "dashboard",
                 "HR analytics dashboard",
                 "§3.2.1",
-                "Headcount, turnover, absenteeism, recruiting, labour cost.",
+                "Headcount, turnover, absenteeism, recruiting, labour cost. Groups under 5 "
+                "people are hidden.",
                 IMPLEMENTED,
             ),
             Feature(
@@ -155,7 +168,9 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "attrition",
                 "Retention & attrition prediction",
                 "§3.2.3",
-                "Turnover-risk models and retention actions.",
+                "Turnover-risk models with a human review of every score and a fairness check "
+                "by department, tenure and age band. Trained on synthetic data: no claim of "
+                "real accuracy.",
                 IMPLEMENTED,
             ),
             Feature(
@@ -187,7 +202,8 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "HR Copilot",
                 "§4.2.1",
                 "Answers about leave, pay, benefits and policies from your own record and the "
-                "policy handbook, with cited sources.",
+                "policy handbook, with cited sources. Rule-based by default; an optional "
+                "language model was tried once, on a local model. English questions only.",
                 IMPLEMENTED,
             ),
             Feature(
@@ -197,8 +213,8 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "Leave, document and onboarding requests with multi-step approvals, history, "
                 "notifications and a request-type builder. Steps can go to the line manager, the "
                 "People team, HR administrators or a department's queue. Requesters can attach "
-                ".txt or .csv documents; fixed rules suggest a kind and key values that an "
-                "approver confirms (suggested, not verified).",
+                ".txt, .csv or text-based PDF documents (no OCR); fixed rules suggest a kind "
+                "and key values that an approver confirms (suggested, not verified).",
                 IMPLEMENTED,
             ),
             Feature(
@@ -207,7 +223,7 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "§4.2.3",
                 "Skill-gap analysis, training and role-match recommendations, a hiring shortlist "
                 "for an open requisition and team allocation suggestions, each with a visible "
-                "reason and human review.",
+                "reason and human review. Accepting a suggestion records a decision only.",
                 IMPLEMENTED,
             ),
             Feature(
