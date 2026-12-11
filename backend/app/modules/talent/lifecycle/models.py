@@ -1,8 +1,10 @@
 """Module 2 onboarding and offboarding: ORM models (infrastructure); own table prefix only.
 
-Seven tables (MODULE2_PLAN.md section 3.2). Foreign keys stay inside ``ta_``. Employees,
-departments, positions and users are plain integers. No file content is stored: a document
-row holds a status only. Access rows track a task and its proof, not a real system account.
+Seven tables (MODULE2_PLAN.md section 3.2), plus access requests and files (2026-12-11).
+Foreign keys stay inside ``ta_``. Employees, departments, positions and users are plain
+integers. A document row holds a status; files sent for a task or a document sit in
+``ta_lifecycle_file``. Access rows track a task and its proof; ``ta_access_request`` holds
+each call to the access provisioner (recorded or webhook).
 
 Template versions are immutable rows. A change inserts a new row with the next version in the
 same ``family_id`` and switches the old row off, so an open case keeps the list it started with.
@@ -20,6 +22,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     UniqueConstraint,
     text,
@@ -167,7 +170,7 @@ class TaLifecycleTask(Base):
 
 
 class TaLifecycleDocument(Base):
-    """Document tracking. The file itself stays in Module 1; this row holds the status only."""
+    """Document tracking: a status. Files sent for it sit in ``ta_lifecycle_file``."""
 
     __tablename__ = "ta_lifecycle_document"
     __table_args__ = (
@@ -206,3 +209,77 @@ class TaAccessGrant(Base):
     )
     granted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class TaAccessRequest(Base):
+    """One call to the access provisioner for one access row (grant or revoke).
+
+    Written in the same transaction as the case change that causes it, then delivered after
+    commit (transactional outbox, ADR-006). ``idempotency_key`` is sent on every attempt.
+    ``last_error`` is a short code only. Recorded mode writes ``status='recorded'``.
+    """
+
+    __tablename__ = "ta_access_request"
+    __table_args__ = (
+        CheckConstraint("action IN ('grant','revoke')", name="access_request_action"),
+        CheckConstraint("mode IN ('recorded','webhook')", name="access_request_mode"),
+        CheckConstraint(
+            "status IN ('requested','provisioned','revoked','failed','recorded')",
+            name="access_request_status",
+        ),
+        UniqueConstraint("idempotency_key", name="uq_ta_access_request_key"),
+        Index("ix_ta_access_request_due", "status", "next_attempt_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    grant_id: Mapped[int] = mapped_column(ForeignKey("ta_access_grant.id"), index=True)
+    task_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ta_lifecycle_task.id"), nullable=True, index=True
+    )
+    case_id: Mapped[int | None] = mapped_column(ForeignKey("ta_lifecycle_case.id"), nullable=True)
+    action: Mapped[str] = mapped_column(String(8))
+    mode: Mapped[str] = mapped_column(String(10))
+    status: Mapped[str] = mapped_column(String(12), default="requested")
+    idempotency_key: Mapped[str] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    # Not sent before this moment. A leaver's revoke waits for the last working day.
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class TaLifecycleFile(Base):
+    """A file on a joiner or leaver task or document row. Fictional demo files only.
+
+    Bytes stay in the database (2 MB at most). Deleting removes the row and its bytes; a
+    cancelled case loses its files. A completed case keeps them, read only.
+    """
+
+    __tablename__ = "ta_lifecycle_file"
+    __table_args__ = (
+        CheckConstraint(
+            "(task_id IS NULL) <> (document_id IS NULL)", name="lifecycle_file_one_parent"
+        ),
+        CheckConstraint(
+            "content_type IN ('application/pdf','text/plain','image/png','image/jpeg')",
+            name="lifecycle_file_type",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    case_id: Mapped[int] = mapped_column(ForeignKey("ta_lifecycle_case.id"), index=True)
+    task_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ta_lifecycle_task.id"), nullable=True, index=True
+    )
+    document_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ta_lifecycle_document.id"), nullable=True, index=True
+    )
+    filename: Mapped[str] = mapped_column(String(120))
+    content_type: Mapped[str] = mapped_column(String(32))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    content: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    uploaded_by_user_id: Mapped[int] = mapped_column(Integer)
+    uploaded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

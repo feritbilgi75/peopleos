@@ -360,3 +360,65 @@ def work_email(first: str, last: str, attempt: int = 0) -> str:
     local = f"{_ascii(first) or 'new'}.{_ascii(last) or 'starter'}"
     suffix = str(attempt + 1) if attempt else ""
     return f"{local}{suffix}@{WORK_EMAIL_DOMAIN}"
+
+
+# --- Files on tasks and documents -------------------------------------------------------
+
+MAX_FILE_BYTES = 2 * 1024 * 1024
+MAX_FILES_PER_ITEM = 10
+MAX_FILENAME = 120
+# Extension -> content type. The first bytes must agree; the client's header is ignored.
+FILE_TYPES = {
+    ".pdf": "application/pdf",
+    ".txt": "text/plain",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+}
+_PNG = b"\x89PNG\r\n\x1a\n"
+
+
+def sniff(data: bytes) -> str | None:
+    """Content type from the first bytes. Plain text is UTF-8 without control bytes."""
+    if data.startswith(b"%PDF-"):
+        return "application/pdf"
+    if data.startswith(_PNG):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    if any(ord(ch) < 32 and ch not in "\t\r\n" for ch in text):
+        return None
+    return "text/plain"
+
+
+def safe_filename(name: str | None) -> str:
+    """The last path part, letters, digits, dot, dash, underscore and space only."""
+    base = re.split(r"[\\/]", name or "")[-1].strip()
+    cleaned = re.sub(r"[^\w .\-]", "_", base, flags=re.ASCII).strip(" .")
+    return cleaned[-MAX_FILENAME:] if cleaned else ""
+
+
+def check_file(filename: str | None, data: bytes) -> tuple[str, str]:
+    """(clean name, content type), or a ``ChecklistRuleError``."""
+    name = safe_filename(filename)
+    if not name:
+        raise ChecklistRuleError("Give the file a name.", code="file_name", field="file")
+    if not data:
+        raise ChecklistRuleError("The file is empty.", code="file_empty", field="file")
+    if len(data) > MAX_FILE_BYTES:
+        raise ChecklistRuleError("The file is larger than 2 MB.", code="file_too_large")
+    ext = "." + name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    expected = FILE_TYPES.get(ext)
+    if expected is None:
+        raise ChecklistRuleError(
+            "Only PDF, TXT, PNG and JPG files are accepted.", code="file_type", field="file"
+        )
+    if sniff(data) != expected:
+        raise ChecklistRuleError(
+            "The file content does not match its type.", code="file_content", field="file"
+        )
+    return name, expected

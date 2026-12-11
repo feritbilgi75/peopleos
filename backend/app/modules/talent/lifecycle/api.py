@@ -9,13 +9,14 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import date
-from typing import Literal
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.container import Container
+from app.modules.talent.lifecycle.adapters import build_access_provisioner
 from app.modules.talent.lifecycle.repository import LifecycleRepository
 from app.modules.talent.lifecycle.service import (
     AuditedMiss,
@@ -23,6 +24,7 @@ from app.modules.talent.lifecycle.service import (
     LifecycleCasePage,
     LifecycleCaseView,
     LifecycleDocumentView,
+    LifecycleFileView,
     LifecycleItemInput,
     LifecycleMyTaskView,
     LifecycleOptionsView,
@@ -32,6 +34,7 @@ from app.modules.talent.lifecycle.service import (
     LifecycleTaskView,
     LifecycleTemplateView,
 )
+from app.modules.talent.lifecycle.upload import LifecycleUpload, read_file_upload
 from app.modules.talent.support import AuditedDenial
 from app.platform.audit.service import AuditService, RequestMeta
 from app.platform.identity.accounts import AccountDirectory
@@ -76,6 +79,8 @@ def get_lifecycle(
         c.clock,
         meta,
         sign_in=c.ports.account_admin(db, c.clock),
+        provisioner=build_access_provisioner(c.settings, c.clock),
+        max_attempts=c.settings.access_webhook_max_attempts,
     )
 
 
@@ -248,7 +253,13 @@ def approve_case(
     p: Principal = Depends(require(MANAGE)),
     svc: LifecycleService = Depends(get_lifecycle),
 ) -> LifecycleCaseView:
-    return _committing(db, lambda: svc.approve(p, case_id))
+    """Approve (second HR user). In webhook mode the access requests are committed first, then
+    sent (outbox): a crash in between leaves them for the worker or HR's retry."""
+    view = _committing(db, lambda: svc.approve(p, case_id))
+    db.commit()
+    if svc.deliver_due(case_id=case_id):
+        view = svc.get_case(p, case_id)
+    return view
 
 
 @router.post("/cases/{case_id}/reject", response_model=LifecycleCaseView, dependencies=CSRF)
@@ -351,6 +362,110 @@ def set_document_status(
     svc: LifecycleService = Depends(get_lifecycle),
 ) -> LifecycleDocumentView:
     return svc.set_document_status(p, document_id, body.status, body.note)
+
+
+@router.post(
+    "/access-requests/{request_id}/retry",
+    response_model=LifecycleTaskView,
+    dependencies=CSRF,
+    responses={409: {"description": "case_not_active, not_retryable or not_due"}},
+)
+def retry_access_request(
+    request_id: int,
+    p: Principal = Depends(require(MANAGE)),
+    svc: LifecycleService = Depends(get_lifecycle),
+) -> LifecycleTaskView:
+    """HR sends a failed webhook access request again (same idempotency key). The body is
+    empty: the address is the operator's configured URL, never one from a request."""
+    return svc.retry_access(p, request_id)
+
+
+FILE_RESPONSES: dict[int | str, dict[str, Any]] = {
+    403: {"description": "Not the task holder, HR or the person's manager"},
+    404: {"description": "Unknown item, or a case the caller cannot see"},
+    409: {"description": "case_not_active or too_many_files"},
+    413: {"description": "file_too_large (over 2 MB)"},
+    422: {"description": "file_type, file_content, file_empty or multipart_required"},
+}
+
+
+@router.post(
+    "/tasks/{task_id}/files",
+    response_model=LifecycleFileView,
+    status_code=201,
+    dependencies=CSRF,
+    responses=FILE_RESPONSES,
+)
+async def add_task_file(
+    task_id: int,
+    db: Session = DB,
+    p: Principal = Depends(require(TASK)),
+    svc: LifecycleService = Depends(get_lifecycle),
+    upload: LifecycleUpload = Depends(read_file_upload),
+) -> LifecycleFileView:
+    """Attach a PDF, TXT, PNG or JPG file (2 MB at most) as ``multipart/form-data`` field
+    ``file``. The type is checked from the first bytes, not from the name or header."""
+    return _committing(
+        db,
+        lambda: svc.add_file(p, task_id=task_id, filename=upload.filename, data=upload.data),
+    )
+
+
+@router.post(
+    "/documents/{document_id}/files",
+    response_model=LifecycleFileView,
+    status_code=201,
+    dependencies=CSRF,
+    responses=FILE_RESPONSES,
+)
+async def add_document_file(
+    document_id: int,
+    db: Session = DB,
+    p: Principal = Depends(require(TASK)),
+    svc: LifecycleService = Depends(get_lifecycle),
+    upload: LifecycleUpload = Depends(read_file_upload),
+) -> LifecycleFileView:
+    """Attach a file to a document row. A missing document then counts as received."""
+    return _committing(
+        db,
+        lambda: svc.add_file(
+            p, document_id=document_id, filename=upload.filename, data=upload.data
+        ),
+    )
+
+
+@router.get(
+    "/files/{file_id}",
+    response_class=Response,
+    responses={200: {"description": "The file bytes"}, 403: {}, 404: {}},
+)
+def download_file(
+    file_id: int,
+    db: Session = DB,
+    p: Principal = Depends(require(READ)),
+    svc: LifecycleService = Depends(get_lifecycle),
+) -> Response:
+    f = _committing(db, lambda: svc.read_file(p, file_id))
+    return Response(
+        content=f.content,
+        media_type=f.content_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{f.filename}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.delete("/files/{file_id}", status_code=204, dependencies=CSRF)
+def delete_file(
+    file_id: int,
+    db: Session = DB,
+    p: Principal = Depends(require(TASK)),
+    svc: LifecycleService = Depends(get_lifecycle),
+) -> Response:
+    _committing(db, lambda: svc.delete_file(p, file_id))
+    return Response(status_code=204)
 
 
 @router.get("/access", response_model=list[LifecycleAccessView])
