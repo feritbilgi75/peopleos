@@ -17,6 +17,7 @@ import {
   type LifecycleDocument,
   type LifecycleTask,
 } from "@/services/talent/lifecycle";
+import { FileList } from "./AccessAndFiles";
 import { SignInSection } from "./SignInSection";
 import { AssignDialog, TaskLine } from "./TaskParts";
 import {
@@ -71,6 +72,7 @@ function DocumentRow({ doc }: { doc: LifecycleDocument }) {
           {doc.checked_at ? ` · checked ${formatDate(doc.checked_at)}` : ""}
         </p>
         {doc.note && <p className="t-small text-ink">Note: {doc.note}</p>}
+        <FileList files={doc.files ?? []} target={{ kind: "document", id: doc.id }} canAttach={!!doc.can_attach} label={name} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <DocumentStatusPill status={doc.status} />
@@ -380,7 +382,9 @@ export function LifecycleCasePage() {
           <div>
             <h2 id="access" className="t-heading">Access</h2>
             <p className="t-small text-muted measure">
-              Each line follows a task. For these systems PeopleOS records who confirmed the change; it does not change the real system.
+              {c.tasks.some((t) => t.access_request?.mode === "webhook")
+                ? "Each line follows a task. PeopleOS sends each change to the company's access service and shows its answer on the task; a failed request can be sent again."
+                : "Each line follows a task. For these systems PeopleOS records who confirmed the change; it does not change the real system."}{" "}
               The PeopleOS sign-in is different: it closes by itself, with every open session, when the job ends.
             </p>
           </div>
