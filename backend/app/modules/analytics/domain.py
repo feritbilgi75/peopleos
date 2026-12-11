@@ -19,6 +19,9 @@ from datetime import date, timedelta
 
 ANALYTICS_COST_VIEWED = "analytics.cost_viewed"
 ANALYTICS_SNAPSHOT_CREATED = "analytics.snapshot_created"
+ANALYTICS_OUTPUT_ENTERED = "analytics.output_entered"
+ANALYTICS_OUTPUT_CORRECTED = "analytics.output_corrected"
+ANALYTICS_OUTPUT_DELETED = "analytics.output_deleted"
 
 # --- Data label ---------------------------------------------------------------------------
 

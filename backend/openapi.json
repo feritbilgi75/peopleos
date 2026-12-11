@@ -12285,6 +12285,218 @@
     }
    }
   },
+  "/api/v1/analytics/output-per-fte/breakdown": {
+   "get": {
+    "tags": [
+     "analytics-dashboard"
+    ],
+    "summary": "Output Breakdown",
+    "operationId": "output_breakdown_api_v1_analytics_output_per_fte_breakdown_get",
+    "parameters": [
+     {
+      "name": "measure",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80,
+       "title": "Measure"
+      }
+     },
+     {
+      "name": "month",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}$"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Month"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OutputBreakdownOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/output-entries": {
+   "get": {
+    "tags": [
+     "analytics-dashboard"
+    ],
+    "summary": "List Output Entries",
+    "operationId": "list_output_entries_api_v1_analytics_output_entries_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/OutputEntryOut"
+         },
+         "type": "array",
+         "title": "Response List Output Entries Api V1 Analytics Output Entries Get"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "analytics-dashboard"
+    ],
+    "summary": "Create Output Entry",
+    "operationId": "create_output_entry_api_v1_analytics_output_entries_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OutputEntryIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OutputEntryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/analytics/output-entries/{entry_id}": {
+   "put": {
+    "tags": [
+     "analytics-dashboard"
+    ],
+    "summary": "Correct Output Entry",
+    "operationId": "correct_output_entry_api_v1_analytics_output_entries__entry_id__put",
+    "parameters": [
+     {
+      "name": "entry_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Entry Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OutputValueIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OutputEntryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "analytics-dashboard"
+    ],
+    "summary": "Delete Output Entry",
+    "operationId": "delete_output_entry_api_v1_analytics_output_entries__entry_id__delete",
+    "parameters": [
+     {
+      "name": "entry_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "Entry Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/analytics/snapshots": {
    "post": {
     "tags": [
@@ -23922,6 +24134,16 @@
       },
       "type": "array",
       "title": "Indicators"
+     },
+     "output": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OutputSectionOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "type": "object",
@@ -23929,7 +24151,8 @@
      "month",
      "scope",
      "min_group_size",
-     "indicators"
+     "indicators",
+     "output"
     ],
     "title": "IndicatorsOut"
    },
@@ -27457,6 +27680,417 @@
     "additionalProperties": false,
     "type": "object",
     "title": "OrgPositionPatch"
+   },
+   "OutputBreakdownOut": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "formula": {
+      "type": "string",
+      "title": "Formula"
+     },
+     "by": {
+      "type": "string",
+      "title": "By"
+     },
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "min_group_size": {
+      "type": "integer",
+      "title": "Min Group Size"
+     },
+     "total": {
+      "$ref": "#/components/schemas/OutputCellOut"
+     },
+     "cells": {
+      "items": {
+       "$ref": "#/components/schemas/OutputCellOut"
+      },
+      "type": "array",
+      "title": "Cells"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "unit",
+     "formula",
+     "by",
+     "month",
+     "min_group_size",
+     "total",
+     "cells"
+    ],
+    "title": "OutputBreakdownOut"
+   },
+   "OutputCellOut": {
+    "properties": {
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "suppressed": {
+      "type": "boolean",
+      "title": "Suppressed"
+     },
+     "no_data": {
+      "type": "boolean",
+      "title": "No Data"
+     }
+    },
+    "type": "object",
+    "required": [
+     "department_id",
+     "label",
+     "value",
+     "n",
+     "suppressed",
+     "no_data"
+    ],
+    "title": "OutputCellOut"
+   },
+   "OutputEntryIn": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}$",
+      "title": "Month",
+      "description": "YYYY-MM"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "minimum": 1.0
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id",
+      "description": "Empty: the whole company"
+     },
+     "measure": {
+      "type": "string",
+      "maxLength": 80,
+      "minLength": 1,
+      "title": "Measure",
+      "description": "Free name, e.g. Revenue"
+     },
+     "unit": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Unit",
+      "description": "Free unit, e.g. TRY or tickets"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000000000000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "measure",
+     "unit",
+     "value"
+    ],
+    "title": "OutputEntryIn"
+   },
+   "OutputEntryOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "department_id": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Id"
+     },
+     "department_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Department Name"
+     },
+     "measure": {
+      "type": "string",
+      "title": "Measure"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "value": {
+      "type": "number",
+      "title": "Value"
+     },
+     "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Updated At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "month",
+     "department_id",
+     "department_name",
+     "measure",
+     "unit",
+     "value",
+     "updated_at"
+    ],
+    "title": "OutputEntryOut"
+   },
+   "OutputMeasureOut": {
+    "properties": {
+     "measure": {
+      "type": "string",
+      "title": "Measure"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "n": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "N"
+     },
+     "suppressed": {
+      "type": "boolean",
+      "title": "Suppressed"
+     },
+     "no_data": {
+      "type": "boolean",
+      "title": "No Data"
+     },
+     "previous_year": {
+      "$ref": "#/components/schemas/OutputPointOut"
+     },
+     "change": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change"
+     },
+     "trend": {
+      "items": {
+       "$ref": "#/components/schemas/OutputPointOut"
+      },
+      "type": "array",
+      "title": "Trend"
+     }
+    },
+    "type": "object",
+    "required": [
+     "measure",
+     "unit",
+     "value",
+     "n",
+     "suppressed",
+     "no_data",
+     "previous_year",
+     "change",
+     "trend"
+    ],
+    "title": "OutputMeasureOut"
+   },
+   "OutputPointOut": {
+    "properties": {
+     "month": {
+      "type": "string",
+      "title": "Month"
+     },
+     "value": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Value"
+     },
+     "suppressed": {
+      "type": "boolean",
+      "title": "Suppressed"
+     },
+     "no_data": {
+      "type": "boolean",
+      "title": "No Data"
+     }
+    },
+    "type": "object",
+    "required": [
+     "month",
+     "value",
+     "suppressed",
+     "no_data"
+    ],
+    "title": "OutputPointOut"
+   },
+   "OutputSectionOut": {
+    "properties": {
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "formula": {
+      "type": "string",
+      "title": "Formula"
+     },
+     "has_data": {
+      "type": "boolean",
+      "title": "Has Data"
+     },
+     "message": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Message"
+     },
+     "measures": {
+      "items": {
+       "$ref": "#/components/schemas/OutputMeasureOut"
+      },
+      "type": "array",
+      "title": "Measures"
+     }
+    },
+    "type": "object",
+    "required": [
+     "label",
+     "formula",
+     "has_data",
+     "message",
+     "measures"
+    ],
+    "title": "OutputSectionOut"
+   },
+   "OutputValueIn": {
+    "properties": {
+     "value": {
+      "anyOf": [
+       {
+        "type": "number",
+        "maximum": 1000000000000.0,
+        "minimum": 0.0
+       },
+       {
+        "type": "string"
+       }
+      ],
+      "title": "Value"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value"
+    ],
+    "title": "OutputValueIn"
    },
    "OvertimeNotPaidOut": {
     "properties": {

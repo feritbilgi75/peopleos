@@ -13,6 +13,12 @@ export type Indicator = Schemas["IndicatorOut"];
 export type IndicatorPoint = Schemas["PointOut"];
 export type BreakdownView = Schemas["BreakdownOut"];
 export type BreakdownCell = Schemas["CellOut"];
+export type OutputSection = Schemas["OutputSectionOut"];
+export type OutputMeasure = Schemas["OutputMeasureOut"];
+export type OutputPoint = Schemas["OutputPointOut"];
+export type OutputBreakdown = Schemas["OutputBreakdownOut"];
+export type OutputEntry = Schemas["OutputEntryOut"];
+export type OutputEntryInput = Schemas["OutputEntryIn"];
 // Planning (3.2)
 export type ForecastInput = Schemas["ForecastIn"];
 export type ForecastSaveInput = Schemas["ForecastSaveIn"];
@@ -64,6 +70,15 @@ export const analyticsApi = {
     request<IndicatorsView>("GET", `${A}/indicators`, { query }),
   breakdown: (key: string, query: { month?: string } = {}) =>
     request<BreakdownView>("GET", `${A}/indicators/${encodeURIComponent(key)}/breakdown`, { query: { by: "department", ...query } }),
+
+  // Output per FTE: HR enters work output, the dashboard divides it by the month's FTE
+  outputBreakdown: (measure: string, query: { month?: string } = {}) =>
+    request<OutputBreakdown>("GET", `${A}/output-per-fte/breakdown`, { query: { measure, ...query } }),
+  outputEntries: () => request<OutputEntry[]>("GET", `${A}/output-entries`),
+  saveOutputEntry: (body: OutputEntryInput) => request<OutputEntry>("POST", `${A}/output-entries`, { body }),
+  correctOutputEntry: (id: number, value: number | string) =>
+    request<OutputEntry>("PUT", `${A}/output-entries/${id}`, { body: { value } }),
+  deleteOutputEntry: (id: number) => request<void>("DELETE", `${A}/output-entries/${id}`),
 
   // Planning
   previewForecast: (body: ForecastInput) => request<ForecastView>("POST", `${A}/forecasts/preview`, { body }),

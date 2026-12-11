@@ -5,9 +5,12 @@ import { useAuth } from "@/app/auth";
 import { analyticsApi, type Indicator } from "@/services/analytics/analytics";
 import { Sparkline } from "@/components/charts";
 import { SelectField } from "@/components/ui/Fields";
+import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/Page";
 import { EmptyState, ErrorState, Skeleton } from "@/components/ui/States";
 import { fmtChange, fmtInt, fmtValue, HIDDEN_TEXT, monthLabel, recentMonths } from "./format";
+import { OutputDialog } from "./OutputDialog";
+import { OutputPerFte } from "./OutputSection";
 import { DepartmentSelect, Guard, Notice, stagger } from "./shared";
 
 const SCOPE_TEXT: Record<string, string> = {
@@ -25,7 +28,7 @@ function IndicatorRow({ ind, index, search }: { ind: Indicator; index: number; s
         <Link to={`/analytics/indicators/${ind.key}${search}`} className="t-body font-[560] text-accent hover:underline">
           {ind.label}
         </Link>
-        {ind.proxy && <p className="t-small text-muted">A proxy: there is no revenue or output data.</p>}
+        {ind.proxy && <p className="t-small text-muted">An indicator of effort and results, not output per person.</p>}
       </div>
       <div className="w-44 shrink-0">
         {ind.suppressed || ind.value === null ? (
@@ -54,11 +57,13 @@ function Indicators() {
   const wide = can("analytics:read:all");
   const [department, setDepartment] = useState("");
   const [month, setMonth] = useState("");
+  const [entering, setEntering] = useState(false);
   const q = useQuery({
     queryKey: ["analytics", "indicators", department, month],
     queryFn: () => analyticsApi.indicators({ department_id: department ? Number(department) : undefined, month: month || undefined }),
   });
   const canCost = can("analytics:cost:read");
+  const canEnter = wide && can("analytics:plan");
   // The server leaves pay-based rows out for roles without cost access; this keeps them out of view even if one slipped in.
   const rows = (q.data?.indicators ?? []).filter((i) => canCost || i.unit !== "currency");
   const allHidden = rows.length > 0 && rows.every((i) => i.suppressed);
@@ -67,7 +72,8 @@ function Indicators() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title="Workforce indicators"
-        description="Headcount, turnover, absence, hiring and cost. Any group under five people is hidden so no one can be picked out." />
+        description="Headcount, turnover, absence, hiring, cost and output per person. Any group under five people is hidden so no one can be picked out."
+        actions={canEnter && <Button variant="secondary" onClick={() => setEntering(true)}>Enter output</Button>} />
       <div className="flex flex-wrap items-end gap-4">
         {wide && <DepartmentSelect value={department} onChange={setDepartment} className="w-full sm:w-60" />}
         <SelectField label="Month" value={month} onChange={(e) => setMonth(e.target.value)} placeholder="Latest month" className="w-full sm:w-52"
@@ -85,6 +91,7 @@ function Indicators() {
           <p className="t-small text-muted">
             {monthLabel(q.data.month, true)}, for {SCOPE_TEXT[q.data.scope.kind] ?? q.data.scope.kind}. Groups under {q.data.min_group_size} people are hidden.
           </p>
+          {q.data.output && <OutputPerFte output={q.data.output} search={search} canEnter={canEnter} />}
           {rows.length === 0 ? (
             <EmptyState title="No indicators for this view">There is nothing to show for this month and scope yet.</EmptyState>
           ) : (
@@ -97,6 +104,10 @@ function Indicators() {
             </>
           )}
         </>
+      )}
+      {entering && (
+        <OutputDialog defaultDepartment={department} onClose={() => setEntering(false)}
+          known={(q.data?.output?.measures ?? []).map((m) => ({ measure: m.measure, unit: m.unit }))} />
       )}
     </div>
   );

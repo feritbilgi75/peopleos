@@ -29,6 +29,15 @@ export function fmtValue(n: number, unit: string): string {
   }
 }
 
+/** An amount HR entered, in its own unit: "54,321.50 TRY". Always two decimals, as the API sends them. */
+export const fmtAmount = (n: number, unit: string) => `${two.format(n)} ${unit}`;
+
+/** Output per FTE in the unit HR entered: "54,321.50 TRY per FTE". */
+export const fmtOutput = (n: number, unit: string) => `${fmtAmount(n, unit)} per FTE`;
+
+/** A change in output per FTE against last year, with its sign. */
+export const fmtOutputChange = (n: number, unit: string) => signed(n, `${two.format(Math.abs(n))} ${unit}`);
+
 /** A change against the same month last year, with its sign. Percent changes are percentage points. */
 export function fmtChange(n: number, unit: string): string {
   const abs = Math.abs(n);

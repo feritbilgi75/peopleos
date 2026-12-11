@@ -28,8 +28,12 @@ export function indicator(over: Partial<Indicator> & { key: string }): Indicator
   };
 }
 
-export const indicators = (list: Indicator[], scope: IndicatorsView["scope"] = { kind: "company", department_id: null }): IndicatorsView => ({
-  month: "2026-10", scope, min_group_size: 5, indicators: list,
+export const indicators = (
+  list: Indicator[],
+  scope: IndicatorsView["scope"] = { kind: "company", department_id: null },
+  output: IndicatorsView["output"] = null,
+): IndicatorsView => ({
+  month: "2026-10", scope, min_group_size: 5, indicators: list, output,
 });
 
 export const hiddenIndicator = (key: string, label: string): Indicator =>

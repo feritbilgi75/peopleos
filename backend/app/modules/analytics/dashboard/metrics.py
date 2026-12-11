@@ -14,13 +14,21 @@ import statistics
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from app.modules.analytics.domain import add_months, month_end, month_start, working_days
 from app.modules.core_hr.ports import CostCellDTO, EmploymentSpellDTO, MonthlyAbsenceDTO
 from app.modules.talent.ports import GoalOutcomeDTO, RatingDTO, RequisitionDTO
 
 Cycle = tuple[int, str, date, date]  # (id, name, start, end) as PerformanceFacts returns it
+OUTPUT_PREFIX = "output_per_fte:"  # compute() key for output per FTE: prefix + measure key
+OUTPUT_FORMULA = (
+    "Work output that HR entered for the month, divided by the full-time equivalent on the "
+    "last day of that month. A department's figure uses only the output entered for that "
+    "department and that department's FTE. The company figure uses the company-wide entry "
+    "over all FTE when there is one; otherwise it adds up the department entries and divides "
+    "by the FTE of the departments that entered output."
+)
 LEAVER_TYPES = ("voluntary", "involuntary")
 
 
@@ -129,20 +137,22 @@ METRICS: tuple[MetricDef, ...] = (
     ),
     MetricDef(
         "goal_attainment_rate",
-        "Goal attainment (productivity proxy)",
+        "Goal attainment (indicator of effort and results)",
         "percent",
         False,
         True,
-        "Goals completed divided by goals due in the month, times 100. There is no revenue "
-        "or output data, so this stands in for productivity.",
+        "Goals completed divided by goals due in the month, times 100. It shows how much of "
+        "the planned work got done, not how much output each person produced. For that see "
+        "output per FTE.",
     ),
     MetricDef(
         "average_rating",
-        "Average review rating (productivity proxy)",
+        "Average review rating (indicator of effort and results)",
         "rating",
         False,
         True,
-        "Mean final review rating (1 to 5) in the latest closed review cycle.",
+        "Mean final review rating (1 to 5) in the latest closed review cycle. It is a manager's "
+        "judgement of effort and results, not a count of output.",
     ),
 )
 METRIC_BY_KEY: dict[str, MetricDef] = {m.key: m for m in METRICS}
@@ -340,6 +350,62 @@ def average_rating(
     return MetricValue(_r(statistics.fmean(values)), len(values))
 
 
+# --- Output per FTE (real productivity: HR-entered output ÷ FTE) -----------------------------
+
+
+@dataclass(frozen=True)
+class OutputEntry:
+    """One HR-entered output value. ``month`` is the first day; ``department_id`` None = company."""
+
+    month: date
+    department_id: int | None
+    measure_key: str
+    measure_name: str
+    unit: str
+    value: Decimal
+
+
+def measure_key(name: str) -> str:
+    """Trim, collapse inner spaces, fold case: ``Revenue`` and `` REVENUE`` are one measure."""
+    return " ".join(name.split()).casefold()
+
+
+def output_per_fte(
+    entries: Sequence[OutputEntry],
+    key: str,
+    month: date,
+    spells: Sequence[EmploymentSpellDTO],
+    period_end: date,
+) -> MetricValue:
+    """Output of measure ``key`` in ``month`` ÷ FTE on ``period_end`` (2 decimals, half up).
+
+    A company-wide entry (no department) is divided by all FTE in the scope. Otherwise the
+    department entries are added up and divided by the FTE of exactly those departments, so a
+    measure only one department reports is not diluted by everyone else. ``n`` is the people
+    behind the FTE. Nothing entered, or no FTE: no value, nothing is made up.
+    """
+    rows = [e for e in entries if e.measure_key == key and e.month == month]
+    if not rows:
+        return MetricValue(None, 0)
+    company = [e for e in rows if e.department_id is None]
+    if company:
+        total = company[0].value
+        people = fte(spells, period_end)
+        fte_sum = Decimal(str(people.value))
+        n = people.n
+    else:
+        total = sum((e.value for e in rows), Decimal(0))
+        fte_sum, n = Decimal(0), 0
+        for department_id in sorted({e.department_id for e in rows if e.department_id is not None}):
+            part = fte([s for s in spells if s.department_id == department_id], period_end)
+            fte_sum += Decimal(str(part.value))
+            n += part.n
+    if fte_sum == 0:
+        return MetricValue(None, 0)
+    per_fte = (total / fte_sum).quantize(Decimal("0.01"), ROUND_HALF_UP)
+    return MetricValue(float(per_fte), n)
+
+
 # --- Scoped facts and one entry point -------------------------------------------------------
 
 
@@ -354,6 +420,7 @@ class Facts:
     goals: tuple[GoalOutcomeDTO, ...] = ()
     cycles: tuple[Cycle, ...] = ()
     ratings: Mapping[int, tuple[RatingDTO, ...]] = field(default_factory=dict)
+    outputs: tuple[OutputEntry, ...] = ()  # HR-entered output; the company scope holds all
     # Per-request memo of headcount(spells, d): spells never change, so the value cannot
     # go stale. Lives and dies with this Facts object (QA-PERF-008).
     _headcounts: dict[date, MetricValue] = field(
@@ -391,6 +458,7 @@ class Facts:
             goals=f.goals,
             cycles=f.cycles,
             ratings=f.ratings,
+            outputs=tuple(e for e in self.outputs if e.department_id == department_id),
         )
 
     def for_people(self, people: frozenset[int]) -> Facts:
@@ -443,4 +511,8 @@ def compute(facts: Facts, key: str, period_end: date) -> MetricValue:
         return goal_attainment_rate(facts.goals, start, period_end)
     if key == "average_rating":
         return average_rating(facts.cycles, facts.ratings, period_end)
+    if key.startswith(OUTPUT_PREFIX):
+        return output_per_fte(
+            facts.outputs, key[len(OUTPUT_PREFIX) :], start, facts.spells, period_end
+        )
     raise KeyError(key)
