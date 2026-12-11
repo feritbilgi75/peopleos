@@ -30,16 +30,16 @@ Only what is still open. Each item needs a person, a machine or a decision that 
 7. **The dashboard at 5,000 employees.** It was measured at 1,218 employees only. The target is p95 under 500 ms (QA-PERF-008, ADR-012).
 8. **Performance targets that are not met or not measured:** Modules 2 and 3 at p95 under 300 ms with 100 concurrent users (QA-PERF-001; Module 1 is partly met), role matching p95 at 5,000 employees (QA-PERF-004: met only on a quiet machine) and QA-PERF-008.
 9. **Language models.** Only a local LM Studio model (gemma-4-26b-a4b) was tried with the optional Copilot adapter, once. No other model and no external provider (that needs a decision on provider and data agreement).
-10. **Turkish Copilot questions.** The rules understand English only. A Turkish question gets the template answer.
-11. **Access to other systems.** Company e-mail, VPN and similar are records that a person confirms by hand. No real access management of those systems exists.
+10. **Turkish Copilot answers.** Turkish questions are understood since 2026-12-11 (FR-AI-008), but the policy handbook is English, the keyword rules are conservative, and the live check with a language model was not repeated with Turkish questions.
+11. **Access to other systems.** By default (`recorded`) company e-mail, VPN and similar are records that a person confirms by hand. An optional signed webhook exists since 2026-12-11 (FR-LIFE-014) but is off by default, no real target system was ever connected, and the Compose stack neither sets it nor can reach an outside URL.
 
 ## Done
 
 - Assignment read. The Project #1 login design (scrypt, lockout, timing equalisation, hash-chained audit) was reviewed and ported.
 - Requirements: clarifications, stakeholders and traceability, FR/QA catalogue with acceptance criteria, quality attribute scenarios, a light ATAM-style trade-off analysis. [REQUIREMENTS.md](docs/requirements/REQUIREMENTS.md) now lists every one of the 15 PDF items of Modules 1–3 as rows, each with real test names.
-- Architecture: alternatives and rationale, patterns with evidence, and a module catalogue for all four modules. Views: module, C&C and allocation. Also 8 sequence diagrams (platform and Module 4 only) and 12 ADRs. The data dictionary covers 105 tables. The threat model has T1–T56. The permission matrix has 52 permissions, and a test checks all of them against the code.
-- 18 Graphviz diagrams (source, SVG and PNG). They include data models for Modules 1–4 and were redrawn on 2026-11-28.
-- Backend: Python 3.12, FastAPI, SQLAlchemy, Alembic and PostgreSQL. 294 REST operations. 24 Alembic revisions, one head, `identity_activation`.
+- Architecture: alternatives and rationale, patterns with evidence, and a module catalogue for all four modules. Views: module, C&C and allocation. Also 8 sequence diagrams (platform and Module 4 only) and 12 ADRs. The data dictionary covers 109 tables. The threat model has T1–T63. The permission matrix has 52 permissions, and a test checks all of them against the code.
+- 18 Graphviz diagrams (source, SVG and PNG). They include data models for Modules 1–4 and were redrawn on 2026-11-28. On 2026-12-11 the sources of the data models, the C&C views, the uses view and the prototype deployment were updated for the new tables, port and jobs and re-rendered with the WebAssembly build of Graphviz (no Graphviz binary on this machine), so the layout of those 12 diagrams can differ a little from the others.
+- Backend: Python 3.12, FastAPI, SQLAlchemy, Alembic and PostgreSQL. 308 REST operations. 28 Alembic revisions, one head, `merge_wave3_heads`.
 - Frontend: React, TypeScript, Tailwind, Radix and TanStack Query. Screens for every slice of the four modules, with menu groups and breadcrumbs.
 - Independent audit by a separate reviewer agent. All high and medium findings are fixed or documented in [AUDIT_FINDINGS.md](docs/testing/AUDIT_FINDINGS.md).
 - Benchmarks (Locust, 10, 50 and 100 users, login) for the platform and Module 4, and a market comparison with sources that now covers all four modules (`docs/benchmarking/MARKET_COMPARISON.md`). A load test for Modules 1–3 (runs 5, 6 and 7 of 10 December: SQLite, then PostgreSQL with four workers, then Module 3 again after its speed-up) is in `benchmarks/results/SUMMARY.md` and `docs/benchmarking/PERFORMANCE_RESULTS.md`. The p95 target at 100 users is not met for Modules 2 and 3 (Pending item 8).
@@ -47,26 +47,27 @@ Only what is still open. Each item needs a person, a machine or a decision that 
 
 - Full backend package on PostgreSQL 16.2 and the end-to-end suite on SQLite and on PostgreSQL ran on 2026-11-28. A PostgreSQL subset run (leave ledger and its concurrency proof) ran on 2026-12-11. Results are in [docs/testing/TEST_REPORT.md](docs/testing/TEST_REPORT.md).
 
-### Counts on 2026-12-11 (counted from the code)
+### Counts on 2026-12-11, after the five wave-3 features (counted from the code)
 
 | Item | Count | How it was counted |
 |---|---|---|
-| Database tables | 105 (`hr_` 26, `ta_` 46, `pa_` 7, `xp_` 19, platform 7: `identity_` 3, `audit_` 2, `ntf_` 2) | distinct `__tablename__` lines in `backend/app` |
-| REST operations | 294: Module 1 81, Module 2 117, Module 3 28, Module 4 48, platform and directory 20 | operations (get, post, put, patch, delete) in `backend/openapi.json` (the same numbers come from the running app), grouped by path prefix `/api/v1/hr`, `/talent`, `/analytics`; Module 4 is `/workflows`, `/decision`, `/engagement`, `/copilot`, `/policies`, `/experience`; the rest is `/auth`, `/me`, `/accounts`, `/modules`, `/directory`, `/audit`, `/system`, `/notifications` and `/health` |
+| Database tables | 109 (`hr_` 26, `ta_` 49, `pa_` 8, `xp_` 19, platform 7: `identity_` 3, `audit_` 2, `ntf_` 2) | distinct `__tablename__` lines in `backend/app`; the metadata of the running app gives the same number |
+| REST operations | 308: Module 1 81, Module 2 126, Module 3 33, Module 4 48, platform and directory 20 | operations (get, post, put, patch, delete) in `backend/openapi.json` (the running app's `openapi()` gives the same paths as the committed file), grouped by path prefix `/api/v1/hr`, `/talent`, `/analytics`; Module 4 is `/workflows`, `/decision`, `/engagement`, `/copilot`, `/policies`, `/experience`; the rest is `/auth`, `/me`, `/accounts`, `/modules`, `/directory`, `/audit`, `/system`, `/notifications` and `/health` |
 | Permissions | 52 | members of the `Permission` enum in `platform/identity/permissions.py` |
-| Cross-module ports | 24 | fields of the `Ports` class in `app/container.py`, without the in-module hook `HireListener` |
+| Cross-module ports | 25 | fields of the `Ports` class in `app/container.py`, without the in-module hook `HireListener` (the new one is `BenefitsDirectory`; `AccessProvisioner` is a port inside Module 2 and is not a field of `Ports`) |
 | ADRs | 12 | files in `docs/adr` |
-| Alembic revisions | 24, one head (`identity_activation`) | `backend/migrations/versions`; `alembic heads` |
-| Threat model rows | T1–T56 | rows of `docs/security/THREAT_MODEL.md` |
+| Alembic revisions | 28, one head (`merge_wave3_heads`) | `backend/migrations/versions` (the task brief expected 25; the four new files are `lifecycle_access_files`, `ta_application_cv`, `pa_output_entry` and the merge `merge_wave3_heads`, on top of the 24 before); a test checks the single head |
+| Threat model rows | T1–T63 | rows of `docs/security/THREAT_MODEL.md` (T57 to T63 are new) |
+| Requirement rows | 201 `FR-` rows and 43 `QA-` rows | table rows that start with `\| FR-` or `\| QA-` in `docs/requirements/REQUIREMENTS.md` (parent rows included; seven new: FR-ATS-002a, FR-AI-007, FR-AI-008, FR-ESS-010, FR-LIFE-014, FR-LIFE-015, FR-DASH-010) |
 | Screenshots | 66 | files in `docs/screenshots` |
 
-Earlier on 2026-12-11 (before the activation links) the counts were 104 tables, 290 operations, 24 ports, 23 revisions and T1–T55. On 2026-12-10 they were 103 tables, 284 operations (76, 116, 28, 48 and 16), 22 ports, 20 revisions and T1–T53. On 2026-11-28 they were 99 tables, 265 operations (71, 113, 28 and 37 for the four modules), 19 ports and 15 revisions. A report, slides or test report that still shows an older number is out of date; the table above is the reference.
+Earlier on 2026-12-11 (before the wave-3 features) the counts were 105 tables, 294 operations, 24 ports, 24 revisions and T1–T56. Before the activation links they were 104 tables, 290 operations, 24 ports, 23 revisions and T1–T55. The test counts in TEST_REPORT.md are not renewed: no full run has been made since the wave-3 tests were added. On 2026-12-10 they were 103 tables, 284 operations (76, 116, 28, 48 and 16), 22 ports, 20 revisions and T1–T53. On 2026-11-28 they were 99 tables, 265 operations (71, 113, 28 and 37 for the four modules), 19 ports and 15 revisions. A report, slides or test report that still shows an older number is out of date; the table above is the reference.
 
 ### Work of 2026-12-10 (in the code, with tests; the test names are in REQUIREMENTS.md)
 
 - **Payroll:** overtime, part-month and unpaid-day pay (FR-PAY-009), with fictional rates.
 - **Module 1 Leave screen:** an employee starts a leave request from the screen. An approved flexible arrangement can be ended. (On 2026-12-11 the leave request got its own Module 1 API, see below.)
-- **Self-service:** a request to change the name or the work e-mail, approved by HR (FR-ESS-009). The web app is installable, with a manifest and icons and no service worker. (On 2026-12-11 the sign-in e-mail started to follow the change, and the phone proof was added, see below.)
+- **Self-service:** a request to change the name or the work e-mail, approved by HR (FR-ESS-009). The web app is installable, with a manifest and icons (a service worker for the app shell came on 2026-12-11, see below). (On 2026-12-11 the sign-in e-mail started to follow the change, and the phone proof was added, see below.)
 - **Candidates and internal moves:** HR erases candidate data by hand after the retention date (FR-ATS-009). HR applies an internal hire to the Module 1 record, once (FR-CAREER-005).
 - **Workflows:** document processing for .txt and .csv files (PDF came on 2026-12-11), rule-based, "suggested, not verified" until an approver confirms (FR-WORKFLOW-012). Steps can go to a department queue (FR-WORKFLOW-013). The seed has an "Equipment purchase" example and, with demo activity, two department approver accounts.
 - **Decision support:** a hiring shortlist for an open requisition and team allocation proposals, both reviewed by a second person (FR-DECISION-007/008). All 19 sub-features of the module catalogue are now `implemented`.
@@ -91,6 +92,15 @@ Earlier on 2026-12-11 (before the activation links) the counts were 104 tables, 
 - **Speed:** role matching, the dashboard and the Module 3 lists read less data for the same answers, checked by equivalence tests (QA-PERF-004, QA-PERF-008). The API database pool now fits PostgreSQL's connection limit, and `WEB_CONCURRENCY` sets the number of workers (ADR-009).
 - **Load test:** the Module 1–3 load test results (runs 5 to 7) are in `benchmarks/results/SUMMARY.md` and `docs/benchmarking/PERFORMANCE_RESULTS.md`.
 
+### Work of 2026-12-11, wave 3 (5 features merged into main `c1e7c91`; in the code, with tests; the test names are in REQUIREMENTS.md)
+
+- **CV file upload (2.2.1, FR-ATS-002a):** HR or the hiring manager uploads a .txt or text-based .pdf CV to an application (2 MB, 20 pages); its text is extracted and screened. Encrypted, active-content, scanned, broken and .docx files are refused (422), more than 2 MB is 413. Table `ta_application_cv`; five audit events without content; erasing a candidate deletes the file (T59). There is no OCR and no .docx.
+- **Access adapter and case files (2.2.2, FR-LIFE-014, FR-LIFE-015):** the port `AccessProvisioner` with a `recorded` default and an optional signed webhook (HMAC-SHA256, `Idempotency-Key`, one operator-set URL, no redirects, secret of at least 32 characters from the environment). Tables `ta_access_request` and `ta_lifecycle_file`; HR can retry a failed request; worker jobs `lifecycle_access` and `lifecycle_file_retention` (five jobs in all); files on tasks and documents (PDF, TXT, PNG, JPG, 2 MB). Threats T57, T58, T60.
+- **Output per FTE (3.2.1, FR-DASH-010):** HR enters work output by hand (`pa_output_entry`, five new operations); the indicator "Output per FTE (month)" divides it by the FTE, with a breakdown by department. Goal attainment and the average review rating are now labelled "indicator of effort and results". The seed values are fictional (T63).
+- **Copilot (4.2.1, FR-AI-007, FR-AI-008):** the 25th port `BenefitsDirectory` lets the Copilot list the asker's own active benefits. Turkish questions are understood and answered in Turkish. A fake OpenAI-compatible server in the test suite proves the optional model adapter on every run (T62).
+- **Service worker (1.2.5, FR-ESS-010):** `frontend/public/sw.js` keeps the app shell only, never an API answer; offline screen, a connection banner and an "Update available" notice (`PwaDock`); production build only (T61). No offline reading or writing.
+- **Migrations:** three revisions in parallel after `identity_activation` and the merge `merge_wave3_heads` (28 revisions, one head).
+
 ### Module 1: Core HR (built 2026-11-28, 5 slices)
 
 - HRIS: hire, edit with job history, contracts, qualifications, personnel documents, termination. Contracts and documents are self or HR only.
@@ -107,7 +117,7 @@ Earlier on 2026-12-11 (before the activation links) the counts were 104 tables, 
 - Performance: review cycles, goal tree, reviews, calibration, anonymous 360 feedback, notes.
 - Learning: course catalogue, programs, enrolments, skill assessments, certifications with reminders. The `SkillsDirectory` port that Module 4 reads keeps its shape.
 - Career: paths, targets, internal openings, potential suggestions, succession plans.
-- 117 REST operations under `/api/v1/talent`. 46 `ta_` tables. Three scheduled worker jobs.
+- 126 REST operations under `/api/v1/talent`. 49 `ta_` tables. Five scheduled worker jobs.
 
 ### Module 3: People analytics (built 2026-11-28, 5 slices)
 
@@ -116,11 +126,11 @@ Earlier on 2026-12-11 (before the activation links) the counts were 104 tables, 
 - Attrition model: logistic regression in pure Python, trained on synthetic data, human review of every score.
 - Skills supply, gaps and role coverage. Role matching comes from Module 4 through the `RoleMatcher` port.
 - Scenarios for hiring, restructuring and pay raises.
-- 28 REST operations under `/api/v1/analytics`. 7 `pa_` tables. The module reads the others through ports at request time.
+- 33 REST operations under `/api/v1/analytics`. 8 `pa_` tables. The module reads the others through ports at request time.
 
 ### Cross-module work (2026-11-28)
 
-- 24 cross-module ports, wired in `app/container.py` (19 on 2026-11-28; `JobMoves`, `RecruitmentShortlist` and `StaffingSignals` came on 2026-12-10; `LeaveRequests` and `AccountAdmin` on 2026-12-11).
+- 25 cross-module ports, wired in `app/container.py` (19 on 2026-11-28; `JobMoves`, `RecruitmentShortlist` and `StaffingSignals` came on 2026-12-10; `LeaveRequests`, `AccountAdmin` and `BenefitsDirectory` on 2026-12-11).
 - Six flow tests with the real adapters: hire, offboarding, leave, payroll, performance review and (since 2026-12-10) internal promotion.
 - An integration defect was found and fixed: approved Module 4 leave never reached the absence data that Module 3 reads.
 - The demo seed creates data for all modules. `--history` adds 24 months of leavers and trains the attrition model.
@@ -128,7 +138,7 @@ Earlier on 2026-12-11 (before the activation links) the counts were 104 tables, 
 ### Module 4 (built 2026-11-24)
 
 - Workflow engine, request-type builder, transactional outbox, relay worker and in-app notifications.
-- HR Copilot ("Ask HR") with a scope guard, a citation guard, a rate limit and private history. Optional OpenAI-compatible adapter with fallback, tried once against a local model.
+- HR Copilot ("Ask HR") with a scope guard, a citation guard, a rate limit and private history. Optional OpenAI-compatible adapter with fallback, tried once against a local model and, since 2026-12-11, proved on every test run against a fake server. Own benefits and Turkish questions since 2026-12-11.
 - Decision support: skill scoring, training suggestions, role matching, human review. Skills now come from the real Module 2 data. Since 2026-12-10 also a hiring shortlist and team allocation proposals (FR-DECISION-007/008).
 - Engagement: anonymous surveys with k = 5 suppression, feedback inbox, recognition, lexicon sentiment.
 - 13 frontend screens and a notification bell.
@@ -202,7 +212,7 @@ These are open. None of them is fixed.
 - Bonuses and deductions can be created and deleted, not edited. A delete is refused once an approved run used the entry.
 - There is no public holiday calendar. Working days are Monday to Friday.
 - A name or work e-mail change approved by HR moves the sign-in e-mail and ends the person's other sessions. Only the PeopleOS sign-in follows: other systems are not called (FR-ESS-009).
-- The installable web app has no service worker and no offline mode, and there is no native mobile app. This is by design (FR-ESS-008 is Implemented for the phone-sized web app).
+- The installable web app has a service worker that keeps the app shell only (FR-ESS-010). There is no offline reading or writing of HR data and no native mobile app. This is by design: a stored signed-in answer would stay on a shared device (T61). The worker is registered in the production build only, so the dev server never shows the offline screen.
 - Personnel documents are stored in the database: 2 MB per file, 25 files and 25 MB per employee. There is no virus scan. Personnel documents are not read. Only the files attached to a workflow request are read (.txt, .csv and text-based PDF, FR-WORKFLOW-012).
 - Leave requests have Module 1 endpoints, but the approval engine behind them is Module 4's, shared on purpose (FR-TIME-009). The overlap check is in Module 1 only: a request sent from the Module 4 form is not checked for overlap, and two requests sent at the same moment are not serialised against each other.
 - The concurrency test for the leave ledger needs PostgreSQL. It passed on embedded PostgreSQL 16.2 in the full run of 2026-11-28 and in the subset run of 2026-12-11. It is skipped on SQLite and has not run in CI (FR-TIME-006).
@@ -210,9 +220,9 @@ These are open. None of them is fixed.
 ### Module 2: Talent
 
 - HR erases candidate data by hand from a list of candidates past their retention date (FR-ATS-009). No scheduled job does it, and an erasure cannot be undone (T52).
-- CVs are plain text. There is no file upload and no parsing, so **a PDF CV is not read**. Screening is keyword matching.
-- **Access management is a record, except the PeopleOS sign-in.** Access grants for other systems (company e-mail, VPN and so on) are records that a person confirms by hand. No external system is called. The PeopleOS sign-in is opened and closed by the code: HR creates a joiner's sign-in and the person sets their own password with a one-time link (FR-LIFE-011, FR-LIFE-012), the sign-in closes when the job ends (FR-LIFE-010), and HR can reopen a closed one (FR-LIFE-013). HR hands the activation link over by hand, because there is no e-mail infrastructure.
-- Onboarding and offboarding documents have a status, not a file.
+- A CV can be uploaded as a .txt or a text-based .pdf and is read as text (FR-ATS-002a). **There is no OCR, so a scanned PDF is refused, and no .docx.** Screening is keyword matching. Uploaded files sit in the database and are not scanned for malware (T59).
+- **Access management is a record by default, plus the PeopleOS sign-in.** Access grants for other systems (company e-mail, VPN and so on) go through the `AccessProvisioner` port. The default `recorded` adapter calls nothing and a person confirms by hand. The signed webhook adapter is off until an operator sets `PEOPLEOS_ACCESS_PROVISIONER=webhook`, a URL and a secret; no real system was connected, the tests use a local receiver, and the Compose stack neither sets it nor can reach an outside URL (T57, T58). The PeopleOS sign-in is opened and closed by the code: HR creates a joiner's sign-in and the person sets their own password with a one-time link (FR-LIFE-011, FR-LIFE-012), the sign-in closes when the job ends (FR-LIFE-010), and HR can reopen a closed one (FR-LIFE-013). HR hands the activation link over by hand, because there is no e-mail infrastructure.
+- Onboarding and offboarding documents have a status. Files can be attached to tasks and documents (PDF, TXT, PNG, JPG, 2 MB, at most 10 per item), are fictional demo files, are not scanned for malware and are deleted by a daily job after a completed case's retention period (365 days by default) (FR-LIFE-015, T60).
 - Approval of onboarding and offboarding is a step inside Module 2. It does not use the Module 4 workflow engine.
 - 360 feedback has limits. The request row says who answered, so a database administrator can see it. Comments can reveal their writer.
 - No job reminds people of late reviews.
@@ -231,13 +241,14 @@ These are open. None of them is fixed.
 - A forecast saved before 2026-12-11 has no content digest, so it is never merged with a later identical one (FR-FORECAST-009).
 - A pay-grade raise in a scenario does not cover hires made by the plan.
 - Public holidays are not modelled in the absenteeism indicator.
+- Output per FTE depends on output that HR types in; PeopleOS cannot check it, one HR user can change a value alone, and the seeded values are fictional (FR-DASH-010, T63).
 - The dashboard was measured at 1,218 employees, not 5,000. The target in ADR-012 is p95 under 500 ms at 5,000 employees (QA-PERF-008, not measured at that size). With Locust the p95 was 2,100 ms at one user (run 7).
 - The p95 target of 300 ms at 100 users (QA-PERF-001) is met for the platform and Module 4, partly for Module 1 and **not met for Modules 2 and 3** (runs 6 and 7, PostgreSQL, four workers, same laptop as the load generator).
 
 ### Module 4
 
-- **The Copilot is rule-based.** It is not a language model by default. The optional adapter was tried once on 2026-12-11 against a local LM Studio model (gemma-4-26b-a4b, 12 to 57 s per answer); no other model and no external provider was tried. The rules understand English questions only.
-- The Copilot helps with leave and benefits in a limited way. For leave it reads the asker's balances. For benefits it answers from the policy text only and does not read the asker's enrolments or payslips. It cannot book leave or enrol anyone (FR-AI-001).
+- **The Copilot is rule-based.** It is not a language model by default. The optional adapter was tried once on 2026-12-11 against a local LM Studio model (gemma-4-26b-a4b, 12 to 57 s per answer); no other model and no external provider was tried. Since 2026-12-11 the rules also understand Turkish questions, but the policy handbook stays English.
+- The Copilot helps with leave and benefits in a limited way. For leave it reads the asker's balances. For benefits it lists the asker's own active enrolments (port `BenefitsDirectory`, FR-AI-007) and quotes the policy text; it does not read payslips. It cannot book leave or enrol anyone (FR-AI-001).
 - There is no circuit breaker on the optional provider.
 - The Copilot rate limit works in one process only.
 - The workflow builder is form-based, not drag and drop. There is no `failed` workflow state.

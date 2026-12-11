@@ -86,6 +86,7 @@ Numerals in tables use `font-variant-numeric: tabular-nums`. Running text is cap
 - EmptyState
 - ErrorState
 - Toast
+- PwaDock (2026-12-11, FR-ESS-010): a small area at the bottom left (beside the side menu on a wide screen, so it stays away from the toasts on the right) that holds two notices. `UpdateToast` says "Update available" and a tap on it, never a timer, starts the new service worker. `OfflineBanner` says "You are offline" (pages that need data can't load, changes can't be saved) until the connection returns, then "Back online" for a few seconds; online it shows nothing. Both use the shared `.enter` settle and have text, not only an icon. A full offline page replaces the app when nobody is signed in, and then the banner stays quiet.
 - CommandPalette (⌘K / Ctrl+K)
 - Breadcrumbs
 - Kbd

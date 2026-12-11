@@ -1,8 +1,10 @@
 // Component & Connector view — full PeopleOS architecture (production design).
-// Green = built in the prototype (all four modules, outbox relay, three scheduled jobs). Grey = designed, not built.
+// Green = built in the prototype (all four modules, outbox relay, five scheduled jobs). Grey = designed, not built.
 // Updated by hand on 10 Dec 2026: in-process port calls JobMoves, RecruitmentShortlist and StaffingSignals (app/container.py: Ports).
 // Updated by hand on 11 Dec 2026: LeaveRequests (core_hr calls it; adapter in experience/workflows/adapters.py) and
 // AccountAdmin (write port in platform/identity/accounts.py; used by core_hr hris/ess and talent/lifecycle).
+// Updated by hand on 11 Dec 2026 (wave 3): BenefitsDirectory port (experience reads own benefits), five scheduled jobs (access requests, case file
+// retention), optional signed access webhook to one operator-set URL (off by default).
 // Layout fix on 11 Dec 2026: "in-process call" is written once in the cluster title; port labels use label, not xlabel,
 // so dot reserves room for them instead of placing them on top of edges.
 digraph cc_full {
@@ -32,13 +34,14 @@ digraph cc_full {
     m4c -> m3c [label="StaffingSignals port\n(adapter in Analytics)", penwidth=2.2, arrowhead=vee];
     // Core HR calls Experience here; drawn tail-to-head reversed (dir=back) so dot ranks it like the other port edges.
     m4c -> m1c [label="LeaveRequests port\n(Core HR calls;\nadapter in Experience)", penwidth=2.2, dir=back, arrowtail=vee, arrowhead=none];
+    m4c -> m1c [label="BenefitsDirectory port\n(read-only: own benefits)", penwidth=2.2, arrowhead=vee];
     m1c -> idc [label="AccountAdmin port\n(write: sign-in accounts)", penwidth=2.2, arrowhead=vee];
     m2c -> idc [label="AccountAdmin port", penwidth=2.2, arrowhead=vee];
   }
 
   subgraph cluster_workers { label="Worker process: python -m app.worker [1..n]"; style="rounded,dashed"; color="#5A6576"; fontsize=10;
     relay [label="Outbox relay\n(writes in-app notifications)"];
-    jobs [label="Scheduled jobs (JobRunner)\ncertification expiry (daily)\noverdue onboarding tasks (daily)\ninternal mobility sync (hourly)"];
+    jobs [label="Scheduled jobs (JobRunner)\ncertification expiry (daily)\noverdue onboarding tasks (daily)\ninternal mobility sync (hourly)\naccess requests send (every minute)\ncase file retention (daily)"];
     notif [label="Notification sender\n(e-mail / webhook)", fillcolor="#EDEFF2", color="#5A6576"];
     proj [label="Analytics projector", fillcolor="#EDEFF2", color="#5A6576"];
   }
@@ -49,6 +52,7 @@ digraph cc_full {
   obj [label="Object storage\n(documents)\nnot built", shape=cylinder, fillcolor="#EDEFF2", color="#5A6576"];
   llm [label="LLM provider\n(external or local)\n«untrusted», optional", fillcolor="#FDECEA", color="#B42318"];
   ext [label="External systems\n(payroll, IdP, e-mail)\nnot built", fillcolor="#EDEFF2", color="#5A6576"];
+  acc [label="Access target system\n(optional webhook, off by default;\nno real system connected)", style="rounded,dashed,filled", fillcolor="#FFFFFF", color="#5A6576"];
 
   browser -> proxy [label="HTTPS / JSON REST\nrequest-reply", dir=both, arrowtail=dot];
   mobile -> proxy [label="HTTPS / REST", style=dashed, color="#8A93A1"];
@@ -57,6 +61,7 @@ digraph cc_full {
   m1c -> db [label="SQL/TCP, transactional\n(one transaction per request)"];
   m4c -> db [label="state + outbox row (same transaction;\nTalent writes outbox rows too)"];
   jobs -> db [label="SQL, one transaction\nper job; outbox rows"];
+  jobs -> acc [label="HTTPS, HMAC-signed JSON,\none operator URL, no redirects", style=dashed, penwidth=2.2];
   gw -> cache [style=dashed, color="#8A93A1"];
   relay -> db [label="poll outbox\nSKIP LOCKED"];
   relay -> bus [label="publish", style=dashed, color="#8A93A1"];

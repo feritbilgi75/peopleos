@@ -1,9 +1,9 @@
-// Module view — Data model style: Module 2 (Talent) overview, 46 tables with prefix ta_, names only.
+// Module view — Data model style: Module 2 (Talent) overview, 49 tables with prefix ta_, names only.
 // Generated from the SQLAlchemy models (backend/app/modules/*) on 28 Nov 2026; the generator is not kept in the repo; edit this file by hand and re-run render.mjs. Check names against docs/architecture/DATA_DICTIONARY.md.
 // Updated by hand on 10 Dec 2026: ta_internal_move (migration m2_erasure_moves).
 digraph erd_module2 {
   graph [rankdir=LR, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.18, ranksep=0.45, compound=true, newrank=true,
-         label=<<B>PeopleOS — Module 2 (Talent) data model overview: 46 tables, prefix ta_</B><BR ALIGN="LEFT"/>Purpose: which tables exist in each sub-module and how they are linked. Only names and foreign keys are shown here; the five sheets erd-module2-recruiting, -lifecycle, -performance, -learning and -career show the columns.<BR ALIGN="LEFT"/>Solid edge = foreign key (crow's foot = many). Dashed edge = id stored by value in another module, no FK (ADR-004); one edge per sub-module to the Module 1 box; the columns ("~ hr_employee" rows) are on the sheets.<BR ALIGN="LEFT"/>Bold border and bold edge = added on 10 Dec 2026 (migration m2_erasure_moves).<BR ALIGN="LEFT"/>>];
+         label=<<B>PeopleOS — Module 2 (Talent) data model overview: 49 tables, prefix ta_</B><BR ALIGN="LEFT"/>Purpose: which tables exist in each sub-module and how they are linked. Only names and foreign keys are shown here; the five sheets erd-module2-recruiting, -lifecycle, -performance, -learning and -career show the columns.<BR ALIGN="LEFT"/>Solid edge = foreign key (crow's foot = many). Dashed edge = id stored by value in another module, no FK (ADR-004); one edge per sub-module to the Module 1 box; the columns ("~ hr_employee" rows) are on the sheets.<BR ALIGN="LEFT"/>Bold border and bold edge = added on 10 Dec 2026 (migration m2_erasure_moves).<BR ALIGN="LEFT"/>>];
   node [shape=plain, fontname="Helvetica", fontsize=9];
   edge [fontname="Helvetica", fontsize=8, color="#4D5869", arrowhead=crow, arrowtail=tee, dir=both];
   subgraph cluster_0 { label="Recruitment and ATS"; style="rounded"; color="#C4CAD1"; fontname="Helvetica"; fontsize=10; labeljust=l;
@@ -18,6 +18,7 @@ digraph erd_module2 {
   ta_interview_panelist [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_interview_panelist</B></TD></TR></TABLE>>];
   ta_interview_feedback [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_interview_feedback</B></TD></TR></TABLE>>];
   ta_hire_decision [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_hire_decision</B></TD></TR></TABLE>>];
+  ta_application_cv [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_application_cv</B></TD></TR></TABLE>>];
   }
   subgraph cluster_1 { label="Onboarding and offboarding"; style="rounded"; color="#C4CAD1"; fontname="Helvetica"; fontsize=10; labeljust=l;
   ta_checklist_template [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_checklist_template</B></TD></TR></TABLE>>];
@@ -27,6 +28,8 @@ digraph erd_module2 {
   ta_lifecycle_document [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_lifecycle_document</B></TD></TR></TABLE>>];
   ta_access_system [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_access_system</B></TD></TR></TABLE>>];
   ta_access_grant [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_access_grant</B></TD></TR></TABLE>>];
+  ta_access_request [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_access_request</B></TD></TR></TABLE>>];
+  ta_lifecycle_file [label=<<TABLE BORDER="2" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_lifecycle_file</B></TD></TR></TABLE>>];
   }
   subgraph cluster_2 { label="Performance and goals"; style="rounded"; color="#C4CAD1"; fontname="Helvetica"; fontsize=10; labeljust=l;
   ta_review_cycle [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FBF0DF"><TR><TD><B>ta_review_cycle</B></TD></TR></TABLE>>];
@@ -74,6 +77,7 @@ digraph erd_module2 {
   ta_interview -> ta_interview_panelist [];
   ta_interview -> ta_interview_feedback [];
   ta_application -> ta_hire_decision [];
+  ta_application -> ta_application_cv [arrowhead=teeodot, penwidth=2];
   ta_checklist_template -> ta_checklist_template_item [];
   ta_checklist_template -> ta_lifecycle_case [];
   ta_lifecycle_case -> ta_lifecycle_task [];
@@ -82,6 +86,9 @@ digraph erd_module2 {
   ta_lifecycle_case -> ta_access_grant [];
   ta_lifecycle_task -> ta_access_grant [];
   ta_lifecycle_task -> ta_access_grant [];
+  ta_access_grant -> ta_access_request [penwidth=2];
+  ta_lifecycle_task -> ta_access_request [penwidth=2];
+  ta_lifecycle_case -> ta_lifecycle_file [penwidth=2];
   ta_review_cycle -> ta_goal [];
   ta_goal -> ta_goal [];
   ta_goal -> ta_goal_checkin [];

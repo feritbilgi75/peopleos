@@ -16,206 +16,214 @@
 <text xml:space="preserve" text-anchor="start" x="8" y="-647.5" font-family="Helvetica,sans-Serif" font-size="11.00">StaffingSignals is owned by experience and implemented by analytics (dependency inversion): analytics imports it, so the edge runs from analytics to experience. LeaveRequests is the same pattern: owned and called by core_hr, implemented by experience&#39;s workflow engine.</text>
 <g id="clust1" class="cluster">
 <title>cluster_business</title>
-<path fill="none" stroke="#dce0e4" d="M237.47,-214.6C237.47,-214.6 660.47,-214.6 660.47,-214.6 666.47,-214.6 672.47,-220.6 672.47,-226.6 672.47,-226.6 672.47,-621.4 672.47,-621.4 672.47,-627.4 666.47,-633.4 660.47,-633.4 660.47,-633.4 237.47,-633.4 237.47,-633.4 231.47,-633.4 225.47,-627.4 225.47,-621.4 225.47,-621.4 225.47,-226.6 225.47,-226.6 225.47,-220.6 231.47,-214.6 237.47,-214.6"/>
-<text xml:space="preserve" text-anchor="middle" x="321.01" y="-620.4" font-family="Helvetica,sans-Serif" font-size="10.00">Business modules (dependency matrix)</text>
+<path fill="none" stroke="#dce0e4" d="M153.47,-214.6C153.47,-214.6 744.47,-214.6 744.47,-214.6 750.47,-214.6 756.47,-220.6 756.47,-226.6 756.47,-226.6 756.47,-621.4 756.47,-621.4 756.47,-627.4 750.47,-633.4 744.47,-633.4 744.47,-633.4 153.47,-633.4 153.47,-633.4 147.47,-633.4 141.47,-627.4 141.47,-621.4 141.47,-621.4 141.47,-226.6 141.47,-226.6 141.47,-220.6 147.47,-214.6 153.47,-214.6"/>
+<text xml:space="preserve" text-anchor="middle" x="237.01" y="-620.4" font-family="Helvetica,sans-Serif" font-size="10.00">Business modules (dependency matrix)</text>
 </g>
 <g id="clust2" class="cluster">
 <title>cluster_legend</title>
-<path fill="none" stroke="#c4cad1" d="M692.47,-445.8C692.47,-445.8 1211.47,-445.8 1211.47,-445.8 1217.47,-445.8 1223.47,-451.8 1223.47,-457.8 1223.47,-457.8 1223.47,-621.4 1223.47,-621.4 1223.47,-627.4 1217.47,-633.4 1211.47,-633.4 1211.47,-633.4 692.47,-633.4 692.47,-633.4 686.47,-633.4 680.47,-627.4 680.47,-621.4 680.47,-621.4 680.47,-457.8 680.47,-457.8 680.47,-451.8 686.47,-445.8 692.47,-445.8"/>
-<text xml:space="preserve" text-anchor="middle" x="705.15" y="-620.4" font-family="Helvetica,sans-Serif" font-size="10.00">Legend</text>
+<path fill="none" stroke="#c4cad1" d="M776.47,-445.8C776.47,-445.8 1295.47,-445.8 1295.47,-445.8 1301.47,-445.8 1307.47,-451.8 1307.47,-457.8 1307.47,-457.8 1307.47,-621.4 1307.47,-621.4 1307.47,-627.4 1301.47,-633.4 1295.47,-633.4 1295.47,-633.4 776.47,-633.4 776.47,-633.4 770.47,-633.4 764.47,-627.4 764.47,-621.4 764.47,-621.4 764.47,-457.8 764.47,-457.8 764.47,-451.8 770.47,-445.8 776.47,-445.8"/>
+<text xml:space="preserve" text-anchor="middle" x="789.15" y="-620.4" font-family="Helvetica,sans-Serif" font-size="10.00">Legend</text>
 </g>
 <!-- m3 -->
 <g id="node1" class="node">
 <title>m3</title>
-<path fill="#e5f3ec" stroke="#1f7a4d" d="M333.99,-605.4C333.99,-605.4 256.94,-605.4 256.94,-605.4 250.94,-605.4 244.94,-599.4 244.94,-593.4 244.94,-593.4 244.94,-581.4 244.94,-581.4 244.94,-575.4 250.94,-569.4 256.94,-569.4 256.94,-569.4 333.99,-569.4 333.99,-569.4 339.99,-569.4 345.99,-575.4 345.99,-581.4 345.99,-581.4 345.99,-593.4 345.99,-593.4 345.99,-599.4 339.99,-605.4 333.99,-605.4"/>
-<text xml:space="preserve" text-anchor="middle" x="295.47" y="-590.4" font-family="Helvetica,sans-Serif" font-size="10.00">3. People Analytics</text>
-<text xml:space="preserve" text-anchor="middle" x="295.47" y="-578.4" font-family="Helvetica,sans-Serif" font-size="10.00">(analytics)</text>
+<path fill="#e5f3ec" stroke="#1f7a4d" d="M249.99,-605.4C249.99,-605.4 172.94,-605.4 172.94,-605.4 166.94,-605.4 160.94,-599.4 160.94,-593.4 160.94,-593.4 160.94,-581.4 160.94,-581.4 160.94,-575.4 166.94,-569.4 172.94,-569.4 172.94,-569.4 249.99,-569.4 249.99,-569.4 255.99,-569.4 261.99,-575.4 261.99,-581.4 261.99,-581.4 261.99,-593.4 261.99,-593.4 261.99,-599.4 255.99,-605.4 249.99,-605.4"/>
+<text xml:space="preserve" text-anchor="middle" x="211.47" y="-590.4" font-family="Helvetica,sans-Serif" font-size="10.00">3. People Analytics</text>
+<text xml:space="preserve" text-anchor="middle" x="211.47" y="-578.4" font-family="Helvetica,sans-Serif" font-size="10.00">(analytics)</text>
 </g>
 <!-- m4 -->
 <g id="node2" class="node">
 <title>m4</title>
-<path fill="#e5f3ec" stroke="#1f7a4d" d="M345.94,-489.8C345.94,-489.8 245,-489.8 245,-489.8 239,-489.8 233,-483.8 233,-477.8 233,-477.8 233,-465.8 233,-465.8 233,-459.8 239,-453.8 245,-453.8 245,-453.8 345.94,-453.8 345.94,-453.8 351.94,-453.8 357.94,-459.8 357.94,-465.8 357.94,-465.8 357.94,-477.8 357.94,-477.8 357.94,-483.8 351.94,-489.8 345.94,-489.8"/>
-<text xml:space="preserve" text-anchor="middle" x="295.47" y="-474.8" font-family="Helvetica,sans-Serif" font-size="10.00">4. HR Experience &amp;</text>
-<text xml:space="preserve" text-anchor="middle" x="295.47" y="-462.8" font-family="Helvetica,sans-Serif" font-size="10.00">Automation (experience)</text>
+<path fill="#e5f3ec" stroke="#1f7a4d" d="M261.94,-489.8C261.94,-489.8 161,-489.8 161,-489.8 155,-489.8 149,-483.8 149,-477.8 149,-477.8 149,-465.8 149,-465.8 149,-459.8 155,-453.8 161,-453.8 161,-453.8 261.94,-453.8 261.94,-453.8 267.94,-453.8 273.94,-459.8 273.94,-465.8 273.94,-465.8 273.94,-477.8 273.94,-477.8 273.94,-483.8 267.94,-489.8 261.94,-489.8"/>
+<text xml:space="preserve" text-anchor="middle" x="211.47" y="-474.8" font-family="Helvetica,sans-Serif" font-size="10.00">4. HR Experience &amp;</text>
+<text xml:space="preserve" text-anchor="middle" x="211.47" y="-462.8" font-family="Helvetica,sans-Serif" font-size="10.00">Automation (experience)</text>
 </g>
 <!-- m3&#45;&gt;m4 -->
 <g id="edge1" class="edge">
 <title>m3&#45;&gt;m4</title>
-<path fill="none" stroke="#1f7a4d" d="M295.47,-569.15C295.47,-551.13 295.47,-522.58 295.47,-501.23"/>
-<polygon fill="#1f7a4d" stroke="#1f7a4d" points="295.47,-491.43 299.97,-501.43 295.47,-495.22 295.47,-501.43 295.47,-501.43 295.47,-501.43 295.47,-495.22 290.97,-501.43 295.47,-491.43"/>
-<text xml:space="preserve" text-anchor="middle" x="320.98" y="-526.9" font-family="Helvetica,sans-Serif" font-size="9.00">RoleMatcher</text>
+<path fill="none" stroke="#1f7a4d" d="M211.47,-569.15C211.47,-551.13 211.47,-522.58 211.47,-501.23"/>
+<polygon fill="#1f7a4d" stroke="#1f7a4d" points="211.47,-491.43 215.97,-501.43 211.47,-495.22 211.47,-501.43 211.47,-501.43 211.47,-501.43 211.47,-495.22 206.97,-501.43 211.47,-491.43"/>
+<text xml:space="preserve" text-anchor="middle" x="236.98" y="-526.9" font-family="Helvetica,sans-Serif" font-size="9.00">RoleMatcher</text>
 </g>
 <!-- m3&#45;&gt;m4 -->
 <g id="edge9" class="edge">
 <title>m3&#45;&gt;m4</title>
-<path fill="none" stroke="#1f7a4d" stroke-width="2.2" d="M328.69,-569.09C339.24,-561.76 349.66,-552.17 355.47,-540.4 363.33,-524.47 352.51,-509.41 337.98,-497.57"/>
-<polygon fill="#1f7a4d" stroke="#1f7a4d" stroke-width="2.2" points="330.23,-491.86 340.95,-494.16 332.45,-492.75 338.64,-497.3 338.28,-497.78 337.93,-498.27 331.74,-493.72 335.62,-501.41 330.23,-491.86"/>
-<text xml:space="preserve" text-anchor="middle" x="402.87" y="-532.3" font-family="Helvetica,sans-Serif" font-size="9.00">StaffingSignals</text>
-<text xml:space="preserve" text-anchor="middle" x="402.87" y="-521.5" font-family="Helvetica,sans-Serif" font-size="9.00">(analytics implements)</text>
+<path fill="none" stroke="#1f7a4d" stroke-width="2.2" d="M244.69,-569.09C255.24,-561.76 265.66,-552.17 271.47,-540.4 279.33,-524.47 268.51,-509.41 253.98,-497.57"/>
+<polygon fill="#1f7a4d" stroke="#1f7a4d" stroke-width="2.2" points="246.23,-491.86 256.95,-494.16 248.45,-492.75 254.64,-497.3 254.28,-497.78 253.93,-498.27 247.74,-493.72 251.62,-501.41 246.23,-491.86"/>
+<text xml:space="preserve" text-anchor="middle" x="318.87" y="-532.3" font-family="Helvetica,sans-Serif" font-size="9.00">StaffingSignals</text>
+<text xml:space="preserve" text-anchor="middle" x="318.87" y="-521.5" font-family="Helvetica,sans-Serif" font-size="9.00">(analytics implements)</text>
 </g>
 <!-- m2 -->
 <g id="node3" class="node">
 <title>m2</title>
-<path fill="#e5f3ec" stroke="#1f7a4d" d="M284.92,-374.2C284.92,-374.2 254.01,-374.2 254.01,-374.2 248.01,-374.2 242.01,-368.2 242.01,-362.2 242.01,-362.2 242.01,-350.2 242.01,-350.2 242.01,-344.2 248.01,-338.2 254.01,-338.2 254.01,-338.2 284.92,-338.2 284.92,-338.2 290.92,-338.2 296.92,-344.2 296.92,-350.2 296.92,-350.2 296.92,-362.2 296.92,-362.2 296.92,-368.2 290.92,-374.2 284.92,-374.2"/>
-<text xml:space="preserve" text-anchor="middle" x="269.47" y="-359.2" font-family="Helvetica,sans-Serif" font-size="10.00">2. Talent</text>
-<text xml:space="preserve" text-anchor="middle" x="269.47" y="-347.2" font-family="Helvetica,sans-Serif" font-size="10.00">(talent)</text>
+<path fill="#e5f3ec" stroke="#1f7a4d" d="M191.92,-374.2C191.92,-374.2 161.01,-374.2 161.01,-374.2 155.01,-374.2 149.01,-368.2 149.01,-362.2 149.01,-362.2 149.01,-350.2 149.01,-350.2 149.01,-344.2 155.01,-338.2 161.01,-338.2 161.01,-338.2 191.92,-338.2 191.92,-338.2 197.92,-338.2 203.92,-344.2 203.92,-350.2 203.92,-350.2 203.92,-362.2 203.92,-362.2 203.92,-368.2 197.92,-374.2 191.92,-374.2"/>
+<text xml:space="preserve" text-anchor="middle" x="176.47" y="-359.2" font-family="Helvetica,sans-Serif" font-size="10.00">2. Talent</text>
+<text xml:space="preserve" text-anchor="middle" x="176.47" y="-347.2" font-family="Helvetica,sans-Serif" font-size="10.00">(talent)</text>
 </g>
 <!-- m3&#45;&gt;m2 -->
 <g id="edge5" class="edge">
 <title>m3&#45;&gt;m2</title>
-<path fill="none" stroke="#1f7a4d" d="M346.18,-578.67C388.18,-571.12 443.08,-558.15 456.47,-540.4 462.25,-532.74 457.91,-528.29 456.47,-518.8 448.38,-465.6 458.64,-441.13 420.47,-403.2 419.43,-402.17 352.4,-381.99 308.01,-368.7"/>
-<polygon fill="#1f7a4d" stroke="#1f7a4d" points="298.43,-365.84 309.3,-364.39 302.05,-366.92 308.01,-368.7 308.01,-368.7 308.01,-368.7 302.05,-366.92 306.72,-373.02 298.43,-365.84"/>
-<text xml:space="preserve" text-anchor="middle" x="534.46" y="-474.5" font-family="Helvetica,sans-Serif" font-size="9.00">SkillsDirectory, PerformanceFacts,</text>
-<text xml:space="preserve" text-anchor="middle" x="534.46" y="-463.7" font-family="Helvetica,sans-Serif" font-size="9.00">PerformanceRecords, RecruitingPipeline</text>
+<path fill="none" stroke="#1f7a4d" d="M262.18,-578.67C304.18,-571.12 359.08,-558.15 372.47,-540.4 378.25,-532.74 373.13,-528.38 372.47,-518.8 368.91,-467.06 391.48,-441.47 356.47,-403.2 317.68,-360.81 285.92,-389.28 230.47,-374.2 225.4,-372.82 220.1,-371.28 214.87,-369.7"/>
+<polygon fill="#1f7a4d" stroke="#1f7a4d" points="205.54,-366.81 216.42,-365.47 209.15,-367.92 215.09,-369.76 215.09,-369.76 215.09,-369.76 209.15,-367.92 213.76,-374.06 205.54,-366.81"/>
+<text xml:space="preserve" text-anchor="middle" x="457.67" y="-474.5" font-family="Helvetica,sans-Serif" font-size="9.00">SkillsDirectory, PerformanceFacts,</text>
+<text xml:space="preserve" text-anchor="middle" x="457.67" y="-463.7" font-family="Helvetica,sans-Serif" font-size="9.00">PerformanceRecords, RecruitingPipeline</text>
 </g>
 <!-- m1 -->
 <g id="node4" class="node">
 <title>m1</title>
-<path fill="#e5f3ec" stroke="#1f7a4d" d="M396.48,-258.6C396.48,-258.6 354.46,-258.6 354.46,-258.6 348.46,-258.6 342.46,-252.6 342.46,-246.6 342.46,-246.6 342.46,-234.6 342.46,-234.6 342.46,-228.6 348.46,-222.6 354.46,-222.6 354.46,-222.6 396.48,-222.6 396.48,-222.6 402.48,-222.6 408.48,-228.6 408.48,-234.6 408.48,-234.6 408.48,-246.6 408.48,-246.6 408.48,-252.6 402.48,-258.6 396.48,-258.6"/>
-<text xml:space="preserve" text-anchor="middle" x="375.47" y="-243.6" font-family="Helvetica,sans-Serif" font-size="10.00">1. Core HR</text>
-<text xml:space="preserve" text-anchor="middle" x="375.47" y="-231.6" font-family="Helvetica,sans-Serif" font-size="10.00">(core_hr)</text>
+<path fill="#e5f3ec" stroke="#1f7a4d" d="M312.48,-258.6C312.48,-258.6 270.46,-258.6 270.46,-258.6 264.46,-258.6 258.46,-252.6 258.46,-246.6 258.46,-246.6 258.46,-234.6 258.46,-234.6 258.46,-228.6 264.46,-222.6 270.46,-222.6 270.46,-222.6 312.48,-222.6 312.48,-222.6 318.48,-222.6 324.48,-228.6 324.48,-234.6 324.48,-234.6 324.48,-246.6 324.48,-246.6 324.48,-252.6 318.48,-258.6 312.48,-258.6"/>
+<text xml:space="preserve" text-anchor="middle" x="291.47" y="-243.6" font-family="Helvetica,sans-Serif" font-size="10.00">1. Core HR</text>
+<text xml:space="preserve" text-anchor="middle" x="291.47" y="-231.6" font-family="Helvetica,sans-Serif" font-size="10.00">(core_hr)</text>
 </g>
 <!-- m3&#45;&gt;m1 -->
 <g id="edge6" class="edge">
 <title>m3&#45;&gt;m1</title>
-<path fill="none" stroke="#1f7a4d" d="M346.39,-578.98C430.19,-565.61 591.22,-534.63 624.47,-489.8 664.61,-435.68 658.81,-397.32 626.47,-338.2 586.58,-265.27 480.78,-247.06 420.04,-242.73"/>
-<polygon fill="#1f7a4d" stroke="#1f7a4d" points="410.1,-242.13 420.35,-238.24 413.88,-242.36 420.08,-242.73 420.08,-242.73 420.08,-242.73 413.88,-242.36 419.81,-247.22 410.1,-242.13"/>
-<text xml:space="preserve" text-anchor="middle" x="729.68" y="-416.7" font-family="Helvetica,sans-Serif" font-size="9.00">CoreHRDirectory, EmploymentHistory,</text>
-<text xml:space="preserve" text-anchor="middle" x="729.68" y="-405.9" font-family="Helvetica,sans-Serif" font-size="9.00">AbsenceRecords, PayrollAggregates</text>
+<path fill="none" stroke="#1f7a4d" d="M262.35,-583.41C368.08,-573.97 607.84,-534.96 681.47,-374.2 688.13,-359.65 690.79,-351.21 681.47,-338.2 641.2,-282 429.45,-254.91 335.93,-245.55"/>
+<polygon fill="#1f7a4d" stroke="#1f7a4d" points="326.08,-244.59 336.47,-241.08 329.85,-244.96 336.03,-245.56 336.03,-245.56 336.03,-245.56 329.85,-244.96 335.6,-250.04 326.08,-244.59"/>
+<text xml:space="preserve" text-anchor="middle" x="740.74" y="-416.7" font-family="Helvetica,sans-Serif" font-size="9.00">CoreHRDirectory, EmploymentHistory,</text>
+<text xml:space="preserve" text-anchor="middle" x="740.74" y="-405.9" font-family="Helvetica,sans-Serif" font-size="9.00">AbsenceRecords, PayrollAggregates</text>
 </g>
 <!-- m4&#45;&gt;m2 -->
 <g id="edge2" class="edge">
 <title>m4&#45;&gt;m2</title>
-<path fill="none" stroke="#1f7a4d" d="M280.87,-453.66C274.85,-445.48 268.56,-435.22 265.46,-424.8 261.73,-412.25 262.01,-397.82 263.51,-385.52"/>
-<polygon fill="#1f7a4d" stroke="#1f7a4d" points="265.04,-375.72 267.94,-386.3 264.46,-379.46 263.49,-385.6 263.49,-385.6 263.49,-385.6 264.46,-379.46 259.05,-384.91 265.04,-375.72"/>
-<text xml:space="preserve" text-anchor="middle" x="293.97" y="-411.3" font-family="Helvetica,sans-Serif" font-size="9.00">SkillsDirectory</text>
+<path fill="none" stroke="#1f7a4d" d="M206.15,-453.55C200.58,-435.45 191.72,-406.71 185.14,-385.33"/>
+<polygon fill="#1f7a4d" stroke="#1f7a4d" points="182.19,-375.78 189.44,-384.01 183.31,-379.39 185.14,-385.34 185.14,-385.34 185.14,-385.34 183.31,-379.39 180.84,-386.66 182.19,-375.78"/>
+<text xml:space="preserve" text-anchor="middle" x="225.61" y="-411.3" font-family="Helvetica,sans-Serif" font-size="9.00">SkillsDirectory</text>
 </g>
 <!-- m4&#45;&gt;m2 -->
 <g id="edge8" class="edge">
 <title>m4&#45;&gt;m2</title>
-<path fill="none" stroke="#1f7a4d" stroke-width="2.2" d="M312.68,-453.54C324.15,-439.86 335.72,-420.27 327.47,-403.2 322.94,-393.82 315.46,-385.77 307.36,-379.15"/>
-<polygon fill="#1f7a4d" stroke="#1f7a4d" stroke-width="2.2" points="299.48,-373.37 310.21,-375.66 301.71,-374.26 307.9,-378.8 307.55,-379.28 307.19,-379.77 301,-375.22 304.88,-382.91 299.48,-373.37"/>
-<text xml:space="preserve" text-anchor="middle" x="370.77" y="-411.3" font-family="Helvetica,sans-Serif" font-size="9.00">RecruitmentShortlist</text>
+<path fill="none" stroke="#1f7a4d" stroke-width="2.2" d="M239.31,-453.52C256.89,-440.3 274.4,-421.34 263.47,-403.2 253.08,-385.96 233.83,-374.84 216.07,-367.87"/>
+<polygon fill="#1f7a4d" stroke="#1f7a4d" stroke-width="2.2" points="206.67,-364.57 217.6,-363.64 209.06,-364.77 216.31,-367.31 216.11,-367.88 215.91,-368.45 208.66,-365.9 214.61,-372.13 206.67,-364.57"/>
+<text xml:space="preserve" text-anchor="middle" x="307.37" y="-411.3" font-family="Helvetica,sans-Serif" font-size="9.00">RecruitmentShortlist</text>
 </g>
 <!-- m4&#45;&gt;m1 -->
 <g id="edge4" class="edge">
 <title>m4&#45;&gt;m1</title>
-<path fill="none" stroke="#1f7a4d" d="M358.17,-462.99C381.7,-456.67 406.18,-445.28 420.47,-424.8 425.96,-416.93 423.33,-412.36 420.47,-403.2 415.8,-388.24 405.09,-389.16 400.43,-374.2 395.66,-358.93 390.5,-350.74 400.43,-338.2 435.3,-294.15 488.59,-353.25 523.47,-309.2 554.16,-270.43 473.68,-253.07 419.71,-245.97"/>
-<polygon fill="#1f7a4d" stroke="#1f7a4d" points="409.86,-244.76 420.33,-241.52 413.61,-245.22 419.78,-245.98 419.78,-245.98 419.78,-245.98 413.61,-245.22 419.23,-250.45 409.86,-244.76"/>
-<text xml:space="preserve" text-anchor="middle" x="440.45" y="-358.9" font-family="Helvetica,sans-Serif" font-size="9.00">CoreHRDirectory,</text>
-<text xml:space="preserve" text-anchor="middle" x="440.45" y="-348.1" font-family="Helvetica,sans-Serif" font-size="9.00">LeaveLedger (write)</text>
+<path fill="none" stroke="#1f7a4d" d="M274.16,-467.43C304.17,-462.27 337.6,-450.59 356.47,-424.8 385.52,-385.11 304.39,-377.48 302.43,-374.2 294.21,-360.47 292.35,-350.63 302.43,-338.2 341.63,-289.84 400.27,-357.56 439.47,-309.2 470.6,-270.79 389.96,-253.3 335.85,-246.08"/>
+<polygon fill="#1f7a4d" stroke="#1f7a4d" points="325.96,-244.84 336.44,-241.62 329.71,-245.31 335.88,-246.08 335.88,-246.08 335.88,-246.08 329.71,-245.31 335.32,-250.55 325.96,-244.84"/>
+<text xml:space="preserve" text-anchor="middle" x="342.45" y="-358.9" font-family="Helvetica,sans-Serif" font-size="9.00">CoreHRDirectory,</text>
+<text xml:space="preserve" text-anchor="middle" x="342.45" y="-348.1" font-family="Helvetica,sans-Serif" font-size="9.00">LeaveLedger (write)</text>
 </g>
 <!-- m4&#45;&gt;m1 -->
 <g id="edge10" class="edge">
 <title>m4&#45;&gt;m1</title>
-<path fill="none" stroke="#1f7a4d" stroke-width="2.2" d="M358.35,-455.98C382.56,-448.7 409.81,-438.48 432.47,-424.8 462.05,-406.94 525.19,-341.86 536.47,-309.2 553.52,-259.83 474.7,-246.3 421.32,-242.72"/>
-<polygon fill="#1f7a4d" stroke="#1f7a4d" stroke-width="2.2" points="411.38,-242.17 421.62,-238.23 413.73,-241.7 421.4,-242.12 421.37,-242.72 421.34,-243.32 413.67,-242.9 421.12,-247.22 411.38,-242.17"/>
-<text xml:space="preserve" text-anchor="middle" x="568.35" y="-358.9" font-family="Helvetica,sans-Serif" font-size="9.00">LeaveRequests</text>
-<text xml:space="preserve" text-anchor="middle" x="568.35" y="-348.1" font-family="Helvetica,sans-Serif" font-size="9.00">(experience implements)</text>
+<path fill="none" stroke="#1f7a4d" stroke-width="2.2" d="M274.17,-462.41C305.02,-455.94 341.48,-444.6 369.47,-424.8 421.1,-388.27 433.09,-369.41 452.47,-309.2 468.43,-259.61 390.43,-246.14 337.41,-242.64"/>
+<polygon fill="#1f7a4d" stroke="#1f7a4d" stroke-width="2.2" points="327.55,-242.1 337.78,-238.15 329.9,-241.63 337.57,-242.04 337.54,-242.64 337.5,-243.24 329.83,-242.83 337.29,-247.14 327.55,-242.1"/>
+<text xml:space="preserve" text-anchor="middle" x="491.23" y="-358.9" font-family="Helvetica,sans-Serif" font-size="9.00">LeaveRequests</text>
+<text xml:space="preserve" text-anchor="middle" x="491.23" y="-348.1" font-family="Helvetica,sans-Serif" font-size="9.00">(experience implements)</text>
+</g>
+<!-- m4&#45;&gt;m1 -->
+<g id="edge11" class="edge">
+<title>m4&#45;&gt;m1</title>
+<path fill="none" stroke="#1f7a4d" stroke-width="2.2" d="M274.24,-457.22C367.39,-436.44 533.05,-396.78 549.47,-374.2 607.47,-294.41 425.69,-259.09 337.09,-246.9"/>
+<polygon fill="#1f7a4d" stroke="#1f7a4d" stroke-width="2.2" points="327.39,-245.62 337.89,-242.47 329.77,-245.33 337.38,-246.34 337.3,-246.93 337.22,-247.53 329.61,-246.52 336.71,-251.39 327.39,-245.62"/>
+<text xml:space="preserve" text-anchor="middle" x="616.69" y="-358.9" font-family="Helvetica,sans-Serif" font-size="9.00">BenefitsDirectory</text>
+<text xml:space="preserve" text-anchor="middle" x="616.69" y="-348.1" font-family="Helvetica,sans-Serif" font-size="9.00">(Copilot reads own benefits)</text>
 </g>
 <!-- m2&#45;&gt;m1 -->
 <g id="edge3" class="edge">
 <title>m2&#45;&gt;m1</title>
-<path fill="none" stroke="#1f7a4d" d="M263.21,-337.87C259.1,-323.24 256.1,-302.38 265.93,-287.6 280.46,-265.73 307.64,-254.23 331.29,-248.2"/>
-<polygon fill="#1f7a4d" stroke="#1f7a4d" points="341,-246 332.25,-252.6 337.32,-246.84 331.25,-248.21 331.25,-248.21 331.25,-248.21 337.32,-246.84 330.26,-243.82 341,-246"/>
-<text xml:space="preserve" text-anchor="middle" x="351.2" y="-301.1" font-family="Helvetica,sans-Serif" font-size="9.00">CoreHRDirectory, OrgDirectory,</text>
-<text xml:space="preserve" text-anchor="middle" x="351.2" y="-290.3" font-family="Helvetica,sans-Serif" font-size="9.00">WorkforceFacts, EmployeeLifecycle (write)</text>
+<path fill="none" stroke="#1f7a4d" d="M173.24,-337.97C171.47,-323.21 171.43,-302.09 181.93,-287.6 197.23,-266.47 224.15,-254.99 247.47,-248.79"/>
+<polygon fill="#1f7a4d" stroke="#1f7a4d" points="257.03,-246.5 248.35,-253.2 253.36,-247.38 247.31,-248.83 247.31,-248.83 247.31,-248.83 253.36,-247.38 246.26,-244.45 257.03,-246.5"/>
+<text xml:space="preserve" text-anchor="middle" x="267.2" y="-301.1" font-family="Helvetica,sans-Serif" font-size="9.00">CoreHRDirectory, OrgDirectory,</text>
+<text xml:space="preserve" text-anchor="middle" x="267.2" y="-290.3" font-family="Helvetica,sans-Serif" font-size="9.00">WorkforceFacts, EmployeeLifecycle (write)</text>
 </g>
 <!-- m2&#45;&gt;m1 -->
 <g id="edge7" class="edge">
 <title>m2&#45;&gt;m1</title>
-<path fill="none" stroke="#1f7a4d" stroke-width="2.2" d="M297.23,-346.66C306.51,-343.88 316.91,-340.83 326.47,-338.2 377.29,-324.22 409.07,-350.78 441.47,-309.2 454.06,-293.04 438.66,-276.56 419.59,-263.92"/>
-<polygon fill="#1f7a4d" stroke="#1f7a4d" stroke-width="2.2" points="411.05,-258.71 421.93,-260.08 413.34,-259.41 419.9,-263.41 419.59,-263.92 419.28,-264.44 412.72,-260.43 417.24,-267.76 411.05,-258.71"/>
-<text xml:space="preserve" text-anchor="middle" x="480.3" y="-295.7" font-family="Helvetica,sans-Serif" font-size="9.00">JobMoves (write)</text>
+<path fill="none" stroke="#1f7a4d" stroke-width="2.2" d="M204.37,-345.95C212.72,-343.3 221.93,-340.51 230.47,-338.2 286.35,-323.05 321.37,-354.47 357.47,-309.2 370.3,-293.11 354.7,-276.56 335.46,-263.86"/>
+<polygon fill="#1f7a4d" stroke="#1f7a4d" stroke-width="2.2" points="327.17,-258.8 338.05,-260.16 329.46,-259.5 336.02,-263.49 335.71,-264.01 335.39,-264.52 328.84,-260.52 333.37,-267.85 327.17,-258.8"/>
+<text xml:space="preserve" text-anchor="middle" x="396.4" y="-295.7" font-family="Helvetica,sans-Serif" font-size="9.00">JobMoves (write)</text>
 </g>
 <!-- plat -->
 <g id="node5" class="node">
 <title>plat</title>
-<path fill="#e5f3ec" stroke="#1f7a4d" d="M477.63,-143C477.63,-143 273.31,-143 273.31,-143 267.31,-143 261.31,-137 261.31,-131 261.31,-131 261.31,-107 261.31,-107 261.31,-101 267.31,-95 273.31,-95 273.31,-95 477.63,-95 477.63,-95 483.63,-95 489.63,-101 489.63,-107 489.63,-107 489.63,-131 489.63,-131 489.63,-137 483.63,-143 477.63,-143"/>
-<text xml:space="preserve" text-anchor="start" x="285.72" y="-131" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">Shared platform</text>
-<text xml:space="preserve" text-anchor="start" x="362.4" y="-131" font-family="Helvetica,sans-Serif" font-size="10.00"> (public interfaces only)</text>
-<text xml:space="preserve" text-anchor="start" x="269.31" y="-121" font-family="Helvetica,sans-Serif" font-size="10.00">Identity &amp; Access (permissions, deps, accounts)</text>
-<text xml:space="preserve" text-anchor="start" x="324.34" y="-111" font-family="Helvetica,sans-Serif" font-size="10.00">Audit (service, domain)</text>
-<text xml:space="preserve" text-anchor="start" x="269.31" y="-101" font-family="Helvetica,sans-Serif" font-size="10.00">Notifications (service: EventPublisher → outbox)</text>
-</g>
-<!-- m1&#45;&gt;plat -->
-<g id="edge11" class="edge">
-<title>m1&#45;&gt;plat</title>
-<path fill="none" stroke="#4d5869" stroke-width="2.2" d="M317.2,-214.6C309.48,-208.83 302.62,-201.88 297.9,-193.6 288.65,-177.37 298.66,-162.53 314.21,-150.49"/>
-<polygon fill="#4d5869" stroke="#4d5869" stroke-width="2.2" points="322.28,-144.9 316.63,-154.29 320.72,-146.71 314.4,-151.08 314.06,-150.59 313.72,-150.1 320.03,-145.72 311.5,-146.89 322.28,-144.9"/>
-<text xml:space="preserve" text-anchor="middle" x="351.18" y="-185.5" font-family="Helvetica,sans-Serif" font-size="9.00">AccountAdmin (write port)</text>
-<text xml:space="preserve" text-anchor="middle" x="351.18" y="-174.7" font-family="Helvetica,sans-Serif" font-size="9.00">used by core_hr and talent</text>
+<path fill="#e5f3ec" stroke="#1f7a4d" d="M393.63,-143C393.63,-143 189.31,-143 189.31,-143 183.31,-143 177.31,-137 177.31,-131 177.31,-131 177.31,-107 177.31,-107 177.31,-101 183.31,-95 189.31,-95 189.31,-95 393.63,-95 393.63,-95 399.63,-95 405.63,-101 405.63,-107 405.63,-107 405.63,-131 405.63,-131 405.63,-137 399.63,-143 393.63,-143"/>
+<text xml:space="preserve" text-anchor="start" x="201.72" y="-131" font-family="Helvetica,sans-Serif" font-weight="bold" font-size="10.00">Shared platform</text>
+<text xml:space="preserve" text-anchor="start" x="278.4" y="-131" font-family="Helvetica,sans-Serif" font-size="10.00"> (public interfaces only)</text>
+<text xml:space="preserve" text-anchor="start" x="185.31" y="-121" font-family="Helvetica,sans-Serif" font-size="10.00">Identity &amp; Access (permissions, deps, accounts)</text>
+<text xml:space="preserve" text-anchor="start" x="240.34" y="-111" font-family="Helvetica,sans-Serif" font-size="10.00">Audit (service, domain)</text>
+<text xml:space="preserve" text-anchor="start" x="185.31" y="-101" font-family="Helvetica,sans-Serif" font-size="10.00">Notifications (service: EventPublisher → outbox)</text>
 </g>
 <!-- m1&#45;&gt;plat -->
 <g id="edge12" class="edge">
 <title>m1&#45;&gt;plat</title>
-<path fill="none" stroke="#8a93a1" d="M398.32,-214.6C402.89,-208.19 407.03,-201 409.47,-193.6 414.34,-178.8 408.65,-163.04 400.61,-149.91"/>
-<polygon fill="#8a93a1" stroke="#8a93a1" points="396.9,-144.32 403.4,-148.42 398.16,-146.23 400.77,-150.16 400.77,-150.16 400.77,-150.16 398.16,-146.23 398.14,-151.9 396.9,-144.32"/>
-<text xml:space="preserve" text-anchor="middle" x="490.06" y="-185.5" font-family="Helvetica,sans-Serif" font-size="9.00">all four modules: identity, audit</text>
-<text xml:space="preserve" text-anchor="middle" x="490.06" y="-174.7" font-family="Helvetica,sans-Serif" font-size="9.00">talent and experience also: notifications</text>
+<path fill="none" stroke="#4d5869" stroke-width="2.2" d="M233.2,-214.6C225.48,-208.83 218.62,-201.88 213.9,-193.6 204.65,-177.37 214.66,-162.53 230.21,-150.49"/>
+<polygon fill="#4d5869" stroke="#4d5869" stroke-width="2.2" points="238.28,-144.9 232.63,-154.29 236.72,-146.71 230.4,-151.08 230.06,-150.59 229.72,-150.1 236.03,-145.72 227.5,-146.89 238.28,-144.9"/>
+<text xml:space="preserve" text-anchor="middle" x="267.18" y="-185.5" font-family="Helvetica,sans-Serif" font-size="9.00">AccountAdmin (write port)</text>
+<text xml:space="preserve" text-anchor="middle" x="267.18" y="-174.7" font-family="Helvetica,sans-Serif" font-size="9.00">used by core_hr and talent</text>
+</g>
+<!-- m1&#45;&gt;plat -->
+<g id="edge13" class="edge">
+<title>m1&#45;&gt;plat</title>
+<path fill="none" stroke="#8a93a1" d="M314.32,-214.6C318.89,-208.19 323.03,-201 325.47,-193.6 330.34,-178.8 324.65,-163.04 316.61,-149.91"/>
+<polygon fill="#8a93a1" stroke="#8a93a1" points="312.9,-144.32 319.4,-148.42 314.16,-146.23 316.77,-150.16 316.77,-150.16 316.77,-150.16 314.16,-146.23 314.14,-151.9 312.9,-144.32"/>
+<text xml:space="preserve" text-anchor="middle" x="406.06" y="-185.5" font-family="Helvetica,sans-Serif" font-size="9.00">all four modules: identity, audit</text>
+<text xml:space="preserve" text-anchor="middle" x="406.06" y="-174.7" font-family="Helvetica,sans-Serif" font-size="9.00">talent and experience also: notifications</text>
 </g>
 <!-- k -->
 <g id="node6" class="node">
 <title>k</title>
-<path fill="#e5f3ec" stroke="#1f7a4d" d="M410.1,-36C410.1,-36 340.84,-36 340.84,-36 334.84,-36 328.84,-30 328.84,-24 328.84,-24 328.84,-12 328.84,-12 328.84,-6 334.84,0 340.84,0 340.84,0 410.1,0 410.1,0 416.1,0 422.1,-6 422.1,-12 422.1,-12 422.1,-24 422.1,-24 422.1,-30 416.1,-36 410.1,-36"/>
-<text xml:space="preserve" text-anchor="middle" x="375.47" y="-15" font-family="Helvetica,sans-Serif" font-size="10.00">Kernel (app.core)</text>
+<path fill="#e5f3ec" stroke="#1f7a4d" d="M326.1,-36C326.1,-36 256.84,-36 256.84,-36 250.84,-36 244.84,-30 244.84,-24 244.84,-24 244.84,-12 244.84,-12 244.84,-6 250.84,0 256.84,0 256.84,0 326.1,0 326.1,0 332.1,0 338.1,-6 338.1,-12 338.1,-12 338.1,-24 338.1,-24 338.1,-30 332.1,-36 326.1,-36"/>
+<text xml:space="preserve" text-anchor="middle" x="291.47" y="-15" font-family="Helvetica,sans-Serif" font-size="10.00">Kernel (app.core)</text>
 </g>
 <!-- plat&#45;&gt;k -->
-<g id="edge13" class="edge">
+<g id="edge14" class="edge">
 <title>plat&#45;&gt;k</title>
-<path fill="none" stroke="#8a93a1" d="M375.47,-94.54C375.47,-79.49 375.47,-59.94 375.47,-44.51"/>
-<polygon fill="#8a93a1" stroke="#8a93a1" points="375.47,-37.63 378.62,-44.63 375.47,-39.91 375.47,-44.63 375.47,-44.63 375.47,-44.63 375.47,-39.91 372.32,-44.63 375.47,-37.63"/>
+<path fill="none" stroke="#8a93a1" d="M291.47,-94.54C291.47,-79.49 291.47,-59.94 291.47,-44.51"/>
+<polygon fill="#8a93a1" stroke="#8a93a1" points="291.47,-37.63 294.62,-44.63 291.47,-39.91 291.47,-44.63 291.47,-44.63 291.47,-44.63 291.47,-39.91 288.32,-44.63 291.47,-37.63"/>
 </g>
 <!-- la -->
 <g id="node7" class="node">
 <title>la</title>
-<text xml:space="preserve" text-anchor="middle" x="724.47" y="-584.4" font-family="Helvetica,sans-Serif" font-size="10.00">A</text>
+<text xml:space="preserve" text-anchor="middle" x="808.47" y="-584.4" font-family="Helvetica,sans-Serif" font-size="10.00">A</text>
 </g>
 <!-- lb -->
 <g id="node8" class="node">
 <title>lb</title>
-<text xml:space="preserve" text-anchor="middle" x="724.47" y="-468.8" font-family="Helvetica,sans-Serif" font-size="10.00">B</text>
+<text xml:space="preserve" text-anchor="middle" x="808.47" y="-468.8" font-family="Helvetica,sans-Serif" font-size="10.00">B</text>
 </g>
 <!-- la&#45;&gt;lb -->
-<g id="edge14" class="edge">
+<g id="edge15" class="edge">
 <title>la&#45;&gt;lb</title>
-<path fill="none" stroke="#1f7a4d" d="M722.56,-569.82C721.65,-561.08 720.66,-550.17 720.21,-540.4 719.77,-530.81 719.77,-528.39 720.21,-518.8 720.48,-512.84 720.96,-506.47 721.49,-500.42"/>
-<polygon fill="#1f7a4d" stroke="#1f7a4d" points="722.44,-490.59 725.96,-500.98 722.08,-494.36 721.48,-500.55 721.48,-500.55 721.48,-500.55 722.08,-494.36 717,-500.12 722.44,-490.59"/>
-<text xml:space="preserve" text-anchor="middle" x="783.34" y="-526.9" font-family="Helvetica,sans-Serif" font-size="9.00">uses B&#39;s ports (import&#45;checked)</text>
+<path fill="none" stroke="#1f7a4d" d="M806.56,-569.82C805.65,-561.08 804.66,-550.17 804.21,-540.4 803.77,-530.81 803.77,-528.39 804.21,-518.8 804.48,-512.84 804.96,-506.47 805.49,-500.42"/>
+<polygon fill="#1f7a4d" stroke="#1f7a4d" points="806.44,-490.59 809.96,-500.98 806.08,-494.36 805.48,-500.55 805.48,-500.55 805.48,-500.55 806.08,-494.36 801,-500.12 806.44,-490.59"/>
+<text xml:space="preserve" text-anchor="middle" x="867.34" y="-526.9" font-family="Helvetica,sans-Serif" font-size="9.00">uses B&#39;s ports (import&#45;checked)</text>
 </g>
 <!-- lc -->
 <g id="node9" class="node">
 <title>lc</title>
-<text xml:space="preserve" text-anchor="middle" x="891.47" y="-584.4" font-family="Helvetica,sans-Serif" font-size="10.00">A</text>
+<text xml:space="preserve" text-anchor="middle" x="975.47" y="-584.4" font-family="Helvetica,sans-Serif" font-size="10.00">A</text>
 </g>
 <!-- ld -->
 <g id="node10" class="node">
 <title>ld</title>
-<text xml:space="preserve" text-anchor="middle" x="891.47" y="-468.8" font-family="Helvetica,sans-Serif" font-size="10.00">B</text>
+<text xml:space="preserve" text-anchor="middle" x="975.47" y="-468.8" font-family="Helvetica,sans-Serif" font-size="10.00">B</text>
 </g>
 <!-- lc&#45;&gt;ld -->
-<g id="edge15" class="edge">
+<g id="edge16" class="edge">
 <title>lc&#45;&gt;ld</title>
-<path fill="none" stroke="#8a93a1" d="M889.64,-569.82C888.77,-561.08 887.83,-550.17 887.39,-540.4 886.97,-530.81 886.97,-528.39 887.39,-518.8 887.7,-511.78 888.28,-504.17 888.9,-497.2"/>
-<polygon fill="#8a93a1" stroke="#8a93a1" points="889.53,-490.6 892,-497.86 889.31,-492.87 888.87,-497.57 888.87,-497.57 888.87,-497.57 889.31,-492.87 885.73,-497.27 889.53,-490.6"/>
-<text xml:space="preserve" text-anchor="middle" x="962.93" y="-526.9" font-family="Helvetica,sans-Serif" font-size="9.00">uses a platform interface or the kernel</text>
+<path fill="none" stroke="#8a93a1" d="M973.64,-569.82C972.77,-561.08 971.83,-550.17 971.39,-540.4 970.97,-530.81 970.97,-528.39 971.39,-518.8 971.7,-511.78 972.28,-504.17 972.9,-497.2"/>
+<polygon fill="#8a93a1" stroke="#8a93a1" points="973.53,-490.6 976,-497.86 973.31,-492.87 972.87,-497.57 972.87,-497.57 972.87,-497.57 973.31,-492.87 969.73,-497.27 973.53,-490.6"/>
+<text xml:space="preserve" text-anchor="middle" x="1046.93" y="-526.9" font-family="Helvetica,sans-Serif" font-size="9.00">uses a platform interface or the kernel</text>
 </g>
 <!-- le -->
 <g id="node11" class="node">
 <title>le</title>
-<text xml:space="preserve" text-anchor="middle" x="1083.47" y="-584.4" font-family="Helvetica,sans-Serif" font-size="10.00">A</text>
+<text xml:space="preserve" text-anchor="middle" x="1167.47" y="-584.4" font-family="Helvetica,sans-Serif" font-size="10.00">A</text>
 </g>
 <!-- lf -->
 <g id="node12" class="node">
 <title>lf</title>
-<text xml:space="preserve" text-anchor="middle" x="1083.47" y="-468.8" font-family="Helvetica,sans-Serif" font-size="10.00">B</text>
+<text xml:space="preserve" text-anchor="middle" x="1167.47" y="-468.8" font-family="Helvetica,sans-Serif" font-size="10.00">B</text>
 </g>
 <!-- le&#45;&gt;lf -->
-<g id="edge16" class="edge">
+<g id="edge17" class="edge">
 <title>le&#45;&gt;lf</title>
-<path fill="none" stroke="#1f7a4d" stroke-width="2.2" d="M1083.47,-569.64C1083.47,-551.94 1083.47,-523.68 1083.47,-502.24"/>
-<polygon fill="#1f7a4d" stroke="#1f7a4d" stroke-width="2.2" points="1083.47,-492.31 1087.97,-502.31 1084.07,-494.63 1084.07,-502.31 1083.47,-502.31 1082.87,-502.31 1082.87,-494.63 1078.97,-502.31 1083.47,-492.31"/>
-<text xml:space="preserve" text-anchor="middle" x="1149.52" y="-526.9" font-family="Helvetica,sans-Serif" font-size="9.00">port added on 10 or 11 Dec 2026</text>
+<path fill="none" stroke="#1f7a4d" stroke-width="2.2" d="M1167.47,-569.64C1167.47,-551.94 1167.47,-523.68 1167.47,-502.24"/>
+<polygon fill="#1f7a4d" stroke="#1f7a4d" stroke-width="2.2" points="1167.47,-492.31 1171.97,-502.31 1168.07,-494.63 1168.07,-502.31 1167.47,-502.31 1166.87,-502.31 1166.87,-494.63 1162.97,-502.31 1167.47,-492.31"/>
+<text xml:space="preserve" text-anchor="middle" x="1233.52" y="-526.9" font-family="Helvetica,sans-Serif" font-size="9.00">port added on 10 or 11 Dec 2026</text>
 </g>
 </g>
 </svg>

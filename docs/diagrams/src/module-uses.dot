@@ -5,6 +5,8 @@
 // (talent/ports.py, read by experience/decision) and StaffingSignals (experience/ports.py, implemented in analytics/skills/adapters.py).
 // Updated by hand on 11 Dec 2026: LeaveRequests (core_hr/ports.py, called by core_hr/attendance, implemented in
 // experience/workflows/adapters.py) and AccountAdmin (platform/identity/accounts.py, write port; used by core_hr hris/ess and talent/lifecycle).
+// Updated by hand on 11 Dec 2026 (wave 3): BenefitsDirectory (core_hr/ports.py, adapter core_hr/payroll/adapters.py, read by experience/copilot).
+// AccessProvisioner (talent/lifecycle/ports.py) is a port inside talent and is not drawn: it adds no edge between modules.
 digraph uses {
   graph [rankdir=TB, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.5, ranksep=0.8, newrank=true, compound=true,
          label=<<B>PeopleOS — Uses view (Module style)</B><BR ALIGN="LEFT"/>Purpose: which modules require which others, through which interface. Used for incremental build order and change-impact analysis.<BR ALIGN="LEFT"/>Edge A → B: A uses B's named interface. No edge = no import. Every edge exists in code and is checked by backend/tests/architecture.<BR ALIGN="LEFT"/>Between business modules only ports.py may be imported. Ports declared but not yet read by another module are not drawn. Bold edge = port added on 10 Dec 2026 (JobMoves, RecruitmentShortlist, StaffingSignals) or on 11 Dec 2026 (LeaveRequests, AccountAdmin; ports only, no migration).<BR ALIGN="LEFT"/>StaffingSignals is owned by experience and implemented by analytics (dependency inversion): analytics imports it, so the edge runs from analytics to experience. LeaveRequests is the same pattern: owned and called by core_hr, implemented by experience's workflow engine.<BR ALIGN="LEFT"/>>];
@@ -34,6 +36,7 @@ digraph uses {
 
   // ports added on 11 Dec 2026
   m4 -> m1 [label="LeaveRequests\n(experience implements)", penwidth=2.2, constraint=false];
+  m4 -> m1 [label="BenefitsDirectory\n(Copilot reads own benefits)", penwidth=2.2, constraint=false];
   // one edge for both users (core_hr hris/ess and talent/lifecycle) to keep the drawing readable
   m1 -> plat [ltail=cluster_business, label="AccountAdmin (write port)\nused by core_hr and talent", penwidth=2.2, color="#4D5869"];
 

@@ -33,12 +33,14 @@ def test_catalogue_lists_four_modules_with_honest_status(ctx: Ctx) -> None:
         "fictional" in summaries["payroll"] and "not a legal payroll engine" in summaries["payroll"]
     )
     assert "synthetic" in summaries["attrition"]
-    assert "no native app" in summaries["ess"]
+    assert "no native app" in summaries["ess"] and "service worker" in summaries["ess"]
+    assert "PDF" in summaries["ats"] and "no OCR" in summaries["ats"]
+    assert "output per FTE" in summaries["dashboard"]
     assert "by hand" in summaries["ats"] and "by hand" in summaries["onboarding"]
     # A joiner's sign-in is opened by an activation link that HR hands over (FR-LIFE-012).
     assert "activation link" in summaries["onboarding"]
     assert "no e-mail delivery" in summaries["onboarding"]
-    assert "Rule-based" in summaries["copilot"]
+    assert "Rule-based" in summaries["copilot"] and "Turkish" in summaries["copilot"]
     for m in modules.values():
         for f in m["features"]:
             assert f["status"] in {"implemented", "partial"}
