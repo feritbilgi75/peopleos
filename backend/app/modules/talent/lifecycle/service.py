@@ -42,7 +42,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 
-from app.core.clock import Clock
+from app.core.clock import Clock, as_utc
 from app.core.exceptions import AppError, Conflict, NotFound
 from app.modules.core_hr.ports import (
     CoreHRDirectory,
@@ -1502,10 +1502,9 @@ class LifecycleService:
             )
         if not can_retry(r.status, r.mode) or self._mode != "webhook":
             raise Conflict("This access request cannot be sent again.", code="not_retryable")
-        if r.status == ProvisionStatus.REQUESTED and r.attempts == 0 and r.next_attempt_at:
-            due = r.next_attempt_at.replace(tzinfo=r.next_attempt_at.tzinfo or UTC)
-            if due > self._clock.now():
-                raise Conflict("This request is sent on the last working day.", code="not_due")
+        waiting = r.status == ProvisionStatus.REQUESTED and r.attempts == 0
+        if waiting and r.next_attempt_at and as_utc(r.next_attempt_at) > self._clock.now():
+            raise Conflict("This request is sent on the last working day.", code="not_due")
         self._record(
             p, "access.retry_requested", f"access_request:{r.id}", {"attempts": r.attempts}
         )
