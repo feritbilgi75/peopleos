@@ -114,7 +114,8 @@ CATALOGUE: tuple[HrmModule, ...] = (
                 "Onboarding & offboarding",
                 "§2.2.2",
                 "Entry and exit processes, documents, access management. Access to other "
-                "systems is a record confirmed by hand; only the PeopleOS sign-in is closed by "
+                "systems is a record confirmed by hand. The PeopleOS sign-in is opened (HR hands "
+                "over a one-time activation link; there is no e-mail delivery) and closed by "
                 "the code.",
                 IMPLEMENTED,
             ),

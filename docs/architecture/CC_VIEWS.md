@@ -66,7 +66,7 @@ Not present in the prototype:
 
 The prototype differs from the full design (§1) in one place. The design routes LLM calls through the worker zone. The prototype calls the optional provider synchronously from the API. Answers are interactive, and the default provider makes no network call.
 
-In-process rate limiting and metrics are documented single-replica limitations (risk R-2). The attrition training lock (`_TRAINING` in `attrition/service.py`) works inside one process too. Two API processes could train two models at once.
+In-process rate limiting and metrics are documented single-replica limitations (risk R-2). The rate limit on `/auth/activate` uses the same in-process limiter as sign-in, so it counts per worker process too. The attrition training lock (`_TRAINING` in `attrition/service.py`) works inside one process too. Two API processes could train two models at once.
 
 ### Request lifecycle (implemented)
 
