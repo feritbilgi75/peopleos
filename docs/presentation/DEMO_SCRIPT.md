@@ -38,6 +38,8 @@ Neden bu bölüşüm (Tablo 9 ile tutarlılık): Mert'in birimi "Architecture do
 
 ## 2. Demo öncesi kurulum (YEREL yol; Docker'a güvenme)
 
+**Prova notu (11 Aralık): bu bölümdeki komutların hiçbiri bu belge için prova edilmedi.** Sunumdan önceki gün baştan sona bir kez çalıştırın.
+
 Docker Compose dosyası var ama ekip makinesinde hiç çalıştırılmadı (rapor §9.2). Demo yerel yolla yapılır. Aşağıdaki komutlar `README.md` "Option B — local development" bölümünden ve `.claude/launch.json`'dan alınmıştır; bu belge hazırlanırken komutlar **çalıştırılmadı**, yalnız dosya yolları doğrulandı (`backend/app/seed.py`, `backend/app/worker.py`, `backend/app/main.py` içinde `app_factory`, `frontend/package.json` içinde `dev` betiği, `docker-compose.yml`, `.claude/launch.json` mevcut). **Sunumdan önceki gün tam prova yapın.**
 
 Gereken: Python 3.12 ve `uv`, Node 24. Veritabanı için iki yol var.
@@ -125,7 +127,7 @@ Her adımda: kim, hangi hesap, ne tıklanır, ne söylenir, hangi gereksinime ba
 Pencere 1, Ayla Demir (Employee).
 
 1. **0:00–0:15** Sol menü "My HR": iş, izin bakiyesi, saatler, bordro pusulaları. Söyle: "Çalışan yalnız kendi kaydını görür." Bağ: FR-ESS-001, ADR-005 (ilişki tabanlı erişim).
-2. **0:15–0:50** "My requests" → yeni talep → yıllık izin, 2 gün, gönder. "Who decides" panelini göster: talebi kimin onaylayacağı baştan görünür. Söyle: "İş akışı veriyle tanımlı bir durum makinesi; tekrar gönderim idempotency anahtarıyla güvenli." Bağ: FR-WORKFLOW-002, FR-WORKFLOW-003.
+2. **0:15–0:50** "My requests" → yeni talep → yıllık izin, 2 gün, gönder. "Who decides" panelini göster: talebi kimin onaylayacağı baştan görünür. Not: 11 Aralık'tan beri izin talebi Modül 1'in kendi API'siyle "Leave" ekranından da başlatılabilir; onay yine aynı iş akışı motorundan geçer. Hangisi provada sorunsuzsa onu kullanın. Söyle: "İş akışı veriyle tanımlı bir durum makinesi; tekrar gönderim idempotency anahtarıyla güvenli." Bağ: FR-WORKFLOW-002, FR-WORKFLOW-003.
 3. **0:50–1:20** "Surveys" → "Quarterly pulse, Q4 2026" → anonim yanıtla, gönder. Söyle: "Yanıt satırında kullanıcı yok; katılım ayrı tabloda. Sonuçlar 5 yanıttan küçük grupta gizlenir." Bağ: FR-ENGAGE-005, QAS-PRIV-2, QA-PRIV-003.
 
 Çökerse: `docs/screenshots/16-new-request-form.png` (form ve "Who decides"), `14-request-detail-history.png`, `17-survey-results.png`.
@@ -144,7 +146,7 @@ Pencere 1 (Ayla), sonra pencere 3 (Deniz Arslan).
 
 Pencere 2, Mert Kaya (Manager).
 
-1. **0:00–0:40** "Approvals" → Ayla'nın yıllık izin talebi (D1'deki ya da seed'in talebi) → "Approve". Talep geçmişinde onay adımı görünür. Söyle: "Yönetici yalnız kendisine atanmış adımı onaylar, kendi talebini asla. Aynı anda dört onaycı gelirse biri 200, üçü 409 alır; izin bir kez yazılır." Bağ: FR-WORKFLOW-004, FR-WORKFLOW-006, QA-REL-003, QAS-REL-3.
+1. **0:00–0:40** "Approvals" (ya da "Team time" ekranındaki izin onayı) → Ayla'nın yıllık izin talebi (D1'deki ya da seed'in talebi) → "Approve". Talep geçmişinde onay adımı görünür. Söyle: "Yönetici yalnız kendisine atanmış adımı onaylar, kendi talebini asla. Aynı anda dört onaycı gelirse biri 200, üçü 409 alır; izin bir kez yazılır." Bağ: FR-WORKFLOW-004, FR-WORKFLOW-006, QA-REL-003, QAS-REL-3.
 2. **0:40–1:20** "Indicators" → yöneticinin raporlama ağacı. Birkaç satırda "Hidden: fewer than 5 people". Söyle: "Bir hücre gizlenince eş hücre ya da toplam da gizlenir; çıkarma ile kişi bulunamaz." Bağ: FR-DASH-004, FR-DASH-005, QAS-PRIV-4.
 
 Çökerse: `15-approvals-inbox.png`, `14-request-detail-history.png`, `63-manager-indicators.png`.
@@ -162,6 +164,16 @@ Not: Seed `--history` ile modeli eğitir; test AUC 0,60'ın altında kalırsa mo
 
 Kapanış (Deniz, 13:50–14:00): slayt 16.
 
+### Yedek adım: yeni çalışanın aktivasyon bağlantısı (süreye dahil değil)
+
+Soru-cevapta "yeni çalışan nasıl giriş yapıyor?" sorulursa ya da provada demo 13:00'ün altında biterse kullanılır. Ana akışa alınırsa D2'nin 3. adımı (CV skoru, 0:25) çıkarılır, bu adım en çok 0:45 sürer ve toplam 14:20'yi geçmez.
+
+1. Pencere 3 (Deniz Arslan, HR administrator) → "Joiners and leavers" → onaylanmış bir işe giriş vakası → hesap aç (API: POST /talent/lifecycle/cases/{id}/sign-in). Cevapta tek kullanımlık aktivasyon bağlantısı bir kez görünür (72 saat geçerli). E-posta altyapısı yok: **İK bağlantıyı kişiye doğrudan verir.** Bağlantıyı kopyalayın.
+2. Boş bir tarayıcı profilinde bağlantıyı açın (/activate) → yeni parola belirleyin → giriş yapın.
+3. Söyle: "Veritabanında yalnız bağlantının SHA-256 özeti durur; bağlantı bir kez kullanılır. İşten çıkış Modül 1'de hesabı aynı işlemde kapatır ve oturumları iptal eder; İK yöneticisi kapalı hesabı yeni bağlantıyla yeniden açabilir, ayrılmış çalışanınkini açamaz." Bağ: FR-LIFE-010 ila FR-LIFE-013, T54, T56.
+
+Provada kontrol edin: seed'de onaylanmış ve hesabı henüz açılmamış bir işe giriş vakası var mı; yoksa provada bir vakayı ikinci bir İK kullanıcısıyla onaylayın (vaka onayı dört göz ister). Menü adı ve düğme etiketi prova edilmedi; ekranda gördüğünüzle düzeltin. Ekran görüntüsü yok; çökerse sözlü anlatın.
+
 ### Yedek adım: departman onay kuyruğu (süreye dahil değil)
 
 Yalnız soru-cevapta "departmanlar arası süreç var mı?" sorulursa ya da provada demo 13:00'ün altında biterse kullanılır. Ana akışa eklenirse D2'nin 3. adımı (CV skoru, 0:25) çıkarılır ve bu adım en çok 0:45 sürer; toplam 14:20'yi geçmez.
@@ -170,7 +182,7 @@ Yalnız soru-cevapta "departmanlar arası süreç var mı?" sorulursa ya da prov
 2. Pencere 2 (Mert Kaya) onaylar; talep IT kuyruğuna geçer.
 3. it.approvals@ ile açılmış pencerede IT onaylar; finance.approvals@ penceresinde Finans onaylar. İki ek pencereyi önceden açın.
 
-Söyle: "Bir adım kişiye değil departman kuyruğuna gidebilir; kuyrukta yetkili kimse yoksa talep 409 ile reddedilir." Bağ: FR-WORKFLOW-013 (departmanlar arası süreç; 10 Aralık'ta kapandı, rapora göre durumu kontrol edin). Ekran görüntüsü yok; çökerse sözlü anlatın.
+Söyle: "Bir adım kişiye değil departman kuyruğuna gidebilir; kuyrukta yetkili kimse yoksa talep 409 ile reddedilir." Bağ: FR-WORKFLOW-013 (departmanlar arası süreç). Ekran görüntüsü yok; çökerse sözlü anlatın.
 
 ## 4. "Demo çökerse" planı
 
@@ -197,4 +209,4 @@ Demo yedeği (sırayla): `16-new-request-form.png`, `14-request-detail-history.p
 - [ ] Yol A ya da B baştan sona çalıştı; seed `--reset --history` ile.
 - [ ] Dört profil açık, girişler yapılmış.
 - [ ] Kronometreyle tam prova: slaytlar 8:30, demo 5:20, toplam 14:00 civarı.
-- [ ] Slayt 12–13 sayıları (10 Aralık: backend 2.160/2.169, Modül 3 ve pano run 7) son ölçümle aynı.
+- [ ] Slayt 12 test sayıları (11 Aralık: backend 2.297 geçti / 19 atlandı, Vitest 706, Playwright 104) son ölçümle aynı; PostgreSQL sonucu gelince eklendi.
