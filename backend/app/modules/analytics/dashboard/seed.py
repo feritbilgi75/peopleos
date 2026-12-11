@@ -14,11 +14,13 @@ from __future__ import annotations
 
 import random
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy.orm import Session
 
-from app.modules.analytics.dashboard.repository import SnapshotRepository
+from app.modules.analytics.dashboard.metrics import fte, measure_key
+from app.modules.analytics.dashboard.repository import OutputRepository, SnapshotRepository
 from app.modules.analytics.dashboard.service import (
     Sources,
     history_start,
@@ -26,6 +28,8 @@ from app.modules.analytics.dashboard.service import (
     snapshot_rows,
 )
 from app.modules.analytics.domain import add_months, month_end, month_start
+from app.modules.analytics.models import PaOutputEntry
+from app.modules.core_hr.ports import EmploymentSpellDTO
 
 if TYPE_CHECKING:
     from app.container import Ports
@@ -62,3 +66,70 @@ def seed_dashboard(
         return written
     except NotImplementedError:
         return 0  # a port leaves a read unimplemented: nothing to freeze
+
+
+# --- Demo work output (PDF 3.2.1: output per FTE) ------------------------------------------------
+
+OUTPUT_MONTHS = 24  # the earliest month a caller may ask for, up to and including this month
+COMPANY_REVENUE = ("Revenue", "TRY", 68_000.0)  # per FTE per month; fictional
+DEPARTMENT_OUTPUT = {  # department code: (measure, unit, per FTE per month); fictional
+    "SUP": ("Tickets resolved", "tickets", 118.0),
+    "SAL": ("Deals closed", "deals", 2.6),
+    "ENG": ("Story points delivered", "points", 21.0),
+}
+
+
+def seed_output(db: Session, rng: random.Random, ports: Ports, *, today: date | None = None) -> int:
+    """Demo output entries: a company revenue series and one measure for three departments.
+
+    The values follow the real FTE history times a fictional rate, a slow upward drift and
+    a few percent of noise, so output per FTE moves a little and looks like a real series.
+    Nothing is written when entries already exist. Returns the rows written.
+    """
+    today = today or datetime.now(UTC).date()
+    src = Sources.from_ports(ports, db)
+    current = month_start(today)
+    first = add_months(current, -OUTPUT_MONTHS)
+    repo = OutputRepository(db)
+    if repo.between(first, current):
+        return 0
+    try:
+        spells = src.history.spells(start=first, end=month_end(current))
+        departments = {d.code: d.id for d in src.directory.departments()}
+    except NotImplementedError:
+        return 0  # a port leaves a read unimplemented: no FTE to base the demo on
+    written = 0
+    now = datetime.now(UTC)
+    for i in range(OUTPUT_MONTHS + 1):
+        month = add_months(first, i)
+        end = min(month_end(month), today)
+        drift = 1 + 0.005 * i
+        series: list[tuple[int | None, str, str, float, list[EmploymentSpellDTO]]] = [
+            (None, COMPANY_REVENUE[0], COMPANY_REVENUE[1], COMPANY_REVENUE[2], spells)
+        ]
+        for code, (name, unit, rate) in DEPARTMENT_OUTPUT.items():
+            dept = departments.get(code)
+            if dept is not None:
+                members = [s for s in spells if s.department_id == dept]
+                series.append((dept, name, unit, rate, members))
+        for department_id, name, unit, rate, people in series:
+            size = fte(people, end).value or 0.0
+            noise = 1 + rng.uniform(-0.05, 0.05)
+            if size <= 0:
+                continue
+            repo.add(
+                PaOutputEntry(
+                    month=month,
+                    department_id=department_id,
+                    measure_key=measure_key(name),
+                    measure_name=name,
+                    unit=unit,
+                    value=Decimal(round(size * rate * drift * noise)),
+                    created_at=now,
+                    created_by_user_id=None,
+                    updated_at=now,
+                    updated_by_user_id=None,
+                )
+            )
+            written += 1
+    return written

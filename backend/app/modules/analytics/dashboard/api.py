@@ -103,6 +103,10 @@ class CellOut(BaseModel):
     suppressed: bool
 
 
+class OutputCellOut(CellOut):
+    no_data: bool  # nothing entered, which is not the same as hidden for a small group
+
+
 class BreakdownOut(BaseModel):
     key: str
     label: str
@@ -136,6 +140,11 @@ class OutputEntryOut(BaseModel):
     unit: str
     value: float
     updated_at: datetime
+
+
+class OutputBreakdownOut(BreakdownOut):
+    total: OutputCellOut
+    cells: list[OutputCellOut]
 
 
 class SnapshotIn(BaseModel):
@@ -217,6 +226,10 @@ def _cell(c: Cell) -> CellOut:
     return CellOut(**c.__dict__)
 
 
+def _output_cell(c: Cell) -> OutputCellOut:
+    return OutputCellOut(**c.__dict__)
+
+
 @router.get("/indicators", response_model=IndicatorsOut)
 def indicators(
     department_id: int | None = Query(None, ge=1),
@@ -259,16 +272,16 @@ def breakdown(
     )
 
 
-@router.get("/output-per-fte/breakdown", response_model=BreakdownOut)
+@router.get("/output-per-fte/breakdown", response_model=OutputBreakdownOut)
 def output_breakdown(
     measure: str = Query(min_length=1, max_length=80),
     month: str | None = Query(None, pattern=MONTH_PATTERN),
     p: Principal = Depends(_read),
     svc: DashboardService = Depends(get_dashboard),
     db: Session = DB,
-) -> BreakdownOut:
+) -> OutputBreakdownOut:
     v: BreakdownView = committing_denials(db, lambda: svc.output_breakdown(p, measure, month))
-    return BreakdownOut(
+    return OutputBreakdownOut(
         key=v.metric.key,
         label=v.metric.label,
         unit=v.metric.unit,
@@ -276,8 +289,8 @@ def output_breakdown(
         by="department",
         month=format_month(v.month),
         min_group_size=v.min_group_size,
-        total=_cell(v.total),
-        cells=[_cell(c) for c in v.cells],
+        total=_output_cell(v.total),
+        cells=[_output_cell(c) for c in v.cells],
     )
 
 

@@ -25,8 +25,9 @@ OUTPUT_PREFIX = "output_per_fte:"  # compute() key for output per FTE: prefix + 
 OUTPUT_FORMULA = (
     "Work output that HR entered for the month, divided by the full-time equivalent on the "
     "last day of that month. A department's figure uses only the output entered for that "
-    "department. The company figure uses the company-wide entry when there is one, "
-    "otherwise the sum of the department entries."
+    "department and that department's FTE. The company figure uses the company-wide entry "
+    "over all FTE when there is one; otherwise it adds up the department entries and divides "
+    "by the FTE of the departments that entered output."
 )
 LEAVER_TYPES = ("voluntary", "involuntary")
 
@@ -369,31 +370,40 @@ def measure_key(name: str) -> str:
     return " ".join(name.split()).casefold()
 
 
-def output_total(entries: Sequence[OutputEntry], key: str, month: date) -> Decimal | None:
-    """Output of measure ``key`` in ``month`` for the scope the entries were filtered to.
+def output_per_fte(
+    entries: Sequence[OutputEntry],
+    key: str,
+    month: date,
+    spells: Sequence[EmploymentSpellDTO],
+    period_end: date,
+) -> MetricValue:
+    """Output of measure ``key`` in ``month`` ÷ FTE on ``period_end`` (2 decimals, half up).
 
-    The company-wide entry (no department) wins when it exists; otherwise the department
-    entries are added up. ``None`` when nothing was entered: no value is invented.
+    A company-wide entry (no department) is divided by all FTE in the scope. Otherwise the
+    department entries are added up and divided by the FTE of exactly those departments, so a
+    measure only one department reports is not diluted by everyone else. ``n`` is the people
+    behind the FTE. Nothing entered, or no FTE: no value, nothing is made up.
     """
     rows = [e for e in entries if e.measure_key == key and e.month == month]
     if not rows:
-        return None
+        return MetricValue(None, 0)
     company = [e for e in rows if e.department_id is None]
     if company:
-        return company[0].value
-    return sum((e.value for e in rows), Decimal(0))
-
-
-def output_per_fte(
-    entries: Sequence[OutputEntry], key: str, month: date, fte_value: MetricValue
-) -> MetricValue:
-    """Output in ``month`` ÷ FTE on the last day of the month, rounded half up to 2 decimals.
-    ``n`` is the people behind the FTE. No output entered, or no FTE: no value."""
-    total = output_total(entries, key, month)
-    if total is None or not fte_value.value:
+        total = company[0].value
+        people = fte(spells, period_end)
+        fte_sum = Decimal(str(people.value))
+        n = people.n
+    else:
+        total = sum((e.value for e in rows), Decimal(0))
+        fte_sum, n = Decimal(0), 0
+        for department_id in sorted({e.department_id for e in rows if e.department_id is not None}):
+            part = fte([s for s in spells if s.department_id == department_id], period_end)
+            fte_sum += Decimal(str(part.value))
+            n += part.n
+    if fte_sum == 0:
         return MetricValue(None, 0)
-    per_fte = (total / Decimal(str(fte_value.value))).quantize(Decimal("0.01"), ROUND_HALF_UP)
-    return MetricValue(float(per_fte), fte_value.n)
+    per_fte = (total / fte_sum).quantize(Decimal("0.01"), ROUND_HALF_UP)
+    return MetricValue(float(per_fte), n)
 
 
 # --- Scoped facts and one entry point -------------------------------------------------------
@@ -503,6 +513,6 @@ def compute(facts: Facts, key: str, period_end: date) -> MetricValue:
         return average_rating(facts.cycles, facts.ratings, period_end)
     if key.startswith(OUTPUT_PREFIX):
         return output_per_fte(
-            facts.outputs, key[len(OUTPUT_PREFIX) :], start, fte(facts.spells, period_end)
+            facts.outputs, key[len(OUTPUT_PREFIX) :], start, facts.spells, period_end
         )
     raise KeyError(key)

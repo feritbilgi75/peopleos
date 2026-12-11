@@ -16,7 +16,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy.exc import IntegrityError
@@ -91,6 +91,7 @@ class InvalidOutput(AppError):
 MEASURE_MAX = 60
 UNIT_MAX = 24
 NO_OUTPUT_MESSAGE = "No output data entered"
+CENT = Decimal("0.01")
 
 
 @dataclass(frozen=True)
@@ -212,6 +213,14 @@ class Cell:
     value: float | None
     n: int | None
     suppressed: bool
+
+
+@dataclass(frozen=True)
+class OutputCell(Cell):
+    """A breakdown cell of output per FTE. ``no_data``: nothing entered, which is not the same
+    as hidden for a small group."""
+
+    no_data: bool = False
 
 
 @dataclass(frozen=True)
@@ -604,11 +613,15 @@ class DashboardService:
             metric=metric,
             month=month,
             min_group_size=self._k,
-            total=Cell(None, "Company", total_cell.value, total_cell.n, not total_cell.shown),
-            cells=[
-                Cell(d, names[d], cells[d].value, cells[d].n, not cells[d].shown)
-                for d in sorted(names)
-            ],
+            total=self._output_cell(None, "Company", total_cell),
+            cells=[self._output_cell(d, names[d], cells[d]) for d in sorted(names)],
+        )
+
+    @staticmethod
+    def _output_cell(department_id: int | None, label: str, c: Shown) -> OutputCell:
+        no_data = c.raw.value is None
+        return OutputCell(
+            department_id, label, c.value, c.n, not c.shown and not no_data, no_data=no_data
         )
 
     def _manage_output(self, p: Principal, target: str) -> None:
@@ -656,6 +669,7 @@ class DashboardService:
         names = self._department_names()
         if department_id is not None and department_id not in names:
             raise NotFound("Department not found.")
+        value = value.quantize(CENT, ROUND_HALF_UP)  # the API already refuses more than cents
         name = self._text(measure, "Measure", MEASURE_MAX)
         unit = self._text(unit, "Unit", UNIT_MAX)
         key = measure_key(name)
@@ -718,7 +732,7 @@ class DashboardService:
         if row is None:
             raise NotFound("Output entry not found.")
         old = row.value
-        row.value = value
+        row.value = value.quantize(CENT, ROUND_HALF_UP)
         row.updated_at = self._clock.now()
         row.updated_by_user_id = p.user_id
         self._db.flush()
