@@ -17,7 +17,7 @@ digraph cc_proto_report {
     s4 [label="Module 3\nrouters and\nservices\n(/analytics)", fillcolor="#E5F3EC", color="#1F7A4D"];
     s5 [label="Module 4\nrouters and\nservices (/workflows,\n/copilot, ...)", fillcolor="#E5F3EC", color="#1F7A4D"];
     pub [label="EventPublisher\n(outbox row in the\nsame transaction)", fillcolor="#FFFFFF"];
-    ad [label="Port adapters\n(24 adapters,\nwired in container.py)", fillcolor="#E8EEFD", color="#2F5BEA", penwidth=2.2];
+    ad [label="Port adapters\n(25 adapters,\nwired in container.py)", fillcolor="#E8EEFD", color="#2F5BEA", penwidth=2.2];
     llm [label="LLMProvider\n(deterministic default,\nOpenAI-compatible\noptional)", fillcolor="#E8EEFD", color="#2F5BEA"];
     { rank=same; s1; s2; s3; s4; s5; }
     mw -> s1 [label="call"]; mw -> {s2 s3 s4 s5};
@@ -26,9 +26,9 @@ digraph cc_proto_report {
   }
   subgraph cluster_worker { label="Worker process:\lpython -m app.worker\l"; labeljust=l; style="rounded"; color="#111A2B"; fontsize=15;
     relay [label="OutboxRelay\n(poll 1 s, SKIP LOCKED,\nbackoff, 5 attempts)", fillcolor="#E5F3EC", color="#1F7A4D"];
-    jobs [label="JobRunner: 3 scheduled\njobs (certification expiry,\noverdue tasks, internal\nmobility sync)", fillcolor="#E5F3EC", color="#1F7A4D"];
+    jobs [label="JobRunner: 5 scheduled\njobs (certification expiry,\noverdue tasks, mobility sync,\naccess requests, file\nretention)", fillcolor="#E5F3EC", color="#1F7A4D"];
   }
-  db [label="PostgreSQL 16\n105 tables", shape=cylinder, fillcolor="#F5F6F3", penwidth=2.2];
+  db [label="PostgreSQL 16\n109 tables", shape=cylinder, fillcolor="#F5F6F3", penwidth=2.2];
   ext [label="OpenAI-compatible\nendpoint (optional,\nnot used in tests)", style="rounded,dashed", fillcolor="#FFFFFF"];
   b -> p [label="HTTP + JSON, cookie\nsession, CSRF header", dir=both, arrowtail=dot];
   p -> mw [label="HTTP proxy"];

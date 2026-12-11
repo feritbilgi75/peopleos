@@ -12,7 +12,7 @@ digraph deploy_proto_report {
     subgraph cluster_data { label="network: data (internal: true)"; style="dashed"; color="#B42318";
       db [label="db container\npostgres:16-alpine\nvolume pgdata", shape=cylinder, fillcolor="#F5F6F3"];
       jobs [label="migrate + seed\none-shot containers\n(alembic upgrade head;\ndemo data for all four\nmodules, 240 employees)"];
-      wk [label="worker container\npython -m app.worker\noutbox relay + 3 scheduled\njobs: certification expiry,\noverdue tasks, internal\nmobility sync\n(data network only)"]; }
+      wk [label="worker container\npython -m app.worker\noutbox relay + 5 scheduled\njobs: certification expiry,\noverdue tasks, mobility\nsync, access requests,\nfile retention\n(data network only)"]; }
   }
   br -> web [label="HTTP\n:8080"]; web -> be [label="HTTP\n:8000"]; be -> db [label="5432"];
   jobs -> db [label="5432 (alembic,\nseed)"]; wk -> db [label="5432"];
