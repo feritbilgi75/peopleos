@@ -1,11 +1,11 @@
 """m3 output entries: work output that HR enters (PDF 3.2.1, output per FTE)
 
 Adds ``pa_output_entry``: one measure, one month, one department (NULL means the company).
-Nothing existing is changed or backfilled. The revision also joins the two heads that
-main had (lifecycle_access_files and ta_application_cv), so the history has one head again.
+Nothing existing is changed or backfilled. It hangs off identity_activation on purpose: the
+heads of main are merged separately, not here.
 
 Revision ID: pa_output_entry
-Revises: lifecycle_access_files, ta_application_cv
+Revises: identity_activation
 Create Date: 2026-12-11 23:00:00.000000
 """
 
@@ -15,7 +15,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "pa_output_entry"
-down_revision: str | Sequence[str] | None = ("lifecycle_access_files", "ta_application_cv")
+down_revision: str | Sequence[str] | None = "identity_activation"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
