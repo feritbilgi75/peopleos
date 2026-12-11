@@ -1,4 +1,4 @@
-"""Module 3 persistence (prefix ``pa_``). All seven tables live here, so one migration covers them.
+"""Module 3 persistence (prefix ``pa_``). All eight tables live here.
 
 Foreign keys exist only between ``pa_`` tables. ``employee_id``, ``department_id``,
 ``skill_key`` and user ids are plain values (ADR-004, MODULE3_PLAN.md section 5).
@@ -153,3 +153,38 @@ class PaSkillTarget(Base):
     target_share: Mapped[Decimal] = mapped_column(Numeric(5, 2))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     updated_by_user_id: Mapped[int] = mapped_column(Integer)
+
+
+class PaOutputEntry(Base):
+    """Work output that HR enters by hand: one measure, one month, one department (or the company).
+
+    ``department_id`` NULL means the whole company. ``measure_key`` is the measure name
+    trimmed, with inner spaces collapsed and case folded: "Revenue" and "revenue " are one
+    measure. The dashboard divides these values by the month's FTE (output per FTE).
+    """
+
+    __tablename__ = "pa_output_entry"
+    __table_args__ = (
+        UniqueConstraint("month", "department_id", "measure_key", name="uq_pa_output_entry"),
+        # SQL treats NULLs as distinct, so company-wide rows need their own unique index.
+        Index(
+            "uq_pa_output_entry_company",
+            "month",
+            "measure_key",
+            unique=True,
+            sqlite_where=text("department_id IS NULL"),
+            postgresql_where=text("department_id IS NULL"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    month: Mapped[date] = mapped_column(Date, index=True)  # first day of the month
+    department_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    measure_key: Mapped[str] = mapped_column(String(60))
+    measure_name: Mapped[str] = mapped_column(String(60))
+    unit: Mapped[str] = mapped_column(String(24))
+    value: Mapped[Decimal] = mapped_column(Numeric(18, 2))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_by_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    updated_by_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)

@@ -13,9 +13,10 @@ request, then in-memory grouping. Every value goes through two privacy gates:
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
-from datetime import date
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
+from datetime import date, datetime
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from sqlalchemy.exc import IntegrityError
@@ -26,15 +27,21 @@ from app.core.exceptions import AppError, Conflict, NotFound
 from app.modules.analytics.dashboard.metrics import (
     METRIC_BY_KEY,
     METRICS,
+    OUTPUT_FORMULA,
+    OUTPUT_PREFIX,
     Facts,
     MetricDef,
     MetricValue,
     compute,
     latest_closed_cycle,
+    measure_key,
 )
-from app.modules.analytics.dashboard.repository import SnapshotRepository
+from app.modules.analytics.dashboard.repository import OutputRepository, SnapshotRepository
 from app.modules.analytics.domain import (
     ANALYTICS_COST_VIEWED,
+    ANALYTICS_OUTPUT_CORRECTED,
+    ANALYTICS_OUTPUT_DELETED,
+    ANALYTICS_OUTPUT_ENTERED,
     ANALYTICS_SNAPSHOT_CREATED,
     add_months,
     format_month,
@@ -43,9 +50,11 @@ from app.modules.analytics.domain import (
     parse_month,
     suppress_cells,
 )
+from app.modules.analytics.models import PaOutputEntry
 from app.modules.analytics.policy import (
     Scope,
     ScopeDenied,
+    can_manage_output,
     can_read_cost,
     dashboard_scope,
     reporting_tree,
@@ -72,6 +81,16 @@ TREND_MONTHS_MAX = 24
 class InvalidPeriod(AppError):
     status_code = 422
     code = "invalid_period"
+
+
+class InvalidOutput(AppError):
+    status_code = 422
+    code = "invalid_output"
+
+
+MEASURE_MAX = 60
+UNIT_MAX = 24
+NO_OUTPUT_MESSAGE = "No output data entered"
 
 
 @dataclass(frozen=True)
@@ -134,11 +153,56 @@ class IndicatorView:
 
 
 @dataclass(frozen=True)
+class OutputPoint:
+    """One month of output per FTE. ``no_data``: nothing entered (or no FTE), so no value."""
+
+    month: date
+    value: float | None
+    suppressed: bool
+    no_data: bool
+
+
+@dataclass(frozen=True)
+class OutputMeasureView:
+    measure: str
+    unit: str
+    value: float | None
+    n: int | None
+    suppressed: bool
+    no_data: bool
+    previous_year: OutputPoint
+    change: float | None
+    trend: list[OutputPoint]
+
+
+@dataclass(frozen=True)
+class OutputSectionView:
+    label: str
+    formula: str
+    has_data: bool
+    message: str | None
+    measures: list[OutputMeasureView]
+
+
+@dataclass(frozen=True)
 class IndicatorsView:
     month: date
     scope: Scope
     min_group_size: int
     indicators: list[IndicatorView]
+    output: OutputSectionView | None = None  # None for a reporting tree: output is per department
+
+
+@dataclass(frozen=True)
+class OutputEntryView:
+    id: int
+    month: date
+    department_id: int | None
+    department_name: str | None
+    measure: str
+    unit: str
+    value: float
+    updated_at: datetime
 
 
 @dataclass(frozen=True)
@@ -255,6 +319,7 @@ class DashboardService:
         self._meta = meta
         self._k = min_group_size
         self._snapshots = SnapshotRepository(db)
+        self._outputs = OutputRepository(db)
 
     # --- shared steps ---
 
@@ -314,6 +379,10 @@ class DashboardService:
         facts = load_facts(
             self._src, history_start(month, trend_months), max(ends), ends, cost=show_cost
         )
+        if scope.kind != "team":
+            first = min(previous, points[0])
+            rows = self._outputs.between(first, month)
+            facts = replace(facts, outputs=tuple(self._outputs.to_entry(r) for r in rows))
 
         groups: dict[int, Facts] = {}
         if scope.kind == "department":
@@ -372,7 +441,64 @@ class DashboardService:
                     "month": format_month(month),
                 },
             )
-        return IndicatorsView(month, scope, self._k, out)
+        output = None
+        if scope.kind != "team":
+            output = self._output_section(scope, scoped, cell, points, previous)
+        return IndicatorsView(month, scope, self._k, out, output)
+
+    def _output_section(
+        self,
+        scope: Scope,
+        scoped: Facts,
+        cell: Callable[[str, date], Shown],
+        points: Sequence[date],
+        previous: date,
+    ) -> OutputSectionView:
+        """Output per FTE for every measure that has an entry in the window. Nothing entered
+        gives ``has_data`` False and a message; no value is made up."""
+
+        def point(c: Shown, m: date) -> OutputPoint:
+            no_data = c.raw.value is None
+            return OutputPoint(m, c.value, not c.shown and not no_data, no_data)
+
+        names: dict[str, tuple[str, str]] = {}
+        for e in sorted(scoped.outputs, key=lambda e: e.month):
+            names[e.measure_key] = (e.measure_name, e.unit)
+        measures: list[OutputMeasureView] = []
+        for key, (name, unit) in sorted(names.items(), key=lambda kv: kv[1][0].casefold()):
+            ckey = OUTPUT_PREFIX + key
+            trend = [cell(ckey, m) for m in points]
+            prev = cell(ckey, previous)
+            now = trend[-1]
+            change = None
+            if (
+                now.shown
+                and prev.shown
+                and now.raw.value is not None
+                and prev.raw.value is not None
+            ):
+                change = round(now.raw.value - prev.raw.value, 2)
+            measures.append(
+                OutputMeasureView(
+                    measure=name,
+                    unit=unit,
+                    value=now.value,
+                    n=now.n,
+                    suppressed=not now.shown and now.raw.value is not None,
+                    no_data=now.raw.value is None,
+                    previous_year=point(prev, previous),
+                    change=change,
+                    trend=[point(c, m) for c, m in zip(trend, points, strict=True)],
+                )
+            )
+        message = None
+        if not measures:
+            message = NO_OUTPUT_MESSAGE + (
+                " for this department" if scope.kind == "department" else ""
+            )
+        return OutputSectionView(
+            "Output per FTE (month)", OUTPUT_FORMULA, bool(measures), message, measures
+        )
 
     def breakdown(self, p: Principal, key: str, month_text: str | None) -> BreakdownView:
         target = f"analytics:indicator:{key}"
@@ -445,3 +571,186 @@ class DashboardService:
             {"month": format_month(month), "rows": added},
         )
         return SnapshotView(month, added, created=True)
+
+    # --- output per FTE: breakdown and HR entry ---
+
+    def output_breakdown(self, p: Principal, measure: str, month_text: str | None) -> BreakdownView:
+        """Output per FTE of one measure by department, with the same hiding rules."""
+        key = measure_key(measure)
+        target = f"analytics:output:{key}"
+        scope = self._scope(p, None, target)
+        if scope.kind != "company":
+            raise deny(self._audit, self._meta, p, target, "output_needs_company_scope")
+        known = self._outputs.of_measure(key)
+        if not known:
+            raise NotFound("Unknown measure.")
+        month = self._month(month_text)
+        end = self._period_end(month)
+        names = self._department_names()
+        facts = load_facts(self._src, history_start(month, 1), end, [end], cost=False)
+        rows = self._outputs.between(month, month)
+        facts = replace(facts, outputs=tuple(self._outputs.to_entry(r) for r in rows))
+        groups = {d: facts.for_department(d) for d in sorted(names)}
+        total_cell, cells = evaluate_breakdown(facts, groups, OUTPUT_PREFIX + key, end, self._k)
+        metric = MetricDef(
+            "output_per_fte",
+            f"Output per FTE: {known[0].measure_name}",
+            known[0].unit,
+            False,
+            False,
+            OUTPUT_FORMULA,
+        )
+        return BreakdownView(
+            metric=metric,
+            month=month,
+            min_group_size=self._k,
+            total=Cell(None, "Company", total_cell.value, total_cell.n, not total_cell.shown),
+            cells=[
+                Cell(d, names[d], cells[d].value, cells[d].n, not cells[d].shown)
+                for d in sorted(names)
+            ],
+        )
+
+    def _manage_output(self, p: Principal, target: str) -> None:
+        if not can_manage_output(p.permissions):
+            raise deny(self._audit, self._meta, p, target, "missing_output_permission")
+
+    @staticmethod
+    def _text(value: str, what: str, limit: int) -> str:
+        text = " ".join(value.split())
+        if not text or len(text) > limit:
+            raise InvalidOutput(f"{what} must be 1 to {limit} characters.")
+        return text
+
+    @staticmethod
+    def _view(row: PaOutputEntry, names: Mapping[int, str]) -> OutputEntryView:
+        return OutputEntryView(
+            id=row.id,
+            month=row.month,
+            department_id=row.department_id,
+            department_name=None if row.department_id is None else names.get(row.department_id),
+            measure=row.measure_name,
+            unit=row.unit,
+            value=float(row.value),
+            updated_at=row.updated_at,
+        )
+
+    def list_outputs(self, p: Principal) -> list[OutputEntryView]:
+        self._manage_output(p, "analytics:output")
+        current = month_start(self._today())
+        rows = self._outputs.between(add_months(current, -LOOKBACK_MONTHS), current)
+        names = self._department_names()
+        return [self._view(r, names) for r in rows]
+
+    def create_output(
+        self,
+        p: Principal,
+        month_text: str,
+        department_id: int | None,
+        measure: str,
+        unit: str,
+        value: Decimal,
+    ) -> OutputEntryView:
+        self._manage_output(p, "analytics:output")
+        month = self._month(month_text)
+        names = self._department_names()
+        if department_id is not None and department_id not in names:
+            raise NotFound("Department not found.")
+        name = self._text(measure, "Measure", MEASURE_MAX)
+        unit = self._text(unit, "Unit", UNIT_MAX)
+        key = measure_key(name)
+        known = self._outputs.of_measure(key)
+        if known:
+            if known[0].unit.casefold() != unit.casefold():
+                raise Conflict(
+                    f"{known[0].measure_name} is already recorded in {known[0].unit}. "
+                    "Use the same unit, or a different measure name.",
+                    code="unit_mismatch",
+                )
+            name, unit = known[0].measure_name, known[0].unit  # one spelling per measure
+        if self._outputs.find(month, department_id, key) is not None:
+            raise Conflict(
+                "Output for this month, department and measure is already entered. "
+                "Correct that entry instead.",
+                code="output_exists",
+            )
+        now = self._clock.now()
+        try:
+            row = self._outputs.add(
+                PaOutputEntry(
+                    month=month,
+                    department_id=department_id,
+                    measure_key=key,
+                    measure_name=name,
+                    unit=unit,
+                    value=value,
+                    created_at=now,
+                    created_by_user_id=p.user_id,
+                    updated_at=now,
+                    updated_by_user_id=p.user_id,
+                )
+            )
+        except IntegrityError as exc:
+            raise Conflict(
+                "This output is being entered by another request.", code="output_exists"
+            ) from exc
+        record(
+            self._audit,
+            self._meta,
+            p,
+            ANALYTICS_OUTPUT_ENTERED,
+            f"analytics:output:{row.id}",
+            {
+                "month": format_month(month),
+                "department_id": department_id,
+                "measure": name,
+                "unit": unit,
+                "value": str(row.value),
+            },
+        )
+        return self._view(row, names)
+
+    def update_output(self, p: Principal, entry_id: int, value: Decimal) -> OutputEntryView:
+        """Correct the value of an entry. The month, department, measure and unit stay."""
+        target = f"analytics:output:{entry_id}"
+        self._manage_output(p, target)
+        row = self._outputs.get(entry_id)
+        if row is None:
+            raise NotFound("Output entry not found.")
+        old = row.value
+        row.value = value
+        row.updated_at = self._clock.now()
+        row.updated_by_user_id = p.user_id
+        self._db.flush()
+        record(
+            self._audit,
+            self._meta,
+            p,
+            ANALYTICS_OUTPUT_CORRECTED,
+            target,
+            {
+                "month": format_month(row.month),
+                "department_id": row.department_id,
+                "measure": row.measure_name,
+                "unit": row.unit,
+                "old_value": str(old),
+                "new_value": str(row.value),
+            },
+        )
+        return self._view(row, self._department_names())
+
+    def delete_output(self, p: Principal, entry_id: int) -> None:
+        target = f"analytics:output:{entry_id}"
+        self._manage_output(p, target)
+        row = self._outputs.get(entry_id)
+        if row is None:
+            raise NotFound("Output entry not found.")
+        details = {
+            "month": format_month(row.month),
+            "department_id": row.department_id,
+            "measure": row.measure_name,
+            "unit": row.unit,
+            "value": str(row.value),
+        }
+        self._outputs.delete(row)
+        record(self._audit, self._meta, p, ANALYTICS_OUTPUT_DELETED, target, details)

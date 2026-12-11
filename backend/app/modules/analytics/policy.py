@@ -8,6 +8,7 @@ second: it turns the caller's permissions into a scope and refuses anything outs
 | ``analytics:read:all``  | Whole company, or any one department                       |
 | ``analytics:read:team`` | The caller's own reporting tree only; no department filter |
 | ``analytics:cost:read`` | Adds the pay-based indicators; without it they are left out |
+| ``analytics:plan`` + ``analytics:read:all`` | Enter, correct and delete work output (HR) |
 """
 
 from __future__ import annotations
@@ -43,6 +44,11 @@ def can_read_dashboard(perms: frozenset[Permission]) -> bool:
 
 def can_read_cost(perms: frozenset[Permission]) -> bool:
     return Permission.ANALYTICS_COST_READ in perms
+
+
+def can_manage_output(perms: frozenset[Permission]) -> bool:
+    """HR enters work output. Output is company data, so a team-only reader never may."""
+    return Permission.ANALYTICS_PLAN in perms and Permission.ANALYTICS_READ_ALL in perms
 
 
 def dashboard_scope(
