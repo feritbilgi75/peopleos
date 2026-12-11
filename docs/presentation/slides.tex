@@ -162,8 +162,8 @@ Reliability & Four approvers decide one step at once. & One 200, three 409; leav
 \head{Requirement catalogue}
 \footnotesize
 \begin{tabular}{@{}P{0.70\linewidth}r@{}}
-Functional requirement rows & 194\\ \rl
-\quad all Implemented & 194 of 194\\ \rl
+Functional requirement rows & 201\\ \rl
+\quad all Implemented & 201 of 201\\ \rl
 Sub-features of the four modules in code & 19 of 19\\ \rl
 \end{tabular}\par
 \vspace{1mm}\src{Status of 11 Dec 2026. Every row has acceptance criteria, test IDs and its stated limits.}
@@ -172,14 +172,14 @@ Sub-features of the four modules in code & 19 of 19\\ \rl
 \head{Size of the system}
 \footnotesize
 \begin{tabular}{@{}P{0.70\linewidth}r@{}}
-Database tables \textperiodcentered\ REST operations & 105 \textperiodcentered\ 294\\ \rl
+Database tables \textperiodcentered\ REST operations & 109 \textperiodcentered\ 308\\ \rl
 Permissions in the role matrix & 52\\ \rl
-Decision records \textperiodcentered\ migrations & 12 \textperiodcentered\ 24\\ \rl
+Decision records \textperiodcentered\ migrations & 12 \textperiodcentered\ 28\\ \rl
 \end{tabular}\par
 \vspace{1mm}\src{Counted in the repository on 11 Dec 2026.}
 \end{column}
 \end{columns}
-\note{Mert (0:35). Kapsamı kronolojiyle anlat: ilk metin "Marketing Automation" dedi, böyle bir modül yok; Modül 4 diye okuduk ve kayda geçirdik (RC-001). 27 Kasım: hoca dördünü de istedi. 1 Aralık tarihli güncel metin: "Implement the whole HRM." Kısmi ve yapılmamış satırları saklamıyoruz; rakamlar 11 Aralık durumudur: 194 fonksiyonel gereksinim satırının hepsi Implemented; sınırları gereksinim satırlarında yazılı.}
+\note{Mert (0:35). Kapsamı kronolojiyle anlat: ilk metin "Marketing Automation" dedi, böyle bir modül yok; Modül 4 diye okuduk ve kayda geçirdik (RC-001). 27 Kasım: hoca dördünü de istedi. 1 Aralık tarihli güncel metin: "Implement the whole HRM." Kısmi ve yapılmamış satırları saklamıyoruz; rakamlar 11 Aralık durumudur: 201 fonksiyonel gereksinim satırının hepsi Implemented; sınırları gereksinim satırlarında yazılı.}
 \end{frame}
 
 % ================================================================ 4 Architectural style  (Mert, 0:35)
@@ -239,7 +239,7 @@ Modifiability & Weak & Strong; tests enforce the boundaries & Strong, but costly
 \footnotesize\texttt{api.py} $\rightarrow$ \texttt{service.py} $\rightarrow$ domain rules $\leftarrow$ repositories, adapters.
 Domain files import no FastAPI, SQLAlchemy or Pydantic.\par
 \vspace{2.5mm}
-\src{24 ports (11 Dec 2026). Ports added after 28 Nov are not drawn, for example JobMoves, LeaveRequests, StaffingSignals.}
+\src{25 ports (11 Dec 2026). Ports added after 28 Nov are not drawn, for example JobMoves, LeaveRequests, BenefitsDirectory.}
 \end{column}
 \end{columns}
 \note{Ferit (0:45). Uses görünümü: ok A'dan B'ye, A'nın B'nin portunu kullandığı anlamına gelir. Modül 1 kimseye bağlı değil; Modül 3 hepsini okur. Beş kural, her birinin testi var; yasak bir import derlemeyi düşürür. Katmanlar: domain dosyaları çerçeve içermez, kurallar veritabanı olmadan test edilir. Döngü testi gerçek bir kimlik-denetim döngüsü buldu. Çizilmeyen yeni üç port: JobMoves (Talent, Core HR kaydına yazar), RecruitmentShortlist (Experience ile Talent arası), StaffingSignals (Analytics ile Experience arası; adaptör Analytics'te).}
@@ -255,7 +255,7 @@ Domain files import no FastAPI, SQLAlchemy or Pydantic.\par
   \node[box,text width=20mm] (px) at (3.4,0) {Proxy, nginx or Vite: SPA and /api};
   \node[mod,text width=36mm,align=left] (api) at (7.9,0) {\textbf{API process}, FastAPI\\Modules 1--4 and platform; ports called in-process};
   \node[ext,text width=19mm] (llm) at (12.6,0) {Language model, optional, off by default};
-  \node[db,text width=36mm] (pg) at (7.9,-2.6) {PostgreSQL 16 \textperiodcentered\ 105 tables, one prefix per module};
+  \node[db,text width=36mm] (pg) at (7.9,-2.6) {PostgreSQL 16 \textperiodcentered\ 109 tables, one prefix per module};
   \node[mod,text width=28mm,align=left] (wk) at (2.2,-2.6) {\textbf{Worker process}\\outbox relay, 3 jobs};
   \draw[arr] (br) -- node[lbl,above]{HTTP, JSON} node[lbl,below]{cookie, CSRF} (px);
   \draw[arr] (px) -- node[lbl,above]{HTTP} (api);
@@ -327,7 +327,7 @@ State machine as data & A request jumps to an illegal state & All 112 state, act
 Pessimistic row lock & Two approvers book the same leave twice & 4 parallel approvers: one 200, three 409 (PostgreSQL)\\ \rl
 Idempotency key & A retried submission creates a duplicate & Same key returns the first request; another body gets 422\\ \rl
 Four eyes & Whoever prepares a pay run also approves it & The calculator of a run cannot approve it\\ \rl
-Ports and adapters & A module reads another module's tables & 24 ports, wired in one place, app/container.py\\ \rl
+Ports and adapters & A module reads another module's tables & 25 ports, wired in one place, app/container.py\\ \rl
 \end{tabular}\par
 \vspace{2.5mm}\src{Report Table 7. Hash chain and small-group suppression are on the security slide.}
 \note{Burakhan (0:35). Her desen beklediğimiz bir hatayı önler. En önemli ikisi: outbox (olay ile durum aynı işlemde) ve satır kilidi (dört paralel onaycı: bir 200, üç 409; PostgreSQL'de test). Durum makinesi bir tablodur; 112 kombinasyonun hepsi testte.}
@@ -341,21 +341,21 @@ Ports and adapters & A module reads another module's tables & 24 ports, wired in
 \begin{tabular}{@{}>{\bfseries}P{0.15\linewidth}P{0.47\linewidth}P{0.15\linewidth}P{0.17\linewidth}@{}}
 \muted{Module} & \muted{What it does} & \muted{Size} & \muted{Honest note}\\ \rl
 1 Core HR & Employee file, org and positions, time and a leave ledger, payroll with four eyes, self-service & 26 tables\newline 81 operations & Pay rates are fictional\\ \rl
-2 Talent & Hiring with an explained CV score, on- and offboarding, reviews and 360, learning, careers & 46 tables\newline 117 operations & CV is plain text\\ \rl
-3 Analytics & 12 indicators, forecasts, attrition model with human review, skills, scenarios & 7 tables\newline 28 operations & Trained on synthetic data\\ \rl
+2 Talent & Hiring with an explained CV score, on- and offboarding, reviews and 360, learning, careers & 49 tables\newline 126 operations & CV as text or text PDF; no OCR\\ \rl
+3 Analytics & Indicators incl. output per FTE, forecasts, attrition model with human review, skills, scenarios & 8 tables\newline 33 operations & Attrition data is synthetic\\ \rl
 4 Experience & Copilot with sources, approval workflows, role matching, anonymous surveys & 19 tables\newline 48 operations & Copilot is rule-based\\ \rl
 \end{tabular}\par
 \vspace{2mm}
 \begin{minipage}{0.97\linewidth}\scriptsize
 \textbf{They meet only at ports:} a sick leave approved in Module 4 books the Module 1 ledger and moves the absence indicator of Module 3.\par\vspace{1mm}
-\textbf{New on 10--11 Dec:} late overtime carried into payroll; leave request API with Team Time approval; text PDF processing and department queues; hiring shortlist and allocation proposals; one-time activation links for joiners; leaving closes the sign-in; installable web app; axe accessibility scan.
+\textbf{New on 10--11 Dec:} leave API with Team Time approval; late overtime into payroll; PDF documents and CV files; access adapter and task files; output per FTE; activation links for joiners; Copilot benefits and Turkish; installable app with a shell-only service worker; axe scan.
 \end{minipage}\par
-\note{Burakhan (0:55). Her modülü bir cümleyle anlat: ne yapıyor, ne kadar büyük, sınırı ne. Platform ayrıca 7 tablo ve 20 işlem (11 Aralık sayımı). Abartma: bordro oranları kurgusal, CV düz metin, model sentetik veriyle eğitiliyor, Copilot kural tabanlı. Modüllerin birlikte çalıştığı tek örnek: Modül 4'te onaylanan hastalık izni Modül 1 defterine yazılır ve Modül 3 göstergesini değiştirir; bunu çapraz modül akış testleri doğruluyor. Son satır: 10 Aralık'ta kapanan boşluklar; tek nefeste oku, ayrıntıya girme.}
+\note{Burakhan (0:55). Her modülü bir cümleyle anlat: ne yapıyor, ne kadar büyük, sınırı ne. Platform ayrıca 7 tablo ve 20 işlem (11 Aralık sayımı). Abartma: bordro oranları kurgusal, CV metin ya da metin tabanlı PDF (OCR yok), ayrılma modeli sentetik veriyle eğitiliyor, Copilot kural tabanlı. Output per FTE İK'nın elle girdiği çıktıya dayanır; seed değerleri kurgusal. Modüllerin birlikte çalıştığı tek örnek: Modül 4'te onaylanan hastalık izni Modül 1 defterine yazılır ve Modül 3 göstergesini değiştirir; bunu çapraz modül akış testleri doğruluyor. Son satır: 10-11 Aralık'ta eklenenler; tek nefeste oku, ayrıntıya girme.}
 \end{frame}
 
 % ================================================================ 10 Copilot  (Burakhan, 0:35)
 \begin{frame}{HR Copilot: authorization before retrieval}
-\framesubtitle{Answers come from the asker's record and the policy handbook; rule-based by default.}
+\framesubtitle{Answers from the asker's own record, benefits and handbook, in English or Turkish.}
 \vspace{2mm}
 \begin{columns}[T]
 \begin{column}{0.56\linewidth}
@@ -373,10 +373,10 @@ Ports and adapters & A module reads another module's tables & 24 ports, wired in
   \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e);
 \end{tikzpicture}\par
 \vspace{2mm}\raggedright
-\src{An optional OpenAI-compatible adapter was tried once against a local model (11 Dec). An answer that cites no retrieved excerpt falls back to the template.}
+\src{An optional OpenAI-compatible adapter is tested against a fake server in every test run and was tried once with a local model (11 Dec). An answer that cites no retrieved excerpt falls back to the template.}
 \end{column}
 \end{columns}
-\note{Burakhan (0:35). Copilot varsayılan olarak bir LLM değil: kural tabanlı niyet, kapsam kontrolü, BM25 arama ve şablon. Yetki kontrolü veri okumadan önce gelir; çalışan kimliği sorudan değil oturumdan alınır. İsteğe bağlı OpenAI uyumlu adaptör 11 Aralık'ta bir kez yerel bir modelle denendi; getirilen alıntılardan hiçbirine atıf yapmayan cevap reddedilir ve şablon cevaba düşülür; hiçbir alıntı bulunmazsa modele çağrı yapılmaz. Sözü Deniz'e ver.}
+\note{Burakhan (0:35). Copilot varsayılan olarak bir LLM değil: kural tabanlı niyet, kapsam kontrolü, BM25 arama ve şablon. Yetki kontrolü veri okumadan önce gelir; çalışan kimliği sorudan değil oturumdan alınır. Kişinin kendi yan haklarını listeler, Türkçe soruya Türkçe cevap verir (politika el kitabı İngilizce). İsteğe bağlı OpenAI uyumlu adaptör her test koşusunda sahte bir sunucuya karşı sınanır ve 11 Aralık'ta bir kez yerel bir modelle denendi; getirilen alıntılardan hiçbirine atıf yapmayan cevap reddedilir ve şablon cevaba düşülür; hiçbir alıntı bulunmazsa modele çağrı yapılmaz. Sözü Deniz'e ver.}
 \end{frame}
 
 % ================================================================ 11 Security and privacy  (Deniz, 0:35)
@@ -394,7 +394,7 @@ Ports and adapters & A module reads another module's tables & 24 ports, wired in
 \head{Groups under 5 stay hidden}
 \footnotesize\muted{A partner cell or the total is hidden too, so nobody can subtract their way to a person.}\par
 \vspace{2.5mm}
-\src{Sign-in from Project \#1. Joiners set a password with a one-time link (72 h).}
+\src{Joiners: one-time link (72 h). Service worker: app shell only, never API data.}
 \end{column}
 \begin{column}{0.54\linewidth}
 \shot{\includegraphics[trim=284bp 140bp 360bp 270bp,clip,width=\linewidth]{../screenshots/63-manager-indicators.png}}\par
@@ -480,10 +480,10 @@ Dashboard; 1 user & p95 2,100 ms & Not met\\ \rl
 \footnotesize
 \begin{itemize}\setlength{\itemsep}{1.2mm}
 \item All data is fictional; pay rates are made up: not a legal payroll engine.
-\item The Copilot is rule-based by default. Documents: .txt, .csv and text PDFs; no OCR.
+\item The Copilot is rule-based by default. Documents and CVs: text and text PDFs; no OCR.
 \item Attrition model: synthetic data; its AUC proves the pipeline, not accuracy.
 \item Speed: p95 under 300 ms at 100 users only partly met; role matching meets its target only on a quiet machine; the dashboard was measured at 1,218 employees, not 5,000.
-\item Mobile is installable responsive web: no native app, no service worker. Docker Compose was never run by us.
+\item No native app, no offline HR data. The access webhook never reached a real system. We never ran Compose.
 \end{itemize}
 \end{column}
 \begin{column}{0.46\linewidth}
@@ -491,7 +491,7 @@ Dashboard; 1 user & p95 2,100 ms & Not met\\ \rl
 \vspace{1mm}\src{62-attrition-person.png: the synthetic-data label and ``This is not a decision'' sit on every score.}
 \end{column}
 \end{columns}
-\note{Hüseyin Deniz (0:25). Sınırları soru gelmeden biz söyleyelim: kurgusal veri ve oranlar, kural tabanlı Copilot (yerel modelle bir kez denendi), metin tabanlı PDF ama OCR yok, sentetik veriyle eğitilen model, performans: QA-PERF-001 kısmen, QA-PERF-004 yalnız sakin makinede, QA-PERF-008 1.218 çalışanda ölçüldü (5.000'de değil); mobil = kurulabilir duyarlı web (yerel uygulama ve service worker yok), çalıştırılmamış Docker. Ekran da bunu söylüyor: her skorda "sentetik veri" ve "karar değildir" etiketi var. Sözü demo için Mert'e ver.}
+\note{Hüseyin Deniz (0:25). Sınırları soru gelmeden biz söyleyelim: kurgusal veri ve oranlar, kural tabanlı Copilot (yerel modelle bir kez denendi), metin tabanlı PDF ama OCR yok, sentetik veriyle eğitilen model, performans: QA-PERF-001 kısmen, QA-PERF-004 yalnız sakin makinede, QA-PERF-008 1.218 çalışanda ölçüldü (5.000'de değil); mobil = kurulabilir duyarlı web; service worker yalnız uygulama kabuğunu önbelleğe alır, API cevabını asla; çevrimdışı okuma/yazma ve yerel uygulama yok; erişim webhook'u isteğe bağlı, gerçek bir sisteme hiç bağlanmadı, Compose onu ayarlamıyor; Docker çalıştırılmadı; tam PostgreSQL koşusu ve kapsam 28 Kasım. Ekran da bunu söylüyor: her skorda "sentetik veri" ve "karar değildir" etiketi var. Sözü demo için Mert'e ver.}
 \end{frame}
 
 % ================================================================ 15 Demo  (Mert 0:10, then the demo)
@@ -553,17 +553,17 @@ Where data is fictional or synthetic, the screen says so.
 \muted{Owner} & \muted{Prefix} & \muted{Tables}\\ \rl
 Platform & identity\_, audit\_, ntf\_ & 7\\ \rl
 1 Core HR & hr\_ & 26\\ \rl
-2 Talent & ta\_ & 46\\ \rl
-3 People analytics & pa\_ & 7\\ \rl
+2 Talent & ta\_ & 49\\ \rl
+3 People analytics & pa\_ & 8\\ \rl
 4 HR experience & xp\_ & 19\\ \rl
-\textbf{Total} & & \textbf{105}\\ \rl
+\textbf{Total} & & \textbf{109}\\ \rl
 \end{tabular}
 \end{column}
 \begin{column}{0.54\linewidth}
 \footnotesize
 \begin{itemize}\setlength{\itemsep}{2mm}
 \item A reference to another module is a plain id, checked in code. In return, a module can later move to its own database.
-\item 24 Alembic migrations in one chain. A test fails the build when the chain has two heads.
+\item 28 Alembic migrations in one chain. A test fails the build when the chain has two heads.
 \item A survey answer has no user column. A separate participation table records who answered, with no key to the answer.
 \item Workflow definitions are data. A new version never changes a running request.
 \end{itemize}

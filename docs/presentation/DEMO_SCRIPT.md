@@ -174,6 +174,16 @@ Soru-cevapta "yeni çalışan nasıl giriş yapıyor?" sorulursa ya da provada d
 
 Provada kontrol edin: seed'de onaylanmış ve hesabı henüz açılmamış bir işe giriş vakası var mı; yoksa provada bir vakayı ikinci bir İK kullanıcısıyla onaylayın (vaka onayı dört göz ister). Menü adı ve düğme etiketi prova edilmedi; ekranda gördüğünüzle düzeltin. Ekran görüntüsü yok; çökerse sözlü anlatın.
 
+### Kısa yedek adımlar: üçüncü dalga özellikleri (süreye dahil değil, hiç prova edilmedi)
+
+Bu adımlar yalnız soru gelirse ya da provada zaman artarsa kullanılır; her biri en çok 0:30. Ana akışa biri alınırsa D2'nin 3. adımı (CV skoru, 0:25) çıkarılır ve toplam 14:15'i geçmez. Menü ve düğme adları prova edilmedi; ekranda gördüğünüzle düzeltin.
+
+- **CV dosyası yükle (Deniz Arslan):** "Hiring" → bir başvuru → CV paneli → .txt ya da metin tabanlı PDF yükle → tarama skoru ve terimler yenilenir. Taranmış PDF ya da .docx 422 ile reddedilir (OCR yok). Bağ: FR-ATS-002a. Elinizde örnek dosya hazır olsun; demo verisi değil, kurgusal bir CV.
+- **Erişim rozeti (Deniz Arslan):** "Joiners and leavers" → bir vaka → erişim görevleri: varsayılan bağdaştırıcı "recorded"; erişim bir kayıttır, bir kişi elle onaylar. Söyle: "İmzalı webhook isteğe bağlı, gerçek bir sisteme hiç bağlanmadı." Bağ: FR-LIFE-014, FR-LIFE-015.
+- **Output per FTE girişi (Deniz Arslan):** "Indicators" → Output per FTE → bir ay için çıktı gir → gösterge FTE'ye böler. Söyle: "Değeri İK girer; veri yoksa sayı uydurmayız; seed değerleri kurgusal." Bağ: FR-DASH-010.
+- **Çevrimdışı ekranı:** service worker yalnız üretim derlemesinde kayıtlıdır; demo 
+pm run dev ile çalıştığı için **bu ekran demoda görünmez**. Sözlü anlatın: "Yalnız uygulama kabuğu önbellekte, hiçbir API cevabı değil; çevrimdışı İK verisi okunmaz ve yazılmaz." Bağ: FR-ESS-010, T61. Ekran görüntüsü yok.
+
 ### Yedek adım: departman onay kuyruğu (süreye dahil değil)
 
 Yalnız soru-cevapta "departmanlar arası süreç var mı?" sorulursa ya da provada demo 13:00'ün altında biterse kullanılır. Ana akışa eklenirse D2'nin 3. adımı (CV skoru, 0:25) çıkarılır ve bu adım en çok 0:45 sürer; toplam 14:20'yi geçmez.
