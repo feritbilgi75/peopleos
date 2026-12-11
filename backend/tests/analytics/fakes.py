@@ -513,6 +513,11 @@ class FakeCoreHRDirectory(_Counting):
         p = self._wf.people.get(employee_id)
         return self._dto(p) if p else None
 
+    def get_many(self, employee_ids: Iterable[int]) -> list[EmployeeDTO]:
+        self.calls["get_many"] += 1
+        found = [self._wf.people.get(i) for i in dict.fromkeys(employee_ids)]
+        return [self._dto(p) for p in found if p]
+
     def reports_of(self, manager_employee_id: int) -> frozenset[int]:
         """Current direct and indirect reports (people who left are not included)."""
         self.calls["reports_of"] += 1

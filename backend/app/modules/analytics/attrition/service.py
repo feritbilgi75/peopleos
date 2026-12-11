@@ -689,13 +689,18 @@ class AttritionService:
         ]
         page = rows[offset : offset + limit]
         stored = self._repo.contributions_of(run.id, (e for e, _p, _b in page))
+        # One read for the page's names, not one per row (QA-PERF-004).
+        names = {
+            e.id: f"{e.first_name} {e.last_name}"
+            for e in self._src.directory.get_many(e for e, _p, _b in page)
+        }
         items = []
         for employee_id, prob, b in page:
             factors = factors_from(stored[employee_id], 1)
             items.append(
                 ScoreRow(
                     employee_id,
-                    self._name(employee_id),
+                    names.get(employee_id, f"Employee {employee_id}"),
                     dept_of.get(employee_id),
                     round(prob, 4),
                     b,
