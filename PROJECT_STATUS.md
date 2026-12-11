@@ -37,9 +37,9 @@ Only what is still open. Each item needs a person, a machine or a decision that 
 
 - Assignment read. The Project #1 login design (scrypt, lockout, timing equalisation, hash-chained audit) was reviewed and ported.
 - Requirements: clarifications, stakeholders and traceability, FR/QA catalogue with acceptance criteria, quality attribute scenarios, a light ATAM-style trade-off analysis. [REQUIREMENTS.md](docs/requirements/REQUIREMENTS.md) now lists every one of the 15 PDF items of Modules 1–3 as rows, each with real test names.
-- Architecture: alternatives and rationale, patterns with evidence, and a module catalogue for all four modules. Views: module, C&C and allocation. Also 8 sequence diagrams (platform and Module 4 only) and 12 ADRs. The data dictionary covers 104 tables. The threat model has T1–T55. The permission matrix has 52 permissions, and a test checks all of them against the code.
+- Architecture: alternatives and rationale, patterns with evidence, and a module catalogue for all four modules. Views: module, C&C and allocation. Also 8 sequence diagrams (platform and Module 4 only) and 12 ADRs. The data dictionary covers 105 tables. The threat model has T1–T56. The permission matrix has 52 permissions, and a test checks all of them against the code.
 - 18 Graphviz diagrams (source, SVG and PNG). They include data models for Modules 1–4 and were redrawn on 2026-11-28.
-- Backend: Python 3.12, FastAPI, SQLAlchemy, Alembic and PostgreSQL. 290 REST operations. 23 Alembic revisions, one head, `merge_wave2_heads`.
+- Backend: Python 3.12, FastAPI, SQLAlchemy, Alembic and PostgreSQL. 294 REST operations. 24 Alembic revisions, one head, `identity_activation`.
 - Frontend: React, TypeScript, Tailwind, Radix and TanStack Query. Screens for every slice of the four modules, with menu groups and breadcrumbs.
 - Independent audit by a separate reviewer agent. All high and medium findings are fixed or documented in [AUDIT_FINDINGS.md](docs/testing/AUDIT_FINDINGS.md).
 - Benchmarks (Locust, 10, 50 and 100 users, login) for the platform and Module 4, and a market comparison with sources that now covers all four modules (`docs/benchmarking/MARKET_COMPARISON.md`). A load test for Modules 1–3 (runs 5, 6 and 7 of 10 December: SQLite, then PostgreSQL with four workers, then Module 3 again after its speed-up) is in `benchmarks/results/SUMMARY.md` and `docs/benchmarking/PERFORMANCE_RESULTS.md`. The p95 target at 100 users is not met for Modules 2 and 3 (Pending item 8).
@@ -51,16 +51,16 @@ Only what is still open. Each item needs a person, a machine or a decision that 
 
 | Item | Count | How it was counted |
 |---|---|---|
-| Database tables | 104 (`hr_` 26, `ta_` 46, `pa_` 7, `xp_` 19, platform 6) | distinct `__tablename__` lines in `backend/app` |
-| REST operations | 290: Module 1 81, Module 2 116, Module 3 28, Module 4 48, platform and directory 17 | operations (get, post, put, patch, delete) in `backend/openapi.json` (the same numbers come from the running app), grouped by path prefix `/api/v1/hr`, `/talent`, `/analytics`; Module 4 is `/workflows`, `/decision`, `/engagement`, `/copilot`, `/policies`, `/experience`; the rest is `/auth`, `/me`, `/accounts`, `/modules`, `/directory`, `/audit`, `/system`, `/notifications` and `/health` |
+| Database tables | 105 (`hr_` 26, `ta_` 46, `pa_` 7, `xp_` 19, platform 7: `identity_` 3, `audit_` 2, `ntf_` 2) | distinct `__tablename__` lines in `backend/app` |
+| REST operations | 294: Module 1 81, Module 2 117, Module 3 28, Module 4 48, platform and directory 20 | operations (get, post, put, patch, delete) in `backend/openapi.json` (the same numbers come from the running app), grouped by path prefix `/api/v1/hr`, `/talent`, `/analytics`; Module 4 is `/workflows`, `/decision`, `/engagement`, `/copilot`, `/policies`, `/experience`; the rest is `/auth`, `/me`, `/accounts`, `/modules`, `/directory`, `/audit`, `/system`, `/notifications` and `/health` |
 | Permissions | 52 | members of the `Permission` enum in `platform/identity/permissions.py` |
 | Cross-module ports | 24 | fields of the `Ports` class in `app/container.py`, without the in-module hook `HireListener` |
 | ADRs | 12 | files in `docs/adr` |
-| Alembic revisions | 23, one head (`merge_wave2_heads`) | `backend/migrations/versions`; `alembic heads` |
-| Threat model rows | T1–T55 | rows of `docs/security/THREAT_MODEL.md` |
+| Alembic revisions | 24, one head (`identity_activation`) | `backend/migrations/versions`; `alembic heads` |
+| Threat model rows | T1–T56 | rows of `docs/security/THREAT_MODEL.md` |
 | Screenshots | 66 | files in `docs/screenshots` |
 
-On 2026-12-10 the counts were 103 tables, 284 operations (76, 116, 28, 48 and 16), 22 ports, 20 revisions and T1–T53. On 2026-11-28 they were 99 tables, 265 operations (71, 113, 28 and 37 for the four modules), 19 ports and 15 revisions. A report, slides or test report that still shows an older number is out of date; the table above is the reference.
+Earlier on 2026-12-11 (before the activation links) the counts were 104 tables, 290 operations, 24 ports, 23 revisions and T1–T55. On 2026-12-10 they were 103 tables, 284 operations (76, 116, 28, 48 and 16), 22 ports, 20 revisions and T1–T53. On 2026-11-28 they were 99 tables, 265 operations (71, 113, 28 and 37 for the four modules), 19 ports and 15 revisions. A report, slides or test report that still shows an older number is out of date; the table above is the reference.
 
 ### Work of 2026-12-10 (in the code, with tests; the test names are in REQUIREMENTS.md)
 
@@ -79,6 +79,7 @@ On 2026-12-10 the counts were 103 tables, 284 operations (76, 116, 28, 48 and 16
 ### Work of 2026-12-11 (11 jobs merged into main; in the code, with tests; the test names are in REQUIREMENTS.md)
 
 - **Sign-in accounts:** ending a job in Module 1 closes the person's PeopleOS sign-in and revokes its sessions in the same transaction (FR-LIFE-010, T54). An HR administrator can close a leaver's sign-in at once (`POST /accounts/by-employee/{id}/deactivate`). An approved work e-mail change moves the sign-in e-mail and the display name, and revokes the person's sessions (FR-ESS-009, T55). The identity write port `AccountAdmin` carries this.
+- **Joiner sign-in and reopening:** HR creates a joiner's PeopleOS sign-in from an approved onboarding case (`POST /talent/lifecycle/cases/{id}/sign-in`). The account starts without a password. The answer holds a one-time activation link (32 random bytes, only the SHA-256 stored, valid 72 hours, shown once). The person opens `/activate`, sets their own password (`POST /auth/activate`) and then signs in. An HR administrator can look at the status (`GET /accounts/by-employee/{id}`) and reopen a closed sign-in with a new link (`POST /accounts/by-employee/{id}/reactivate`); old sessions stay revoked and a leaver cannot be reopened (FR-LIFE-011 to FR-LIFE-013, T54, T56). New table `identity_activation` (migration `identity_activation`). There is no e-mail delivery: HR hands the link over.
 - **Leave API in Module 1:** leave requests, cancel, approvals and decide have their own endpoints under `/api/v1/hr/leave`. Module 1 owns the port `LeaveRequests` and Module 4's workflow engine implements it, so there is one approval path and one ledger booking (FR-TIME-009).
 - **Forecasts and fairness:** saving the same forecast twice returns the first run (FR-FORECAST-009; new columns on `pa_forecast_run`). The attrition model detail has an audit by age band, read for the audit only and never a model input (FR-ATTR-009).
 - **PostgreSQL proof:** the leave ledger concurrency test passed on embedded PostgreSQL 16.2 in a subset run (FR-TIME-006, QA-REL-006).
@@ -106,7 +107,7 @@ On 2026-12-10 the counts were 103 tables, 284 operations (76, 116, 28, 48 and 16
 - Performance: review cycles, goal tree, reviews, calibration, anonymous 360 feedback, notes.
 - Learning: course catalogue, programs, enrolments, skill assessments, certifications with reminders. The `SkillsDirectory` port that Module 4 reads keeps its shape.
 - Career: paths, targets, internal openings, potential suggestions, succession plans.
-- 116 REST operations under `/api/v1/talent`. 46 `ta_` tables. Three scheduled worker jobs.
+- 117 REST operations under `/api/v1/talent`. 46 `ta_` tables. Three scheduled worker jobs.
 
 ### Module 3: People analytics (built 2026-11-28, 5 slices)
 
@@ -191,7 +192,7 @@ These are open. None of them is fixed.
 - The audit chain detects tampering but cannot prevent it. There is no external anchor.
 - Notifications are in-app only. There is no e-mail sender, and the worker process must run. There is no alert on outbox age.
 - The Docker path was not run on the development machine. The `seed` job in `docker-compose.yml` passes `--history`.
-- API workers: `WEB_CONCURRENCY` sets their number and each has its own database pool. The app checks the product against a connection budget (ADR-009). The login limiter and the Copilot limiter are per process, so they count per worker.
+- API workers: `WEB_CONCURRENCY` sets their number and each has its own database pool. The app checks the product against a connection budget (ADR-009). The login limiter, the activation limiter (`/auth/activate`) and the Copilot limiter live inside one process (risk R-2), so they count per worker.
 - **SQLite savepoint edge case (development and test option only).** The `pysqlite` driver starts the outer transaction at the first SAVEPOINT, and RELEASE can commit it, so a later error in the same request cannot roll that row back. The helpers affected are the talent recruiting and career repository `_insert` and the other `begin_nested` uses. PostgreSQL, the production target, is not affected. One fix is `isolation_level=None` plus a BEGIN event for `pysqlite` in `db.py`. It would touch every test, so it was not done in this version. Details: the note in [ADR-004](docs/adr/ADR-004-persistence-and-data-ownership.md).
 
 ### Module 1: Core HR
@@ -210,7 +211,7 @@ These are open. None of them is fixed.
 
 - HR erases candidate data by hand from a list of candidates past their retention date (FR-ATS-009). No scheduled job does it, and an erasure cannot be undone (T52).
 - CVs are plain text. There is no file upload and no parsing, so **a PDF CV is not read**. Screening is keyword matching.
-- **Access management is a record, except the PeopleOS sign-in.** Access grants for other systems (company e-mail, VPN and so on) are records that a person confirms by hand. No external system is called. The PeopleOS sign-in is closed by the code when the job ends (FR-LIFE-010). A joiner's sign-in is not created by the code (FR-LIFE-011).
+- **Access management is a record, except the PeopleOS sign-in.** Access grants for other systems (company e-mail, VPN and so on) are records that a person confirms by hand. No external system is called. The PeopleOS sign-in is opened and closed by the code: HR creates a joiner's sign-in and the person sets their own password with a one-time link (FR-LIFE-011, FR-LIFE-012), the sign-in closes when the job ends (FR-LIFE-010), and HR can reopen a closed one (FR-LIFE-013). HR hands the activation link over by hand, because there is no e-mail infrastructure.
 - Onboarding and offboarding documents have a status, not a file.
 - Approval of onboarding and offboarding is a step inside Module 2. It does not use the Module 4 workflow engine.
 - 360 feedback has limits. The request row says who answered, so a database administrator can see it. Comments can reveal their writer.

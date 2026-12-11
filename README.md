@@ -11,7 +11,7 @@ PeopleOS is a modular monolith: one application split into separate modules. It 
 | Area | Status |
 |---|---|
 | Sign-in (adapted from Project #1: scrypt, lockout, timing equalisation), server-side sessions, CSRF protection, sign-out | Implemented |
-| Sign-in account administration: ending a job in Module 1 closes the person's PeopleOS sign-in and revokes its sessions; an HR administrator can close a leaver's sign-in at once; an approved work e-mail change moves the sign-in e-mail | Implemented (no MFA; a joiner's sign-in is not created by the code; other systems such as company e-mail or VPN are records only) |
+| Sign-in account administration: HR creates a joiner's PeopleOS sign-in from an approved onboarding case and the person sets their own password with a one-time activation link; ending a job in Module 1 closes the sign-in and revokes its sessions; an HR administrator can close a leaver's sign-in at once or reopen it with a new link; an approved work e-mail change moves the sign-in e-mail | Implemented (HR hands the link over, there is no e-mail delivery; no MFA; the login and activation rate limiter lives inside one process; other systems such as company e-mail, VPN or badge are records only) |
 | Role-based + relationship-based access control (self / reporting line / HR) with audited denials | Implemented |
 | Hash-chained, verifiable security audit log with auditor UI | Implemented |
 | People directory over the Core HR tables (fictional company "Corvane Industries") | Implemented |
