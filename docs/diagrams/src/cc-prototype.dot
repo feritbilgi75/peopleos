@@ -3,13 +3,15 @@
 // Updated by hand on 11 Dec 2026: 24 port adapters (container.py Ports has 25 fields; hire_listener is an in-module hook,
 // not a port adapter) incl. LeaveRequests (WorkflowLeaveRequests, over Module 4's engine) and AccountAdmin (SqlAccountAdmin);
 // Module 1 services now use ports too; 105 tables (hr_overtime_paid_week, identity_activation).
+// Updated by hand on 11 Dec 2026 (wave 3): 25 port adapters (BenefitsDirectory added); AccessProvisioner (in-module port of talent/lifecycle,
+// recorded by default, optional signed webhook); five scheduled jobs; 109 tables; the web client has a service worker for the app shell only.
 digraph cc_proto {
   graph [rankdir=LR, fontname="Helvetica", fontsize=11, labelloc=t, labeljust=l, nodesep=0.3, ranksep=0.7,
-         label=<<B>PeopleOS prototype — Component &amp; Connector view (as implemented)</B><BR ALIGN="LEFT"/>Purpose: what actually runs today. Client-Server + Shared Data + Communicating Processes (API and worker share the database).<BR ALIGN="LEFT"/>No message broker: the outbox table is the queue. The worker also runs three scheduled jobs. The optional LLM adapter is called synchronously by the API (off by default).<BR ALIGN="LEFT"/>Green = server code, blue = client and port adapters, dashed = optional / not used in tests. Bold border = changed on 10 or 11 Dec 2026; bold edge = added on 11 Dec 2026 (LeaveRequests, AccountAdmin; migrations payroll_overtime_paid_week and identity_activation for the new tables).<BR ALIGN="LEFT"/>>];
+         label=<<B>PeopleOS prototype — Component &amp; Connector view (as implemented)</B><BR ALIGN="LEFT"/>Purpose: what actually runs today. Client-Server + Shared Data + Communicating Processes (API and worker share the database).<BR ALIGN="LEFT"/>No message broker: the outbox table is the queue. The worker also runs five scheduled jobs. The optional LLM adapter is called synchronously by the API (off by default).<BR ALIGN="LEFT"/>Green = server code, blue = client and port adapters, dashed = optional / not used in tests. Bold border = changed on 10 or 11 Dec 2026 (wave 3 of 11 Dec: BenefitsDirectory, AccessProvisioner, CV and case files, output per FTE, service worker); bold edge = added on 11 Dec 2026 (LeaveRequests, AccountAdmin; migrations payroll_overtime_paid_week and identity_activation for the new tables).<BR ALIGN="LEFT"/>>];
   node [fontname="Helvetica", fontsize=10, style="rounded,filled", shape=box, fillcolor="#FFFFFF", color="#5A6576"];
   edge [fontname="Helvetica", fontsize=9, color="#4D5869"];
 
-  b [label="Browser: React SPA\n(TanStack Query cache,\npolls notifications every 30 s)", fillcolor="#E8EEFD", color="#2F5BEA"];
+  b [label="Browser: React SPA\n(TanStack Query cache,\npolls notifications every 30 s;\nservice worker: app shell only,\nnever an API answer)", fillcolor="#E8EEFD", color="#2F5BEA"];
   p [label="Vite dev proxy (dev) /\nnginx (Compose)\nserves SPA, proxies /api", fillcolor="#FFFFFF"];
   subgraph cluster_proc { label="API process: Uvicorn + FastAPI (2 workers in Compose)"; style="rounded"; color="#111A2B"; fontsize=10;
     mw [label="RequestContextMiddleware\n(request id, metrics,\nsecurity headers, access log)", fillcolor="#E5F3EC", color="#1F7A4D"];
@@ -24,19 +26,22 @@ digraph cc_proto {
     s4 [label="Module 3 services\nDashboard, Planning,\nAttrition, Skills", fillcolor="#FFFFFF"];
     s5 [label="Module 4 services\nWorkflow (state machine)\nCopilot · Decision · Engagement\nStaffingDecision", fillcolor="#FFFFFF", penwidth=2.2];
     pub [label="EventPublisher\n(writes outbox row in the\nsame transaction)", fillcolor="#FFFFFF"];
-    ad [label="Port adapters (24 adapters,\nwired in container.py: Ports)\nCoreHRDirectory, LeaveLedger,\nSkillsDirectory, OrgDirectory,\nPayrollAggregates, RoleMatcher ...\nadded 10 Dec: JobMoves (write),\nRecruitmentShortlist, StaffingSignals\nadded 11 Dec: LeaveRequests (engine),\nAccountAdmin (write)", fillcolor="#E8EEFD", color="#2F5BEA", penwidth=2.2];
+    ad [label="Port adapters (25 adapters,\nwired in container.py: Ports)\nCoreHRDirectory, LeaveLedger,\nSkillsDirectory, OrgDirectory,\nPayrollAggregates, RoleMatcher ...\nadded 10 Dec: JobMoves (write),\nRecruitmentShortlist, StaffingSignals\nadded 11 Dec: LeaveRequests (engine),\nAccountAdmin (write), BenefitsDirectory", fillcolor="#E8EEFD", color="#2F5BEA", penwidth=2.2];
+    acc [label="AccessProvisioner (Module 2 port)\nRecordedProvisioner (default)\nWebhookProvisioner (optional)", fillcolor="#E8EEFD", color="#2F5BEA", penwidth=2.2];
     llm [label="LLMProvider\nDeterministicProvider (default)\nOpenAICompatibleProvider (optional)", fillcolor="#E8EEFD", color="#2F5BEA"];
     mw -> {r1 r2 r3 r4 r5} [label="call"];
     r1 -> s1; r2 -> s2; r3 -> s3; r4 -> s4; r5 -> s5;
     s2 -> ad [label="ports", penwidth=2.2]; s3 -> ad [label="ports"]; s4 -> ad [label="ports"]; s5 -> ad [label="ports"];
+    s3 -> acc [label="grant / revoke", penwidth=2.2];
     s5 -> llm [label="compose()"]; s3 -> pub [label="publish()"]; s5 -> pub [label="publish()"];
   }
   subgraph cluster_worker { label="Worker process: python -m app.worker"; style="rounded"; color="#111A2B"; fontsize=10;
     relay [label="OutboxRelay\npoll 1 s, FOR UPDATE SKIP LOCKED,\nbackoff, max 5 attempts", fillcolor="#E5F3EC", color="#1F7A4D"];
-    jobs [label="JobRunner: 3 scheduled jobs\ncertification expiry scan (daily)\noverdue onboarding/offboarding tasks (daily)\ninternal mobility sync (hourly)\neach job in its own transaction, idempotent", fillcolor="#E5F3EC", color="#1F7A4D"];
+    jobs [label="JobRunner: 5 scheduled jobs\ncertification expiry scan (daily)\noverdue onboarding/offboarding tasks (daily)\ninternal mobility sync (hourly)\nsend due access requests (every minute)\ncase file retention (daily)\neach job in its own transaction, idempotent", fillcolor="#E5F3EC", color="#1F7A4D"];
   }
-  db [label="PostgreSQL 16 — 105 tables\nhr_* (26)  ta_* (46)  pa_* (7)  xp_* (19)\nidentity_* (3)  audit_* (2)  ntf_* (2)", shape=cylinder, fillcolor="#F5F6F3", penwidth=2.2];
+  db [label="PostgreSQL 16 — 109 tables\nhr_* (26)  ta_* (49)  pa_* (8)  xp_* (19)\nidentity_* (3)  audit_* (2)  ntf_* (2)", shape=cylinder, fillcolor="#F5F6F3", penwidth=2.2];
   ext [label="OpenAI-compatible endpoint\n(optional, not used in tests)", style="rounded,dashed", fillcolor="#FFFFFF"];
+  tgt [label="Access target system\n(optional webhook, off by default;\nno real system connected)", style="rounded,dashed", fillcolor="#FFFFFF"];
   b -> p [label="HTTP + JSON\ncookie session, CSRF header", dir=both, arrowtail=dot];
   p -> mw [label="HTTP proxy"];
   {s1 s2 s3 s4 s5 pub} -> db;
@@ -44,4 +49,6 @@ digraph cc_proto {
   relay -> db [label="claim event, insert\nntf_notification (unique per\nevent+recipient), mark published"];
   jobs -> db [label="Module 2 services in-process\n(same ports); outbox rows,\nreminder markers"];
   llm -> ext [label="HTTPS, timeout 8 s,\nfallback on error", style=dashed];
+  acc -> tgt [label="HTTPS, HMAC-signed JSON,\none operator URL, no redirects", style=dashed, penwidth=2.2];
+  jobs -> acc [label="send due requests", penwidth=2.2];
 }
