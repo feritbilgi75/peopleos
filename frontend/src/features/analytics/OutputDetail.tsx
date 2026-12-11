@@ -92,7 +92,10 @@ export function OutputDetail() {
           <ChartFigure caption="By department" loading={parts.isPending} error={parts.error} onRetry={() => parts.refetch()}
             summary={b ? breakdownSummary(b) : "Loading the department figures."}
             note={b && <>{b.total.suppressed || b.total.no_data || b.total.value === null ? `${b.total.label}: ${b.total.no_data ? "no output entered" : "hidden"}.` : `${b.total.label}: ${fmtOutput(b.total.value, b.unit)}.`} A department with no figure either has no output entered or has fewer than 5 people behind it.</>}>
-            {b && (
+            {b && b.cells.every((c) => c.no_data) && (
+              <p className="t-body text-muted measure">No department has output entered for {m.measure}, so there is no department breakdown. The figure above is the company-wide one.</p>
+            )}
+            {b && !b.cells.every((c) => c.no_data) && (
               <BarChart title={`${m.measure} per FTE by department`} summary={breakdownSummary(b)} format={fmt} categoryHeader="Department" valueHeader={`${m.measure} per FTE`}
                 data={b.cells.map((c) => ({ id: String(c.department_id ?? c.label), label: c.label, value: c.suppressed || c.no_data ? null : c.value }))}
                 hiddenText={NO_VALUE} hiddenNote="Departments written as no value have no output entered, or fewer than 5 people behind the number." />

@@ -273,6 +273,17 @@ describe("output per FTE of one measure", () => {
     expect(within(figures[1]!).getByText(/A department with no figure either has no output entered or has fewer than 5 people behind it\./)).toBeInTheDocument();
   });
 
+  it("explains a company-wide measure that has no department figures instead of drawing an empty chart", async () => {
+    renderApp(<Route path="/analytics/indicators/:key" element={<IndicatorPage />} />, {
+      at: "/analytics/indicators/output_per_fte?measure=Revenue", permissions: HR,
+      handler: (url) => (url.pathname.endsWith("/output-per-fte/breakdown")
+        ? { ...parts, cells: parts.cells.map((c) => ({ ...c, value: null, n: null, suppressed: false, no_data: true })) }
+        : indicators([headcount], undefined, section([detail]))),
+    });
+    expect(await screen.findByText(/No department has output entered for Revenue/)).toBeInTheDocument();
+    expect(screen.queryByText("Departments written as no value have no output entered, or fewer than 5 people behind the number.")).toBeNull();
+  });
+
   it("says so when the measure has no output in this view", async () => {
     show(section([]), "/analytics/indicators/output_per_fte?measure=Revenue");
     expect(await screen.findByText("No output data entered")).toBeInTheDocument();
