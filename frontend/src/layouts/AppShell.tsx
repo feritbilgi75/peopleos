@@ -31,7 +31,7 @@ function Notifications() {
   return (
     <MenuRoot>
       <MenuTrigger asChild>
-        <button aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className="relative grid size-9 place-items-center rounded-md text-muted hover:bg-sunken hover:text-ink">
+        <button aria-label={unread ? `Notifications, ${unread} unread${unread > 9 ? " (9+)" : ""}` : "Notifications"} className="relative grid size-9 place-items-center rounded-md text-muted hover:bg-sunken hover:text-ink">
           <Bell className="size-[18px]" aria-hidden />
           {unread > 0 && (
             <span aria-hidden className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 t-micro text-white tabular">

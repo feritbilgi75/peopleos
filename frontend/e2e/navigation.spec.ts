@@ -54,7 +54,7 @@ test.describe("Role-aware access (FR-PLAT-003, QA-SEC-002)", () => {
     await signIn(page, "auditor");
     await page.getByRole("link", { name: /Audit log/ }).click();
     await page.getByRole("button", { name: "Verify integrity" }).click();
-    await expect(page.getByRole("status")).toContainText("Chain intact");
+    await expect(page.getByRole("status").filter({ hasText: "Chain intact" })).toBeVisible(); // not the page-wide connection status region
     await page.getByLabel("Event type").selectOption("access.denied");
     await expect(page.getByRole("cell", { name: "Access denied" }).first()).toBeVisible();
     await shot(page, "08-audit-log");

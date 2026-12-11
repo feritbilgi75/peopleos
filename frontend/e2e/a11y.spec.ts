@@ -247,7 +247,7 @@ test.describe("axe-core scan (WCAG 2.1 A and AA): zero critical or serious findi
     await signIn(page, "auditor");
     await scanAll(page, "auditor", [{ name: "Audit log", path: "/audit" }]);
     await page.getByRole("button", { name: "Verify integrity" }).click();
-    await expect(page.getByRole("status")).toContainText("Chain intact");
+    await expect(page.getByRole("status").filter({ hasText: "Chain intact" })).toBeVisible(); // not the page-wide connection status region
     await scan(page, "auditor", "Audit log (integrity result shown)");
     await page.context().clearCookies();
     await signIn(page, "system_admin");

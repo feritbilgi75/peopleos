@@ -283,7 +283,8 @@ test.describe("FR-ESS-008: employee self-service on a phone (390 x 844)", () => 
     box = (await account.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width + 0.5);
-    expect(await smallControls(page, '[role="menu"]'), "account menu entries under 44 x 44 px").toEqual([]);
+    // Poll: the menu pops in at scale .98 (44 px reads as 43.1 px for a moment); a real shortfall still fails once it has settled.
+    await expect.poll(() => smallControls(page, '[role="menu"]'), { message: "account menu entries under 44 x 44 px" }).toEqual([]);
   });
 });
 
