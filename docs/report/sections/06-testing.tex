@@ -8,22 +8,22 @@ Tests added on 10 and 11 December cover documents (also PDF), department queues,
 
 \begin{table}[!htbp]
 \centering\tablefont
-\caption{Backend tests by category on 10 December 2026 (2,169 tests). Each case of a parametrized test counts once. The run of 11 December collected \var{BACKENDCOLLECTED}; its split by category was not recorded.}\label{t-suites}
+\caption{Backend tests by category on \var{TESTDATE}, counted with \code{pytest --\allowbreak{}collect-\allowbreak{}only}. Each case of a parametrized test counts once.}\label{t-suites}
 \begin{tabular}{Y{0.17}R{0.07}Y{0.76}}
 \toprule
 \rowcolor{sunken} \textbf{Category} & \textbf{Tests} & \textbf{What the tests prove} \\
 \midrule
-Unit & 489 & Passwords, sessions, audit chain, access policy, rate limiter. The workflow state machine. Copilot rules, scoring, sentiment. Pure rules of Module 2: screening, pipeline, checklists, review cycle, 360 feedback, learning, career. \\
+Unit & 494 & Passwords, sessions, audit chain, access policy, rate limiter. The workflow state machine. Copilot rules, scoring, sentiment. Pure rules of Module 2: screening, pipeline, checklists, review cycle, 360 feedback, learning, career. \\
 \rl
-Integration & 62 & Login, role matrix, audit API, catalogue, directory, health, seed command, worker jobs, the cross-module flows and the seed id sequences. \\
+Integration & 64 & Login, role matrix, audit API, catalogue, directory, health, seed command, worker jobs, the cross-module flows and the seed id sequences. \\
 \rl
-Core HR (Module 1) & 519 & HRIS, organisation, time and leave, payroll, self-service, the leave ledger, seed. \\
+Core HR (Module 1) & 542 & HRIS, organisation, time and leave, payroll, self-service, the leave ledger, seed. \\
 \rl
-Talent (Module 2) & 388 & Recruiting, onboarding and offboarding, performance, learning, careers and succession, port adapters, seed. \\
+Talent (Module 2) & 425 & Recruiting, onboarding and offboarding, performance, learning, careers and succession, port adapters, seed. \\
 \rl
-Analytics (Module 3) & 421 & Dashboard, forecasts and scenarios, attrition model, skills. \\
+Analytics (Module 3) & 474 & Dashboard, forecasts and scenarios, attrition model, skills. \\
 \rl
-Module 4 & 129 & Workflows, Copilot, decision support, engagement. \\
+Module 4 & 156 & Workflows, Copilot, decision support, engagement. \\
 \rl
 Security & 21 & Authentication on every route, peer pay denied, CSRF, role escalation, headers, log privacy, payroll log privacy. \\
 \rl
@@ -31,7 +31,7 @@ Reliability & 10 & Commit before response, audit appends, lockout, outbox, appro
 \rl
 Architecture & 130 & Layer and module rules, dependency matrix, table prefixes, single Alembic head, pure domain files, permission matrix against the code, frozen skills port. \\
 \rl
-\textbf{Total} & \textbf{2,169} & On 28 November the total was 2,032. \\
+\textbf{Total} & \textbf{\var{BACKENDCOLLECTED}{}} & \var{BACKENDPASSED}{} passed, \var{BACKENDSKIPPED}{} skipped, 0 failed. On 28 November the total was 2,032. \\
 \bottomrule
 \end{tabular}
 \end{table}
