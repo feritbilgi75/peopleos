@@ -40,7 +40,7 @@
 <text xml:space="preserve" text-anchor="middle" x="212.1" y="-852.59" font-family="Helvetica,sans-Serif" font-size="15.00">no TLS)</text>
 </g>
 <!-- browser&#45;&gt;proxy -->
-<g id="edge10" class="edge">
+<g id="edge13" class="edge">
 <title>browser&#45;&gt;proxy</title>
 <path fill="none" stroke="#4d5869" d="M135.24,-944.63C135.16,-935.86 136.25,-926.34 143.04,-914.08"/>
 <ellipse fill="#4d5869" stroke="#4d5869" cx="135.46" cy="-948.93" rx="4" ry="4"/>
@@ -56,7 +56,7 @@
 <text xml:space="preserve" text-anchor="middle" x="286.1" y="-960.51" font-family="Helvetica,sans-Serif" font-size="15.00">[N] (future)</text>
 </g>
 <!-- mobile&#45;&gt;proxy -->
-<g id="edge11" class="edge">
+<g id="edge14" class="edge">
 <title>mobile&#45;&gt;proxy</title>
 <path fill="none" stroke="#8a93a1" stroke-dasharray="5,2" d="M287.06,-953.61C286.81,-942.91 285.18,-929.59 275.98,-914.03"/>
 <polygon fill="#8a93a1" stroke="#8a93a1" points="278.98,-912.22 270.49,-905.88 273.17,-916.13 278.98,-912.22"/>
@@ -72,7 +72,7 @@
 <text xml:space="preserve" text-anchor="middle" x="212.1" y="-539.47" font-family="Helvetica,sans-Serif" font-size="15.00">headers)</text>
 </g>
 <!-- proxy&#45;&gt;gw -->
-<g id="edge12" class="edge">
+<g id="edge15" class="edge">
 <title>proxy&#45;&gt;gw</title>
 <path fill="none" stroke="#4d5869" d="M212.1,-845.67C212.1,-794.09 212.1,-684.52 212.1,-620.77"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="215.6,-620.93 212.1,-610.93 208.6,-620.93 215.6,-620.93"/>
@@ -151,8 +151,8 @@
 <!-- gw&#45;&gt;m4c -->
 <g id="edge5" class="edge">
 <title>gw&#45;&gt;m4c</title>
-<path fill="none" stroke="#4d5869" d="M279.51,-537.34C305.66,-522.86 334.83,-504.3 358.1,-483.21 394.41,-450.28 427.09,-405.89 450.72,-369.65"/>
-<polygon fill="#4d5869" stroke="#4d5869" points="455.87,-361.65 454.24,-372.49 453.83,-364.83 450.46,-370.05 450.46,-370.05 450.46,-370.05 453.83,-364.83 446.68,-367.62 455.87,-361.65"/>
+<path fill="none" stroke="#4d5869" d="M279.83,-563.49C334.92,-556.87 406.89,-544.69 428.1,-524.81 469.77,-485.75 483.85,-420.92 488.2,-371.78"/>
+<polygon fill="#4d5869" stroke="#4d5869" points="488.95,-361.81 492.68,-372.12 488.67,-365.58 488.19,-371.78 488.19,-371.78 488.19,-371.78 488.67,-365.58 483.71,-371.44 488.95,-361.81"/>
 </g>
 <!-- cache -->
 <g id="node17" class="node">
@@ -165,7 +165,7 @@
 <text xml:space="preserve" text-anchor="middle" x="61.1" y="-272.55" font-family="Helvetica,sans-Serif" font-size="15.00">not built</text>
 </g>
 <!-- gw&#45;&gt;cache -->
-<g id="edge20" class="edge">
+<g id="edge23" class="edge">
 <title>gw&#45;&gt;cache</title>
 <path fill="none" stroke="#8a93a1" stroke-dasharray="5,2" d="M162.84,-532.47C147.08,-518.45 130.73,-501.46 119.1,-483.21 96.68,-448.03 82.17,-403.4 73.26,-367.6"/>
 <polygon fill="#8a93a1" stroke="#8a93a1" points="76.76,-367.18 71.03,-358.27 69.95,-368.81 76.76,-367.18"/>
@@ -182,19 +182,35 @@
 <text xml:space="preserve" text-anchor="middle" x="660.1" y="-24.34" font-family="Helvetica,sans-Serif" font-size="15.00">(tables owned by module)</text>
 </g>
 <!-- idc&#45;&gt;db -->
-<g id="edge13" class="edge">
+<g id="edge16" class="edge">
 <title>idc&#45;&gt;db</title>
 <path fill="none" stroke="#4d5869" d="M583.55,-283.49C588.23,-262.88 598.6,-230.96 620.1,-212.89 631.32,-203.46 642.75,-216.18 652.1,-204.89 660.43,-194.82 663.15,-168.46 663.52,-141.37"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="667.02,-141.69 663.54,-131.68 660.02,-141.67 667.02,-141.69"/>
 </g>
 <!-- auc&#45;&gt;db -->
-<g id="edge14" class="edge">
+<g id="edge17" class="edge">
 <title>auc&#45;&gt;db</title>
 <path fill="none" stroke="#4d5869" d="M250.33,-285.71C252.86,-264.58 260.57,-229.64 284.1,-212.89 303.66,-198.96 481.53,-220.12 500.1,-204.89 523.83,-185.42 497.01,-161.74 516.1,-137.69 527.78,-122.96 543.28,-111.02 559.77,-101.4"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="561.17,-104.62 568.24,-96.74 557.8,-98.49 561.17,-104.62"/>
 </g>
+<!-- m1c&#45;&gt;idc -->
+<g id="edge11" class="edge">
+<title>m1c&#45;&gt;idc</title>
+<path fill="none" stroke="#4d5869" stroke-width="2.2" d="M168.88,-322.49C167.63,-358.9 170.75,-439.65 219.1,-476.15 276.02,-519.13 484.24,-520.51 540.1,-476.15 581.32,-443.41 585.25,-377.23 583.36,-337.16"/>
+<polygon fill="#4d5869" stroke="#4d5869" stroke-width="2.2" points="582.72,-327.33 587.86,-337.01 583.47,-329.6 583.97,-337.27 583.37,-337.31 582.77,-337.35 582.27,-329.68 578.88,-337.6 582.72,-327.33"/>
+<text xml:space="preserve" text-anchor="middle" x="328.1" y="-512.21" font-family="Helvetica,sans-Serif" font-size="14.00">Account&#45;</text>
+<text xml:space="preserve" text-anchor="middle" x="328.1" y="-495.41" font-family="Helvetica,sans-Serif" font-size="14.00">Admin</text>
+</g>
+<!-- m1c&#45;&gt;m4c -->
+<g id="edge10" class="edge">
+<title>m1c&#45;&gt;m4c</title>
+<path fill="none" stroke="#4d5869" stroke-width="2.2" d="M168.88,-322.49C167.63,-358.9 170.75,-439.65 219.1,-476.15 268.4,-513.38 302.74,-503.58 358.1,-476.15 402.23,-454.28 435.53,-409.64 457.51,-371.31"/>
+<polygon fill="#4d5869" stroke="#4d5869" stroke-width="2.2" points="462.1,-363.03 461.18,-373.96 461.5,-365.35 457.77,-372.06 457.25,-371.77 456.72,-371.48 460.45,-364.76 453.32,-369.58 462.1,-363.03"/>
+<text xml:space="preserve" text-anchor="middle" x="397.1" y="-512.21" font-family="Helvetica,sans-Serif" font-size="14.00">Leave&#45;</text>
+<text xml:space="preserve" text-anchor="middle" x="397.1" y="-495.41" font-family="Helvetica,sans-Serif" font-size="14.00">Requests</text>
+</g>
 <!-- m1c&#45;&gt;db -->
-<g id="edge17" class="edge">
+<g id="edge20" class="edge">
 <title>m1c&#45;&gt;db</title>
 <path fill="none" stroke="#4d5869" d="M174.07,-285.56C179.94,-264.27 193.13,-229.17 219.1,-212.89 235.12,-202.85 375.1,-217.61 389.1,-204.89 411.42,-184.59 378.76,-160.33 398.7,-137.69 420.21,-113.28 494.72,-94.28 558.72,-81.97"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="559.04,-85.47 568.22,-80.18 557.74,-78.59 559.04,-85.47"/>
@@ -213,7 +229,7 @@
 <text xml:space="preserve" text-anchor="middle" x="53.1" y="-42.34" font-family="Helvetica,sans-Serif" font-size="15.00">not built</text>
 </g>
 <!-- m1c&#45;&gt;obj -->
-<g id="edge29" class="edge">
+<g id="edge32" class="edge">
 <title>m1c&#45;&gt;obj</title>
 <path fill="none" stroke="#8a93a1" stroke-dasharray="5,2" d="M161.49,-285.61C144.03,-250.2 103.85,-168.75 77.62,-115.57"/>
 <polygon fill="#8a93a1" stroke="#8a93a1" points="80.81,-114.11 73.24,-106.69 74.53,-117.21 80.81,-114.11"/>
@@ -229,13 +245,19 @@
 <text xml:space="preserve" text-anchor="middle" x="174.1" y="-33.34" font-family="Helvetica,sans-Serif" font-size="15.00">not built</text>
 </g>
 <!-- m1c&#45;&gt;ext -->
-<g id="edge28" class="edge">
+<g id="edge31" class="edge">
 <title>m1c&#45;&gt;ext</title>
 <path fill="none" stroke="#8a93a1" stroke-dasharray="5,2" d="M170.39,-285.61C170.99,-249.92 172.38,-167.47 173.28,-114.33"/>
 <polygon fill="#8a93a1" stroke="#8a93a1" points="176.77,-114.71 173.44,-104.65 169.77,-114.59 176.77,-114.71"/>
 <text xml:space="preserve" text-anchor="middle" x="194.59" y="-183.89" font-family="Helvetica,sans-Serif" font-size="14.00">payroll</text>
 <text xml:space="preserve" text-anchor="middle" x="194.59" y="-167.09" font-family="Helvetica,sans-Serif" font-size="14.00">export</text>
 <text xml:space="preserve" text-anchor="middle" x="194.59" y="-150.29" font-family="Helvetica,sans-Serif" font-size="14.00">(batch)</text>
+</g>
+<!-- m2c&#45;&gt;idc -->
+<g id="edge12" class="edge">
+<title>m2c&#45;&gt;idc</title>
+<path fill="none" stroke="#4d5869" stroke-width="2.2" d="M325.24,-322.25C335.87,-364.13 368.46,-466.87 440.1,-508.01 477.48,-529.48 503.61,-535.17 537.1,-508.01 587.49,-467.13 588.38,-383.46 584.4,-337"/>
+<polygon fill="#4d5869" stroke="#4d5869" stroke-width="2.2" points="583.39,-327.07 588.88,-336.56 584.22,-329.31 585,-336.96 584.4,-337.02 583.8,-337.08 583.03,-329.44 579.92,-337.47 583.39,-327.07"/>
 </g>
 <!-- m2c&#45;&gt;m1c -->
 <g id="edge7" class="edge">
@@ -246,13 +268,13 @@
 <text xml:space="preserve" text-anchor="middle" x="250.1" y="-495.41" font-family="Helvetica,sans-Serif" font-size="14.00">(write)</text>
 </g>
 <!-- m2c&#45;&gt;db -->
-<g id="edge15" class="edge">
+<g id="edge18" class="edge">
 <title>m2c&#45;&gt;db</title>
 <path fill="none" stroke="#4d5869" d="M337.22,-285.59C358.02,-264.34 396.4,-229.28 437.1,-212.89 452.85,-206.55 500.34,-216.1 513.1,-204.89 536.16,-184.62 510.48,-162.1 529.1,-137.69 537.6,-126.54 548.35,-116.9 560.02,-108.62"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="561.91,-111.57 568.29,-103.11 558.03,-105.74 561.91,-111.57"/>
 </g>
 <!-- m3c&#45;&gt;db -->
-<g id="edge16" class="edge">
+<g id="edge19" class="edge">
 <title>m3c&#45;&gt;db</title>
 <path fill="none" stroke="#4d5869" d="M671.51,-265.6C670.15,-234.57 668.03,-188.99 665.3,-141.52"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="668.8,-141.37 664.72,-131.59 661.81,-141.78 668.8,-141.37"/>
@@ -274,7 +296,7 @@
 <text xml:space="preserve" text-anchor="middle" x="570.1" y="-495.41" font-family="Helvetica,sans-Serif" font-size="14.00">Signals</text>
 </g>
 <!-- m4c&#45;&gt;db -->
-<g id="edge18" class="edge">
+<g id="edge21" class="edge">
 <title>m4c&#45;&gt;db</title>
 <path fill="none" stroke="#4d5869" d="M512.44,-247.4C517.53,-233.69 522.47,-218.91 526.1,-204.89 533.65,-175.67 519,-162.67 535.94,-137.69 542.56,-127.93 550.98,-119.32 560.3,-111.77"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="562.4,-114.57 568.29,-105.76 558.19,-108.98 562.4,-114.57"/>
@@ -292,7 +314,7 @@
 <text xml:space="preserve" text-anchor="middle" x="316.1" y="-42.34" font-family="Helvetica,sans-Serif" font-size="15.00">«untrusted», optional</text>
 </g>
 <!-- m4c&#45;&gt;llm -->
-<g id="edge26" class="edge">
+<g id="edge29" class="edge">
 <title>m4c&#45;&gt;llm</title>
 <path fill="none" stroke="#b42318" d="M439.91,-262.26C416.43,-244.67 387.16,-225.32 358.1,-212.89 342.08,-206.04 330.89,-218.26 319.73,-204.89 297.09,-177.77 299.14,-136.23 305.05,-105.62"/>
 <polygon fill="#b42318" stroke="#b42318" points="308.45,-106.46 307.15,-95.95 301.61,-104.98 308.45,-106.46"/>
@@ -310,7 +332,7 @@
 <text xml:space="preserve" text-anchor="middle" x="886.1" y="-281.55" font-family="Helvetica,sans-Serif" font-size="15.00">notifications)</text>
 </g>
 <!-- relay&#45;&gt;db -->
-<g id="edge21" class="edge">
+<g id="edge24" class="edge">
 <title>relay&#45;&gt;db</title>
 <path fill="none" stroke="#4d5869" d="M872.55,-274.65C862.95,-256.06 848.98,-231.79 833.1,-212.89 808.96,-184.17 778.87,-156.49 750.58,-133.04"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="752.99,-130.49 743.04,-126.86 748.55,-135.9 752.99,-130.49"/>
@@ -327,7 +349,7 @@
 <text xml:space="preserve" text-anchor="middle" x="886.1" y="-539.47" font-family="Helvetica,sans-Serif" font-size="15.00">not built</text>
 </g>
 <!-- relay&#45;&gt;bus -->
-<g id="edge22" class="edge">
+<g id="edge25" class="edge">
 <title>relay&#45;&gt;bus</title>
 <path fill="none" stroke="#8a93a1" stroke-dasharray="5,2" d="M886.1,-333.33C886.1,-378.19 886.1,-466.21 886.1,-521.34"/>
 <polygon fill="#8a93a1" stroke="#8a93a1" points="882.6,-521.06 886.1,-531.06 889.6,-521.06 882.6,-521.06"/>
@@ -348,7 +370,7 @@
 <text xml:space="preserve" text-anchor="middle" x="998.1" y="-227.55" font-family="Helvetica,sans-Serif" font-size="15.00">sync (hourly)</text>
 </g>
 <!-- jobs&#45;&gt;db -->
-<g id="edge19" class="edge">
+<g id="edge22" class="edge">
 <title>jobs&#45;&gt;db</title>
 <path fill="none" stroke="#4d5869" d="M974.78,-220.73C962.58,-190.83 944.69,-159.16 919.1,-137.69 875.21,-100.89 813.87,-82.86 761.89,-74.06"/>
 <polygon fill="#4d5869" stroke="#4d5869" points="762.54,-70.62 752.11,-72.51 761.44,-77.53 762.54,-70.62"/>
@@ -367,7 +389,7 @@
 <text xml:space="preserve" text-anchor="middle" x="789.1" y="-272.55" font-family="Helvetica,sans-Serif" font-size="15.00">webhook)</text>
 </g>
 <!-- notif&#45;&gt;ext -->
-<g id="edge27" class="edge">
+<g id="edge30" class="edge">
 <title>notif&#45;&gt;ext</title>
 <path fill="none" stroke="#8a93a1" stroke-dasharray="5,2" d="M776.07,-265.77C767.18,-246.36 753.29,-224.34 733.1,-212.89 709.46,-199.49 266.44,-220.3 244.05,-204.89 217.55,-186.64 231.39,-166.52 217.1,-137.69 213.05,-129.54 208.42,-121.09 203.73,-112.96"/>
 <polygon fill="#8a93a1" stroke="#8a93a1" points="206.86,-111.39 198.77,-104.56 200.83,-114.95 206.86,-111.39"/>
@@ -382,7 +404,7 @@
 <text xml:space="preserve" text-anchor="middle" x="1095.1" y="-290.55" font-family="Helvetica,sans-Serif" font-size="15.00">projector</text>
 </g>
 <!-- proj&#45;&gt;db -->
-<g id="edge25" class="edge">
+<g id="edge28" class="edge">
 <title>proj&#45;&gt;db</title>
 <path fill="none" stroke="#8a93a1" stroke-dasharray="5,2" d="M1094.92,-283.58C1093.47,-248.71 1085.15,-175.7 1042.1,-137.69 1001.36,-101.73 860.71,-82.58 761.96,-73.32"/>
 <polygon fill="#8a93a1" stroke="#8a93a1" points="762.53,-69.86 752.25,-72.43 761.89,-76.83 762.53,-69.86"/>
@@ -390,13 +412,13 @@
 <text xml:space="preserve" text-anchor="middle" x="1112.75" y="-158.69" font-family="Helvetica,sans-Serif" font-size="14.00">models</text>
 </g>
 <!-- bus&#45;&gt;notif -->
-<g id="edge23" class="edge">
+<g id="edge26" class="edge">
 <title>bus&#45;&gt;notif</title>
 <path fill="none" stroke="#8a93a1" stroke-dasharray="5,2" d="M860.28,-532.37C851,-517.56 841.1,-500.08 834.1,-483.21 816.52,-440.89 804.5,-389.97 797.33,-353.43"/>
 <polygon fill="#8a93a1" stroke="#8a93a1" points="800.86,-353.23 795.55,-344.06 793.98,-354.54 800.86,-353.23"/>
 </g>
 <!-- bus&#45;&gt;proj -->
-<g id="edge24" class="edge">
+<g id="edge27" class="edge">
 <title>bus&#45;&gt;proj</title>
 <path fill="none" stroke="#8a93a1" stroke-dasharray="5,2" d="M961.15,-548.49C995.27,-535.03 1033.25,-514.21 1057.1,-483.21 1090.24,-440.12 1096.01,-374.57 1096.22,-336.15"/>
 <polygon fill="#8a93a1" stroke="#8a93a1" points="1099.72,-336.18 1096.13,-326.21 1092.72,-336.24 1099.72,-336.18"/>
