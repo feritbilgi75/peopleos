@@ -45,6 +45,7 @@ Resource rules apply on top of the role permission. They live in the owning modu
 | Request detail | requester, any assignee (current or past), the requester's manager chain, or HR | `workflows/policy.py: can_view` |
 | Approval step | permission + assignee (employee id or role group) + not the requester. A step goes to the line manager only if that manager has an active account and `workflow:approve`. Otherwise it goes to the People team. If nobody except the requester can act, submit returns 409 `no_approver`. | `workflows/policy.py: can_act`, `workflows/service.py: _assign` |
 | Copilot facts | always the session's own employee; questions about others refused | `copilot/service.py`, `copilot/intents.py` |
+| Copilot benefit facts | the port `BenefitsDirectory` gets the employee id of the signed-in session only, never an id from the question; questions about another person's benefits (English and Turkish) are refused and audited | `copilot/service.py: _benefit_facts`, `core_hr/payroll/adapters.py: SqlBenefitsDirectory`, `copilot/intents.py` |
 | Policy document | role must be in the document's visibility level (`all`, `managers`, `hr`) | `copilot/knowledge.py` |
 | Conversation | owner only (others get 404) | `copilot/service.py: messages` |
 | Skill analysis / recommendation | self (own analysis only), reporting line (manager), anyone (HR) | `decision/service.py: _in_scope` |
@@ -80,14 +81,14 @@ The tables show the role permission. A resource rule applies on top of it, and t
 
 | Permission | Employee | Manager | HR spec. | HR admin | Sys admin | Auditor | Used for |
 |---|---|---|---|---|---|---|---|
-| `recruit:read` | — | ✔ | ✔ | ✔ | — | — | Requisitions, applications, pipeline (scoped) |
+| `recruit:read` | — | ✔ | ✔ | ✔ | — | — | Requisitions, applications, pipeline, CV files of applications in scope (scoped) |
 | `recruit:requisition:create` | — | ✔ | ✔ | ✔ | — | — | Raise and edit own requisitions |
 | `recruit:manage` | — | — | ✔ | ✔ | — | — | Approve requisitions, candidates, stages, interviews |
 | `recruit:interview` | ✔ | ✔ | ✔ | ✔ | — | — | Own panels and feedback |
 | `recruit:decide` | — | ✔ | — | ✔ | — | — | Hire or reject (hiring manager or HR admin) |
 | `lifecycle:read` | ✔ | ✔ | ✔ | ✔ | — | — | Joiner and leaver cases (own, team, all) |
-| `lifecycle:task` | ✔ | ✔ | ✔ | ✔ | — | — | My tasks and their status |
-| `lifecycle:manage` | — | — | ✔ | ✔ | — | — | Templates, cases, documents, single HR approval step |
+| `lifecycle:task` | ✔ | ✔ | ✔ | ✔ | — | — | My tasks and their status; files on a task or document in scope |
+| `lifecycle:manage` | — | — | ✔ | ✔ | — | — | Templates, cases, documents, single HR approval step, sending a failed access request again |
 | `performance:use` | ✔ | ✔ | ✔ | ✔ | — | — | Own goals, self review, 360, notes |
 | `performance:review:team` | — | ✔ | — | — | — | — | Manager reviews for reports |
 | `performance:manage` | — | — | ✔ | ✔ | — | — | Cycles, company goals, release |
@@ -105,7 +106,7 @@ The tables show the role permission. A resource rule applies on top of it, and t
 | `analytics:read:team` | — | ✔ (own reporting tree, k ≥ 5) | — | — | — | — | Indicators and skill supply for the team |
 | `analytics:read:all` | — | — | ✔ | ✔ | — | — | Any scope, forecasts, attrition summary, role coverage |
 | `analytics:cost:read` | — | — | ✔ | ✔ | — | — | Any number derived from pay |
-| `analytics:plan` | — | — | ✔ | ✔ | — | — | Save forecasts, scenarios, skill targets, snapshots |
+| `analytics:plan` | — | — | ✔ | ✔ | — | — | Save forecasts, scenarios, skill targets, snapshots; with `analytics:read:all`, enter work output |
 | `attrition:read` | — | — | — | ✔ | — | — | Individual risk scores and review notes (each view audited) |
 | `attrition:model:manage` | — | — | — | ✔ | — | — | Train, list and activate attrition models |
 
@@ -138,6 +139,8 @@ Each rule lives in the owning slice. A denial writes an `access.denied` audit ev
 | Creating a joiner's PeopleOS sign-in or a new activation link (`POST /talent/lifecycle/cases/{case_id}/sign-in`) | `lifecycle:manage` (HR). Only on an active or completed onboarding case; not for one's own case (403, reason `self_sign_in`); not for an active (409 `already_active`) or closed (409 `sign_in_closed`) sign-in. | `talent/lifecycle/service.py: issue_sign_in`, `platform/identity/accounts.py: SqlAccountAdmin.invite, issue_activation` | FR-LIFE-012 |
 | Activating a sign-in (`POST /auth/activate`) | no session and no permission: the one-time token is the proof (like `/auth/login`, no CSRF token). Rate limited per address. | `platform/identity/service.py: AuthService.activate` | FR-LIFE-012 |
 | Reopening a closed PeopleOS sign-in (`POST /accounts/by-employee/{employee_id}/reactivate`) and reading its status (`GET /accounts/by-employee/{employee_id}`) | `employee:terminate` (HR admin). Nobody reopens their own sign-in: 403, reason `self_reactivation`. A leaver: 409 `employee_not_active`. Reopening gives a new activation link; the account stays inactive until the person sets a password. | `platform/identity/api.py: reactivate_account`, `platform/identity/accounts.py: SqlAccountAdmin.issue_activation` | FR-LIFE-013 |
+| Files on a joiner or leaver case (`POST /talent/lifecycle/tasks/{id}/files`, `POST /talent/lifecycle/documents/{id}/files`, `GET` and `DELETE /talent/lifecycle/files/{id}`) | `lifecycle:task` to attach and delete, `lifecycle:read` to download, and the same resource rule for all three: HR, the holder of the item (the task's assignee, or the person for their own document) or the line manager of the person; anyone else gets 404, reason `file_not_in_scope`, and an audit row. Files of a closed case are read only. | `talent/lifecycle/policy.py: deny_file`, `lifecycle/service.py` | FR-LIFE-015 |
+| Sending a failed access request again (`POST /talent/lifecycle/access-requests/{id}/retry`) | `lifecycle:manage` (HR), only while the case is active and only in webhook mode (409 `not_retryable` in recorded mode). Audited as `access.retry_requested`. The webhook URL and secret are never an input of any request: they come from the operator's environment. | `lifecycle/service.py: retry_access`, `lifecycle/adapters.py` | FR-LIFE-014 |
 
 ### Module 2: Talent
 
@@ -158,6 +161,7 @@ Each rule lives in the owning slice. A denial writes an `access.denied` audit ev
 | Potential and succession data | HR only. Employees get 403 on every route. | `talent/career/policy.py`, `career/api.py` | FR-CAREER-008, FR-CAREER-009 |
 | Internal applications | an employee applies once. The hiring manager cannot apply to their own requisition. | `career/policy.py: apply_denial` | FR-CAREER-003 |
 | Candidate erasure | `recruit:manage` (HR). A candidate with a decided hire gets 409. Cannot be undone. | `recruiting/pipeline.py: erase_blocker`, `recruiting/api.py` | FR-ATS-009 |
+| CV file (`POST`, `GET`, `DELETE /talent/recruiting/applications/{id}/cv`, `PUT .../cv-text`) | `recruit:read` and the application in scope: HR, or the hiring manager of the requisition. Anyone else: 404 and `access.denied`. An erased candidate takes no upload or text change: 409 `candidate_erased`. Upload, download, delete and text change are audited without the content. Erasing the candidate deletes the file. | `recruiting/service.py: _cv_target, upload_cv, download_cv, delete_cv, update_cv_text` | FR-ATS-002a |
 
 ### Module 3: People analytics
 
@@ -167,6 +171,7 @@ Each rule lives in the owning slice. A denial writes an `access.denied` audit ev
 | Pay-based numbers | need `analytics:cost:read`. Without it they are left out. Each view is audited without values. | `analytics/policy.py: can_read_cost` | FR-DASH-007, FR-FORECAST-007 |
 | Groups under 5 people | never shown. A second cell is hidden when one hidden cell could be recovered by subtraction. | `analytics/domain.py: suppress_cells` | FR-DASH-004, FR-DASH-005, FR-SKILL-004 |
 | Forecasts and scenarios | need `analytics:read:all`. Saving needs `analytics:plan`. Only the owner or an HR admin changes a scenario. | `analytics/planning/policy.py` | FR-FORECAST-007, FR-SCEN-007, FR-SCEN-009 |
+| Work output entries (`/analytics/output-entries`, `/analytics/output-per-fte/breakdown`) | entering, correcting and deleting need `analytics:plan` and `analytics:read:all` (HR); a manager, an employee, the auditor and the system administrator get 403 and `access.denied`; a manager sees no output and cannot open the breakdown. The breakdown hides groups under 5 people. Every change is audited with the values. | `analytics/policy.py: can_manage_output`, `analytics/dashboard/service.py` | FR-DASH-010 |
 | Individual attrition scores | `attrition:read`, HR admin only. Each view is audited without values. | `analytics/attrition/api.py` | FR-ATTR-007 |
 | Employee skill matches | `talent:recommend`. A manager sees own reports only. | `analytics/skills/api.py` | FR-SKILL-007 |
 
