@@ -11,8 +11,8 @@
 
 \begin{figure}[!htb]
 \centering
-\shotcell{0.528}{284bp 260bp 450bp 125bp}{../screenshots/41-lifecycle-case.png}\hfill\shotcell{0.46}{284bp 300bp 540bp 85bp}{../screenshots/59-careers-succession.png}
-\caption{Module 2, left part of two screens at 1440 px. Left: an offboarding case with its tasks by owner (\code{41-\allowbreak{}lifecycle-\allowbreak{}case.\allowbreak{}png}). Right: succession plans of critical positions with the risk of loss (\code{59-\allowbreak{}careers-\allowbreak{}succession.\allowbreak{}png}). Names are made up.\newline \textit{Links to:} FR-LIFE-004, FR-CAREER-009.}\label{f-m2}
+\shotcell{0.497}{284bp 260bp 420bp 125bp}{../screenshots/41-lifecycle-case.png}\hfill\shotcell{0.493}{276bp 288bp 545bp 185bp}{../screenshots/59-careers-succession.png}
+\caption{Module 2, left part of two screens at 1440 px. Left: an offboarding case with its tasks by owner (\code{41-\allowbreak{}lifecycle-\allowbreak{}case.\allowbreak{}png}). Right: succession plans of critical positions with the risk of loss and the successors (\code{59-\allowbreak{}careers-\allowbreak{}succession.\allowbreak{}png}). Names are made up.\newline \textit{Links to:} FR-LIFE-004, FR-CAREER-009.}\label{f-m2}
 \end{figure}
 
 \needspace{6\baselineskip}\subsection{Module 3: People analytics and workforce intelligence}\label{s5-analytics}
@@ -30,8 +30,8 @@ Module 3 stores only results. It reads employees, absences, pay totals, goals an
 
 \begin{figure}[!htb]
 \centering
-\shotcell{0.572}{284bp 130bp 380bp 85bp}{../screenshots/63-manager-indicators.png}\hfill\shotcell{0.41}{284bp 120bp 600bp 100bp}{../screenshots/62-attrition-person.png}
-\caption{Module 3, left part of two screens at 1440 px. Left: indicators for a manager, where groups under 5 people are hidden (\code{63-\allowbreak{}manager-\allowbreak{}indicators.\allowbreak{}png}). Right: one attrition score with the synthetic-data label and its three reasons (\code{62-\allowbreak{}attrition-\allowbreak{}person.\allowbreak{}png}).\newline \textit{Links to:} FR-DASH-004, FR-DASH-005, FR-ATTR-005, FR-ATTR-008.}\label{f-m3}
+\shotcell{0.55}{284bp 130bp 380bp 85bp}{../screenshots/63-manager-indicators.png}\hfill\begin{minipage}[t]{0.44\linewidth}\vspace{0pt}\shotframe{\includegraphics[trim=284bp 515bp 545bp 100bp,clip,width=\dimexpr\linewidth-0.8pt\relax]{../screenshots/62-attrition-person.png}}\\[0.8mm]\shotframe{\includegraphics[trim=284bp 120bp 607bp 400bp,clip,width=0.898\linewidth]{../screenshots/62-attrition-person.png}}\end{minipage}
+\caption{Module 3, left part of two screens at 1440 px. Left: indicators for a manager, where groups under 5 people are hidden (\code{63-\allowbreak{}manager-\allowbreak{}indicators.\allowbreak{}png}). Right: one attrition score with the synthetic-data label, the note that it is not a decision, and its three reasons (\code{62-\allowbreak{}attrition-\allowbreak{}person.\allowbreak{}png}).\newline \textit{Links to:} FR-DASH-004, FR-DASH-005, FR-ATTR-005, FR-ATTR-008.}\label{f-m3}
 \end{figure}
 
 \begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}analytics/\allowbreak{}domain.\allowbreak{}py}, lines 126--139. Cells under 5 people are hidden. If the hidden people are fewer than 5, the smallest visible cells are hidden too. Without a partner cell, the total is hidden as well.\newline \textit{Links to:} FR-DASH-005, QA-PRIV-007. Threat: T39. Pattern: small-group suppression.},label={c-supp}]
