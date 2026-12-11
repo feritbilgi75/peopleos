@@ -18,6 +18,9 @@ const SUGGESTIONS = [
   "Do I need a medical certificate when I am sick?",
   "Can I work from another country for a month?",
   "What is the status of my requests?",
+  "Which benefits do I have?",
+  "Yıllık izin hakkım kaç gün kaldı?",
+  "Yan haklarım neler?",
 ];
 
 const PROVIDER_LABEL: Record<string, string> = {
@@ -165,7 +168,7 @@ export function CopilotPage() {
         <header className="pb-4">
           <h1 className="t-title">Ask HR</h1>
           <p className="mt-1.5 t-body text-muted measure">
-            Answers come from your own HR record and the policy handbook, with the sources linked. It can't see anyone else's pay or leave, and it never makes HR decisions.
+            Answers come from your own HR record and the policy handbook, with the sources linked. It can't see anyone else's pay, leave or benefits, and it never makes HR decisions.
           </p>
           {/* The list sits beside the chat from lg up; below that it opens as a sheet. */}
           <Button variant="secondary" size="sm" className="mt-3 lg:hidden" onClick={() => setListOpen(true)}>
