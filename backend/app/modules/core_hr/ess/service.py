@@ -36,6 +36,7 @@ from app.modules.core_hr.ports import CoreHRDirectory
 from app.modules.core_hr.service import AccessDeniedAudited
 from app.platform.audit.domain import AuditEventType, AuditOutcome
 from app.platform.audit.service import AuditService, RequestMeta
+from app.platform.identity.accounts import AccountActor, AccountAdmin
 from app.platform.identity.permissions import Permission, Principal
 
 PAY_NOTICE = "Fictional demo data. Pay figures are simplified and not legal payroll advice."
@@ -329,6 +330,7 @@ class EssService:
         payroll: PayrollService,
         repo: EssRepository,
         directory: CoreHRDirectory,
+        accounts: AccountAdmin,
         audit: AuditService,
         clock: Clock,
         meta: RequestMeta,
@@ -339,6 +341,7 @@ class EssService:
         self._payroll = payroll
         self._repo = repo
         self._directory = directory
+        self._accounts = accounts
         self._audit = audit
         self._clock = clock
         self._meta = meta
@@ -548,9 +551,15 @@ class EssService:
 
     # --- name / work e-mail change (FR-ESS-009) ---------------------------------------
     #
-    # Only the HRIS record changes on approval. The sign-in account (``identity_user``) is
-    # owned by the identity package and has no write port, so the login e-mail and display
-    # name stay as they were: an existing sign-in keeps working.
+    # On approval the HRIS record and the sign-in account (``identity_user``, through the
+    # ``AccountAdmin`` port) change in one transaction: if either refuses, both roll back.
+    # A new work e-mail becomes the sign-in e-mail and the person's open sessions end (the
+    # old address stops working at once); a new name becomes the display name. Sessions stay
+    # when only the name changes.
+
+    def _sign_in_email_taken(self, email: str, employee_id: int) -> bool:
+        own = self._accounts.account_of_employee(employee_id)
+        return self._accounts.email_in_use(email, except_user_id=own.user_id if own else None)
 
     def profile_changes(self, p: Principal) -> EssProfileChangesView:
         emp = self._own(p)
@@ -590,7 +599,9 @@ class EssService:
             )
         if proposed["work_email"] is not None:
             other = self._hris_repo.employee_by_email(proposed["work_email"])
-            if other is not None and other.id != emp.id:
+            if (other is not None and other.id != emp.id) or self._sign_in_email_taken(
+                proposed["work_email"], emp.id
+            ):
                 raise Conflict("That work e-mail is already in use.", code="email_taken")
         if self._repo.pending_profile_change(emp.id) is not None:
             raise Conflict("A name or e-mail change is already pending.", code="change_pending")
@@ -643,7 +654,9 @@ class EssService:
         if approve and change.work_email is not None:
             # The address may have been taken since the request was made.
             other = self._hris_repo.employee_by_email(change.work_email)
-            if other is not None and other.id != emp.id:
+            if (other is not None and other.id != emp.id) or self._sign_in_email_taken(
+                change.work_email, emp.id
+            ):
                 raise Conflict("That work e-mail is already in use.", code="email_taken")
         change.status = "approved" if approve else "rejected"
         change.decided_by_user_id = p.user_id
@@ -654,6 +667,8 @@ class EssService:
             for name in fields:
                 setattr(emp, name, getattr(change, name))
         self._hris_repo.flush()
+        if approve:
+            self._sync_sign_in(p, emp, fields)
         event = events.PROFILE_CHANGE_APPROVED if approve else events.PROFILE_CHANGE_REJECTED
         self._event(
             p, event, f"employee:{emp.id}:profile", {"change_id": change.id, "fields": fields}
@@ -665,6 +680,21 @@ class EssService:
             current_first_name=emp.first_name,
             current_last_name=emp.last_name,
             current_work_email=emp.work_email,
+        )
+
+    def _sync_sign_in(self, p: Principal, emp: HrEmployee, fields: list[str]) -> None:
+        """Move the sign-in e-mail and display name. Runs after the HRIS write (flushed), so
+        the account port's savepoint sits inside a started transaction."""
+        account = self._accounts.account_of_employee(emp.id)
+        if account is None:
+            return  # no PeopleOS sign-in for this person
+        name_changed = "first_name" in fields or "last_name" in fields
+        self._accounts.update_profile(
+            account.user_id,
+            email=emp.work_email if "work_email" in fields else None,
+            display_name=f"{emp.first_name} {emp.last_name}" if name_changed else None,
+            actor=AccountActor(p.user_id, p.email, p.session_id),
+            meta=self._meta,
         )
 
     # --- bank account -----------------------------------------------------------------

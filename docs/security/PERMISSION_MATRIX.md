@@ -133,7 +133,8 @@ Each rule lives in the owning slice. A denial writes an `access.denied` audit ev
 | Payroll run approval | the person who last calculated the run cannot approve it: reason `self_approval` | `payroll/domain.py: approval_block` | FR-PAY-005 |
 | Bank account change | the employee asks. HR decides, never on their own change: reason `self_decision`. The full IBAN is never returned. | `payroll/domain.py: mask_iban`, `ess/api.py` | FR-ESS-004, FR-ESS-005 |
 | Self-service routes under `/hr/me` | work on the signed-in person only. No employee id in the path. | `core_hr/ess/api.py` | FR-ESS-001 |
-| Name or work e-mail change | the employee asks (`/hr/me/profile-changes`). HR (`employee:write`) decides, never their own request: reason `self_decision`. | `core_hr/ess/service.py` (decide) | FR-ESS-009 |
+| Name or work e-mail change | the employee asks (`/hr/me/profile-changes`). HR (`employee:write`) decides, never their own request: reason `self_decision`. Approval also moves the sign-in e-mail and display name (identity port `AccountAdmin`); an e-mail change revokes the person's sessions. | `core_hr/ess/service.py` (decide) | FR-ESS-009 |
+| Closing a PeopleOS sign-in (`POST /accounts/by-employee/{employee_id}/deactivate`, and automatically when Module 1 ends the job) | `employee:terminate` (HR admin) for the route. Nobody closes their own sign-in: 403, reason `self_deactivation` (route) or `self_offboarding` (approving or closing one's own offboarding case). The last active hr_admin or system_admin account cannot be closed: 409 `last_admin`. A repeat is 200 with `changed: false`. | `platform/identity/accounts.py: SqlAccountAdmin.set_active`, `platform/identity/api.py`, `talent/lifecycle/service.py: _deny_own_exit` | FR-LIFE-010 |
 
 ### Module 2: Talent
 

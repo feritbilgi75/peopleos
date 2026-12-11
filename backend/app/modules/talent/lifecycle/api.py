@@ -74,6 +74,7 @@ def get_lifecycle(
         audit,
         c.clock,
         meta,
+        sign_in=c.ports.account_admin(db, c.clock),
     )
 
 
@@ -272,10 +273,11 @@ def cancel_case(
 @router.post("/cases/{case_id}/complete", response_model=LifecycleCaseView, dependencies=CSRF)
 def complete_case(
     case_id: int,
+    db: Session = DB,
     p: Principal = Depends(require(MANAGE)),
     svc: LifecycleService = Depends(get_lifecycle),
 ) -> LifecycleCaseView:
-    return svc.complete(p, case_id)
+    return _committing(db, lambda: svc.complete(p, case_id))
 
 
 # --- Tasks, documents, access -----------------------------------------------------------

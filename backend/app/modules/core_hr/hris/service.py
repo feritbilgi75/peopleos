@@ -33,6 +33,7 @@ from app.modules.core_hr.ports import CoreHRDirectory
 from app.modules.core_hr.service import AccessDeniedAudited
 from app.platform.audit.domain import AuditEventType, AuditOutcome
 from app.platform.audit.service import AuditService, RequestMeta
+from app.platform.identity.accounts import AccountActor, AccountAdmin
 from app.platform.identity.permissions import Permission, Principal
 
 
@@ -200,12 +201,15 @@ class HrisService:
         audit: AuditService,
         clock: Clock,
         meta: RequestMeta,
+        *,
+        accounts: AccountAdmin,
     ) -> None:
         self._repo = repo
         self._directory = directory
         self._audit = audit
         self._clock = clock
         self._meta = meta
+        self._accounts = accounts
 
     # --- shared helpers ---------------------------------------------------------------
 
@@ -555,6 +559,17 @@ class HrisService:
             f"employee:{emp.id}",
             {"fields": ["status", "termination_date", "termination_reason"]},
         )
+        # The leaver's PeopleOS sign-in closes in the same transaction and every open session
+        # is revoked. The account port refuses the last active admin (409 last_admin), which
+        # rolls the termination back. Other systems (e-mail, VPN, ...) stay task records.
+        account = self._accounts.account_of_employee(emp.id)
+        if account is not None:
+            self._accounts.set_active(
+                account.user_id,
+                False,
+                actor=AccountActor(actor.user_id, actor.label),
+                meta=self._meta,
+            )
 
     # --- contracts --------------------------------------------------------------------
 

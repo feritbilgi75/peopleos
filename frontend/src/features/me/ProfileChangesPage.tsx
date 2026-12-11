@@ -92,7 +92,7 @@ function DecideDialog({ item, own, onClose }: { item: EssProfileChangeQueueItem;
       <div className="flex flex-col gap-5">
         <Proposal item={item} />
         <p className="t-small text-muted">
-          Approving updates the employee record only. The sign-in account keeps its current email and display name until it is changed there.
+          Approving updates the employee record and the sign-in together. A new email becomes the sign-in email at once and the person's open sessions end; the old email stops working.
         </p>
         {own && (
           <p className="enter rounded-md bg-sunken px-3 py-2.5 t-small text-muted">

@@ -66,6 +66,7 @@ from app.modules.talent.ports import (
 from app.modules.talent.recruiting.adapters import SqlRecruitingFacts, SqlRecruitingPipeline
 from app.modules.talent.recruiting.decision_adapters import SqlRecruitmentShortlist
 from app.platform.audit.service import RequestMeta
+from app.platform.identity.accounts import AccountAdmin, SqlAccountAdmin
 from app.platform.identity.passwords import PasswordHasher
 
 
@@ -115,6 +116,9 @@ class Ports:
     # Module 1 leave requests (FR-TIME-009): contract in core_hr, adapter in Module 4's engine.
     # Request-scoped clock and meta, because the engine writes audit rows and notifications.
     leave_requests: Callable[[Session, Clock, RequestMeta], LeaveRequests] = _leave_requests
+    # Write port into the sign-in accounts (platform/identity): closing the sign-in of a
+    # leaver, and moving the sign-in e-mail and name after an approved ESS change.
+    account_admin: Callable[[Session, Clock], AccountAdmin] = SqlAccountAdmin
 
 
 @dataclass

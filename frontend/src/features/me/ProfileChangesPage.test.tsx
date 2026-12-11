@@ -42,7 +42,7 @@ describe("ProfileChangesPage", () => {
     expect(within(dialog).getByText("Demir")).toBeInTheDocument();
     expect(within(dialog).getByText("Yilmaz")).toBeInTheDocument();
     expect(within(dialog).getByText("ayla.yilmaz@corvane.example")).toBeInTheDocument();
-    expect(within(dialog).getByText(/sign-in account keeps its current email/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/becomes the sign-in email at once/)).toBeInTheDocument();
   });
 
   it("sends the decision with the note", async () => {

@@ -1,8 +1,8 @@
 """FR-ESS-009: a name or work e-mail change that HR approves.
 
 Same four-eyes shape as the bank change: the employee asks, HR decides, nobody decides their
-own request. Only the HRIS record changes; the sign-in account is untouched. Roles as in
-``test_ess_api.py`` (employee = Ayla, hr_specialist = Selin, hr_admin = Deniz).
+own request. On approval the HRIS record and the sign-in account change together. Roles as
+in ``test_ess_api.py`` (employee = Ayla, hr_specialist = Selin, hr_admin = Deniz).
 """
 
 from __future__ import annotations
@@ -13,12 +13,14 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
+from app.core.exceptions import Conflict
 from app.modules.core_hr import events
 from app.modules.core_hr.ess.models import HrProfileChange
 from app.modules.core_hr.models import HrEmployee
 from app.platform.audit.models import AuditEventRow
+from app.platform.identity.accounts import SqlAccountAdmin
 from app.platform.identity.models import UserAccount
-from tests.conftest import EMAILS, Ctx
+from tests.conftest import EMAILS, PASSWORD, Ctx
 
 API = "/api/v1/hr"
 NEW_EMAIL = "ayla.yilmaz@peopleos.example"
@@ -93,7 +95,7 @@ def test_name_change_waits_for_hr_then_applies(
     assert "Yilmaz" not in json.dumps([a.details for a in audit_rows(ctx)])
 
 
-def test_email_change_updates_hris_and_keeps_the_sign_in_working(
+def test_email_change_moves_the_sign_in_to_the_new_address(
     ctx: Ctx, ayla_id: int, hr_admin: TestClient
 ) -> None:
     ayla = ctx.as_role("employee")
@@ -102,18 +104,99 @@ def test_email_change_updates_hris_and_keeps_the_sign_in_working(
     assert r.json()["work_email"] == NEW_EMAIL  # lower-cased
     assert decide(ctx, hr_admin, r.json()["id"]).status_code == 200
     assert employee_row(ctx, ayla_id)[2] == NEW_EMAIL
-    assert ayla.get(f"{API}/me").json()["profile"]["work_email"] == NEW_EMAIL
-    # The identity account is not touched: the old login e-mail still signs in.
+    # The sign-in account moved in the same transaction.
     with ctx.db() as db:
         login = db.execute(
             select(UserAccount.email).where(UserAccount.employee_id == ayla_id)
         ).scalar_one()
-    assert login == EMAILS["employee"]
-    again = ctx.login("employee", ctx.new_client())
-    assert again.get(f"{API}/me").status_code == 200
+    assert login == NEW_EMAIL
+    # Ayla's open session ended with the address change; the approver's session stays.
+    assert ayla.get(f"{API}/me").status_code == 401
+    assert hr_admin.get("/api/v1/me").status_code == 200
+    # The new address signs in, the old one no longer does.
+    fresh = ctx.new_client()
+    ok = fresh.post("/api/v1/auth/login", json={"email": NEW_EMAIL, "password": PASSWORD})
+    assert ok.status_code == 200, ok.text
+    assert fresh.get(f"{API}/me").json()["profile"]["work_email"] == NEW_EMAIL
+    old = ctx.new_client().post(
+        "/api/v1/auth/login", json={"email": EMAILS["employee"], "password": PASSWORD}
+    )
+    assert old.status_code == 401
     (a,) = audit_rows(ctx, events.PROFILE_CHANGE_APPROVED)
     assert a.details["fields"] == ["work_email"]
+    (moved,) = audit_rows(ctx, "identity.account.updated")
+    assert moved.details["fields"] == ["email"] and moved.details["sessions_revoked"] >= 1
     assert NEW_EMAIL not in json.dumps([x.details for x in audit_rows(ctx)])
+
+
+def test_name_change_updates_the_display_name_and_keeps_sessions(
+    ctx: Ctx, ayla_id: int, hr_specialist: TestClient
+) -> None:
+    ayla = ctx.as_role("employee")
+    r = ask(ctx, ayla, last_name="Yilmaz")
+    assert decide(ctx, hr_specialist, r.json()["id"]).status_code == 200
+    me = ayla.get("/api/v1/me")
+    assert me.status_code == 200  # a name change does not end the session
+    assert me.json()["display_name"].endswith(" Yilmaz")
+    assert me.json()["email"] == EMAILS["employee"]
+    (moved,) = audit_rows(ctx, "identity.account.updated")
+    assert moved.details == {"fields": ["display_name"], "sessions_revoked": 0}
+
+
+def test_a_failing_sign_in_update_rolls_back_the_hr_record(
+    ctx: Ctx, ayla_id: int, hr_specialist: TestClient
+) -> None:
+    """HRIS and the sign-in change in one transaction: if the account refuses, nothing moves."""
+    ayla = ctx.as_role("employee")
+    before = employee_row(ctx, ayla_id)
+    r = ask(ctx, ayla, work_email=NEW_EMAIL)
+    assert r.status_code == 201
+    ports = ctx.client.app.state.container.ports
+    real = ports.account_admin
+
+    class Refusing(SqlAccountAdmin):
+        def update_profile(self, *a, **kw):  # type: ignore[no-untyped-def]
+            raise Conflict("refused", code="email_taken")
+
+    ports.account_admin = Refusing
+    try:
+        refused = decide(ctx, hr_specialist, r.json()["id"])
+    finally:
+        ports.account_admin = real
+    assert refused.status_code == 409
+    assert employee_row(ctx, ayla_id) == before
+    with ctx.db() as db:
+        change = db.get(HrProfileChange, r.json()["id"])
+        assert change is not None and change.status == "pending"
+    assert not audit_rows(ctx, events.PROFILE_CHANGE_APPROVED)
+
+
+def test_an_address_held_only_by_a_sign_in_account_is_409(
+    ctx: Ctx, ayla_id: int, hr_specialist: TestClient
+) -> None:
+    """An e-mail no employee has, but a sign-in account (no employee record) uses."""
+    ayla = ctx.as_role("employee")
+    r = ask(ctx, ayla, work_email=NEW_EMAIL)
+    assert r.status_code == 201
+    with ctx.db() as db, db.begin():
+        src = db.execute(select(UserAccount).where(UserAccount.employee_id == ayla_id)).scalar_one()
+        db.add(
+            UserAccount(
+                email=NEW_EMAIL,
+                display_name="Service account",
+                password_hash=src.password_hash,
+                role="system_admin",
+                employee_id=None,
+                is_active=True,
+                failed_attempts=0,
+                created_at=ctx.clock.now(),
+            )
+        )
+    taken = decide(ctx, hr_specialist, r.json()["id"])
+    assert taken.status_code == 409 and code(taken) == "email_taken"
+    assert employee_row(ctx, ayla_id)[2] == EMAILS["employee"]
+    again = ask(ctx, ctx.as_role("hr_specialist"), work_email=NEW_EMAIL)
+    assert again.status_code == 409
 
 
 def test_work_email_already_in_use_is_409(ctx: Ctx) -> None:

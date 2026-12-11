@@ -94,7 +94,7 @@ function ChangeDialog({ current, onClose }: { current: Values; onClose: () => vo
           type="email"
           autoComplete="off"
           spellCheck={false}
-          hint="You keep signing in with your current address. HR updates the sign-in separately."
+          hint="Once HR approves, you sign in with the new address and your open sessions end."
           error={errors.work_email?.message}
           {...register("work_email")}
         />
