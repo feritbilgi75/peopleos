@@ -112,6 +112,28 @@ test.describe("axe-core scan (WCAG 2.1 A and AA): zero critical or serious findi
     await scan(page, "signed out", "Sign in (error shown)");
   });
 
+  test("account activation page", async ({ page }) => {
+    // Any token shows the form; the server judges it only on submit (FR-LIFE-012).
+    await page.goto("/activate#token=a11y-scan-not-a-real-token");
+    await expect(page.getByRole("button", { name: "Set password" })).toBeVisible();
+    await settle(page).catch(() => undefined);
+    await scan(page, "signed out", "Account activation");
+    // Field errors, then the generic bad-link message.
+    await page.getByRole("button", { name: "Set password" }).click();
+    await expect(page.getByText("Use at least 12 characters.")).toBeVisible();
+    await page.getByLabel("New password").fill("Lantern-Orbit-7319");
+    await page.getByLabel("Repeat password").fill("Lantern-Orbit-7319");
+    await page.getByRole("button", { name: "Set password" }).click();
+    await expect(page.getByText(/not valid any more/)).toBeVisible();
+    await page.waitForTimeout(600);
+    await scan(page, "signed out", "Account activation (error shown)");
+    // Without a token: the explanation only.
+    await page.goto("/activate");
+    await expect(page.getByText(/needs the activation link/)).toBeVisible();
+    await settle(page).catch(() => undefined);
+    await scan(page, "signed out", "Account activation (no link)");
+  });
+
   test("employee", async ({ page }) => {
     await signIn(page, "employee");
     await scanAll(page, "employee", [
