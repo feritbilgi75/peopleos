@@ -71,6 +71,9 @@ class Settings(BaseSettings):
     access_webhook_secret: SecretStr | None = None
     access_webhook_timeout_seconds: float = Field(default=5.0, gt=0, le=30)
     access_webhook_max_attempts: int = Field(default=5, ge=1, le=20)
+    # Files on a completed joiner or leaver case are deleted this many days after it closed
+    # (worker job ``lifecycle_file_retention``). A cancelled case loses its files at once.
+    lifecycle_file_retention_days: int = Field(default=365, ge=1, le=3650)
 
     log_level: str = "INFO"
     log_json: bool = True

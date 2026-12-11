@@ -1918,6 +1918,28 @@ class LifecycleService:
             raise self._deny(p, f"employee:{employee_id}:access", reason)
         return [self._access_view(g) for g in self._repo.grants_of_employee(employee_id)]
 
+    # --- file retention -------------------------------------------------------------
+
+    def expire_files(self, p: Principal, retention_days: int, *, limit: int = 500) -> int:
+        """Delete the files of completed cases closed more than ``retention_days`` ago.
+
+        One ``lifecycle.file_expired`` audit row per file, with ids and the size only (no name,
+        no content). The case, its tasks and document statuses stay. Returns the count."""
+        cutoff = self._clock.now() - timedelta(days=retention_days)
+        rows = self._repo.expired_files(cutoff, limit)
+        for f in rows:
+            details = {
+                "case_id": f.case_id,
+                "task_id": f.task_id,
+                "document_id": f.document_id,
+                "size_bytes": f.size_bytes,
+                "retention_days": retention_days,
+            }
+            file_id = f.id
+            self._repo.delete(f)
+            self._record(p, "lifecycle.file_expired", f"lifecycle_file:{file_id}", details)
+        return len(rows)
+
     # --- overdue --------------------------------------------------------------------
 
     def notify_overdue(self, p: Principal) -> LifecycleOverdueResult:
