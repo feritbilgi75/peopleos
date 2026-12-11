@@ -28,9 +28,14 @@ from app.modules.core_hr.hris.adapters import (
     SqlWorkforceFacts,
 )
 from app.modules.core_hr.org.adapters import SqlOrgDirectory
-from app.modules.core_hr.payroll.adapters import SqlPayrollAggregates, SqlPayrollTotals
+from app.modules.core_hr.payroll.adapters import (
+    SqlBenefitsDirectory,
+    SqlPayrollAggregates,
+    SqlPayrollTotals,
+)
 from app.modules.core_hr.ports import (
     AbsenceRecords,
+    BenefitsDirectory,
     CoreHRDirectory,
     EmployeeLifecycle,
     EmploymentHistory,
@@ -95,6 +100,8 @@ class Ports:
     absence: Callable[[Session], AbsenceRecords] = SqlAbsenceRecords
     payroll_totals: Callable[[Session], PayrollTotals] = SqlPayrollTotals
     payroll_aggregates: Callable[[Session], PayrollAggregates] = SqlPayrollAggregates
+    # Module 4 HR Copilot reads the asker's own benefit enrolments (FR-AI-001).
+    benefits: Callable[[Session], BenefitsDirectory] = SqlBenefitsDirectory
     # Module 2 ports (SQL adapters in talent)
     recruiting_facts: Callable[[Session], RecruitingFacts] = SqlRecruitingFacts
     recruiting_pipeline: Callable[[Session], RecruitingPipeline] = SqlRecruitingPipeline

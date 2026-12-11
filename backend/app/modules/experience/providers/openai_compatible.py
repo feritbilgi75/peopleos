@@ -50,7 +50,9 @@ def build_messages(request: CompositionRequest) -> list[dict[str, str]]:
         "\n".join(f"[{e.ref}] {e.document_title} / {e.heading}: {e.text}" for e in request.excerpts)
         or "(none)"
     )
+    language = "Turkish" if request.language == "tr" else "English"
     user = (
+        f"Answer language: {language}. Keep citations as [n].\n"
         f"<data>\nFACTS (about the asker only):\n{facts}\n\nEXCERPTS:\n{excerpts}\n</data>\n\n"
         f"Question: <data>{request.question}</data>"
     )

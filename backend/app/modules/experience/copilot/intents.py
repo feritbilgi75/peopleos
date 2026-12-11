@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass
 from enum import StrEnum
 
-from app.modules.experience.copilot.text import tokens
+from app.modules.experience.copilot.text import fold_tr, tokens
 
 
 class Intent(StrEnum):
@@ -39,11 +39,21 @@ _KEYWORDS: dict[Intent, frozenset[str]] = {
         tokens("onboarding first day new hire laptop equipment buddy induction")
     ),
 }
+# Turkish keywords, matched as word prefixes on ASCII-folded text, so "Yıllık izin hakkım",
+# "izinlerim" and "yillik izin" all count. Turkish questions are answered in Turkish.
+_TR_STEMS: dict[Intent, re.Pattern[str]] = {
+    Intent.LEAVE: re.compile(r"\b(izin|tatil|hastalik|devamsizlik)"),
+    Intent.PAYROLL: re.compile(r"\b(maas|bordro|ucret|prim\b|primi|primim)"),
+    Intent.BENEFITS: re.compile(r"\b(yan\s+hak|sigorta|yemek|saglik|emekli|ulasim)"),
+    Intent.REQUESTS: re.compile(r"\b(talep|basvuru|onay)"),
+    Intent.ONBOARDING: re.compile(r"\b(oryantasyon|ise\s+baslang|ilk\s+gun)"),
+}
 # Earlier entries win ties: personal-data intents first, so the facts are shown.
 _ORDER = (Intent.PAYROLL, Intent.LEAVE, Intent.REQUESTS, Intent.ONBOARDING, Intent.BENEFITS)
 
 _GREETING = re.compile(
-    r"^\s*(hi|hello|hey|merhaba|thanks|thank you|good (morning|afternoon))\b", re.I
+    r"^\s*(hi|hello|hey|merhaba|selam|teşekkürler|thanks|thank you|good (morning|afternoon))\b",
+    re.I,
 )
 
 # Phrases that ask for other people's data in bulk.
@@ -54,7 +64,8 @@ _BULK = re.compile(
     re.I,
 )
 _THIRD_PARTY = re.compile(
-    r"\b(his|her|their)\s+(salary|pay|bonus|leave|balance|compensation)\b", re.I
+    r"\b(his|her|their)\s+(salary|pay|bonus|leave|balance|compensation|benefits?|insurance)\b",
+    re.I,
 )
 # Someone the asker knows by role ("my manager", "my team lead"), or by employee number.
 _RELATION = re.compile(
@@ -77,9 +88,24 @@ _POSSESSIVE_DATA = re.compile(
     r"corvane|firm|hr|year|month|week|today|tomorrow|yesterday)['’]s?\s)"
     r"[\w.-]+['’]s?\s+(?:(?:annual|sick|base|parental)\s+)?"
     r"(salary|salaries|pay|payslip|bonus|compensation|wage|balance|leave|vacation|pto|"
-    r"time[- ]off|days off)\b(?!\s+polic)",
+    r"time[- ]off|days off|benefits?|insurance)\b(?!\s+polic)",
     re.I,
 )
+# Turkish, on ASCII-folded text. Someone else by relation or in bulk, in the genitive
+# ("yöneticimin maaşı", "herkesin izni", "çalışanların maaşları"), or a name with an
+# apostrophe ("Ahmet'in maaşı"). Addressing the person ("yöneticime sor") is not a request
+# for their data and is not matched.
+_TR_DATA = r"(maas|ucret|prim|izin|bordro|yan\s+hak|bakiye|sigorta|tatil)\w*"
+_TR_BULK = re.compile(
+    r"\b(herkes|(tum|butun)\s+(calisan|personel|ekip)\w*|calisanlar|personel|"
+    r"baska\s+(biri|kisi|calisan)\w*|diger\s+(calisan|kisi)\w*)(in|un|nin|nun)\b"
+)
+_TR_RELATION = re.compile(
+    r"\b(mudur|yonetici|amir|patron|sef|arkadas|astim|ekibim|takimim|ekip\s+lider|"
+    r"takim\s+lider|mesai\s+arkadas)\w*(in|un|nin|nun)\b"
+)
+_TR_THIRD_PARTY = re.compile(r"\b(onun|onlarin|kendisinin)\s+" + _TR_DATA)
+_TR_POSSESSIVE = re.compile(r"\b[\w]+['’](nin|nun|in|un)\s+" + _TR_DATA)
 # Lower-case names ("does john smith have..."): the word after a verb or preposition that
 # usually precedes a person, plus one more word for a surname. The service checks them
 # against the directory, so non-names cost one lookup and refuse nothing.
@@ -92,7 +118,8 @@ def classify(question: str) -> Intent:
     if _GREETING.match(question) and len(question.split()) <= 4:
         return Intent.SMALL_TALK
     words = set(tokens(question))
-    scores = {i: len(words & _KEYWORDS[i]) for i in _ORDER}
+    folded = fold_tr(question)
+    scores = {i: len(words & _KEYWORDS[i]) + len(_TR_STEMS[i].findall(folded)) for i in _ORDER}
     best = max(_ORDER, key=lambda i: scores[i])
     return best if scores[best] > 0 else Intent.POLICY
 
@@ -178,12 +205,24 @@ def scope_check(question: str, intent: Intent) -> ScopeCheck:
     Names are resolved by the service against the directory; this function handles the
     pattern-based cases and returns the name candidates to look up.
     """
-    if intent not in (Intent.PAYROLL, Intent.LEAVE):
+    if intent not in (Intent.PAYROLL, Intent.LEAVE, Intent.BENEFITS):
         return ScopeCheck(False)
-    if _BULK.search(question) or _THIRD_PARTY.search(question):
+    folded = fold_tr(question)
+    # Benefit questions are also policy questions ("what does everyone get as a meal card"),
+    # so only the person-specific patterns refuse there, not the bulk and relation ones.
+    strict = intent is not Intent.BENEFITS
+    if _THIRD_PARTY.search(question) or _TR_THIRD_PARTY.search(folded):
         return ScopeCheck(True, "bulk_or_third_party")
-    if _EMPLOYEE_NUMBER.search(question) or _POSSESSIVE_DATA.search(question):
+    if _TR_BULK.search(folded) or (strict and _BULK.search(question)):
+        return ScopeCheck(True, "bulk_or_third_party")
+    if (
+        _EMPLOYEE_NUMBER.search(question)
+        or _POSSESSIVE_DATA.search(question)
+        or _TR_POSSESSIVE.search(folded)
+    ):
         return ScopeCheck(True, "bulk_or_third_party", candidate_names(question))
-    if _RELATION.search(question) and not _ADDRESSED.search(question):
+    if strict and _RELATION.search(question) and not _ADDRESSED.search(question):
+        return ScopeCheck(True, "bulk_or_third_party", candidate_names(question))
+    if _TR_RELATION.search(folded):
         return ScopeCheck(True, "bulk_or_third_party", candidate_names(question))
     return ScopeCheck(False, None, candidate_names(question))

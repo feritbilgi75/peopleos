@@ -35,6 +35,7 @@ class CompositionRequest:
     asker_first_name: str
     facts: tuple[Fact, ...]
     excerpts: tuple[Excerpt, ...]
+    language: str = "en"  # "en" or "tr": the language of the question, and of the answer
 
 
 @dataclass(frozen=True)
