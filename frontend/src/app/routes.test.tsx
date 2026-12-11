@@ -27,7 +27,9 @@ function walk(list: RouteObject[], base: string, clauses: Permission[][], out: F
 
 const flat: Flat[] = [];
 walk(routes, "/", [], flat);
-const pages = flat.filter((r) => r.path !== "/login" && !r.path.endsWith("*"));
+// Signed-out pages (sign in, account activation) sit outside the app shell: no breadcrumb, no menu.
+const PUBLIC = new Set(["/login", "/activate"]);
+const pages = flat.filter((r) => !PUBLIC.has(r.path) && !r.path.endsWith("*"));
 const items: NavItem[] = NAV.flatMap((g) => g.items);
 
 const sources = import.meta.glob<string>("../**/*.{ts,tsx}", { query: "?raw", import: "default", eager: true });

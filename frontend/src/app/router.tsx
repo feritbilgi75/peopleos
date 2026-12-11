@@ -3,6 +3,7 @@ import { Navigate, Outlet, createBrowserRouter, useLocation, type RouteObject } 
 import { useAuth, type Permission } from "./auth";
 import { AppShell } from "@/layouts/AppShell";
 import { LoginPage } from "@/features/auth/LoginPage";
+import { ActivatePage } from "@/features/auth/ActivatePage";
 import { OverviewPage } from "@/features/overview/OverviewPage";
 import { ForbiddenPage, NotFoundPage } from "@/features/modules/StatusPages";
 import { Skeleton } from "@/components/ui/States";
@@ -128,6 +129,7 @@ export function RequirePermission({ permission }: { permission: Permission | Per
 /** Exported so tests can walk the route tree (app/routes.test.tsx). */
 export const routes: RouteObject[] = [
   { path: "/login", element: <LoginPage /> },
+  { path: "/activate", element: <ActivatePage /> },
   {
     element: <RequireAuth />,
     children: [

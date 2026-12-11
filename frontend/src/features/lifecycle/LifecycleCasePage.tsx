@@ -17,6 +17,7 @@ import {
   type LifecycleDocument,
   type LifecycleTask,
 } from "@/services/talent/lifecycle";
+import { SignInSection } from "./SignInSection";
 import { AssignDialog, TaskLine } from "./TaskParts";
 import {
   CATEGORY_LABEL,
@@ -322,6 +323,9 @@ export function LifecycleCasePage() {
         </p>
       )}
       <ApprovalBox c={c} onDone={() => setError(null)} />
+      {c.sign_in && kind === "onboarding" && c.summary.status !== "draft" && c.summary.status !== "pending_approval" && (
+        <SignInSection caseId={caseId} signIn={c.sign_in} onboarding />
+      )}
 
       {c.planned.length > 0 && (
         <section className="enter flex flex-col gap-2" aria-labelledby="planned">

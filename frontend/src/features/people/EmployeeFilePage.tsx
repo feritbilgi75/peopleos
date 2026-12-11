@@ -15,6 +15,7 @@ import { PayTab } from "./tabs/PayTab";
 import { ProfileTab } from "./tabs/ProfileTab";
 import { QualificationsTab } from "./tabs/QualificationsTab";
 import type { TabContext } from "./tabs/types";
+import { SignInPanel } from "./SignInPanel";
 
 const tabClass =
   "h-9 shrink-0 border-b-2 border-transparent px-0 sm:px-1 t-small font-[550] text-muted hover:text-ink data-[state=active]:border-accent data-[state=active]:text-ink";
@@ -81,6 +82,7 @@ function EmployeeFileView({ id }: { id: number }) {
           </span>
         </p>
       )}
+      {can("employee:terminate") && !isSelf && <SignInPanel employeeId={id} employed={active} />}
       <Tabs.Root value={tab} onValueChange={select}>
         <Tabs.List aria-label="Employee file" className="mb-5 flex gap-4 overflow-x-auto sm:gap-5 border-b border-line">
           {tabs.map((t) => (

@@ -11,6 +11,28 @@ import hashlib
 import hmac
 import os
 
+# Password rule for a password a person sets themselves (account activation). Length is the
+# main defence (NIST SP 800-63B); the other two checks stop the most obvious weak choices.
+PASSWORD_MIN = 12
+PASSWORD_MAX = 128
+PASSWORD_MIN_DISTINCT = 5
+# Stored in place of a hash while an account has no password of its own (invited, or reopened
+# and waiting for a new activation). It has no "$" fields, so ``verify`` always fails on it.
+UNUSABLE_PASSWORD = "!"  # noqa: S105 - a marker that matches no password, not a secret
+
+
+def password_problem(password: str, *, email: str | None = None) -> str | None:
+    """Why ``password`` may not be used, or ``None`` when it may."""
+    if len(password) < PASSWORD_MIN or len(password) > PASSWORD_MAX:
+        return f"Use {PASSWORD_MIN} to {PASSWORD_MAX} characters."
+    if not password.strip() or len(set(password)) < PASSWORD_MIN_DISTINCT:
+        return f"Use at least {PASSWORD_MIN_DISTINCT} different characters."
+    if email:
+        local = email.split("@", 1)[0].lower()
+        if len(local) >= 3 and local in password.lower():
+            return "Do not use your e-mail address in the password."
+    return None
+
 
 class PasswordHasher:
     def __init__(self, n: int = 2**14, r: int = 8, p: int = 1, dklen: int = 64) -> None:

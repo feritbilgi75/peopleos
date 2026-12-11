@@ -442,6 +442,38 @@ describe("Case detail", () => {
     expect(screen.getByText("Access active")).toBeInTheDocument();
   });
 
+  it("creates a joiner's sign-in and shows the one-time activation link once", async () => {
+    const c = detail({
+      summary: summary({ kind: "onboarding" }),
+      exit_reason: null,
+      sign_in: { status: "none", link_expires_at: null, link_expired: false, can_issue: true },
+    });
+    renderApp(<Route path="/lifecycle/:id" element={withToasts(<LifecycleCasePage />)} />, {
+      at: "/lifecycle/7",
+      permissions: HR,
+      handler: (url) => {
+        if (url.pathname === `${BASE}/cases/7`) return c;
+        if (url.pathname === `${BASE}/cases/7/sign-in`)
+          return { status: "invited", account_created: true, activation_token: "tok123", activation_path: "/activate#token=tok123", expires_at: "2026-12-14T09:00:00Z" };
+        return {};
+      },
+    });
+    expect(await screen.findByText("PeopleOS sign-in: none")).toBeInTheDocument();
+    expect(screen.getByText(/PeopleOS has no e-mail delivery/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Create sign-in" }));
+    await waitFor(() => expect(sent(`${BASE}/cases/7/sign-in`)).toHaveLength(1));
+    const box = await screen.findByLabelText("Activation link");
+    expect(box).toHaveValue(`${window.location.origin}/activate#token=tok123`);
+    expect(screen.getByText(/It is shown only now/)).toBeInTheDocument();
+  });
+
+  it("offers a new link while the joiner is invited and the old link has expired", async () => {
+    casePage(detail({ summary: summary({ kind: "onboarding" }), sign_in: { status: "invited", link_expires_at: "2026-12-14T09:00:00Z", link_expired: true, can_issue: true } }));
+    expect(await screen.findByText("PeopleOS sign-in: invited")).toBeInTheDocument();
+    expect(screen.getByText(/link has expired/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New activation link" })).toBeInTheDocument();
+  });
+
   it("answers a case outside the caller's reach with the plain not found text", async () => {
     renderApp(<Route path="/lifecycle/:id" element={withToasts(<LifecycleCasePage />)} />, {
       at: "/lifecycle/7",

@@ -61,6 +61,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate
+         * @description Set your own password with a one-time activation link from HR; the sign-in opens.
+         *
+         *     No session exists yet, so there is no CSRF token to check (same as ``/auth/login``): the
+         *     one-time token in the body is the proof. Rate limited per address like sign-in. Every
+         *     failing link gets the same 400. It does not sign you in: sign in next with the new password.
+         */
+        post: operations["activate_api_v1_auth_activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/logout": {
         parameters: {
             query?: never;
@@ -109,10 +133,57 @@ export interface paths {
          * @description Close a person's PeopleOS sign-in now and revoke their sessions (HR admin).
          *
          *     For a leaver whose last day is still ahead. Ending the job in Module 1 closes the sign-in
-         *     on its own. Repeating the call changes nothing (200, ``changed`` false). There is no
-         *     reopen route: a returning person is hired again in Module 1.
+         *     on its own. Repeating the call changes nothing (200, ``changed`` false). To open it again
+         *     use ``/reactivate``, which needs a new activation link.
          */
         post: operations["deactivate_account_api_v1_accounts_by_employee__employee_id__deactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/by-employee/{employee_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sign In State
+         * @description Whether a person has a PeopleOS sign-in: none, invited (link not used yet), active or
+         *     revoked. No e-mail and no link come back.
+         */
+        get: operations["sign_in_state_api_v1_accounts_by_employee__employee_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/accounts/by-employee/{employee_id}/reactivate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate Account
+         * @description Reopen a closed PeopleOS sign-in (HR admin), for example after an early close.
+         *
+         *     The account does not open at once: the old password is wiped and a new one-time activation
+         *     link (72 hours) comes back. The person sets a new password with it, and only then can sign
+         *     in. Old sessions stay revoked. An active sign-in is left alone (200, ``changed`` false, no
+         *     link). Calling it again for a closed sign-in gives a new link and the previous one stops
+         *     working. Refused for your own sign-in and for someone who has left.
+         */
+        post: operations["reactivate_account_api_v1_accounts_by_employee__employee_id__reactivate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2696,6 +2767,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/talent/lifecycle/cases/{case_id}/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Issue Sign In
+         * @description Create the joiner's PeopleOS sign-in, or a new activation link for it (HR).
+         *
+         *     The sign-in starts inactive. The answer holds a one-time activation link (72 hours) that
+         *     HR hands to the person; it is shown once and cannot be fetched again. A new link makes the
+         *     previous one stop working.
+         */
+        post: operations["issue_sign_in_api_v1_talent_lifecycle_cases__case_id__sign_in_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/talent/lifecycle/tasks/mine": {
         parameters: {
             query?: never;
@@ -4232,6 +4327,13 @@ export interface components {
             changed: boolean;
             /** Sessions Revoked */
             sessions_revoked: number;
+        };
+        /** ActivateRequest */
+        ActivateRequest: {
+            /** Token */
+            token: string;
+            /** Password */
+            password: string;
         };
         /** AdjustmentIn */
         AdjustmentIn: {
@@ -8101,6 +8203,7 @@ export interface components {
             can_complete: boolean;
             /** Can Assign */
             can_assign: boolean;
+            sign_in?: components["schemas"]["LifecycleSignInView"] | null;
         };
         /** LifecycleDocumentStatusIn */
         LifecycleDocumentStatusIn: {
@@ -8220,6 +8323,40 @@ export interface components {
         LifecycleReasonIn: {
             /** Reason */
             reason: string;
+        };
+        /**
+         * LifecycleSignInLink
+         * @description The one-time activation link, returned once to HR and never stored in readable form.
+         */
+        LifecycleSignInLink: {
+            /** Status */
+            status: string;
+            /** Account Created */
+            account_created: boolean;
+            /** Activation Token */
+            activation_token: string;
+            /** Activation Path */
+            activation_path: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /**
+         * LifecycleSignInView
+         * @description ``status``: none | invited | active | revoked. ``can_issue`` is true on an onboarding
+         *     case when HR may create the sign-in or replace its activation link.
+         */
+        LifecycleSignInView: {
+            /** Status */
+            status: string;
+            /** Link Expires At */
+            link_expires_at: string | null;
+            /** Link Expired */
+            link_expired: boolean;
+            /** Can Issue */
+            can_issue: boolean;
         };
         /** LifecycleSystemOption */
         LifecycleSystemOption: {
@@ -9196,6 +9333,27 @@ export interface components {
             /** Reasons */
             reasons: string[];
         };
+        /**
+         * ReactivateOut
+         * @description ``activation_token`` is present once, when a new link was made. HR hands the link to
+         *     the person; it is not stored anywhere in readable form and cannot be fetched again.
+         */
+        ReactivateOut: {
+            /** User Id */
+            user_id: number;
+            /** Employee Id */
+            employee_id: number;
+            /** Status */
+            status: string;
+            /** Changed */
+            changed: boolean;
+            /** Activation Token */
+            activation_token: string | null;
+            /** Activation Path */
+            activation_path: string | null;
+            /** Expires At */
+            expires_at: string | null;
+        };
         /** ReasonIn */
         ReasonIn: {
             /** Reason */
@@ -10108,6 +10266,17 @@ export interface components {
             /** Reasons */
             reasons: string[];
         };
+        /** SignInStateOut */
+        SignInStateOut: {
+            /** Employee Id */
+            employee_id: number;
+            /** Status */
+            status: string;
+            /** Link Expires At */
+            link_expires_at: string | null;
+            /** Link Expired */
+            link_expired: boolean;
+        };
         /** SimulateIn */
         SimulateIn: {
             levers: components["schemas"]["LeversIn"];
@@ -10893,6 +11062,49 @@ export interface operations {
             };
         };
     };
+    activate_api_v1_auth_activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActivateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description activation_invalid: unknown, used, expired or replaced link */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description weak_password: the password breaks the password rule */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts from this address */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     logout_api_v1_auth_logout_post: {
         parameters: {
             query?: never;
@@ -10966,6 +11178,96 @@ export interface operations {
                 content?: never;
             };
             /** @description last_admin: the last active administrator sign-in */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_in_state_api_v1_accounts_by_employee__employee_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInStateOut"];
+                };
+            };
+            /** @description Missing employee:terminate */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reactivate_account_api_v1_accounts_by_employee__employee_id__reactivate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReactivateOut"];
+                };
+            };
+            /** @description Own sign-in, or missing employee:terminate */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The employee has no PeopleOS sign-in */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description employee_not_active: the person has left */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16315,6 +16617,51 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LifecycleCaseView"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_sign_in_api_v1_talent_lifecycle_cases__case_id__sign_in_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                case_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LifecycleSignInLink"];
+                };
+            };
+            /** @description Own case, or not HR */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description invalid_state, already_active, sign_in_closed, employee_not_active, account_exists or email_taken */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

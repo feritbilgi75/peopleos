@@ -40,3 +40,25 @@ class UserSession(Base):
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     client_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
+
+
+class AccountActivation(Base):
+    """A one-time link that lets a new or reopened account set its own password.
+
+    Only the SHA-256 of the random token is stored; the token itself is shown once to HR,
+    who hands it to the person (there is no e-mail delivery). A link ends when it is used,
+    when it expires, or when a newer link or a closed sign-in revokes it.
+    """
+
+    __tablename__ = "identity_activation"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("identity_user.id", ondelete="CASCADE"), index=True
+    )
+    created_by_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

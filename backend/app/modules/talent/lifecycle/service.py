@@ -13,8 +13,11 @@ created through ``EmployeeLifecycle.hire`` at approval.
 
 Ending the job closes the leaver's PeopleOS sign-in (Module 1 calls the identity
 ``AccountAdmin`` port) and revokes their sessions. The case then shows an access row
-"PeopleOS sign-in" revoked automatically. Every other access row is a record only. A joiner
-gets no sign-in here: the "Add the person to the HR system" task stays a manual step.
+"PeopleOS sign-in" revoked automatically. Every other access row is a record only.
+
+A joiner's sign-in: on an approved onboarding case HR creates it (``issue_sign_in``). The
+account starts inactive with no password; HR gets a one-time activation link to hand over
+(there is no e-mail delivery) and the person sets their own password with it.
 
 Audit events carry ids and small codes only. A name, a note or a reason never goes into the log.
 """
@@ -49,7 +52,13 @@ from app.modules.talent.lifecycle.models import (
 )
 from app.modules.talent.lifecycle.repository import CaseScope, LifecycleRepository
 from app.platform.audit.service import AuditService, RequestMeta
-from app.platform.identity.accounts import AccountAdmin, AccountDirectory
+from app.platform.identity.accounts import (
+    AccountActor,
+    AccountAdmin,
+    AccountDirectory,
+    SignInStatus,
+    activation_path,
+)
 from app.platform.identity.permissions import Principal, Role
 from app.platform.notifications.service import EventPublisher
 
@@ -237,6 +246,30 @@ class LifecycleCaseView:
     can_cancel: bool
     can_complete: bool
     can_assign: bool
+    # HR only (full view of a case with a person): the PeopleOS sign-in of that person.
+    sign_in: LifecycleSignInView | None = None
+
+
+@dataclass(frozen=True)
+class LifecycleSignInView:
+    """``status``: none | invited | active | revoked. ``can_issue`` is true on an onboarding
+    case when HR may create the sign-in or replace its activation link."""
+
+    status: str
+    link_expires_at: datetime | None
+    link_expired: bool
+    can_issue: bool
+
+
+@dataclass(frozen=True)
+class LifecycleSignInLink:
+    """The one-time activation link, returned once to HR and never stored in readable form."""
+
+    status: str
+    account_created: bool
+    activation_token: str
+    activation_path: str
+    expires_at: datetime
 
 
 @dataclass(frozen=True)
@@ -735,6 +768,85 @@ class LifecycleService:
             can_cancel=hr and c.status in rules.OPEN_CASE_STATUSES and not c.termination_applied,
             can_complete=hr and c.status == "active" and blocker is None,
             can_assign=hr and c.status == "active",
+            sign_in=self._sign_in_view(p, c) if hr and full else None,
+        )
+
+    # --- PeopleOS sign-in of a joiner (PDF §2.2.2 access management) --------------------
+
+    def _sign_in_view(self, p: Principal, c: TaLifecycleCase) -> LifecycleSignInView | None:
+        if self._sign_in is None or c.employee_id is None:
+            return None
+        state = self._sign_in.sign_in_state(c.employee_id)
+        return LifecycleSignInView(
+            status=state.status.value,
+            link_expires_at=state.link_expires_at,
+            link_expired=state.link_expired,
+            can_issue=self._sign_in_blocker(p, c, state.status) is None,
+        )
+
+    @staticmethod
+    def _sign_in_blocker(p: Principal, c: TaLifecycleCase, status: SignInStatus) -> str | None:
+        if c.kind != "onboarding" or c.status not in ("active", "completed"):
+            return "invalid_state"
+        if status is SignInStatus.ACTIVE:
+            return "already_active"
+        if status is SignInStatus.REVOKED:
+            return "sign_in_closed"
+        if policy.is_self(p, c.employee_id):
+            return "self"
+        return None
+
+    def issue_sign_in(self, p: Principal, case_id: int) -> LifecycleSignInLink:
+        """Create the joiner's PeopleOS sign-in (inactive, no password) or replace its link.
+
+        HR gets a one-time activation link (72 hours) to hand to the person, who sets their own
+        password with it. The sign-in e-mail is the work e-mail; the role is ``employee``.
+        A closed sign-in is reopened by an HR admin from the employee file instead.
+        """
+        c = self._case_or_404(case_id)
+        if self._sign_in is None or c.employee_id is None:
+            raise Conflict("This case has no person to sign in yet.", code="invalid_state")
+        state = self._sign_in.sign_in_state(c.employee_id)
+        blocker = self._sign_in_blocker(p, c, state.status)
+        if blocker == "self":
+            raise self._deny(p, f"lifecycle_case:{c.id}", "self_sign_in")
+        if blocker == "invalid_state":
+            raise Conflict(
+                "A sign-in is made from an approved onboarding case.", code="invalid_state"
+            )
+        if blocker == "already_active":
+            raise Conflict("This person can already sign in.", code="already_active")
+        if blocker == "sign_in_closed":
+            raise Conflict(
+                "This sign-in was closed. An HR admin reopens it from the employee file.",
+                code="sign_in_closed",
+            )
+        person = self._employee(c.employee_id)
+        if person is None or not self._is_active(person):
+            raise Conflict("This person is not employed.", code="employee_not_active")
+        actor = AccountActor(p.user_id, p.email)
+        if state.user_id is None:
+            link = self._sign_in.invite(
+                c.employee_id,
+                email=person.work_email,
+                display_name=f"{person.first_name} {person.last_name}",
+                actor=actor,
+                meta=self._meta,
+            )
+        else:
+            link = self._sign_in.issue_activation(state.user_id, actor=actor, meta=self._meta)
+        self._record(
+            p,
+            "lifecycle.sign_in_link_issued",
+            f"lifecycle_case:{c.id}",
+            {"account_created": link.account_created},
+        )
+        return LifecycleSignInLink(
+            status=SignInStatus.INVITED.value,
+            account_created=link.account_created,
+            activation_token=link.token,
+            activation_path=activation_path(link.token),
+            expires_at=link.expires_at,
         )
 
     def _level(self, p: Principal, c: TaLifecycleCase, team: frozenset[int]) -> str | None:

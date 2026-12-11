@@ -28,6 +28,7 @@ from app.modules.talent.lifecycle.service import (
     LifecycleOptionsView,
     LifecycleOverdueResult,
     LifecycleService,
+    LifecycleSignInLink,
     LifecycleTaskView,
     LifecycleTemplateView,
 )
@@ -278,6 +279,33 @@ def complete_case(
     svc: LifecycleService = Depends(get_lifecycle),
 ) -> LifecycleCaseView:
     return _committing(db, lambda: svc.complete(p, case_id))
+
+
+@router.post(
+    "/cases/{case_id}/sign-in",
+    response_model=LifecycleSignInLink,
+    dependencies=CSRF,
+    responses={
+        403: {"description": "Own case, or not HR"},
+        409: {
+            "description": "invalid_state, already_active, sign_in_closed, "
+            "employee_not_active, account_exists or email_taken"
+        },
+    },
+)
+def issue_sign_in(
+    case_id: int,
+    db: Session = DB,
+    p: Principal = Depends(require(MANAGE)),
+    svc: LifecycleService = Depends(get_lifecycle),
+) -> LifecycleSignInLink:
+    """Create the joiner's PeopleOS sign-in, or a new activation link for it (HR).
+
+    The sign-in starts inactive. The answer holds a one-time activation link (72 hours) that
+    HR hands to the person; it is shown once and cannot be fetched again. A new link makes the
+    previous one stop working.
+    """
+    return _committing(db, lambda: svc.issue_sign_in(p, case_id))
 
 
 # --- Tasks, documents, access -----------------------------------------------------------
