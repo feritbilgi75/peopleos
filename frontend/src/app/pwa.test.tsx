@@ -40,6 +40,16 @@ describe("OfflineBanner", () => {
   });
 });
 
+describe("OfflineBanner, quiet", () => {
+  it("says nothing while offline (the offline page says it) but still announces the return", () => {
+    render(<OfflineBanner quiet />);
+    goOffline(true);
+    expect(screen.queryByText("You are offline")).toBeNull();
+    goOffline(false);
+    expect(screen.getByText("Back online")).toBeInTheDocument();
+  });
+});
+
 describe("OfflineScreen", () => {
   it("is the one h1, names the limit and shows no person's data", () => {
     render(<OfflineScreen />);

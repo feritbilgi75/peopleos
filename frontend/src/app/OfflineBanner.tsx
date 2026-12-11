@@ -6,10 +6,11 @@ import { useOnline } from "./pwa";
  * The small online/offline indicator. Offline it stays until the connection is back and says
  * what that means: nothing is invented, and changes cannot be saved. When the connection
  * returns it says so for a few seconds and goes away. Online, it shows nothing at all.
+ * `quiet`: the full offline page is on screen and already says it, so only the return is announced.
  * It enters with the shared `.enter` settle (motion.css: "soft, quick" from the Feel model),
  * which is switched off for reduced motion.
  */
-export function OfflineBanner() {
+export function OfflineBanner({ quiet = false }: { quiet?: boolean }) {
   const online = useOnline();
   const [wasOffline, setWasOffline] = useState(false);
   // Adjusted while rendering, as React advises for state that follows a changed value.
@@ -22,7 +23,7 @@ export function OfflineBanner() {
 
   return (
     <div role="status" aria-live="polite" data-testid="connection-status">
-      {!online && (
+      {!online && !quiet && (
         <div key="offline" className="enter pointer-events-auto flex items-start gap-3 rounded-md border border-line bg-surface p-3 shadow-pop">
           <WifiOff aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
           <div>
