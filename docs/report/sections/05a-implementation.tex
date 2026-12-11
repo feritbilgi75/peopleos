@@ -16,18 +16,20 @@ Project \#1 was a governance layer for Argo CD built with Flask. Its login used 
 The server stores only the scrypt hash with its parameters (N = 2\textsuperscript{14}, r = 8, p = 1). After five wrong passwords it locks the account for 15 minutes. It counts failures under a row lock, so parallel attempts cannot skip the count. For an unknown e-mail it still computes a dummy hash, so the response time does not reveal which e-mails exist. A session is a random 256-bit token in an HttpOnly cookie with SameSite=Strict. The database keeps only its SHA-256 hash.
 
 \needspace{6\baselineskip}\subsection{Shared platform}\label{s5-3}
-Two platform screens carry requirements that every module depends on. The module page shows the real status of each module and sub-feature, read from the module catalogue. All 19 sub-features are implemented, and a note names each known limit. The audit log lists security events, and a button verifies the hash chain. Each audit entry stores the hash of the previous entry, so a changed or deleted row breaks the chain. Every denial in every module writes an \code{access.\allowbreak{}denied} event and commits it before the 403 leaves. The role matrix has \var{PERMS} permissions, and a test compares them with the code.
+Two platform screens carry requirements that every module depends on. The module page shows the real status of each module and sub-feature, read from the module catalogue. All 19 sub-features are implemented, and a note names each known limit. The audit log lists security events, and a button verifies the hash chain. Each audit entry stores the hash of the previous entry, so a changed or deleted row breaks the chain. Every denial writes an \code{access.\allowbreak{}denied} event and commits it before the 403 leaves. The role matrix has \var{PERMS} permissions, and a test compares them with the code.
+
+The platform also manages sign-in accounts. Ending a job closes the person’s sign-in and revokes its sessions in the same transaction (FR-LIFE-010). HR creates a joiner’s sign-in from an approved onboarding case, and the person sets a password through a one-time link to \code{/activate}. Its 32 random bytes travel in the URL fragment, only their SHA-256 is stored, and the link lasts 72 hours. An HR administrator can reopen a closed sign-in with a new link (FR-LIFE-012, FR-LIFE-013). HR hands the link over, because there is no mail server, and threat T56 records the remaining risk.
 
 \needspace{6\baselineskip}\subsection{Module 1: Core HR and workforce administration}\label{s5-core}
 \textbf{Employee records (1.2.1).} HR hires a person in one step: the server creates the employee, an active contract and a job history row together. Each change of a job field writes one history row. A new contract ends the old one, and the database allows one active contract for each person. Contracts and personnel documents are open to the owner and HR only. A file type comes from the first bytes of the file, and an employee keeps at most 25 files and 25 MB. HR cannot edit their own record.
 
 \textbf{Organisation (1.2.2).} The department tree, the positions with a budgeted full-time equivalent (FTE), the reporting lines and the headcount live here. One rule counts people everywhere: a full-time person is 1.0, a part-time person 0.5 and a contractor 1.0. Module 4 follows a changed reporting line when it routes approvals.
 
-\textbf{Time, attendance and leave (1.2.3).} People clock in or add hours by hand, and the week goes to the manager as a timesheet with overtime. Absences and flexible work have their own records. Leave days live in an append-only ledger: every change is a line, and the lines add up to the balance. An employee starts a leave request on the Module 1 leave screen. The screen calls the Module 4 endpoint, so the request, its approval and the balance check stay in Module 4 (FR-TIME-009, partial). An approved request books the ledger through the \code{LeaveLedger} port. An approved flexible arrangement can be ended early.
+\textbf{Time, attendance and leave (1.2.3).} People clock in or add hours by hand, and the week goes to the manager as a timesheet with overtime. Absences and flexible work have their own records. Leave days live in an append-only ledger: every change is a line, and the lines add up to the balance. Leave requests have five Module 1 endpoints under \code{/hr/leave}: request, list, cancel, approvals and decide (FR-TIME-009). Managers decide on the team time screen. Module 1 owns the port \code{LeaveRequests}, and the workflow engine of Module 4 implements it, so there is one approval path. An approved request books the ledger through the \code{LeaveLedger} port. An approved flexible arrangement can be ended early.
 
-\textbf{Payroll and benefits (1.2.4).} HR records pay changes, bonuses, deductions and benefit plans. A monthly run follows ten fixed steps, and a second person must approve it. Approved runs create payslips and a statutory report. The run also reads approved timesheets and unpaid absences (FR-PAY-009). Hours above 45 a week are paid at monthly base / 225 \texttimes{} 1.5, in the month of the week’s Thursday, so each week is paid once. A part month pays the employed share of the calendar days, and each unpaid working day removes one day’s share. Rates and tax brackets are fictional constants, so this is not a legal payroll engine. \autoref{c-payroll} shows two rules in code.
+\textbf{Payroll and benefits (1.2.4).} HR records pay changes, bonuses, deductions and benefit plans. A monthly run follows ten fixed steps, and a second person must approve it. Approved runs create payslips and a statutory report. The run also reads approved timesheets and unpaid absences (FR-PAY-009). Hours above 45 a week are paid at monthly base / 225 \texttimes{} 1.5, in the month of the week’s Thursday, so each week is paid once. A week approved after its run is paid in the next open run as an \code{OVERTIME\_\allowbreak{}BF} line, recorded in \code{hr\_\allowbreak{}overtime\_\allowbreak{}paid\_\allowbreak{}week}. A part month pays the employed share of the calendar days, and each unpaid working day removes one day’s share. Rates and tax brackets are fictional constants, so this is not a legal payroll engine. \autoref{c-payroll} shows two rules in code.
 
-\textbf{Self-service (1.2.5).} The “My HR” page (\autoref{f-m1}) shows the job, leave, hours and payslips of the signed-in person. Employees upload documents and ask HR to change their bank account, name or work e-mail (FR-ESS-009). Nothing changes before HR approves, and nobody decides their own request. An approved change updates the HR record only. The sign-in e-mail stays, because identity offers no port to write it. The web app can be installed from the browser through a manifest, with no service worker and no offline mode (FR-ESS-008, partial). Managers get a team view.
+\textbf{Self-service (1.2.5).} The “My HR” page (\autoref{f-m1}) shows the job, leave, hours and payslips of the signed-in person. Employees upload documents and ask HR to change their bank account, name or work e-mail (FR-ESS-009). Nothing changes before HR approves, and nobody decides their own request. An approved e-mail change also moves the sign-in e-mail through the \code{AccountAdmin} port and ends the person’s sessions (T55). An end-to-end spec runs the employee pages at 390 px with 44 px touch targets. The web app installs through a manifest, with no offline mode (FR-ESS-008). Managers get a team view.
 
 \begin{figure}[!htb]
 \centering
@@ -41,21 +43,21 @@ Two platform screens carry requirements that every module depends on. The module
 \caption{Module 1. Top left: the pay tab of an employee file (file \code{28-\allowbreak{}employee-\allowbreak{}file-\allowbreak{}pay.\allowbreak{}png}). Bottom left: leave balances and the ledger lines behind them (\code{33-\allowbreak{}leave-\allowbreak{}ledger.\allowbreak{}png}). Right, at 390 px: “My time” with the clock and the week, and “My HR” with notifications (\code{34-\allowbreak{}time-\allowbreak{}390.\allowbreak{}png}, \code{36-\allowbreak{}ess-\allowbreak{}my-\allowbreak{}hr-\allowbreak{}390.\allowbreak{}png}).\newline \textit{Links to:} FR-PAY-001, FR-TIME-005, FR-ESS-001, FR-ESS-008.}\label{f-m1}
 \end{figure}
 
-\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}core\_\allowbreak{}hr/\allowbreak{}payroll/\allowbreak{}service.\allowbreak{}py}, lines 176--184, and \code{payroll/\allowbreak{}domain.\allowbreak{}py}, lines 137--141. A pay change that reaches an approved month is refused. The person who calculated a run cannot approve it.\newline \textit{Links to:} QA-SEC-011, FR-PAY-005. Threats: T47, T30. Pattern: four eyes.},label={c-payroll}]
-(*@\lnum{176}@*)        if effective_from < emp.hire_date:
-(*@\lnum{177}@*)            raise Unprocessable("The change cannot start before the hire date.", code="before_hire")
-(*@\lnum{178}@*)        # A change that starts in, or before, an approved period would make the pay history
-(*@\lnum{179}@*)        # disagree with payslips that are already locked.
-(*@\lnum{180}@*)        if self._repo.approved_period_from(domain.period_of(effective_from)):
-(*@\lnum{181}@*)            raise Conflict(
-(*@\lnum{182}@*)                "The change reaches a period whose payroll run is approved and locked.",
-(*@\lnum{183}@*)                code="period_locked",
-(*@\lnum{184}@*)            )
+\begin{minipage}{\linewidth}\begin{lstlisting}[caption={\code{backend/\allowbreak{}app/\allowbreak{}modules/\allowbreak{}core\_\allowbreak{}hr/\allowbreak{}payroll/\allowbreak{}service.\allowbreak{}py}, lines 185--193, and \code{payroll/\allowbreak{}domain.\allowbreak{}py}, lines 163--167. A pay change that reaches an approved month is refused. The person who calculated a run cannot approve it.\newline \textit{Links to:} QA-SEC-011, FR-PAY-005. Threats: T47, T30. Pattern: four eyes.},label={c-payroll}]
+(*@\lnum{185}@*)        if effective_from < emp.hire_date:
+(*@\lnum{186}@*)            raise Unprocessable("The change cannot start before the hire date.", code="before_hire")
+(*@\lnum{187}@*)        # A change that starts in, or before, an approved period would make the pay history
+(*@\lnum{188}@*)        # disagree with payslips that are already locked.
+(*@\lnum{189}@*)        if self._repo.approved_period_from(domain.period_of(effective_from)):
+(*@\lnum{190}@*)            raise Conflict(
+(*@\lnum{191}@*)                "The change reaches a period whose payroll run is approved and locked.",
+(*@\lnum{192}@*)                code="period_locked",
+(*@\lnum{193}@*)            )
 (*@\lgap@*)
-(*@\lnum{137}@*)def approval_block(approver_user_id: int, calculated_by_user_id: int | None) -> str | None:
-(*@\lnum{138}@*)    """Four eyes: whoever last calculated the run may not approve it."""
-(*@\lnum{139}@*)    if calculated_by_user_id is None or approver_user_id == calculated_by_user_id:
-(*@\lnum{140}@*)        return "self_approval"
-(*@\lnum{141}@*)    return None
+(*@\lnum{163}@*)def approval_block(approver_user_id: int, calculated_by_user_id: int | None) -> str | None:
+(*@\lnum{164}@*)    """Four eyes: whoever last calculated the run may not approve it."""
+(*@\lnum{165}@*)    if calculated_by_user_id is None or approver_user_id == calculated_by_user_id:
+(*@\lnum{166}@*)        return "self_approval"
+(*@\lnum{167}@*)    return None
 \end{lstlisting}\end{minipage}
 
