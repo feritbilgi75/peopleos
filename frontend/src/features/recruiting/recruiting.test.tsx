@@ -82,6 +82,8 @@ const application = (over: Partial<Application> = {}): Application => ({
   candidate: { id: 3, display_name: "Nora Brandt", email: "nora@mail.example", source: "referral", created_at: "2026-11-01T09:00:00Z", retain_until: null, erased: false },
   stage: "offer",
   cv_text: "Backend engineer with FastAPI and SQL.",
+  cv_file: null,
+  can_edit_cv: true,
   applied_at: "2026-11-02T09:00:00Z",
   updated_at: "2026-11-20T09:00:00Z",
   history: [
@@ -229,6 +231,89 @@ describe("Screening result", () => {
     });
     expect(await screen.findByText("No text to screen.")).toBeInTheDocument();
     expect(screen.getByText("0.0 of 100")).toBeInTheDocument();
+  });
+});
+
+describe("CV file", () => {
+  const calls = () => (globalThis.fetch as unknown as { mock: { calls: [URL | string, RequestInit | undefined][] } }).mock.calls;
+  const pdf = () => new File(["%PDF-1.7 fictional"], "nora-cv.pdf", { type: "application/pdf" });
+  const withFile = (over: Partial<Application> = {}) =>
+    application({
+      cv_text: "Nora Brandt. Python, Kubernetes and SQL.",
+      cv_file: { filename: "nora-cv.pdf", content_type: "application/pdf", size_bytes: 20480, pages: 2, text_truncated: false, uploaded_at: "2026-11-25T09:00:00Z" },
+      ...over,
+    });
+
+  it("uploads a file as multipart, then shows the file and the text read from it", async () => {
+    let current = application();
+    renderApp(<Route path="/a/:id" element={<ApplicationPage />} />, {
+      at: "/a/9",
+      permissions: ["recruit:read", "recruit:manage"],
+      handler: (url) => {
+        if (url.pathname.endsWith("/cv")) current = withFile();
+        return current;
+      },
+    });
+    await userEvent.upload(await screen.findByLabelText("Upload a CV file"), pdf());
+    await userEvent.click(screen.getByRole("button", { name: /Upload/ }));
+    expect(await screen.findByText("Text read from the file")).toBeInTheDocument();
+    expect(screen.getByText("nora-cv.pdf")).toBeInTheDocument();
+    expect(screen.getByText(/PDF, 20 KB, 2 pages/)).toBeInTheDocument();
+    expect(screen.getByText("Nora Brandt. Python, Kubernetes and SQL.")).toBeInTheDocument();
+    expect(screen.getByText(/Screen again to score the new text/)).toBeInTheDocument();
+    const post = calls().find(([u, i]) => String(u).endsWith(`${BASE}/applications/9/cv`) && i?.method === "POST");
+    expect(post?.[1]?.body).toBeInstanceOf(FormData);
+    expect(((post?.[1]?.body as FormData).get("file") as File).name).toBe("nora-cv.pdf");
+  });
+
+  it("refuses a wrong file type in the browser without a request", async () => {
+    renderApp(<Route path="/a/:id" element={<ApplicationPage />} />, { at: "/a/9", permissions: ["recruit:read"], handler: () => application() });
+    const input = await screen.findByLabelText("Upload a CV file");
+    await userEvent.setup({ applyAccept: false }).upload(input, new File(["PK"], "cv.docx"));
+    await userEvent.click(screen.getByRole("button", { name: /Upload/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Only .txt and text-based .pdf files are accepted.");
+    expect(calls().some(([u]) => String(u).endsWith("/cv"))).toBe(false);
+  });
+
+  it("shows the server's reason when a PDF is refused", async () => {
+    renderApp(<Route path="/a/:id" element={<ApplicationPage />} />, {
+      at: "/a/9",
+      permissions: ["recruit:read"],
+      handler: (url) => (url.pathname.endsWith("/cv") ? failure(422, "The PDF has no text layer (for example a scan).") : application()),
+    });
+    await userEvent.upload(await screen.findByLabelText("Upload a CV file"), pdf());
+    await userEvent.click(screen.getByRole("button", { name: /Upload/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The PDF has no text layer");
+  });
+
+  it("lets HR correct the extracted text", async () => {
+    let current = withFile();
+    renderApp(<Route path="/a/:id" element={<ApplicationPage />} />, {
+      at: "/a/9",
+      permissions: ["recruit:read", "recruit:manage"],
+      handler: (url) => {
+        if (url.pathname.endsWith("/cv-text")) current = withFile({ cv_text: "Python and SQL." });
+        return current;
+      },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: /Correct text/ }));
+    const box = screen.getByLabelText("CV text");
+    await userEvent.clear(box);
+    await userEvent.type(box, "Python and SQL.");
+    await userEvent.click(screen.getByRole("button", { name: "Save text" }));
+    expect(sent(`${BASE}/applications/9/cv-text`)).toEqual([{ cv_text: "Python and SQL." }]);
+    expect(await screen.findByText("Python and SQL.")).toBeInTheDocument();
+  });
+
+  it("offers no upload or edit once the candidate is erased", async () => {
+    renderApp(<Route path="/a/:id" element={<ApplicationPage />} />, {
+      at: "/a/9",
+      permissions: ["recruit:read", "recruit:manage"],
+      handler: () => application({ cv_text: "", can_edit_cv: false }),
+    });
+    expect(await screen.findByText("No CV text.")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Upload a CV file")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Add text/ })).toBeNull();
   });
 });
 

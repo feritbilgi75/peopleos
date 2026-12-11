@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/Toast";
 import { recruitingApi, type Application, type Feedback, type Stage } from "@/services/talent/recruiting";
 import { DecisionDialog, ScheduleInterviewDialog } from "./InterviewDialogs";
 import { ReasonDialog } from "./ReasonDialog";
+import { CvPanel } from "./CvPanel";
 import { ScreeningPanel } from "./ScreeningPanel";
 import {
   CRITERIA, INTERVIEW_STATUS, KIND_LABEL, RECOMMENDATION, SOURCE_LABEL, STAGE, Status, errorText, formatDate, formatDateTime,
@@ -183,9 +184,7 @@ export function ApplicationPage() {
               {a.candidate?.email && <div><dt className="t-small text-muted">E-mail</dt><dd className="t-body break-all">{a.candidate.email}</dd></div>}
             </dl>
           </Panel>
-          <Panel title="CV text" description="Plain text. No file is stored.">
-            {a.cv_text ? <p className="whitespace-pre-wrap break-words t-body measure">{a.cv_text}</p> : <p className="t-body text-muted">No CV text was added.</p>}
-          </Panel>
+          <CvPanel app={a} />
           <Panel title="History">
             <ol className="flex flex-col gap-3">
               {a.history.map((h) => (

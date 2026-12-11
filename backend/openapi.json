@@ -7328,6 +7328,187 @@
     }
    }
   },
+  "/api/v1/talent/recruiting/applications/{app_id}/cv": {
+   "post": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Upload Cv",
+    "description": "Upload a .txt or text-based .pdf CV (2 MB, 20 pages, no OCR). HR or the requisition's\nhiring manager. The extracted text replaces ``cv_text``; screen again to score it.",
+    "operationId": "upload_cv_api_v1_talent_recruiting_applications__app_id__cv_post",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationView"
+        }
+       }
+      }
+     },
+     "413": {
+      "description": "File larger than 2 MB"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Download Cv",
+    "operationId": "download_cv_api_v1_talent_recruiting_applications__app_id__cv_get",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/pdf": {},
+       "text/plain": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Delete Cv",
+    "description": "Delete the stored CV file. The text stays until it is corrected or cleared.",
+    "operationId": "delete_cv_api_v1_talent_recruiting_applications__app_id__cv_delete",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/talent/recruiting/applications/{app_id}/cv-text": {
+   "put": {
+    "tags": [
+     "talent-recruiting"
+    ],
+    "summary": "Update Cv Text",
+    "description": "Correct the CV text (for example after extraction). Screen again to rescore.",
+    "operationId": "update_cv_text_api_v1_talent_recruiting_applications__app_id__cv_text_put",
+    "parameters": [
+     {
+      "name": "app_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "title": "App Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CvTextIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApplicationView"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/talent/recruiting/applications/{app_id}/stage": {
    "post": {
     "tags": [
@@ -13542,7 +13723,7 @@
       "type": "string",
       "maxLength": 20000,
       "title": "Cv Text",
-      "description": "Plain text. No file is stored.",
+      "description": "Plain text. A CV file can be uploaded afterwards to /applications/{id}/cv.",
       "default": ""
      }
     },
@@ -13662,6 +13843,20 @@
       "type": "string",
       "title": "Cv Text"
      },
+     "cv_file": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/CvFileView"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "can_edit_cv": {
+      "type": "boolean",
+      "title": "Can Edit Cv"
+     },
      "applied_at": {
       "type": "string",
       "format": "date-time",
@@ -13741,6 +13936,8 @@
      "candidate",
      "stage",
      "cv_text",
+     "cv_file",
+     "can_edit_cv",
      "applied_at",
      "updated_at",
      "history",
@@ -18090,6 +18287,67 @@
      "rest"
     ],
     "title": "CoverageRowOut"
+   },
+   "CvFileView": {
+    "properties": {
+     "filename": {
+      "type": "string",
+      "title": "Filename"
+     },
+     "content_type": {
+      "type": "string",
+      "title": "Content Type"
+     },
+     "size_bytes": {
+      "type": "integer",
+      "title": "Size Bytes"
+     },
+     "pages": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Pages"
+     },
+     "text_truncated": {
+      "type": "boolean",
+      "title": "Text Truncated"
+     },
+     "uploaded_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Uploaded At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "filename",
+     "content_type",
+     "size_bytes",
+     "pages",
+     "text_truncated",
+     "uploaded_at"
+    ],
+    "title": "CvFileView",
+    "description": "The uploaded CV file's facts. The content itself comes from the download route."
+   },
+   "CvTextIn": {
+    "properties": {
+     "cv_text": {
+      "type": "string",
+      "maxLength": 20000,
+      "title": "Cv Text"
+     }
+    },
+    "type": "object",
+    "required": [
+     "cv_text"
+    ],
+    "title": "CvTextIn"
    },
    "CycleIn": {
     "properties": {

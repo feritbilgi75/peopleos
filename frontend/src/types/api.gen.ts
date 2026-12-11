@@ -2476,6 +2476,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/talent/recruiting/applications/{app_id}/cv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Cv */
+        get: operations["download_cv_api_v1_talent_recruiting_applications__app_id__cv_get"];
+        put?: never;
+        /**
+         * Upload Cv
+         * @description Upload a .txt or text-based .pdf CV (2 MB, 20 pages, no OCR). HR or the requisition's
+         *     hiring manager. The extracted text replaces ``cv_text``; screen again to score it.
+         */
+        post: operations["upload_cv_api_v1_talent_recruiting_applications__app_id__cv_post"];
+        /**
+         * Delete Cv
+         * @description Delete the stored CV file. The text stays until it is corrected or cleared.
+         */
+        delete: operations["delete_cv_api_v1_talent_recruiting_applications__app_id__cv_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/talent/recruiting/applications/{app_id}/cv-text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Update Cv Text
+         * @description Correct the CV text (for example after extraction). Screen again to rescore.
+         */
+        put: operations["update_cv_text_api_v1_talent_recruiting_applications__app_id__cv_text_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/talent/recruiting/applications/{app_id}/stage": {
         parameters: {
             query?: never;
@@ -4455,7 +4501,7 @@ export interface components {
             requisition_id: number;
             /**
              * Cv Text
-             * @description Plain text. No file is stored.
+             * @description Plain text. A CV file can be uploaded afterwards to /applications/{id}/cv.
              * @default
              */
             cv_text: string;
@@ -4506,6 +4552,9 @@ export interface components {
             stage: string;
             /** Cv Text */
             cv_text: string;
+            cv_file: components["schemas"]["CvFileView"] | null;
+            /** Can Edit Cv */
+            can_edit_cv: boolean;
             /**
              * Applied At
              * Format: date-time
@@ -6013,6 +6062,32 @@ export interface components {
             ready: components["schemas"]["CountCellOut"];
             development: components["schemas"]["CountCellOut"];
             rest: components["schemas"]["CountCellOut"];
+        };
+        /**
+         * CvFileView
+         * @description The uploaded CV file's facts. The content itself comes from the download route.
+         */
+        CvFileView: {
+            /** Filename */
+            filename: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Pages */
+            pages: number | null;
+            /** Text Truncated */
+            text_truncated: boolean;
+            /**
+             * Uploaded At
+             * Format: date-time
+             */
+            uploaded_at: string;
+        };
+        /** CvTextIn */
+        CvTextIn: {
+            /** Cv Text */
+            cv_text: string;
         };
         /** CycleIn */
         CycleIn: {
@@ -16016,6 +16091,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScreeningView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_cv_api_v1_talent_recruiting_applications__app_id__cv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                    "text/plain": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_cv_api_v1_talent_recruiting_applications__app_id__cv_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationView"];
+                };
+            };
+            /** @description File larger than 2 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_cv_api_v1_talent_recruiting_applications__app_id__cv_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_cv_text_api_v1_talent_recruiting_applications__app_id__cv_text_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                app_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CvTextIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationView"];
                 };
             };
             /** @description Validation Error */
