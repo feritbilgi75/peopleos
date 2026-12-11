@@ -42,7 +42,7 @@ _KEYWORDS: dict[Intent, frozenset[str]] = {
 # Turkish keywords, matched as word prefixes on ASCII-folded text, so "Yıllık izin hakkım",
 # "izinlerim" and "yillik izin" all count. Turkish questions are answered in Turkish.
 _TR_STEMS: dict[Intent, re.Pattern[str]] = {
-    Intent.LEAVE: re.compile(r"\b(izin|tatil|hastalik|devamsizlik)"),
+    Intent.LEAVE: re.compile(r"\b(izin|izni|tatil|hastalik|devamsizlik)"),
     Intent.PAYROLL: re.compile(r"\b(maas|bordro|ucret|prim\b|primi|primim)"),
     Intent.BENEFITS: re.compile(r"\b(yan\s+hak|sigorta|yemek|saglik|emekli|ulasim)"),
     Intent.REQUESTS: re.compile(r"\b(talep|basvuru|onay)"),
@@ -95,7 +95,7 @@ _POSSESSIVE_DATA = re.compile(
 # ("yöneticimin maaşı", "herkesin izni", "çalışanların maaşları"), or a name with an
 # apostrophe ("Ahmet'in maaşı"). Addressing the person ("yöneticime sor") is not a request
 # for their data and is not matched.
-_TR_DATA = r"(maas|ucret|prim|izin|bordro|yan\s+hak|bakiye|sigorta|tatil)\w*"
+_TR_DATA = r"(maas|ucret|prim|izin|izni|bordro|yan\s+hak|bakiye|sigorta|tatil)\w*"
 _TR_BULK = re.compile(
     r"\b(herkes|(tum|butun)\s+(calisan|personel|ekip)\w*|calisanlar|personel|"
     r"baska\s+(biri|kisi|calisan)\w*|diger\s+(calisan|kisi)\w*)(in|un|nin|nun)\b"

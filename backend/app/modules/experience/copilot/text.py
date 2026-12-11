@@ -196,7 +196,7 @@ def fold_tr(text: str) -> str:
 # Word stems (ASCII-folded) that mark a question as Turkish. Conservative on purpose: a word
 # that is also common in English is left out, and the Turkish letters themselves also count.
 _TR_MARKERS = re.compile(
-    r"\b(izin|tatil|maas|bordro|ucret|politika|yillik|hastalik|hakkim|haklarim|yan\s+hak|"
+    r"\b(izin|izni|tatil|maas|bordro|ucret|politika|yillik|hastalik|hakkim|haklarim|yan\s+hak|"
     r"sigorta|tesekkur|yoneticim|mudurum|talep|basvuru)|"
     r"\b(nedir|kac|kaldi|nasil|nerede|icin|gerekir|gerekli|kadar|hangi|benim|bana|merhaba|"
     r"selam)\b",
@@ -212,6 +212,7 @@ def is_turkish(text: str) -> bool:
 # only for questions detected as Turkish. (folded word prefix, English terms)
 _TR_TERMS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("izin", ("leave",)),
+    ("izni", ("leave",)),
     ("tatil", ("holiday", "annual", "leave")),
     ("yillik", ("annual",)),
     ("hastalik", ("sick",)),
